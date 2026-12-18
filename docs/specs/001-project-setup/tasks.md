@@ -1,12 +1,12 @@
 # 001: Project setup, tasks
 
-Accounts already exist: GitHub, Neon, Vercel, Sentry. Still needed for this spec: **Better Stack** (free).
+Accounts set up in T0: GitHub, Neon, Vercel, Better Stack. Sentry exists as a fallback.
 Needed later: Google Cloud (Phase 1), Cloudflare and Resend (Phase 5). Sentry is kept as a fallback only (ADR 0004).
 
 Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work: T0 → T1 → (T2, T3 in parallel)
 → T4 → (T5, T6 in parallel) → T7 → T8.
 
-- [ ] **T0 [browser]: Cloud dashboards setup**
+- [x] **T0 [browser]: Cloud dashboards setup**
   - Owner: Claude Code (tech lead, [browser])
   - Reviewers: the human runs the runbook final check (no code diff to review)
   - Do: Claude Code with `claude --chrome` follows `docs/runbooks/001-cloud-setup.md`, parts A to D.
