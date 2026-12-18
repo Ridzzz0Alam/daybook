@@ -9,7 +9,9 @@ describe("proxy (error-test gate)", () => {
   it("answers 404 before any rendering while ERROR_TEST_ENABLED is not 'true'", () => {
     vi.stubEnv("ERROR_TEST_ENABLED", undefined);
 
-    expect(proxy().status).toBe(404);
+    const response = proxy();
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
   it("lets the request through when enabled", () => {

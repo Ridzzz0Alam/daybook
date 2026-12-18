@@ -6,7 +6,10 @@ import { isErrorTestEnabled } from "@/lib/error-test";
  * the static shell streams first, so a disabled page would answer 200 with not-found content.
  */
 export function proxy(): NextResponse {
-  if (!isErrorTestEnabled()) return new NextResponse("Not Found", { status: 404 });
+  // no-store, so no cache keeps serving this 404 after the flag is turned on for a test.
+  if (!isErrorTestEnabled()) {
+    return new NextResponse("Not Found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
   return NextResponse.next();
 }
 
