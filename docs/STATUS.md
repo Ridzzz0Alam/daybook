@@ -16,7 +16,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
-- **Blocked on:** nothing
+- **Blocked on:** the human's OK on the T4 diff (branch `feat/001-t4-drizzle`, review rule 4), then Claude
+  Code merges it
 - **Production URL:** not deployed yet
 
 ## Handoff log
@@ -31,6 +32,30 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, task 001-T4 (Drizzle + Neon + first migration)
+- Done: pinned `drizzle-orm@0.45.4`, `@neondatabase/serverless@1.2.2`, `drizzle-kit@0.31.11` (stable, not the
+  1.0 RC; see DEVLOG). `src/lib/db/` holds `client.ts` (`getDb()`, Neon HTTP driver), `schema.ts` (`app_meta`)
+  and `app-meta.ts`; `drizzle.config.ts`; scripts `db:generate`, `db:migrate`, `test:unit`; migration
+  `drizzle/0000_init_app_meta.sql`. Applied to Neon `dev`: a second `db:migrate` was a no-op (1 migration
+  recorded). Vitest now has `unit` and `integration` projects; only `integration` needs `TEST_DATABASE_URL`
+  and migrates the Neon `test` branch first. `pnpm-workspace.yaml` denies `esbuild`'s build script (pnpm 11
+  blocks unlisted ones; its binaries come from `@esbuild/*`). The human created `.env.local`.
+- Gemini Neon's second review (changes requested) applied: unit tests no longer need a database; 
+  `TEST_DATABASE_URL` is Zod-validated and refused when it is the `DATABASE_URL` branch (direct or pooled);
+  deterministic `updated_at` test; cleanup skipped when empty; DEVLOG corrected (drizzle-kit migrates in a
+  transaction). Not applied: making `db:generate` work without `DATABASE_URL` (a clear early failure beats a
+  vaguer one at migrate time; `.env.local` is part of setup anyway).
+- Tests added: `src/lib/db/app-meta.integration.test.ts` (write/read, upsert bumps `updated_at`, missing key),
+  `src/test/test-database.test.ts` (5 cases). `pnpm lint`, `pnpm typecheck`, `pnpm test` pass (18 tests).
+- Not done / next step: the human reads the diff (`git diff origin/main...origin/feat/001-t4-drizzle`) and
+  says it may merge; then Claude Code merges (review rule 6), resets its progress file to idle, and T5
+  (DeepSeek, health route) and T6 (Claude Code, CI) can start.
+- Decisions made: DEVLOG "Connecting Drizzle to Neon". `app_meta` is the one table without `user_id`
+  (ARCHITECTURE.md section 3). Production (`main`) Neon branch is not migrated yet: decide in T6/T7.
+- Problems noticed outside this task: `pnpm` is not on this machine's PATH; run scripts with `corepack pnpm`.
+  `pnpm check` itself calls `pnpm`, so run lint, typecheck and test separately here.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-18, Claude Opus 5.5, process (no pull requests; branches merge directly into `main`)
 - Done: at the human's request, this repo no longer uses pull requests. Task branches are reviewed as git

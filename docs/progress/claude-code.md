@@ -4,29 +4,33 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-18 21:00 (UTC)
+- **Updated:** 2026-12-18 21:10 (UTC)
 - **Task:** 001-T4, Drizzle + Neon + first migration, from docs/specs/001-project-setup/tasks.md
 - **Branch:** feat/001-t4-drizzle (pushed: yes)
-- **Why paused:** waiting for the human to create `.env.local` (none exists on this machine)
+- **Why paused:** human opening a new session; T4 is finished and waits only for the human's OK on the diff
 
 ### Done so far
-- Pinned `drizzle-orm@0.45.4`, `@neondatabase/serverless@1.2.2`, `drizzle-kit@0.31.11`; `esbuild: false` in
-  `pnpm-workspace.yaml` `allowBuilds` (pnpm 11 blocks unlisted build scripts; binaries come from `@esbuild/*`).
-- `src/lib/db/{schema,client,app-meta}.ts`, `drizzle.config.ts` (loads `.env.local` itself), scripts
-  `db:generate`/`db:migrate`, migration `drizzle/0000_init_app_meta.sql` (generated with a placeholder URL).
-- Integration test `src/lib/db/app-meta.integration.test.ts`; `src/test/global-setup.ts` migrates the
-  `test` branch first. `.env.example` has `TEST_DATABASE_URL`. ARCHITECTURE.md and DEVLOG updated.
-- `pnpm lint` and `pnpm typecheck` pass. Tests not yet run (need the database).
+- All T4 work, Gemini Neon's second review applied, migration applied to Neon `dev` (a second run was a no-op),
+  `lint`, `typecheck` and `test` (18 tests, integration included) pass. STATUS handoff written, T4 ticked.
+  Details: the newest STATUS.md entry on this branch.
+
+### In progress
+- Nothing uncommitted.
 
 ### Next step
-1. Once `.env.local` has `DATABASE_URL` (Neon `dev`) and `TEST_DATABASE_URL` (Neon `test`):
-   `corepack pnpm db:migrate` (twice: the second must be a no-op), then `corepack pnpm test`.
-2. If the DEVLOG "Result" line is not true, fix it. Add the STATUS handoff, tick T4, reset this file to idle.
-3. Ask Gemini Neon for the second review; the human reads the diff (rule 4); then merge (rule 6).
+1. Ask the human to read the diff and say it may merge (review rule 4, schema change):
+   `git diff origin/main...origin/feat/001-t4-drizzle -- . ':!pnpm-lock.yaml'`
+2. On their OK, merge (review rule 6). In the same merge, reset this file to the idle state:
+   `git fetch origin && git switch main && git pull --ff-only`
+   `git merge --no-ff origin/feat/001-t4-drizzle -m "merge: feat/001-t4-drizzle (001-T4)"`
+   run `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`; reset this file to idle and
+   commit; `git push origin main && git push origin --delete feat/001-t4-drizzle`.
+3. Then T5 (DeepSeek, health route) and T6 (Claude Code, CI) can start.
 
 ### Open questions / blockers
-- `.env.local` missing: the human creates it.
+- Waiting on the human's OK on the diff.
 
 ### Commands to get back to a working state
 - `git switch feat/001-t4-drizzle && corepack pnpm install`
-- `corepack pnpm lint && corepack pnpm typecheck`
+- `corepack pnpm test` (needs `.env.local` with `DATABASE_URL` and `TEST_DATABASE_URL`; it exists now)
+- `pnpm` is not on PATH here: use `corepack pnpm`, and run lint, typecheck and test separately.

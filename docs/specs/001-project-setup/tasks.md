@@ -42,7 +42,7 @@ plus any extra step. Order of work: T0 → T1 → T3 → T2
   - Test: one trivial unit test and one Playwright smoke test.
   - Depends on: T1.
 
-- [ ] **T4: Drizzle + Neon + first migration**
+- [x] **T4: Drizzle + Neon + first migration**
   - Owner: Claude Code (first schema and migration)
   - Reviewers: Claude Code self-check, Gemini Neon, and the human reads the diff (schema change, review rule 4)
   - Do: `drizzle.config.ts`, `src/lib/db.ts`, `app_meta` schema, scripts `db:generate`, `db:migrate`.
