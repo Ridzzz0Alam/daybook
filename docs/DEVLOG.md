@@ -14,6 +14,24 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-18: Browser errors that a blocker hid
+**As a user:** I want crashes in my browser reported, not only crashes on the server.
+**Problem:** in the production error test the server error reached Better Stack but the browser error did not.
+The SDK client was set up correctly (enabled, DSN, environment `production`), and a manual `captureException`
+built an envelope, but its POST to `*.betterstackdata.com/.../envelope/` failed with `net::ERR_BLOCKED_BY_CLIENT`:
+a content blocker in the Chrome profile used for the test stopped it. Nothing was wrong with the code.
+**Options:** apply the ADR 0004 fallback (send browser errors to Sentry); change the test browser's profile;
+re-test in a clean browser; add a same-origin `tunnel` route so blockers cannot tell the requests apart.
+**Decision:** re-test in the repo's Playwright Chromium (no extensions). The ADR 0004 fallback would not have
+helped: blockers block `sentry.io` too, so it is kept for a real Better Stack failure. The `tunnel` route is
+deferred to Phase 10 in `docs/PLAN.md`: it costs a function invocation per event and is not needed to prove
+the setup. I first also blamed `window.onerror` being `null`; the clean-browser run showed the SDK reports
+uncaught errors without it, so that sign was wrong. Lesson: rule out the test browser before blaming the code.
+**Result:** in Playwright Chromium an uncaught error thrown from a `setTimeout` on `/` produced an envelope POST
+answered 200, and "Daybook test error from the browser" appeared in Better Stack (environment production).
+**What I'd do at scale:** the `tunnel` route (with a size limit and DSN check, so it is not an open relay), and
+a synthetic browser check that throws a test error on a schedule and alerts when it does not arrive.
+
 ## 2026-12-18: Error tracking on Better Stack, and a deploy that served 404 for everything
 **As a user:** I want to hear about a crash in production before I notice it myself, and to know within minutes
 when the app is down.
@@ -33,7 +51,8 @@ the page. The proxy is needed because with Cache Components the static shell str
 Next.js app existed, so Vercel served the build output as static files. Set to Next.js and redeployed. The
 same check found Vercel's Node.js Version on 26.x while `.nvmrc` and CI use 24; set to 24.x.
 **Result:** production `/api/health` returns 200 `{"status":"ok","db":"ok"}`; a Better Stack monitor checks it
-every 3 minutes (up on the first check). Server and browser test errors in production: see the T7 handoff.
+every 3 minutes (up on the first check). Server and browser test errors both arrived in Better Stack from
+production (see "Browser errors that a blocker hid").
 **What I'd do at scale:** keep source maps private but upload them so stack traces are readable; sample
 performance traces; put project settings (framework, Node version, env names) in `vercel.json` or IaC so a
 dashboard default cannot drift from the repo.

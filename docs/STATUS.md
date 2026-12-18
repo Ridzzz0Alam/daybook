@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T7, Vercel deploys + error tracking + uptime (Owner: Claude Code). Reviewers as in `tasks.md`.
+- **Active task:** T8, README (Owner: DeepSeek). Reviewers as in `tasks.md`.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -31,6 +31,27 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, task 001-T7 (closing)
+- Done: merged `feat/001-t7-deploy-observability` into `main` (4f4c598) after Gemini Neon's second review
+  (approve with nits, all applied); CI green on the reviewed head. Production redeployed (Node 24).
+- Production error test (runbook E.2), with the human's one-time OK: `ERROR_TEST_ENABLED=true` added in Vercel
+  (Production only), redeployed, both buttons clicked; then the variable was **deleted** and production
+  redeployed. Checked after: `/debug/error-test` 404, `POST /api/debug/error-test` 404, `/api/health` 200.
+- Server error: arrived in Better Stack ("Daybook test error from the server", environment production).
+- Browser error: in the human's Chrome the envelope POST failed with `net::ERR_BLOCKED_BY_CLIENT` (a content
+  blocker). Re-tested in the repo's Playwright Chromium, which has no extensions: an uncaught error on `/`
+  sent an envelope (200) and "Daybook test error from the browser" arrived (environment production). ADR 0004
+  fallback not needed.
+- Acceptance: all met. T7 ticked in `tasks.md`.
+- Decisions made: DEVLOG "Browser errors that a blocker hid". The same-origin `tunnel` route for users with
+  blockers is deferred to Phase 10 (`docs/PLAN.md`), as the human decided.
+- Problems noticed outside this task: runbook E.2 should say to test the browser error in a browser with no
+  extensions, and part E could re-check the Vercel Framework Preset; not changed here. Dependabot alert #1
+  (esbuild via drizzle-kit, dev-only) still open.
+- Not done / next step: T8, README (Owner: DeepSeek).
+- Commands to verify: `curl -i https://daybook-nu-amber.vercel.app/api/health`,
+  `curl -i -X POST https://daybook-nu-amber.vercel.app/api/debug/error-test` (404)
 
 ### 2026-12-18, Claude Opus 5.5, task 001-T7 (Vercel deploys, error tracking, uptime), self-check
 - Done: `@sentry/nextjs@11.28.0` (pinned; needed to send errors in the Sentry protocol that Better Stack
