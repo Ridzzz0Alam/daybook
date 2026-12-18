@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T1, scaffold the Next.js app. Owner: DeepSeek. Reviewer: Claude Code.
+- **Active task:** T2 and T3 (can run in parallel)
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` protected); Neon project `daybook`
@@ -29,6 +29,29 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, DeepSeek v4.1 Flash 1214, task 001-T1
+- Done: scaffolded the Next.js app with `create-next-app@16.5.3` in a temp folder and copied the generated
+  files in: Next 16.5.3, React 19.3.1, TypeScript 5.9.3, Tailwind 4.3.3, ESLint 10.17.0, App Router, `src/`,
+  import alias `@/*`. Added `.nvmrc` (24); merged `.gitignore` keeping existing lines and
+  `!.env.example`; kept existing README.md, AGENTS.md, CLAUDE.md, docs/, contracts/, .github/, .gemini/
+  untouched. Ran `pnpm install --frozen-lockfile`, `pnpm lint` (passes) and `pnpm dev` (served the default
+  page, HTTP 200 at http://localhost:3000, title "Create Next App"). Renamed package to `daybook`.
+  Review fixes (PR #2): bumped `packageManager` to `pnpm@11.29.1` (11.13.0 deprecated; Vercel install failed)
+  and refreshed the lockfile; added `agentRules: false` and `experimental.agentUpgrade: false` in
+  `next.config.ts` and removed the placeholder comment; bumped `@types/node` to `^24` to match `.nvmrc`;
+  noted the required T3 typecheck script in `tasks.md`. Re-ran `pnpm dev` and confirmed via `git status`
+  that AGENTS.md is unchanged; `pnpm lint`, `pnpm build` and `next typegen && tsc --noEmit` all pass.
+- Tests added: none (no logic yet, as the task says).
+- Not done / next step: T2 (DeepSeek) and T3 (Gemini Neon) can run in parallel. `pnpm check` does not exist
+  yet; T3 adds it.
+- Decisions made: Node 24 pinned instead of Active LTS 26 so local, CI and Vercel run the same version
+  (tech lead call). Upgrade to 26 later as a separate chore once Vercel supports it. See DEVLOG.
+- Problems noticed outside this task: `create-next-app` generated `pnpm-workspace.yaml` with
+  `allowBuilds: {sharp: false, unrs-resolver: false}` and enabled `cacheComponents` and `partialPrefetching`
+  by default in `next.config.ts`; kept as generated.
+- Commands to verify: `pnpm lint`, `pnpm build`, `pnpm exec next typegen && pnpm exec tsc --noEmit`,
+  `pnpm dev` (http://localhost:3000)
 
 ### 2026-12-18, Claude Opus 5.5, task 001-T0 [browser]
 - Done: runbook 001 parts A to D. GitHub: repo pushed, `main` protected (PR required, admins included, no

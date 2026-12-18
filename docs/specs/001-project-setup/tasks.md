@@ -15,7 +15,7 @@ Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work:
   - Test: the runbook's final check list passes.
   - Depends on: nothing.
 
-- [ ] **T1: Scaffold the Next.js app**
+- [x] **T1: Scaffold the Next.js app**
   - Owner: DeepSeek
   - Reviewers: Claude Code
   - Do: run create-next-app with TypeScript, Tailwind, App Router, ESLint, `src/`, pnpm; add `.nvmrc`; move these docs in.
@@ -34,7 +34,7 @@ Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work:
 - [ ] **T3: Test tooling and `pnpm check`**
   - Owner: Gemini Neon (sets the test conventions every later task copies)
   - Reviewers: Claude Code
-  - Do: add Vitest and Playwright; scripts `test`, `test:e2e`, `typecheck`, `check`.
+  - Do: add Vitest and Playwright; scripts `test`, `test:e2e`, `typecheck`, `check`. The typecheck script must be `next typegen && tsc --noEmit` (route types like LayoutProps do not exist on a fresh clone otherwise).
   - Acceptance: `pnpm check` runs lint + typecheck + tests and passes.
   - Test: one trivial unit test and one Playwright smoke test.
   - Depends on: T1.
