@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T4, Drizzle + Neon + first migration. Owner: Claude Code. Reviewers: Claude Code self-check,
-  Gemini Neon, and the human reads the diff (schema change, review rule 4).
+- **Active task:** T5, health check route (Owner: DeepSeek), and T6, CI (Owner: Claude Code), in parallel.
+  Reviewers as in `tasks.md`.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -16,8 +16,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
-- **Blocked on:** the human's OK on the T4 diff (branch `feat/001-t4-drizzle`, review rule 4), then Claude
-  Code merges it
+- **Blocked on:** nothing
 - **Production URL:** not deployed yet
 
 ## Handoff log
@@ -48,9 +47,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   vaguer one at migrate time; `.env.local` is part of setup anyway).
 - Tests added: `src/lib/db/app-meta.integration.test.ts` (write/read, upsert bumps `updated_at`, missing key),
   `src/test/test-database.test.ts` (5 cases). `pnpm lint`, `pnpm typecheck`, `pnpm test` pass (18 tests).
-- Not done / next step: the human reads the diff (`git diff origin/main...origin/feat/001-t4-drizzle`) and
-  says it may merge; then Claude Code merges (review rule 6), resets its progress file to idle, and T5
-  (DeepSeek, health route) and T6 (Claude Code, CI) can start.
+- Not done / next step: none. The human read the diff and said it may merge (review rule 4); Claude Code
+  merges it (review rule 6). Next: T5 (DeepSeek, health route) and T6 (Claude Code, CI).
 - Decisions made: DEVLOG "Connecting Drizzle to Neon". `app_meta` is the one table without `user_id`
   (ARCHITECTURE.md section 3). Production (`main`) Neon branch is not migrated yet: decide in T6/T7.
 - Problems noticed outside this task: `pnpm` is not on this machine's PATH; run scripts with `corepack pnpm`.
