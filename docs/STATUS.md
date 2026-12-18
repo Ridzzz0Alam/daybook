@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T3, test tooling. Owner: Gemini Neon. Then T2 (DeepSeek), which needs T3's test runner.
+- **Active task:** T2, validated environment config. Owner: DeepSeek. Reviewer: Claude Code.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -30,6 +30,39 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, post-merge review of PR #4 (001-T3) + process
+- Done: PR #4 (T3) was merged before review (PR #3 was meant). Reviewed it on `main` afterwards: authorship
+  clean, `pnpm check` and `pnpm test:e2e` pass, configs match the spec. No blocking findings. Follow-ups
+  folded into tasks: T2 deletes `src/lib/smoke.ts` and its test once real tests exist (code that exists only
+  for a test is dead code); T6 runs e2e against a production build, not `pnpm dev`. Merged `main` into PR #3
+  and resolved this file. Recorded the human's decision to keep CodeRabbit as an advisory reviewer
+  (WORKFLOW.md review rule 8, AGENTS.md Git rule against its "Commit suggestion" button).
+- Not done / next step: human merges PR #3; then T2 (DeepSeek).
+- Decisions made: CodeRabbit is advisory only and never counts as a required review. Its suggestions are
+  applied by hand, because GitHub's "Commit suggestion" adds a `Co-authored-by` trailer for the bot.
+- Problems noticed outside this task: an untracked local folder `.github/modernize/.runtime/agent-hooks/`
+  (from an editor extension, not in git) makes `pnpm lint` print 4 warnings; asked the human.
+
+### 2026-12-18, Gemini Neon, task 001-T3
+- Done: installed `vitest@5.1.2` (unit/integration test runner) and `@playwright/test@1.66.0` (e2e test runner,
+  Chromium browser installed locally). Configured `vitest.config.mts` (`environment: "node"`, `include: ["src/**/*.test.ts", "src/**/*.test.tsx"]`,
+  `exclude: ["node_modules", ".next", "e2e/**"]`, `@` alias to `./src` via Vite's built-in `resolve.alias` so no extra
+  plugin dependency was needed). Configured `playwright.config.ts` (`testDir: "./e2e"`, Chromium project, `webServer`
+  running `pnpm dev` on `http://localhost:3000` with `reuseExistingServer: !process.env.CI`). Added `typecheck`
+  (`next typegen && tsc --noEmit`), `test` (`vitest run`), `test:e2e` (`playwright test`), and `check`
+  (`pnpm lint && pnpm typecheck && pnpm test`) scripts to `package.json`. Updated `.gitignore` and `eslint.config.mjs`
+  to ignore Playwright reports, `test-results`, and `coverage`.
+- Tests added: `src/lib/smoke.test.ts` (with `src/lib/smoke.ts`) verifying `@/*` path alias resolution and assertions
+  in Vitest; `e2e/home.spec.ts` verifying `/` returns HTTP 200 and renders the `<h1>` heading in Playwright.
+- Not done / next step: T2 (DeepSeek) follows after this PR merges.
+- Decisions made (link DEVLOG or ADR): used `vitest.config.mts` to avoid Vite's CommonJS config-loader warning;
+  used Vite's built-in `resolve.alias` for `@/*` instead of adding `vite-tsconfig-paths`; scoped Playwright to Chromium
+  for a lean setup; kept `src/**/*.test.ts(x)` colocated next to code and `e2e/*.spec.ts` separated.
+- Problems noticed outside this task: `pnpm lint` reports 4 `@typescript-eslint/no-unused-vars` warnings in
+  `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` (pre-existing, outside T3); `pnpm add`
+  printed a peer-dependency warning (`pnpm peers check`). Left both untouched.
+- Commands to verify: `pnpm check`, `pnpm test:e2e`
 
 ### 2026-12-18, Claude Opus 5.5, process (progress checkpoints + task order)
 - Done: reviewed PR #2 (001-T1): requested changes (broken pnpm 11.13.0 pin failed the Vercel deploy;
