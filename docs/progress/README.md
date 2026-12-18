@@ -17,7 +17,7 @@ One file per agent, so two agents working at once never edit the same file.
 |---|---|---|
 | When | during a task, many times | once, when a session or task ends |
 | Holds | the exact next step and the state of half-done work | what was finished, decisions, problems |
-| Lives | on the task branch, committed with the work | on `main`, through the task's PR |
+| Lives | on the task branch, committed with the work | on `main`, through the merged task branch |
 | Shape | overwritten each time (only the latest checkpoint matters) | append-only log |
 
 ## Rules
@@ -40,7 +40,7 @@ One file per agent, so two agents working at once never edit the same file.
    give file paths, commands, exact errors, and the reason behind half-made decisions.
 5. **Never write secrets** (connection strings, tokens, DSN values) here. Name the variable instead.
 6. **Reviews are not checkpointed here.** A review that spans sessions keeps its findings so far in the
-   chat reply (Gemini Neon) or in a draft PR comment (Claude Code), not in a commit on the author's branch.
+   chat reply (Gemini Neon) or in the review note in STATUS.md on the branch, marked in progress (Claude Code).
 7. **Gemini Neon does not commit.** It uses its file only for multi-session `ui.md` design work, writes it
    on disk, and Claude Code commits it (with the `ui.md`) on the spec's branch.
 8. **When the task is done:** reset your file to the idle state below in the task's last commit, and move

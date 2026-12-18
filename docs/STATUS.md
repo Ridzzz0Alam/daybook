@@ -6,12 +6,12 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T2, validated environment config. Owner: DeepSeek. Reviewers: Claude Code (review and fix),
-  then Gemini Neon.
+- **Active task:** T4, Drizzle + Neon + first migration. Owner: Claude Code. Reviewers: Claude Code self-check,
+  Gemini Neon, and the human reads the diff (schema change, review rule 4).
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
-- **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` protected); Neon project `daybook`
+- **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` blocks force-push and deletion; no PRs); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
@@ -32,23 +32,23 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
-### 2026-12-18, Claude Opus 5.5, process (Claude Code merges PRs)
-- Done: at the human's request, the human no longer opens or merges PRs. Claude Code merges each PR once
-  both reviews are done, their suggestions are applied, `pnpm check` and the PR's GitHub checks pass, and no
-  question is waiting for the human (WORKFLOW.md review rule 6). For high-risk PRs (rule 4) the human still
-  reads the diff and says when it may merge. Updated AGENTS.md (Team, Git), WORKFLOW.md (loop, roles, review
-  rules, guardrails) and PLAN.md. Branch protection on `main` is unchanged: it requires a PR and 0 approvals,
-  so `gh pr merge` works without touching GitHub settings.
-- Gemini Neon's second review (changes requested) applied: fixed the stale next step; process and
-  permission rule changes (AGENTS.md, WORKFLOW.md) now count as high-risk under rule 4, so the human signs
-  them off, this PR included; the roles table now points to rule 6; the Second review prompt notes the merge.
-- Not done / next step: merge this PR once the human signs it off; then merge PR #6 (T2), whose first
-  review is done and whose second review is applied; then T4 (Claude Code).
-- Decisions made: kept PRs and branch protection rather than pushing to `main`, so every change still gets
-  a preview deployment, CI (from T6) and a reviewable history. A fix pushed after Gemini's review needs a new
-  second review unless it only applies that review's suggestions.
-- Problems noticed outside this task: none new. The `.github/modernize/` lint warnings are handled in PR #6
-  (ESLint ignores that folder).
+### 2026-12-18, Claude Opus 5.5, process (no pull requests; branches merge directly into `main`)
+- Done: at the human's request, this repo no longer uses pull requests. Task branches are reviewed as git
+  branches (`git diff origin/main...origin/<branch>`) and Claude Code merges them into `main` with
+  `git merge --no-ff` once WORKFLOW.md review rule 6 is met; review notes go in STATUS.md handoff entries on
+  the branch. Removed every PR rule, PR-description rule, CodeRabbit rule and `gh pr` command from AGENTS.md,
+  WORKFLOW.md, PLAN.md, spec 001 (spec, plan, tasks: CI and previews now run on branch pushes and `main`),
+  runbook 001, progress README, ARCHITECTURE.md and `.gemini/settings.json`. GitHub branch protection on
+  `main` no longer requires a pull request; force-push and deletion stay blocked, admins included.
+  Closed PR #7 (its "Claude Code merges" rules are folded in here) and PR #6 unmerged, then merged
+  `feat/001-t2-env-config` (T2, both reviews done and applied) and this branch directly, and deleted the
+  remote branches.
+- Not done / next step: T4, Drizzle + Neon + first migration (Claude Code).
+- Decisions made: kept task branches, both reviews and the human's sign-off for high-risk branches (rule 4);
+  only the PR layer is gone. Vercel still builds a preview for every pushed branch. CodeRabbit stays installed
+  on GitHub but only reviews PRs, so it no longer runs; uninstalling it is the human's call.
+- Problems noticed outside this task: none new.
+- Commands to verify: `gh api repos/Ridzzz0Alam/daybook/branches/main/protection`, `pnpm check`
 
 ### 2026-12-18, Claude Opus 5.5, process (readable PR descriptions)
 - Done: confirmed PR #3 merged (`327a100`). At the human's request, PR descriptions are now written for a

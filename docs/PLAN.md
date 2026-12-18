@@ -72,9 +72,9 @@ Build: cloud dashboards configured by Claude Code through Chrome (runbook 001), 
 Vercel deploy with preview deployments, Better Stack error tracking and uptime monitor, `.env.example`, health check route.
 
 Concepts: environments (local, preview, production) and config management; CI/CD; schema migrations;
-Neon branches as per-PR database copies; health checks.
+Neon branches as per-branch database copies; health checks.
 
-Done when: a PR runs CI, deploys a preview, and `/api/health` reports db connectivity in production.
+Done when: a pushed branch runs CI and deploys a preview, and `/api/health` reports db connectivity in production.
 
 ## Phase 1: Auth and multi-tenancy
 

@@ -1,7 +1,7 @@
 # Architecture
 
 Status: initial design, before code. Sections marked **(planned)** describe phases not built yet.
-Update this file in the same PR as any change that makes it wrong.
+Update this file on the same branch as any change that makes it wrong.
 
 ## 1. System overview
 

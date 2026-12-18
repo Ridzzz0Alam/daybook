@@ -43,11 +43,11 @@ Command flags change between CLI versions. Run `<cli> --help` for the exact synt
 
 1. Create repo `daybook` under whichever GitHub account or organisation you choose (public is recommended: free Actions minutes and portfolio visibility; ask the human).
    CLI: `gh repo create`.
-2. Protect `main`: require a pull request and passing status checks (the CI check name is added after T6; revisit
+2. Protect `main`: block force-pushes and deletion (no pull requests in this repo; passing status checks are added after T6; revisit
    then). CLI: `gh api` on the branch protection endpoint, or **Settings → Branches** in Chrome.
 3. Turn on Dependabot alerts and secret scanning (**Settings → Code security**).
 
-Done when: `gh repo view` shows the repo and a direct push to `main` is rejected.
+Done when: `gh repo view` shows the repo and a force-push to `main` is rejected.
 
 ## B. Neon
 
@@ -66,8 +66,8 @@ string appeared in the conversation.
    Hobby plan. Or `vercel link` from the repo.
 2. Check whether Vercel's Neon integration can link the existing Neon project and manage `DATABASE_URL` per
    environment. If yes, ask the human before installing it. If not, add env vars by piping into `vercel env add`:
-   production → Neon default branch, preview → `dev` branch (or per-PR branches later).
-3. Confirm preview deployments are on for pull requests and production deploys from `main`.
+   production → Neon default branch, preview → `dev` branch (or per-branch Neon branches later).
+3. Confirm preview deployments are on for every pushed branch and production deploys from `main`.
 
 Done when: `vercel env ls` lists `DATABASE_URL` for production and preview.
 

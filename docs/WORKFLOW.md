@@ -35,9 +35,10 @@ Specify → Plan → Tasks → Implement → Review → Record
    each with acceptance criteria, the test that proves it, an **Owner** and **Reviewers** (see "Team and roles").
 4. **Implement** (the task's owner, one task per session). Branch, write the failing test, implement, run `pnpm check`.
 5. **Review** (after every task: Claude Code reviews and fixes, then Gemini Neon reviews the result and
-   suggests changes, then Claude Code applies them and merges; see "Review rules"). Review the diff against the
-   task's acceptance criteria, AGENTS.md rules and the ADRs. Cross-model review catches blind spots that
-   self-review misses.
+   suggests changes, then Claude Code applies them and merges the branch into `main`; see "Review rules").
+   Review the branch's diff against `main` (`git diff origin/main...origin/<branch>`) against the task's
+   acceptance criteria, AGENTS.md rules and the ADRs. Cross-model review catches blind spots that self-review
+   misses. This repo uses no pull requests.
 6. **Record** (the owner). Update `docs/STATUS.md`, tick the task in `tasks.md`, add to `docs/DEVLOG.md` if a
    real decision or problem came up. Claude Code merges (review rule 6).
 
@@ -47,8 +48,8 @@ Never skip from spec straight to code.
 
 | Role | Agent | Does | Does not |
 |---|---|---|---|
-| Owner | the human | approves specs and plans, reads the diff of high-risk PRs, signs in, handles secrets and money, breaks ties | |
-| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges PRs once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge without meeting review rule 6; count a check of its own code as a review |
+| Owner | the human | approves specs and plans, reads the diff of high-risk branches, signs in, handles secrets and money, breaks ties | |
+| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges task branches into `main` once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge without meeting review rule 6; count a check of its own code as a review |
 | Mid developer | DeepSeek v4.1 Flash 1214 | implements tightly specified tasks that follow an existing pattern: CRUD, UI views and components (from Gemini's design), route handlers, tests from given cases, docs | design decisions, schema design, auth, sync or merge logic |
 | UI/UX designer + **second reviewer** | Gemini Neon (the model, not the Neon database) | writes the UI design for each spec with screens (`docs/specs/NNN-*/ui.md`: screens, layout, components, states, copy, accessibility); reviews every task after Claude Code's fixes and suggests changes | write or edit code, config, tests or migrations; push commits; write specs or ADRs alone (it proposes, the tech lead records) |
 
@@ -71,30 +72,35 @@ it over. It is never retried a third time unchanged.
 
 Every task, whoever wrote it, goes through the same two passes before Claude Code merges it:
 
-1. **First review and fix (Claude Code).** Claude Code reviews the PR with the First review prompt below and
-   **pushes the fixes itself** to the task branch, one commit per fix or group of related fixes, each message
-   naming the finding. It writes a short review note in the PR (findings, what it fixed, what it left and why).
+1. **First review and fix (Claude Code).** Claude Code reviews the task branch with the First review prompt
+   below and **pushes the fixes itself** to it, one commit per fix or group of related fixes, each message
+   naming the finding. It writes a short review note as a handoff entry in `docs/STATUS.md` on the branch
+   (findings, what it fixed, what it left and why).
    When Claude Code wrote the task, this pass is a self-check: useful, but it does not count as a review.
-2. **Second review (Gemini Neon).** Gemini Neon reviews the whole PR, with Claude Code's fixes, using the Second
-   review prompt below. It reports findings and suggested changes; it does not push commits or edit files.
-   For a task Claude Code wrote, this is the only independent review.
+2. **Second review (Gemini Neon).** Gemini Neon reviews the whole branch, with Claude Code's fixes, using the
+   Second review prompt below. It reports findings and suggested changes; it does not push commits or edit
+   files. For a task Claude Code wrote, this is the only independent review.
 3. **Apply (Claude Code).** Claude Code applies each suggestion it agrees with as its own commit, and answers
-   the rest with a one-line reason. If a suggestion changes behaviour or design, the human decides.
-4. **Human reads the diff** and says it may merge when Claude Code wrote a high-risk PR: one that changes the
+   the rest with a one-line reason in the STATUS.md entry. If a suggestion changes behaviour or design, the
+   human decides.
+4. **Human reads the diff** and says it may merge when Claude Code wrote a high-risk branch: one that changes the
    database schema or adds a migration; touches auth, sessions, tokens, secrets or permissions (`userId`
    scoping); touches sync, merge rules, HLC, the job/reminder pipeline or webhooks; changes `contracts/`; or
    changes the process and permission rules in `AGENTS.md` or `docs/WORKFLOW.md`.
 5. Disagreement between Claude Code and Gemini Neon: the human decides. If it is a design trade-off, it becomes
    an ADR or DEVLOG entry.
-6. **Merge (Claude Code).** Claude Code merges with `gh pr merge <n> --merge --delete-branch` once all of
-   these hold: both passes are done and rule 3 is applied; `pnpm check` passes on the branch and every GitHub
-   check on the PR is green; no question is waiting for the human (rules 3 and 5); for a rule 4 PR, the human
-   has said it may merge. Before merging, check the PR number and head commit match the ones that were
-   reviewed. A fix pushed after the second review needs a new second review unless it only applies that
-   review's own suggestions. The human never has to open or merge a PR, but can still merge or block any.
-7. **CodeRabbit** (GitHub app) posts automated reviews on PRs. It is advisory: it never replaces either review.
-   Claude Code reads its comments in the first pass and decides which to act on, applying them by hand. Never
-   use GitHub's "Commit suggestion" button on its comments (see AGENTS.md, Git).
+6. **Merge (Claude Code).** Claude Code merges the branch into `main` once all of these hold: both passes
+   are done and rule 3 is applied; `pnpm check` passes on the merged result; no question is waiting for the
+   human (rules 3 and 5); for a rule 4 branch, the human has said it may merge. Check that the branch head is
+   the commit that was reviewed. A fix pushed after the second review needs a new second review unless it only
+   applies that review's own suggestions. Commands:
+   ```
+   git fetch origin && git switch main && git pull --ff-only
+   git merge --no-ff origin/<branch> -m "merge: <branch> (<task id>)"
+   pnpm check && git push origin main && git push origin --delete <branch>
+   ```
+   On a conflict, resolve it on `main`, keeping both sides' STATUS.md entries in date order, and run
+   `pnpm check` again before pushing.
 
 ### Questions and blockers
 
@@ -138,10 +144,11 @@ list other issues you notice in your handoff instead.
 ### First review and fix (Claude Code)
 
 ```
-Review PR #<n> (branch <branch>) against task <ID> in docs/specs/<NNN>/tasks.md, AGENTS.md and docs/adr/.
-List findings most serious first: bugs, missing tests for acceptance criteria, rule violations, security
-issues (especially missing userId scoping), unclear code. Then fix them on the branch, one commit per fix,
-run pnpm check, push, and post a review note in the PR: findings, what you fixed, what you left and why.
+Review branch <branch> (git fetch origin && git diff origin/main...origin/<branch>) against task <ID> in
+docs/specs/<NNN>/tasks.md, AGENTS.md and docs/adr/. List findings most serious first: bugs, missing tests for
+acceptance criteria, rule violations, security issues (especially missing userId scoping), unclear code.
+Then fix them on the branch, one commit per fix, run pnpm check, and add a review note as a handoff entry in
+docs/STATUS.md on the branch: findings, what you fixed, what you left and why. Commit and push.
 ```
 
 ### Second review (Gemini Neon)
@@ -151,11 +158,13 @@ You are Gemini Neon, the UI/UX designer and second reviewer on the Daybook repo 
 You do not write or edit code, config, tests or docs, and you do not commit, push or post on GitHub.
 Read AGENTS.md, docs/WORKFLOW.md ("Review rules") and docs/STATUS.md first.
 
-Review PR #<n> (branch <branch>) for task <ID> in docs/specs/<NNN>/tasks.md. Claude Code has already
-reviewed it and pushed fixes; its review note is in the PR. Use read-only commands only:
-  gh pr view <n> --json title,body,comments,reviews,commits
-  gh pr diff <n>
-  git fetch origin && git log --oneline origin/main..origin/<branch>
+Review branch <branch> for task <ID> in docs/specs/<NNN>/tasks.md. Claude Code has already
+reviewed it and pushed fixes; its review note is the newest handoff entry in docs/STATUS.md on the branch.
+Use read-only commands only:
+  git fetch origin
+  git log --oneline origin/main..origin/<branch>
+  git diff origin/main...origin/<branch>
+  git show origin/<branch>:docs/STATUS.md
 Check the whole diff, and Claude Code's fix commits in particular, against the task's acceptance criteria,
 AGENTS.md, docs/ARCHITECTURE.md and docs/adr/ (and the spec's ui.md for UI work).
 Report, most serious first, each with file:line, why it matters, and the change you suggest:
@@ -164,13 +173,13 @@ Report, most serious first, each with file:line, why it matters, and the change 
   3. AGENTS.md rule violations and security issues (secrets, missing userId scoping, unvalidated input)
   4. UI and accessibility issues, if the task has UI
   5. nits (label them as nits)
-  6. the PR description: if a non-developer could not follow it, give a rewritten version
+  6. commit messages that are unclear or not Conventional Commits
 Say which of Claude Code's findings you disagree with, if any. Do not rewrite the code.
 End with one verdict: approve, approve with nits, or changes requested.
 ```
 
-The human pastes Gemini Neon's reply to Claude Code, which applies it (review rule 3), including any rewritten
-PR description (with `gh pr edit`), and merges once review rule 6 is met.
+The human pastes Gemini Neon's reply to Claude Code, which applies it (review rule 3) and merges the branch
+once review rule 6 is met.
 
 ### Checkpoint (paste when you want to stop, or when the agent's context is getting full)
 
@@ -200,8 +209,9 @@ Show me the summary.
 
 ## Guardrails
 
-- Only Claude Code merges to `main`, and only under review rule 6; other agents never merge. No agent pushes
-  to `main` directly, deletes data, changes production env vars, or spends money. The human does those.
+- Only Claude Code pushes to `main`, and only merges of reviewed branches under review rule 6; no agent
+  commits work on `main` itself, and other agents never merge. No agent deletes data, changes production env
+  vars, or spends money. The human does those.
 - Keep `AGENTS.md` and `CLAUDE.md` short. If an agent keeps making the same mistake, add one line to
   AGENTS.md; if a rule is never needed, delete it.
 - Give agents current docs (Context7 MCP or official docs) instead of trusting their memory of library APIs.
