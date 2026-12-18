@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T6, CI (Owner: Claude Code). Reviewers as in `tasks.md`.
+- **Active task:** T7, Vercel deploys + error tracking + uptime (Owner: Claude Code). Reviewers as in `tasks.md`.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -15,8 +15,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
-- **Blocked on:** Gemini Neon's second review of T6 and the human's OK on its diff (branch `feat/001-t6-ci`,
-  review rule 4: CI handles secrets), then Claude Code merges it
+- **Blocked on:** nothing
 - **Production URL:** not deployed yet
 
 ## Handoff log
@@ -44,8 +43,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   closes the gap noted in T5. Locally: `lint`, `typecheck`, `test` (28) and `test:e2e` (2) pass.
 - Acceptance: run 50391637642 on this branch is green (both jobs, under a minute). A throwaway branch
   `chore/ci-red-check` with `expect(1).toBe(2)` turned `check` red (e2e stayed green); branch deleted.
-- Not done / next step: Gemini Neon's second review; the human reads the diff (rule 4, secrets); then Claude
-  Code merges. Then T7 (Claude Code: Vercel deploys, Sentry SDK, uptime; runbook part E in Chrome).
+- Gemini Neon's second review (approve with nits) applied: `e2e` now `needs: check`, so it runs after the
+  integration setup has migrated the `test` branch it reads, is skipped when `check` fails, and no longer
+  races `check` to save the pnpm cache (costs about a minute of wall time). Not applied: moving `pnpm build`
+  out of Playwright's `webServer` into its own CI step; with one small app the single command is simpler,
+  revisit when builds get slow. The human read the diff and said it may merge (rule 4).
+- Not done / next step: none; Claude Code merges. Next: T7 (Claude Code: Vercel deploys, Sentry SDK, uptime;
+  runbook part E in Chrome).
 - Decisions made: DEVLOG "CI without pull requests". **No required status checks on `main`** (the T0 handoff
   planned them "after T6"): with no pull requests, the merge commit is made locally, so a required check
   could never pass on it before the push and every push to `main` would be refused. The merging agent runs the
