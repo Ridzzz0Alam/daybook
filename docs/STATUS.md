@@ -16,7 +16,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
-- **Blocked on:** nothing
+- **Blocked on:** Gemini Neon's second review of T5 (branch `feat/001-t5-health`), then Claude Code merges it
 - **Production URL:** not deployed yet
 
 ## Handoff log
@@ -31,6 +31,26 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, task 001-T5 (health check route)
+- Done: merged T4 into `main` after the human's OK. Took T5 over from DeepSeek at the human's request
+  (`tasks.md` records it). `GET /api/health` (`src/app/api/health/route.ts`) returns `200
+  {"status":"ok","db":"ok"}` or `503 {"status":"error","db":"unreachable"}`, always with `Cache-Control:
+  no-store`. The logic lives in `src/lib/health.ts`: `select 1` raced against a 3 s timer; a throw, rejection
+  or timeout counts as unreachable and logs one line with the error message only. The route calls
+  `connection()` so Cache Components never prerenders it (checked against the bundled Next 16 docs).
+- Tests added: `src/lib/health.test.ts` (7 unit cases: ok, reject, sync throw, timeout, 200/503 bodies,
+  no-store); `src/app/api/health/route.integration.test.ts` (route against the Neon `test` branch → 200, and an
+  unreachable `.invalid` host → 503; `connection()` is stubbed because it needs a live request). `lint`,
+  `typecheck`, `test` (27 tests) and `build` pass; `build` lists `/api/health` as dynamic. Against `next
+  start`: 200 with the `dev` database, 503 in 3.08 s with an unreachable `DATABASE_URL`.
+- Not done / next step: Gemini Neon's second review of `feat/001-t5-health`; then Claude Code applies it and
+  merges (not a rule 4 branch). Then T6 (Claude Code, CI).
+- Decisions made: DEVLOG "A health check that never hangs and is never cached". No e2e test for the route: it
+  would need a real `DATABASE_URL` in CI next to `TEST_DATABASE_URL`; T6 decides how CI provides a database.
+- Problems noticed outside this task: none new.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`,
+  `corepack pnpm build && corepack pnpm start`, then `curl -i http://localhost:3000/api/health`
 
 ### 2026-12-18, Claude Opus 5.5, task 001-T4 (Drizzle + Neon + first migration)
 - Done: pinned `drizzle-orm@0.45.4`, `@neondatabase/serverless@1.2.2`, `drizzle-kit@0.31.11` (stable, not the
