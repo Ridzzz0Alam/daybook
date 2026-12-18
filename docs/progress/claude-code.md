@@ -4,10 +4,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-18 22:10 (UTC)
+- **Updated:** 2026-12-18 22:25 (UTC)
 - **Task:** 001-T7, Vercel deploys + error tracking + uptime, from docs/specs/001-project-setup/tasks.md
 - **Branch:** feat/001-t7-deploy-observability (last code commit: ee422da, pushed: yes)
-- **Why paused:** human starting a new context window; blocked on the human's OK to fix a Vercel setting
+- **Why paused:** checkpoint after the Vercel fixes and the uptime monitor; next is the T7 docs
 
 ### Done so far
 - T6 merged (CI green on `main`, b71520b). STATUS.md on `main` says Active task T7, Blocked on nothing.
@@ -30,30 +30,23 @@ Rules and template: [README.md](README.md). Read this file at the start of every
   `main` (checked on the Deployments page). Production domain: `daybook-nu-amber.vercel.app`.
 
 ### In progress
-- **Found: production serves Vercel's own `404 NOT_FOUND` for every path** (`/`, `/api/health`), header
-  `X-Vercel-Error: NOT_FOUND`. Cause: Vercel → daybook → Settings → Build and Deployment → Framework Preset
-  is **"Other"** (project created in T0 before the Next.js app existed). Previews are affected too.
-- I selected "Next.js" in that dropdown but **did not save**: auto mode blocked the Save click as an
-  unapproved cloud change. I asked the human for approval; no answer yet. Nothing in Vercel was changed.
+- [browser] Fixed (by the human): Vercel Framework Preset "Other" -> "Next.js" and production redeployed;
+  production served Vercel's own `404 NOT_FOUND` for every path before. Now `GET /api/health` -> 200
+  `{"status":"ok","db":"ok"}` from `fra1`.
+- [browser] Fixed (by the human, on my recommendation): Vercel Node.js Version 26.x -> 24.x to match `.nvmrc`
+  and CI. Applies from the next deploy (the merge into `main` redeploys production).
+- [browser] Better Stack uptime monitor created: `https://daybook-nu-amber.vercel.app/api/health`, "URL becomes
+  unavailable", every 3 minutes, e-mail to the primary responder, monitor id 5444462. First check: Up.
 
 ### Next step
-1. Ask the human (again, plainly) to approve: save Framework Preset = Next.js on Vercel project `daybook`, then
-   redeploy the current production deployment (b71520b) from the Deployments page. Or the human clicks Save
-   and redeploys. Runbook 001 part C step 1 already specifies framework Next.js.
-2. Also check Settings → Build and Deployment → Node.js Version is 24.x (matches `.nvmrc`); ask before changing.
-3. `curl -i https://daybook-nu-amber.vercel.app/api/health` → expect 200 `{"status":"ok","db":"ok"}`.
-   Production `DATABASE_URL` points at Neon `main`, which is not migrated; `/api/health` needs no table.
-4. [browser] Runbook part E.1: Better Stack uptime monitor on `https://daybook-nu-amber.vercel.app/api/health`,
-   every 3 minutes, email alerts (human signs in to Better Stack if asked).
-5. Write DEVLOG entry (Sentry setup, proxy gate, Framework Preset finding) and the T7 STATUS handoff; ask the
-   human to send Gemini Neon the second-review prompt for `feat/001-t7-deploy-observability`.
-6. After review applied: merge into `main` (rule 6; not a rule 4 branch, but it adds a Vercel env flow).
-7. Production error test (the human's one-time OK, already given): add `ERROR_TEST_ENABLED=true` to Vercel
+1. Write DEVLOG entry (Sentry setup, proxy gate, Framework Preset + Node findings) and the T7 STATUS handoff;
+   ask the human to send Gemini Neon the second-review prompt for `feat/001-t7-deploy-observability`.
+2. After review applied: merge into `main`; confirm the production deploy built with Node 24 and is healthy.
+3. Production error test (the human's one-time OK, already given): add `ERROR_TEST_ENABLED=true` to Vercel
    production env, redeploy, open `/debug/error-test`, click both buttons, confirm both errors in Better Stack
    (ADR 0004 fallback if the browser error does not arrive), then **immediately remove the variable and
    redeploy**, and confirm both paths answer 404 again.
-8. Closing T7 docs (handoff results, tick T7, reset this file to idle) on a small `docs/` branch, since
-   nothing is committed on `main` directly. Then T8 (README).
+4. Closing T7 docs (handoff results, tick T7, reset this file to idle) on a small `docs/` branch. Then T8.
 
 ### Open questions / blockers
 - Waiting on the human's approval to save the Vercel Framework Preset and redeploy production.
