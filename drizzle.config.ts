@@ -1,8 +1,9 @@
 import { defineConfig } from "drizzle-kit";
 import { parseEnv } from "./src/lib/env";
-import { loadEnvLocal } from "./src/lib/load-env-file";
+import { existsSync } from "node:fs";
 
-loadEnvLocal();
+// Tools outside Next.js (drizzle-kit) do not load .env.local themselves; variables already set win.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 export default defineConfig({
   dialect: "postgresql",
