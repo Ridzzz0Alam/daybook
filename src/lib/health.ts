@@ -23,7 +23,10 @@ export async function checkDatabase(
     timer = setTimeout(() => resolve("timeout"), timeoutMs);
   });
   try {
-    const outcome = await Promise.race([Promise.resolve().then(ping), timedOut]);
+    const answered = Promise.resolve()
+      .then(ping)
+      .then(() => "ok" as const);
+    const outcome = await Promise.race([answered, timedOut]);
     if (outcome === "timeout") {
       console.error(`Health check: database did not answer within ${timeoutMs} ms`);
       return "unreachable";
