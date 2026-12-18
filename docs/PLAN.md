@@ -184,6 +184,8 @@ Concepts: **authorization** beyond ownership (roles per list); **real-time** wit
 
 Build: structured logging, metrics, tracing, dashboards, alerts, backups and restore drill, feature flags,
 zero-downtime migrations, load tests (k6), security review, privacy policy, data export and account deletion.
+Also a same-origin `tunnel` route for browser error events, so content blockers that stop requests to the
+error-tracking host (`ERR_BLOCKED_BY_CLIENT`) do not hide real users' errors (found in spec 001, T7).
 
 Concepts: **observability** (logs, metrics, traces); **SLOs and error budgets**; **backup and point-in-time
 recovery**; **expand/contract migrations**; **connection pooling** for serverless; **GDPR** basics.

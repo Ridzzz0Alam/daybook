@@ -68,7 +68,7 @@ plus any extra step. Order of work: T0 → T1 → T3 → T2
   - Acceptance: a pushed branch shows a green check; a deliberately failing test turns it red.
   - Depends on: T3, T4.
 
-- [ ] **T7: Vercel deploys + error tracking + uptime**
+- [x] **T7: Vercel deploys + error tracking + uptime**
   - Owner: Claude Code (Sentry SDK code and runbook part E in Chrome)
   - Reviewers: Claude Code self-check, Gemini Neon (code and the part E handoff)
   - Do: confirm a preview per pushed branch and production from `main`; add the Sentry Next.js SDK with Better Stack's DSN;
