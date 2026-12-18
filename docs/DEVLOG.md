@@ -14,6 +14,20 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-18: Connecting Drizzle to Neon (driver, URL, version)
+**As a user:** I want the app to reach its database reliably on Vercel without paying for a connection pooler.
+**Problem:** Neon offers a direct and a pooled connection string, and several drivers (HTTP, WebSocket, TCP).
+Drizzle's docs now default to the 1.0 release candidate, while npm's `latest` is 0.45.4.
+**Options:** pooled URL + TCP driver (classic, but serverless functions open many connections); HTTP driver
+(one HTTPS request per query, nothing to pool, no interactive transactions); 1.0 RC vs stable 0.45.
+**Decision:** the Neon HTTP driver with the one direct URL already in Vercel: HTTP needs no pooler, so a
+second (pooled) variable adds nothing yet. Pinned stable `drizzle-orm@0.45.4` and `drizzle-kit@0.31.11`
+(ADR 0002 says pin; an RC can still break). Integration tests use the Neon `test` branch, never `dev`.
+**Result:** the first migration creates `app_meta`; integration tests write, overwrite and read it.
+**What I'd do at scale:** move transactional paths (sync push, outbox) to the WebSocket driver as planned;
+note that the HTTP migrator runs without a transaction, so a failing migration is not rolled back. Upgrade to
+Drizzle 1.0 as its own chore once it is stable.
+
 ## 2026-12-18: Pinning Node 24 instead of the Active LTS 26
 **As a user:** I want `pnpm dev` and deploy previews to behave the same on my machine, in CI and on Vercel.
 **Problem:** Node 26 (Lithium) became Active LTS in October 2026, so the "current LTS" is 26, but this
