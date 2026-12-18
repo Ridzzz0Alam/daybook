@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T5, health check route (Owner: Claude Code, moved from DeepSeek at the human's request),
-  then T6, CI (Owner: Claude Code). Reviewers as in `tasks.md`.
+- **Active task:** T6, CI (Owner: Claude Code). Reviewers as in `tasks.md`.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -16,7 +15,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
-- **Blocked on:** Gemini Neon's second review of T5 (branch `feat/001-t5-health`), then Claude Code merges it
+- **Blocked on:** nothing
 - **Production URL:** not deployed yet
 
 ## Handoff log
@@ -44,8 +43,10 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   unreachable `.invalid` host → 503; `connection()` is stubbed because it needs a live request). `lint`,
   `typecheck`, `test` (27 tests) and `build` pass; `build` lists `/api/health` as dynamic. Against `next
   start`: 200 with the `dev` database, 503 in 3.08 s with an unreachable `DATABASE_URL`.
-- Not done / next step: Gemini Neon's second review of `feat/001-t5-health`; then Claude Code applies it and
-  merges (not a rule 4 branch). Then T6 (Claude Code, CI).
+- Gemini Neon's second review (approve with nits) applied: the ping result is mapped to `"ok"` before the race,
+  so a ping resolving to the string `"timeout"` no longer reads as a timeout (new test); the unit tests stub
+  `console.error` and assert the exact log line (28 tests now).
+- Not done / next step: none; Claude Code merges under review rule 6 (not a rule 4 branch). Next: T6 (CI).
 - Decisions made: DEVLOG "A health check that never hangs and is never cached". No e2e test for the route: it
   would need a real `DATABASE_URL` in CI next to `TEST_DATABASE_URL`; T6 decides how CI provides a database.
 - Problems noticed outside this task: Dependabot alert #1 (medium): `esbuild@0.18.20`, pulled in by T4's
