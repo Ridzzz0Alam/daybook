@@ -28,7 +28,8 @@ Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work:
   - Reviewers: Claude Code
   - Do: `src/lib/env.ts` parsing env with Zod; `.env.example` with `DATABASE_URL`.
   - Acceptance: the app fails fast with a clear message when a required variable is missing.
-  - Test: unit tests for valid and missing env.
+  - Test: unit tests for valid and missing env. Then delete `src/lib/smoke.ts` and `src/lib/smoke.test.ts`
+    (T3 placeholders; code that exists only for a test is dead code).
   - Depends on: T1, T3 (unit tests need Vitest; both change package.json).
 
 - [x] **T3: Test tooling and `pnpm check`**
@@ -60,6 +61,8 @@ Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work:
   - Reviewers: Claude Code + the human reads the diff (handles secrets, review rule 4)
   - Do: `.github/workflows/ci.yml` running `pnpm check` on PRs and `main`, using a Neon test branch via a GitHub secret
     (secret added in runbook part A or with `gh secret set`).
+  - Note: run e2e in CI against a production build (`pnpm build && pnpm start` as Playwright's `webServer`
+    when `CI` is set), not `pnpm dev`.
   - Acceptance: a PR shows a green check; a deliberately failing test turns it red.
   - Depends on: T3, T4.
 

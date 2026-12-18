@@ -4,4 +4,4 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Next assigned task: 001-T3.
+Idle: no task in progress. Last task: 001-T3, merged in PR #4.

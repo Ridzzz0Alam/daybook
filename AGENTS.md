@@ -113,6 +113,8 @@ Modules talk to each other only through their `service/` exports. No module impo
 - **The human is the sole author.** Commit with the human's own git `user.name`/`user.email`. Never add
   `Co-Authored-By`, "Generated with" or similar lines naming any AI agent, in commits or PR bodies, and never push or
   open PRs as a bot or app account. Agent names belong only in docs (STATUS handoffs, PR template fields).
+  Never accept a bot's review suggestion with GitHub's "Commit suggestion" button: it adds a `Co-authored-by`
+  trailer for the bot. Apply the change by hand in a normal commit.
 
 ## Saving progress
 

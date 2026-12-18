@@ -82,7 +82,11 @@ it to Gemini. It is never retried a third time unchanged.
 5. Reviewers report findings; the author fixes them. Reviewers do not push commits to the author's branch.
 6. Disagreement between reviewers, or between reviewer and author: the tech lead decides and notes why in the
    PR; if it is a design trade-off, it becomes an ADR or DEVLOG entry. The human can overrule.
-7. The human merges after the required reviews pass.
+7. The human merges after the required reviews pass. Before merging, check the PR number matches the one
+   the reviewer approved.
+8. **CodeRabbit** (GitHub app) posts automated reviews on PRs. It is advisory: it never replaces the main or
+   second review. The main reviewer reads its comments and decides which to act on; the author applies them
+   by hand. Never use GitHub's "Commit suggestion" button on its comments (see AGENTS.md, Git).
 
 ### Questions and blockers
 
