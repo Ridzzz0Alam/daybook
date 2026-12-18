@@ -111,6 +111,8 @@ Modules talk to each other only through their `service/` exports. No module impo
 - Branch per task: `feat/NNN-short-name`, `fix/...`, `docs/...`, `chore/...`.
 - Conventional Commits (`feat(tasks): add fractional ordering`). Small commits.
 - Never push to `main` directly, force-push, or rewrite shared history. Open a PR using `.github/pull_request_template.md`.
+- **PR descriptions are for a human reader:** plain sentences saying what changed, why, and how to check it.
+  No file-by-file lists, no unexplained jargon. The template's comment has the rules.
 - **The human is the sole author.** Commit with the human's own git `user.name`/`user.email`. Never add
   `Co-Authored-By`, "Generated with" or similar lines naming any AI agent, in commits or PR bodies, and never push or
   open PRs as a bot or app account. Agent names belong only in docs (STATUS handoffs, PR template fields).

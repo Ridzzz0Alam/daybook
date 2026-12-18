@@ -155,11 +155,13 @@ Report, most serious first, each with file:line, why it matters, and the change 
   3. AGENTS.md rule violations and security issues (secrets, missing userId scoping, unvalidated input)
   4. UI and accessibility issues, if the task has UI
   5. nits (label them as nits)
+  6. the PR description: if a non-developer could not follow it, give a rewritten version
 Say which of Claude Code's findings you disagree with, if any. Do not rewrite the code.
 End with one verdict: approve, approve with nits, or changes requested.
 ```
 
-The human pastes Gemini Neon's reply to Claude Code, which applies it (review rule 3).
+The human pastes Gemini Neon's reply to Claude Code, which applies it (review rule 3), including any rewritten
+PR description (with `gh pr edit`).
 
 ### Checkpoint (paste when you want to stop, or when the agent's context is getting full)
 
