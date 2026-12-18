@@ -4,8 +4,8 @@ Accounts set up in T0: GitHub, Neon, Vercel, Better Stack. Sentry exists as a fa
 Needed later: Google Cloud (Phase 1), Cloudflare and Resend (Phase 5). Sentry is kept as a fallback only (ADR 0004).
 
 Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". From T2 on, every task is reviewed by
-Claude Code (review and fix) and then Gemini Neon (second review); the Reviewers lines below add only extra
-steps. Order of work: T0 → T1 → T3 → T2
+Claude Code (review and fix) and then Gemini Neon (second review); each Reviewers line below spells this out,
+plus any extra step. Order of work: T0 → T1 → T3 → T2
 → T4 → (T5, T6 in parallel) → T7 → T8.
 
 - [x] **T0 [browser]: Cloud dashboards setup**

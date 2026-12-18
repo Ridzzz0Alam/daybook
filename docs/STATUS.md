@@ -32,6 +32,23 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-18, Claude Opus 5.5, process (readable PR descriptions)
+- Done: confirmed PR #3 merged (`327a100`). At the human's request, PR descriptions are now written for a
+  human reader: four plain headings (What this changes, Why, How to check it, Worth knowing) set as a rule in
+  AGENTS.md (Git). At the human's request the PR template file and its checklist and reviewer lines were then
+  removed; and Gemini Neon's second-review prompt now checks the description and proposes a
+  rewrite when it is hard to follow. Rewrote PR #3's description in the new style.
+- Not done / next step: human merges this PR; then T2 (DeepSeek).
+- Decisions made: the author writes the description (knows the change best); Gemini only proposes rewrites,
+  since it does not post on GitHub.
+- Gemini Neon's second review of PR #3 (done after merge, findings applied here): fixed the failing
+  `gh pr view --comments` in its prompt (GitHub's Projects-classic error) and added `git fetch`; made resuming
+  work when checkpoints live on a task branch; replaced `git add -A` in checkpoint commits with named files;
+  stopped checkpointing reviews in progress files (Gemini cannot commit); added the idle reset to the Session
+  end prompt; three wording nits. Not applied: changing "review rule 8" in an older handoff entry, since the
+  log records what was true then.
+- Problems noticed outside this task: the `.github/modernize/` lint warnings question is still open.
+
 ### 2026-12-18, Claude Opus 5.5, process (team roles changed)
 - Done: at the human's request, Gemini Neon no longer writes code: it writes UI design docs
   (`docs/specs/NNN-*/ui.md`) and second-reviews every task. Claude Code and DeepSeek write the code. New review
