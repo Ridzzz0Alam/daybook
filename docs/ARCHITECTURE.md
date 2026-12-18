@@ -79,6 +79,14 @@ Conventions for every table:
 - `created_at`, `updated_at timestamptz`; `deleted_at timestamptz null` for soft delete.
 - `version` / HLC column on synced tables (section 5).
 
+One exception: `app_meta(key, value, updated_at)` holds app-wide metadata, belongs to no user, and has no
+`user_id`. Its queries (`src/lib/db/app-meta.ts`) are the only ones not scoped by `userId`.
+
+Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, Neon HTTP driver), `schema.ts`, and
+`app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
+`pnpm db:migrate`. Integration tests run against the Neon `test` branch (`TEST_DATABASE_URL`) and migrate it
+first (`src/test/global-setup.ts`).
+
 Key `tasks` columns: `list_id`, `parent_id`, `title`, `notes`, `status`, `priority`, `position text`
 (fractional index), `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA), `rrule text`,
 `completed_at`. Indexes start with `(user_id, ...)`, for example `(user_id, list_id, position)` and

@@ -4,5 +4,4 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last work: switched the repo to no pull requests (branches merge directly into
-`main`, review rule 6) and merged 001-T2. Next for the tech lead: T4, Drizzle + Neon + first migration.
+Idle: no task in progress. Last task: 001-T4 (branch feat/001-t4-drizzle).
