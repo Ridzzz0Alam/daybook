@@ -35,10 +35,11 @@ Specify → Plan → Tasks → Implement → Review → Record
    each with acceptance criteria, the test that proves it, an **Owner** and **Reviewers** (see "Team and roles").
 4. **Implement** (the task's owner, one task per session). Branch, write the failing test, implement, run `pnpm check`.
 5. **Review** (after every task: Claude Code reviews and fixes, then Gemini Neon reviews the result and
-   suggests changes, then the human merges; see "Review rules"). Review the diff against the task's acceptance
-   criteria, AGENTS.md rules and the ADRs. Cross-model review catches blind spots that self-review misses.
+   suggests changes, then Claude Code applies them and merges; see "Review rules"). Review the diff against the
+   task's acceptance criteria, AGENTS.md rules and the ADRs. Cross-model review catches blind spots that
+   self-review misses.
 6. **Record** (the owner). Update `docs/STATUS.md`, tick the task in `tasks.md`, add to `docs/DEVLOG.md` if a
-   real decision or problem came up. The human merges.
+   real decision or problem came up. Claude Code merges (review rule 6).
 
 Never skip from spec straight to code.
 
@@ -46,8 +47,8 @@ Never skip from spec straight to code.
 
 | Role | Agent | Does | Does not |
 |---|---|---|---|
-| Owner | the human | approves specs and plans, merges to `main`, signs in, handles secrets and money, breaks ties | |
-| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge; count a check of its own code as a review |
+| Owner | the human | approves specs and plans, reads the diff of high-risk PRs, signs in, handles secrets and money, breaks ties | |
+| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges PRs once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge before both reviews are done; count a check of its own code as a review |
 | Mid developer | DeepSeek v4.1 Flash 1214 | implements tightly specified tasks that follow an existing pattern: CRUD, UI views and components (from Gemini's design), route handlers, tests from given cases, docs | design decisions, schema design, auth, sync or merge logic |
 | UI/UX designer + **second reviewer** | Gemini Neon (the model, not the Neon database) | writes the UI design for each spec with screens (`docs/specs/NNN-*/ui.md`: screens, layout, components, states, copy, accessibility); reviews every task after Claude Code's fixes and suggests changes | write or edit code, config, tests or migrations; push commits; write specs or ADRs alone (it proposes, the tech lead records) |
 
@@ -68,7 +69,7 @@ it over. It is never retried a third time unchanged.
 
 ### Review rules
 
-Every task, whoever wrote it, goes through the same two passes before the human merges:
+Every task, whoever wrote it, goes through the same two passes before Claude Code merges it:
 
 1. **First review and fix (Claude Code).** Claude Code reviews the PR with the First review prompt below and
    **pushes the fixes itself** to the task branch, one commit per fix or group of related fixes, each message
@@ -79,12 +80,17 @@ Every task, whoever wrote it, goes through the same two passes before the human 
    For a task Claude Code wrote, this is the only independent review.
 3. **Apply (Claude Code).** Claude Code applies each suggestion it agrees with as its own commit, and answers
    the rest with a one-line reason. If a suggestion changes behaviour or design, the human decides.
-4. **Human reads the diff** before merging when Claude Code wrote a high-risk PR: one that changes the
+4. **Human reads the diff** and says it may merge when Claude Code wrote a high-risk PR: one that changes the
    database schema or adds a migration; touches auth, sessions, tokens, secrets or permissions (`userId`
    scoping); touches sync, merge rules, HLC, the job/reminder pipeline or webhooks; or changes `contracts/`.
 5. Disagreement between Claude Code and Gemini Neon: the human decides. If it is a design trade-off, it becomes
    an ADR or DEVLOG entry.
-6. The human merges after both passes. Before merging, check the PR number matches the one that was reviewed.
+6. **Merge (Claude Code).** Claude Code merges with `gh pr merge <n> --merge --delete-branch` once all of
+   these hold: both passes are done and rule 3 is applied; `pnpm check` passes on the branch and every GitHub
+   check on the PR is green; no question is waiting for the human (rules 3 and 5); for a rule 4 PR, the human
+   has said it may merge. Before merging, check the PR number and head commit match the ones that were
+   reviewed. A fix pushed after the second review needs a new second review unless it only applies that
+   review's own suggestions. The human never has to open or merge a PR, but can still merge or block any.
 7. **CodeRabbit** (GitHub app) posts automated reviews on PRs. It is advisory: it never replaces either review.
    Claude Code reads its comments in the first pass and decides which to act on, applying them by hand. Never
    use GitHub's "Commit suggestion" button on its comments (see AGENTS.md, Git).
@@ -193,7 +199,8 @@ Show me the summary.
 
 ## Guardrails
 
-- Agents never merge to `main`, delete data, change production env vars, or spend money. The human does.
+- Only Claude Code merges to `main`, and only under review rule 6; other agents never merge. No agent pushes
+  to `main` directly, deletes data, changes production env vars, or spends money. The human does those.
 - Keep `AGENTS.md` and `CLAUDE.md` short. If an agent keeps making the same mistake, add one line to
   AGENTS.md; if a rule is never needed, delete it.
 - Give agents current docs (Context7 MCP or official docs) instead of trusting their memory of library APIs.

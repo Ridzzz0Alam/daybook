@@ -4,5 +4,5 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last work: post-merge review of PR #4 (001-T3), no blocking findings; process
-update in PR #3. Next for the tech lead: review T2 (DeepSeek) when its PR is open.
+Idle: no task in progress. Last work: process change, Claude Code now merges reviewed PRs (review rule 6).
+Next for the tech lead: first review of PR #6 (001-T2, DeepSeek).

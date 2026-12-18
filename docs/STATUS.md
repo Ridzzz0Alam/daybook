@@ -32,6 +32,19 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-18, Claude Opus 5.5, process (Claude Code merges PRs)
+- Done: at the human's request, the human no longer opens or merges PRs. Claude Code merges each PR once
+  both reviews are done, their suggestions are applied, `pnpm check` and the PR's GitHub checks pass, and no
+  question is waiting for the human (WORKFLOW.md review rule 6). For high-risk PRs (rule 4) the human still
+  reads the diff and says when it may merge. Updated AGENTS.md (Team, Git), WORKFLOW.md (loop, roles, review
+  rules, guardrails) and PLAN.md. Branch protection on `main` is unchanged: it requires a PR and 0 approvals,
+  so `gh pr merge` works without touching GitHub settings.
+- Not done / next step: first review of PR #6 (T2, DeepSeek).
+- Decisions made: kept PRs and branch protection rather than pushing to `main`, so every change still gets
+  a preview deployment, CI (from T6) and a reviewable history. A fix pushed after Gemini's review needs a new
+  second review unless it only applies that review's suggestions.
+- Problems noticed outside this task: the `.github/modernize/` lint warnings question is still open.
+
 ### 2026-12-18, Claude Opus 5.5, process (readable PR descriptions)
 - Done: confirmed PR #3 merged (`327a100`). At the human's request, PR descriptions are now written for a
   human reader: four plain headings (What this changes, Why, How to check it, Worth knowing) set as a rule in

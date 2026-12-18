@@ -16,7 +16,7 @@ It is also a portfolio project, so every non-trivial design decision must be exp
 
 | Agent | Role |
 |---|---|
-| Claude Code | senior tech lead and senior developer: writes the hard tasks, first reviewer of every task (reviews and fixes), all [browser] tasks |
+| Claude Code | senior tech lead and senior developer: writes the hard tasks, first reviewer of every task (reviews and fixes), merges reviewed PRs, all [browser] tasks |
 | DeepSeek v4.1 Flash 1214 | mid developer |
 | Gemini Neon | UI/UX designer and second reviewer of every task; **writes no code** |
 
@@ -111,6 +111,7 @@ Modules talk to each other only through their `service/` exports. No module impo
 - Branch per task: `feat/NNN-short-name`, `fix/...`, `docs/...`, `chore/...`.
 - Conventional Commits (`feat(tasks): add fractional ordering`). Small commits.
 - Never push to `main` directly, force-push, or rewrite shared history. Open a PR with a short description.
+- Only Claude Code merges PRs, after both reviews (`docs/WORKFLOW.md`, review rule 6). Other agents never merge.
 - **PR descriptions are for a human reader:** the human may read them weeks later. Use plain sentences under
   four headings: What this changes, Why, How to check it, Worth knowing. Usually 3 to 8 sentences in total.
   No file-by-file lists, no unexplained jargon, no checklists, no "written by / reviewed by" lines.
