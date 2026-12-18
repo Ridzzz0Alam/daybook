@@ -58,7 +58,7 @@ plus any extra step. Order of work: T0 → T1 → T3 → T2
   - Test: integration tests for both cases.
   - Depends on: T4.
 
-- [ ] **T6: CI**
+- [x] **T6: CI**
   - Owner: Claude Code
   - Reviewers: Claude Code self-check, Gemini Neon, and the human reads the diff (handles secrets, review rule 4)
   - Do: `.github/workflows/ci.yml` running `pnpm check` on pushes to every branch, `main` included, using a Neon test branch via a GitHub secret

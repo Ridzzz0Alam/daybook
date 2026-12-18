@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T6, CI (Owner: Claude Code). Reviewers as in `tasks.md`.
+- **Active task:** T7, Vercel deploys + error tracking + uptime (Owner: Claude Code). Reviewers as in `tasks.md`.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -30,6 +30,36 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, task 001-T6 (CI)
+- Done: merged T5 into `main` after Gemini Neon's review was applied. `.github/workflows/ci.yml` runs on every
+  push (any branch, `main` included) and on manual dispatch: job `check` (lint, typecheck, `pnpm test` with
+  the `TEST_DATABASE_URL` secret) and job `e2e` (Playwright against `pnpm build && pnpm start`, with
+  `DATABASE_URL` set to the same Neon `test` branch; uploads the report on failure). Actions are pinned to
+  commit SHAs (checkout v7.0.1, setup-node v7.2.0, pnpm/action-setup v6.1.1, upload-artifact v7.0.2); Node
+  from `.nvmrc`, pnpm from `packageManager`; read-only token; older runs on the same branch are cancelled,
+  except on `main`. `playwright.config.ts` uses the production build when `CI` is set.
+- Tests added: `e2e/health.spec.ts` (`/api/health` → 200, `no-store`, `{"status":"ok","db":"ok"}`), which
+  closes the gap noted in T5. Locally: `lint`, `typecheck`, `test` (28) and `test:e2e` (2) pass.
+- Acceptance: run 50391637642 on this branch is green (both jobs, under a minute). A throwaway branch
+  `chore/ci-red-check` with `expect(1).toBe(2)` turned `check` red (e2e stayed green); branch deleted.
+- Gemini Neon's second review (approve with nits) applied: `e2e` now `needs: check`, so it runs after the
+  integration setup has migrated the `test` branch it reads, is skipped when `check` fails, and no longer
+  races `check` to save the pnpm cache (costs about a minute of wall time). Not applied: moving `pnpm build`
+  out of Playwright's `webServer` into its own CI step; with one small app the single command is simpler,
+  revisit when builds get slow. The human read the diff and said it may merge (rule 4).
+- Not done / next step: none; Claude Code merges. Next: T7 (Claude Code: Vercel deploys, Sentry SDK, uptime;
+  runbook part E in Chrome).
+- Decisions made: DEVLOG "CI without pull requests". **No required status checks on `main`** (the T0 handoff
+  planned them "after T6"): with no pull requests, the merge commit is made locally, so a required check
+  could never pass on it before the push and every push to `main` would be refused. The merging agent runs the
+  checks on the merged result instead (review rule 6), and CI runs on `main` after each push.
+- Problems noticed outside this task: concurrent CI runs share the Neon `test` branch; two runs migrating at
+  the same moment could collide (spec 001 stretch goal: a Neon branch per CI run). This machine was missing
+  the Chromium build for the installed Playwright; fixed with `pnpm exec playwright install chromium`.
+  First CI run warned that both jobs raced to save the pnpm cache (harmless).
+- Commands to verify: `gh run list --branch feat/001-t6-ci`, `corepack pnpm test:e2e` (with a dev server
+  running, since `pnpm` is not on PATH here)
 
 ### 2026-12-18, Claude Opus 5.5, task 001-T5 (health check route)
 - Done: merged T4 into `main` after the human's OK. Took T5 over from DeepSeek at the human's request

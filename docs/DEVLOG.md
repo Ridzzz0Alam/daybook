@@ -14,6 +14,27 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-18: CI without pull requests
+**As a user:** I want every pushed branch checked automatically, so broken code is caught before it reaches `main`.
+**Problem:** this repo merges branches straight into `main` with no pull requests, so the usual "required checks
+on a PR" gate does not exist. CI also needs a database for integration and e2e tests without ever touching
+`dev` or production.
+**Options:** run e2e against `pnpm dev` (fast, but not what ships) vs a production build; a Neon branch per CI
+run (isolated, but needs a Neon API key in CI) vs the existing `test` branch; actions pinned by tag vs by
+commit SHA.
+**Decision:** two jobs on every push: `check` (lint, typecheck, Vitest with `TEST_DATABASE_URL`) and `e2e`
+(Playwright against `pnpm build && pnpm start`, with `DATABASE_URL` set to the `test` branch, which also lets
+e2e call `/api/health` against a real database). Actions pinned to full commit SHAs (a moved tag cannot change
+what runs), read-only token, `persist-credentials: false`, secrets only on the steps that need them.
+No required status checks on `main`: the merge commit is created locally, so a required check could never have
+passed on it before the push; instead the merging agent runs the checks on the merged result (review rule 6),
+and CI runs again on `main` after the push.
+**Result:** the first run was green (both jobs under a minute); a throwaway branch with `expect(1).toBe(2)`
+turned the `check` job red, then the branch was deleted.
+**What I'd do at scale:** pull requests with required checks and a merge queue, so `main` only ever receives
+commits CI has already passed; a Neon branch per CI run so concurrent runs cannot race on one shared test
+database.
+
 ## 2026-12-18: A health check that never hangs and is never cached
 **As a user:** I want an uptime monitor to tell me within seconds when the app or its database is down.
 **Problem:** Neon suspends idle computes, so the first query after a pause is slow, and a database that is down
