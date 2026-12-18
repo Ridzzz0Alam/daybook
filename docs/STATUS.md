@@ -6,14 +6,16 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T2 (DeepSeek), validated environment config
+- **Active task:** T2, validated environment config. Owner: DeepSeek. Reviewers: Claude Code (review and fix),
+  then Gemini Neon.
+- **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` protected); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
-- **Team:** Claude Code (tech lead, main reviewer), Gemini Neon (senior dev, second reviewer), DeepSeek v4.1
-  Flash 1214 (mid dev). See `docs/WORKFLOW.md`.
+- **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
+  (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
 - **Production URL:** not deployed yet
 
@@ -29,6 +31,34 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, process (team roles changed)
+- Done: at the human's request, Gemini Neon no longer writes code: it writes UI design docs
+  (`docs/specs/NNN-*/ui.md`) and second-reviews every task. Claude Code and DeepSeek write the code. New review
+  flow for every task: Claude Code reviews and pushes fixes, Gemini Neon reviews the result and suggests changes,
+  Claude Code applies them, the human merges. Updated AGENTS.md, WORKFLOW.md (roles, assignment, review rules,
+  two review prompts), PLAN.md (team by phase), spec 001 tasks (T4, T6, T7 now owned by Claude Code), the tasks
+  template, the PR template, progress files and README. `.gemini/settings.json` now limits Gemini CLI with a
+  `tools.core` allowlist: read/search tools, confirmed file writes, read-only `git`/`gh` commands.
+- Not done / next step: human merges PR #3; then T2 (DeepSeek).
+- Decisions made: the reviewer now fixes findings itself instead of returning them to the author (faster with
+  a mid-level author, and Gemini's second pass checks the fixes). A Claude Code check of its own task is not a
+  review; Gemini is the independent reviewer there, and the human reads the diff of high-risk ones. Gemini's
+  limits sit in `tools.core` because Gemini CLI's project-level policy files are documented as not working yet.
+- Problems noticed outside this task: the `.github/modernize/` lint warnings question is still open.
+
+### 2026-12-18, Claude Opus 5.5, post-merge review of PR #4 (001-T3) + process
+- Done: PR #4 (T3) was merged before review (PR #3 was meant). Reviewed it on `main` afterwards: authorship
+  clean, `pnpm check` and `pnpm test:e2e` pass, configs match the spec. No blocking findings. Follow-ups
+  folded into tasks: T2 deletes `src/lib/smoke.ts` and its test once real tests exist (code that exists only
+  for a test is dead code); T6 runs e2e against a production build, not `pnpm dev`. Merged `main` into PR #3
+  and resolved this file. Recorded the human's decision to keep CodeRabbit as an advisory reviewer
+  (WORKFLOW.md review rule 8, AGENTS.md Git rule against its "Commit suggestion" button).
+- Not done / next step: human merges PR #3; then T2 (DeepSeek).
+- Decisions made: CodeRabbit is advisory only and never counts as a required review. Its suggestions are
+  applied by hand, because GitHub's "Commit suggestion" adds a `Co-authored-by` trailer for the bot.
+- Problems noticed outside this task: an untracked local folder `.github/modernize/.runtime/agent-hooks/`
+  (from an editor extension, not in git) makes `pnpm lint` print 4 warnings; asked the human.
 
 ### 2026-12-18, Gemini Neon, task 001-T3
 - Done: installed `vitest@5.1.2` (unit/integration test runner) and `@playwright/test@1.66.0` (e2e test runner,
@@ -49,6 +79,20 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` (pre-existing, outside T3); `pnpm add`
   printed a peer-dependency warning (`pnpm peers check`). Left both untouched.
 - Commands to verify: `pnpm check`, `pnpm test:e2e`
+
+### 2026-12-18, Claude Opus 5.5, process (progress checkpoints + task order)
+- Done: reviewed PR #2 (001-T1): requested changes (broken pnpm 11.13.0 pin failed the Vercel deploy;
+  `next dev` rewrote AGENTS.md), then approved after fixes. Added `docs/progress/` with one checkpoint file per
+  agent plus rules, template and idle state; wired it into AGENTS.md, WORKFLOW.md (Checkpoint and Resume
+  prompts) and README. Reordered spec 001: T3 before T2, since T2's unit tests need Vitest and both touch
+  `package.json`. Added a pointer to Next.js's bundled docs in AGENTS.md (replaces the block `next dev` used
+  to write, now disabled by `agentRules: false`).
+- Not done / next step: T3 (Gemini Neon), then T2 (DeepSeek).
+- Decisions made: progress files are committed on the task branch (survive a lost machine state and are
+  visible to reviewers), one per agent (no conflicts between parallel agents), reset to idle when the task
+  merges (no stale checkpoints on `main`).
+- Problems noticed outside this task: CodeRabbit is installed on the repo; it is not part of the review
+  workflow (asked the human).
 
 ### 2026-12-18, DeepSeek v4.1 Flash 1214, task 001-T1
 - Done: scaffolded the Next.js app with `create-next-app@16.5.3` in a temp folder and copied the generated

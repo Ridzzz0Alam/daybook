@@ -16,16 +16,18 @@ It is also a portfolio project, so every non-trivial design decision must be exp
 
 | Agent | Role |
 |---|---|
-| Claude Code | senior tech lead, main reviewer of every PR, all [browser] tasks |
-| Gemini Neon | senior developer, part-time second reviewer |
+| Claude Code | senior tech lead and senior developer: writes the hard tasks, first reviewer of every task (reviews and fixes), all [browser] tasks |
 | DeepSeek v4.1 Flash 1214 | mid developer |
+| Gemini Neon | UI/UX designer and second reviewer of every task; **writes no code** |
 
-Work only on tasks whose **Owner** is you. Never review your own code. Full roles, assignment and review rules:
-`docs/WORKFLOW.md`, "Team and roles".
+Work only on tasks whose **Owner** is you. Gemini Neon never edits code or config files; it writes UI design
+docs and review findings only. A self-check of your own code never counts as a review. Full roles, assignment
+and review rules: `docs/WORKFLOW.md`, "Team and roles".
 
 ## Read before you work
 
 1. `docs/STATUS.md`: current state, the active task, and the last agent's handoff notes. **Always read first.**
+   Then your own file in `docs/progress/`: if it holds an active checkpoint, resume from it.
 2. The active spec in `docs/specs/NNN-*/` (`spec.md`, `plan.md`, `tasks.md`).
 3. `docs/ARCHITECTURE.md` for the module you are touching.
 4. Relevant decisions in `docs/adr/`. Do not contradict an accepted ADR; propose a new one instead.
@@ -43,6 +45,7 @@ Work only on tasks whose **Owner** is you. Never review your own code. Full role
 
 Library APIs change fast. Before writing code against a library, check its current docs (Context7 MCP or the official docs).
 Never invent an API from memory. If you could not check, say so in your summary.
+For Next.js, the docs matching the installed version ship in `node_modules/next/dist/docs/`.
 
 ## Commands
 
@@ -111,13 +114,22 @@ Modules talk to each other only through their `service/` exports. No module impo
 - **The human is the sole author.** Commit with the human's own git `user.name`/`user.email`. Never add
   `Co-Authored-By`, "Generated with" or similar lines naming any AI agent, in commits or PR bodies, and never push or
   open PRs as a bot or app account. Agent names belong only in docs (STATUS handoffs, PR template fields).
+  Never accept a bot's review suggestion with GitHub's "Commit suggestion" button: it adds a `Co-authored-by`
+  trailer for the bot. Apply the change by hand in a normal commit.
+
+## Saving progress
+
+Checkpoint your work in `docs/progress/<your-agent>.md` during a task: after each meaningful step, before
+anything long, immediately when the human says "checkpoint" or "stop", and as soon as your context gets long.
+Commit it on the task branch. Rules and template: `docs/progress/README.md`.
 
 ## Definition of done (for every task)
 
 1. `pnpm check` passes locally.
 2. Acceptance criteria in the task are met and covered by tests.
 3. Docs updated if behaviour or architecture changed (ARCHITECTURE.md, ADR, `.env.example`).
-4. `docs/STATUS.md` updated with a handoff entry (template inside that file).
+4. `docs/STATUS.md` updated with a handoff entry (template inside that file), and your `docs/progress/` file
+   reset to idle.
 5. If you made a design decision with trade-offs, add an entry to `docs/DEVLOG.md`.
 
 ## Browser and dashboard tasks

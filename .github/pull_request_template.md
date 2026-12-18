@@ -19,6 +19,7 @@ Task: `docs/specs/NNN-name/tasks.md` → TN
 ## Written by / reviewed by
 
 Owner (agent/model): 
-Main reviewer: Claude Code (Gemini Neon if Claude Code is the owner)
-Second reviewer (Gemini Neon): required / not required. Required for schema, auth, secrets, sync, jobs,
-webhooks, `contracts/`, or when Claude Code is the owner. See `docs/WORKFLOW.md`, "Review rules". 
+First review and fixes: Claude Code (a self-check if Claude Code is the owner)
+Second review: Gemini Neon (always)
+Human reads the diff: yes / no. Yes when Claude Code is the owner and the PR touches schema, auth, secrets,
+sync, jobs, webhooks or `contracts/`. See `docs/WORKFLOW.md`, "Review rules".

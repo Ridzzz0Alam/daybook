@@ -9,7 +9,7 @@ source of truth, so any agent can pick up where another left off.
 | Tool | Reads | Setup in this repo |
 |---|---|---|
 | Claude Code | `CLAUDE.md` (which imports `AGENTS.md`) | done |
-| Gemini CLI | `GEMINI.md` by default | `.gemini/settings.json` makes it load `AGENTS.md` |
+| Gemini CLI | `GEMINI.md` by default | `.gemini/settings.json` makes it load `AGENTS.md` and limits it to reading, read-only `git`/`gh` commands and confirmed writes (for `ui.md` docs) |
 | Codex, Cursor, Copilot, Jules, Zed, Windsurf, Aider, OpenCode, Cline, Roo and similar | `AGENTS.md` natively or via a setting | check each tool's docs once; point it at `AGENTS.md` |
 | Any model in a plain chat UI | nothing automatically | paste the **session start prompt** below |
 
@@ -27,15 +27,16 @@ Specify → Plan → Tasks → Implement → Review → Record
 
 1. **Specify** (human + tech lead). Copy `docs/specs/_template/` to `docs/specs/NNN-name/` and write
    `spec.md`: the problem, user stories, acceptance criteria, out of scope. No technology choices yet.
-2. **Plan** (tech lead; senior dev may be asked for a second opinion on risky designs). Write `plan.md`: approach,
+2. **Plan** (tech lead; Gemini Neon may be asked for a second opinion on risky designs, and writes the UI
+   design for any spec with screens). Write `plan.md`: approach,
    affected modules, data and API changes, risks, test strategy. New trade-offs become an ADR.
    **The human reviews the plan before any code.**
 3. **Tasks** (tech lead). Split the plan into `tasks.md`: small, ordered tasks, each finishable in one session,
    each with acceptance criteria, the test that proves it, an **Owner** and **Reviewers** (see "Team and roles").
 4. **Implement** (the task's owner, one task per session). Branch, write the failing test, implement, run `pnpm check`.
-5. **Review** (main reviewer, plus the second reviewer when the review rules require it, then the human). Review
-   the diff against the task's acceptance criteria, AGENTS.md rules and the ADRs. Cross-model review catches
-   blind spots that self-review misses.
+5. **Review** (after every task: Claude Code reviews and fixes, then Gemini Neon reviews the result and
+   suggests changes, then the human merges; see "Review rules"). Review the diff against the task's acceptance
+   criteria, AGENTS.md rules and the ADRs. Cross-model review catches blind spots that self-review misses.
 6. **Record** (the owner). Update `docs/STATUS.md`, tick the task in `tasks.md`, add to `docs/DEVLOG.md` if a
    real decision or problem came up. The human merges.
 
@@ -46,9 +47,9 @@ Never skip from spec straight to code.
 | Role | Agent | Does | Does not |
 |---|---|---|---|
 | Owner | the human | approves specs and plans, merges to `main`, signs in, handles secrets and money, breaks ties | |
-| Senior tech lead + **main reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; does all **[browser]** tasks; reviews every PR; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge; review its own code |
-| Senior developer + **part-time second reviewer** | Gemini Neon (the model, not the Neon database) | implements the hard, open-ended tasks; sets the first pattern in each new module; second review of high-risk PRs and of everything the tech lead wrote | write specs or ADRs alone (it proposes, the tech lead records) |
-| Mid developer | DeepSeek v4.1 Flash 1214 | implements tightly specified tasks that follow an existing pattern: CRUD, UI views, route handlers, tests from given cases, docs | design decisions, schema design, auth, sync or merge logic |
+| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge; count a check of its own code as a review |
+| Mid developer | DeepSeek v4.1 Flash 1214 | implements tightly specified tasks that follow an existing pattern: CRUD, UI views and components (from Gemini's design), route handlers, tests from given cases, docs | design decisions, schema design, auth, sync or merge logic |
+| UI/UX designer + **second reviewer** | Gemini Neon (the model, not the Neon database) | writes the UI design for each spec with screens (`docs/specs/NNN-*/ui.md`: screens, layout, components, states, copy, accessibility); reviews every task after Claude Code's fixes and suggests changes | write or edit code, config, tests or migrations; push commits; write specs or ADRs alone (it proposes, the tech lead records) |
 
 ### Assigning tasks
 
@@ -57,32 +58,36 @@ The tech lead writes an **Owner** and **Reviewers** line on every task in `tasks
 | Task looks like | Owner |
 |---|---|
 | Dashboards, cloud setup ([browser]) | Claude Code |
-| New module's first slice, schema and migrations, auth, sync, merge rules, HLC, job pipeline, rate limiting, webhooks signing, CI and tooling setup, performance work | Gemini Neon |
+| New module's first slice, schema and migrations, auth, sync, merge rules, HLC, job pipeline, rate limiting, webhooks signing, CI and tooling setup, performance work | Claude Code |
 | A second or later slice that copies an existing pattern; CRUD endpoints; UI views and components; tests from cases the tech lead listed; README and doc updates | DeepSeek |
+| UI design for a spec: screens, flows, states, design tokens (a doc, not code) | Gemini Neon |
 | Test **cases** for tricky logic (dates, recurrence, sync) | Claude Code writes the cases; the owner implements them |
 
-If DeepSeek fails a task twice, the task is under-specified: the tech lead rewrites it or splits it, or reassigns
-it to Gemini. It is never retried a third time unchanged.
+If DeepSeek fails a task twice, the task is under-specified: the tech lead rewrites it or splits it, or takes
+it over. It is never retried a third time unchanged.
 
 ### Review rules
 
-1. **Nobody reviews their own code.** The reviewer always comes from a different model family than the author.
-2. **Main review (every PR):** Claude Code, using the Review prompt below. Exception: when Claude Code wrote the
-   change, Gemini Neon is the reviewer instead.
-3. **Second review (Gemini Neon, part time), required when the PR:**
-   - changes the database schema or adds a migration,
-   - touches auth, sessions, tokens, secrets or permissions (`userId` scoping),
-   - touches sync, merge rules, HLC, the job/reminder pipeline or webhooks,
-   - changes anything in `contracts/`,
-   - was written by Claude Code (then Gemini is the only agent reviewer).
+Every task, whoever wrote it, goes through the same two passes before the human merges:
 
-   Otherwise optional: the main reviewer may ask for it when unsure.
-4. When Gemini Neon authored a high-risk PR, there is no third model: Claude Code reviews it and the human
-   reads the diff before merging.
-5. Reviewers report findings; the author fixes them. Reviewers do not push commits to the author's branch.
-6. Disagreement between reviewers, or between reviewer and author: the tech lead decides and notes why in the
-   PR; if it is a design trade-off, it becomes an ADR or DEVLOG entry. The human can overrule.
-7. The human merges after the required reviews pass.
+1. **First review and fix (Claude Code).** Claude Code reviews the PR with the First review prompt below and
+   **pushes the fixes itself** to the task branch, one commit per fix or group of related fixes, each message
+   naming the finding. It writes a short review note in the PR (findings, what it fixed, what it left and why).
+   When Claude Code wrote the task, this pass is a self-check: useful, but it does not count as a review.
+2. **Second review (Gemini Neon).** Gemini Neon reviews the whole PR, with Claude Code's fixes, using the Second
+   review prompt below. It reports findings and suggested changes; it does not push commits or edit files.
+   For a task Claude Code wrote, this is the only independent review.
+3. **Apply (Claude Code).** Claude Code applies each suggestion it agrees with as its own commit, and answers
+   the rest with a one-line reason. If a suggestion changes behaviour or design, the human decides.
+4. **Human reads the diff** before merging when Claude Code wrote a high-risk PR: one that changes the
+   database schema or adds a migration; touches auth, sessions, tokens, secrets or permissions (`userId`
+   scoping); touches sync, merge rules, HLC, the job/reminder pipeline or webhooks; or changes `contracts/`.
+5. Disagreement between Claude Code and Gemini Neon: the human decides. If it is a design trade-off, it becomes
+   an ADR or DEVLOG entry.
+6. The human merges after both passes. Before merging, check the PR number matches the one that was reviewed.
+7. **CodeRabbit** (GitHub app) posts automated reviews on PRs. It is advisory: it never replaces either review.
+   Claude Code reads its comments in the first pass and decides which to act on, applying them by hand. Never
+   use GitHub's "Commit suggestion" button on its comments (see AGENTS.md, Git).
 
 ### Questions and blockers
 
@@ -94,6 +99,10 @@ and stops; the tech lead answers it there, updating the spec or task if the answ
 `docs/STATUS.md` is the baton. Every session ends by adding a handoff entry; every session starts by reading it.
 Because state lives in the repo, you can switch models mid-phase without losing context.
 
+**Mid-task progress** goes in `docs/progress/<agent>.md`, one file per agent, committed on the task branch.
+It holds the exact next step, so work survives a stopped session or a full context window. STATUS.md records
+what finished; the progress file records where to pick up. Rules: `docs/progress/README.md`.
+
 ## Prompts
 
 ### Session start (paste into any agent)
@@ -102,7 +111,8 @@ Because state lives in the repo, you can switch models mid-phase without losing 
 You are <your agent name> on the Daybook repo in your working directory. Your role is in docs/WORKFLOW.md
 under "Team and roles". Before doing anything:
 1. Read AGENTS.md and follow it.
-2. Read docs/STATUS.md and identify the active task.
+2. Read docs/STATUS.md and identify the active task. Then read your own file in docs/progress/; if it has
+   an active checkpoint, say so and plan to resume from its "Next step" instead of starting over.
 3. Read the active spec folder (spec.md, plan.md, tasks.md) and the ARCHITECTURE.md sections it touches.
 Then summarise in 5 lines: the task, its acceptance criteria, the files you expect to change, and any
 question you need answered. Wait for my go-ahead before editing.
@@ -116,18 +126,57 @@ Write the failing test first, then the code. Run pnpm check. Do not touch anythi
 list other issues you notice in your handoff instead.
 ```
 
-### Review (main reviewer: Claude Code; second reviewer: Gemini Neon)
+### First review and fix (Claude Code)
 
 ```
-You are the <main | second> reviewer. Review the diff on branch <branch> against task <ID> in
-docs/specs/<NNN>/tasks.md, AGENTS.md and docs/adr/.
-Report, most serious first: bugs, missing tests for acceptance criteria, rule violations, security issues
-(especially missing userId scoping), and unclear code. Do not rewrite the code; list findings with file and line.
+Review PR #<n> (branch <branch>) against task <ID> in docs/specs/<NNN>/tasks.md, AGENTS.md and docs/adr/.
+List findings most serious first: bugs, missing tests for acceptance criteria, rule violations, security
+issues (especially missing userId scoping), unclear code. Then fix them on the branch, one commit per fix,
+run pnpm check, push, and post a review note in the PR: findings, what you fixed, what you left and why.
+```
+
+### Second review (Gemini Neon)
+
+```
+You are Gemini Neon, the UI/UX designer and second reviewer on the Daybook repo in your working directory.
+You do not write or edit code, config, tests or docs, and you do not commit, push or post on GitHub.
+Read AGENTS.md, docs/WORKFLOW.md ("Review rules") and docs/STATUS.md first.
+
+Review PR #<n> (branch <branch>) for task <ID> in docs/specs/<NNN>/tasks.md. Claude Code has already
+reviewed it and pushed fixes; its review note is in the PR. Use read-only commands only:
+  gh pr view <n> --comments
+  gh pr diff <n>
+  git log --oneline main..origin/<branch>
+Check the whole diff, and Claude Code's fix commits in particular, against the task's acceptance criteria,
+AGENTS.md, docs/ARCHITECTURE.md and docs/adr/ (and the spec's ui.md for UI work).
+Report, most serious first, each with file:line, why it matters, and the change you suggest:
+  1. bugs, including any a fix introduced or left half-done
+  2. acceptance criteria not met or not covered by a test
+  3. AGENTS.md rule violations and security issues (secrets, missing userId scoping, unvalidated input)
+  4. UI and accessibility issues, if the task has UI
+  5. nits (label them as nits)
+Say which of Claude Code's findings you disagree with, if any. Do not rewrite the code.
 End with one verdict: approve, approve with nits, or changes requested.
 ```
 
-The second reviewer gets the same prompt and does not read the main review first, so the two opinions stay
-independent.
+The human pastes Gemini Neon's reply to Claude Code, which applies it (review rule 3).
+
+### Checkpoint (paste when you want to stop, or when the agent's context is getting full)
+
+```
+Checkpoint now. Overwrite the "Current checkpoint" section of your file in docs/progress/ using the template
+in docs/progress/README.md: what is done, what is half-done, the exact next step, open questions, and the
+commands to get back to a working state. No secrets. Commit it on the task branch as
+"chore(progress): checkpoint <task id>", push, and tell me the commit hash. Then stop.
+```
+
+### Resume (paste into a fresh session to continue a paused task)
+
+```
+You are <your agent name> on the Daybook repo. Read AGENTS.md, then your file in docs/progress/.
+Check out the branch it names, run its "Commands to get back to a working state", and tell me in 5 lines
+where the task stands and what you will do next. Wait for my go-ahead before editing.
+```
 
 ### Session end
 
