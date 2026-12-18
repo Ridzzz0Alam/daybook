@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T5, health check route (Owner: DeepSeek), and T6, CI (Owner: Claude Code), in parallel.
-  Reviewers as in `tasks.md`.
+- **Active task:** T5, health check route (Owner: Claude Code, moved from DeepSeek at the human's request),
+  then T6, CI (Owner: Claude Code). Reviewers as in `tasks.md`.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
