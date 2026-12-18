@@ -29,6 +29,23 @@ describe("parseEnv", () => {
       "DATABASE_URL must be a postgres:// or postgresql:// URL",
     );
   });
+
+  it("keeps SENTRY_DSN when it is a URL", () => {
+    const dsn = "https://token@errors.example.com/123";
+
+    expect(parseEnv({ DATABASE_URL: validDatabaseUrl, SENTRY_DSN: dsn }).SENTRY_DSN).toBe(dsn);
+  });
+
+  it("treats a missing or empty SENTRY_DSN as not set, since error reporting is optional", () => {
+    expect(parseEnv({ DATABASE_URL: validDatabaseUrl }).SENTRY_DSN).toBeUndefined();
+    expect(parseEnv({ DATABASE_URL: validDatabaseUrl, SENTRY_DSN: "" }).SENTRY_DSN).toBeUndefined();
+  });
+
+  it("rejects a SENTRY_DSN that is not a URL", () => {
+    expect(() => parseEnv({ DATABASE_URL: validDatabaseUrl, SENTRY_DSN: "not a url" })).toThrow(
+      "SENTRY_DSN must be a URL",
+    );
+  });
 });
 
 describe("getEnv", () => {

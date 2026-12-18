@@ -7,8 +7,16 @@ export const postgresUrl = z.url({
     issue.input === undefined || issue.input === "" ? "is missing" : "must be a postgres:// or postgresql:// URL",
 });
 
+/** Optional URL; an empty value (as Vercel and `.env.example` leave it) reads as not set. */
+const optionalUrl = z
+  .union([z.literal(""), z.url({ error: "must be a URL" })])
+  .optional()
+  .transform((value) => value || undefined);
+
 const envSchema = z.object({
   DATABASE_URL: postgresUrl,
+  // Better Stack's Sentry-compatible DSN; without it the server reports no errors.
+  SENTRY_DSN: optionalUrl,
 });
 
 export type Env = z.infer<typeof envSchema>;
