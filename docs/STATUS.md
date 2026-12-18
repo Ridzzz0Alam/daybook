@@ -187,7 +187,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   dependency (specified in the plan). Deleted the T3 placeholders `src/lib/smoke.ts` and `src/lib/smoke.test.ts`.
   `.env.example` already listed `DATABASE_URL`, so unchanged.
 - Tests added: `src/lib/env.test.ts` (valid env, missing `DATABASE_URL`, non-Postgres URL, `getEnv` throws when
-  missing and caches). `lint`, `typecheck`, `test` (48) pass.
+  missing and caches). `pnpm check` passes.
 - Not done / next step: T4 (Drizzle + Neon + first migration, Claude Code). T2 changes are ready for review.
 - Decisions made: validation is lazy via `getEnv()` rather than throwing at import, so unit tests and modules
   that do not need the env do not fail when `DATABASE_URL` is unset; app code calls `getEnv()` at startup/use.
