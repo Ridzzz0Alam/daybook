@@ -12,7 +12,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ### Done so far
 - Pinned `drizzle-orm@0.45.4`, `@neondatabase/serverless@1.2.2`, `drizzle-kit@0.31.11`; `esbuild: false` in
   `pnpm-workspace.yaml` `allowBuilds` (pnpm 11 blocks unlisted build scripts; binaries come from `@esbuild/*`).
-- `src/lib/db/{schema,client,app-meta}.ts`, `src/lib/load-env-file.ts`, `drizzle.config.ts`, scripts
+- `src/lib/db/{schema,client,app-meta}.ts`, `drizzle.config.ts` (loads `.env.local` itself), scripts
   `db:generate`/`db:migrate`, migration `drizzle/0000_init_app_meta.sql` (generated with a placeholder URL).
 - Integration test `src/lib/db/app-meta.integration.test.ts`; `src/test/global-setup.ts` migrates the
   `test` branch first. `.env.example` has `TEST_DATABASE_URL`. ARCHITECTURE.md and DEVLOG updated.

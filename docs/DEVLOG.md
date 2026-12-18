@@ -24,9 +24,10 @@ Drizzle's docs now default to the 1.0 release candidate, while npm's `latest` is
 second (pooled) variable adds nothing yet. Pinned stable `drizzle-orm@0.45.4` and `drizzle-kit@0.31.11`
 (ADR 0002 says pin; an RC can still break). Integration tests use the Neon `test` branch, never `dev`.
 **Result:** the first migration creates `app_meta`; integration tests write, overwrite and read it.
-**What I'd do at scale:** move transactional paths (sync push, outbox) to the WebSocket driver as planned;
-note that the HTTP migrator runs without a transaction, so a failing migration is not rolled back. Upgrade to
-Drizzle 1.0 as its own chore once it is stable.
+**What I'd do at scale:** move transactional paths (sync push, outbox) to the WebSocket driver as planned.
+`pnpm db:migrate` (drizzle-kit) already migrates over Neon's WebSocket pool inside a transaction; only the
+test setup uses the HTTP migrator, which has no transaction, which is acceptable for a disposable test branch.
+Upgrade to Drizzle 1.0 as its own chore once it is stable.
 
 ## 2026-12-18: Pinning Node 24 instead of the Active LTS 26
 **As a user:** I want `pnpm dev` and deploy previews to behave the same on my machine, in CI and on Vercel.
