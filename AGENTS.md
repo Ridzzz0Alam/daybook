@@ -16,12 +16,13 @@ It is also a portfolio project, so every non-trivial design decision must be exp
 
 | Agent | Role |
 |---|---|
-| Claude Code | senior tech lead, main reviewer of every PR, all [browser] tasks |
-| Gemini Neon | senior developer, part-time second reviewer |
+| Claude Code | senior tech lead and senior developer: writes the hard tasks, first reviewer of every task (reviews and fixes), all [browser] tasks |
 | DeepSeek v4.1 Flash 1214 | mid developer |
+| Gemini Neon | UI/UX designer and second reviewer of every task; **writes no code** |
 
-Work only on tasks whose **Owner** is you. Never review your own code. Full roles, assignment and review rules:
-`docs/WORKFLOW.md`, "Team and roles".
+Work only on tasks whose **Owner** is you. Gemini Neon never edits code or config files; it writes UI design
+docs and review findings only. A self-check of your own code never counts as a review. Full roles, assignment
+and review rules: `docs/WORKFLOW.md`, "Team and roles".
 
 ## Read before you work
 

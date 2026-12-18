@@ -1,4 +1,4 @@
-# Progress: Claude Code (tech lead, main reviewer)
+# Progress: Claude Code (tech lead, senior developer, first reviewer)
 
 Rules and template: [README.md](README.md). Read this file at the start of every session. Also note any review in progress: PR number, what was checked, findings so far.
 

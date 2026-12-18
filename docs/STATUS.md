@@ -6,15 +6,16 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T2, validated environment config. Owner: DeepSeek. Reviewer: Claude Code.
+- **Active task:** T2, validated environment config. Owner: DeepSeek. Reviewers: Claude Code (review and fix),
+  then Gemini Neon.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` protected); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
-- **Team:** Claude Code (tech lead, main reviewer), Gemini Neon (senior dev, second reviewer), DeepSeek v4.1
-  Flash 1214 (mid dev). See `docs/WORKFLOW.md`.
+- **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
+  (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
 - **Production URL:** not deployed yet
 
@@ -30,6 +31,21 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, process (team roles changed)
+- Done: at the human's request, Gemini Neon no longer writes code: it writes UI design docs
+  (`docs/specs/NNN-*/ui.md`) and second-reviews every task. Claude Code and DeepSeek write the code. New review
+  flow for every task: Claude Code reviews and pushes fixes, Gemini Neon reviews the result and suggests changes,
+  Claude Code applies them, the human merges. Updated AGENTS.md, WORKFLOW.md (roles, assignment, review rules,
+  two review prompts), PLAN.md (team by phase), spec 001 tasks (T4, T6, T7 now owned by Claude Code), the tasks
+  template, the PR template, progress files and README. `.gemini/settings.json` now limits Gemini CLI with a
+  `tools.core` allowlist: read/search tools, confirmed file writes, read-only `git`/`gh` commands.
+- Not done / next step: human merges PR #3; then T2 (DeepSeek).
+- Decisions made: the reviewer now fixes findings itself instead of returning them to the author (faster with
+  a mid-level author, and Gemini's second pass checks the fixes). A Claude Code check of its own task is not a
+  review; Gemini is the independent reviewer there, and the human reads the diff of high-risk ones. Gemini's
+  limits sit in `tools.core` because Gemini CLI's project-level policy files are documented as not working yet.
+- Problems noticed outside this task: the `.github/modernize/` lint warnings question is still open.
 
 ### 2026-12-18, Claude Opus 5.5, post-merge review of PR #4 (001-T3) + process
 - Done: PR #4 (T3) was merged before review (PR #3 was meant). Reviewed it on `main` afterwards: authorship
