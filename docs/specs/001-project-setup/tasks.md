@@ -15,7 +15,7 @@ Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work:
   - Test: the runbook's final check list passes.
   - Depends on: nothing.
 
-- [ ] **T1: Scaffold the Next.js app**
+- [x] **T1: Scaffold the Next.js app**
   - Owner: DeepSeek
   - Reviewers: Claude Code
   - Do: run create-next-app with TypeScript, Tailwind, App Router, ESLint, `src/`, pnpm; add `.nvmrc`; move these docs in.
