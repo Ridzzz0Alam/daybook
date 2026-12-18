@@ -20,6 +20,27 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Handoff log
 
+<!-- Template: copy for each session
+
+### YYYY-MM-DD, <agent/model>, task <ID>
+- Done:
+- Tests added:
+- Not done / next step:
+- Decisions made (link DEVLOG or ADR):
+- Problems noticed outside this task:
+- Commands to verify: pnpm check
+-->
+
+### 2026-12-18, Claude Opus 5.5, second review of 001-T2 applied (PR #6)
+- Done: applied Gemini Neon's second review (approve with nits): moved the handoff entries below the
+  template; added a `postgres://` test and made the `getEnv` test check the exact "DATABASE_URL is missing"
+  message; posted the first-review note on the PR (rule 1, missed before); used Gemini's rewritten PR
+  description (PowerShell and macOS/Linux commands, full error text).
+- Not done / next step: merge PR #6 under review rule 6 (no new second review: these commits only apply
+  Gemini's suggestions); then T4 (Claude Code).
+- Problems noticed outside this task: none new.
+- Commands to verify: `pnpm check`
+
 ### 2026-12-18, Claude Opus 5.5, first review of 001-T2 (PR #6)
 - Fixed: the app did not fail fast (nothing called `getEnv()`), so added `src/instrumentation.ts`, whose
   `register()` validates the env once at Node.js server start (checked against the bundled Next 16 docs), with
@@ -42,17 +63,6 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task: `pnpm lint` still reports the 4 pre-existing warnings in the untracked
   `.github/modernize/.runtime/agent-hooks/` folder.
 - Commands to verify: `pnpm check`
-
-<!-- Template: copy for each session
-
-### YYYY-MM-DD, <agent/model>, task <ID>
-- Done:
-- Tests added:
-- Not done / next step:
-- Decisions made (link DEVLOG or ADR):
-- Problems noticed outside this task:
-- Commands to verify: pnpm check
--->
 
 ### 2026-12-18, Claude Opus 5.5, process (readable PR descriptions)
 - Done: confirmed PR #3 merged (`327a100`). At the human's request, PR descriptions are now written for a
