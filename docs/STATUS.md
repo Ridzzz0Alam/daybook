@@ -39,11 +39,16 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   reads the diff and says when it may merge. Updated AGENTS.md (Team, Git), WORKFLOW.md (loop, roles, review
   rules, guardrails) and PLAN.md. Branch protection on `main` is unchanged: it requires a PR and 0 approvals,
   so `gh pr merge` works without touching GitHub settings.
-- Not done / next step: first review of PR #6 (T2, DeepSeek).
+- Gemini Neon's second review (changes requested) applied: fixed the stale next step; process and
+  permission rule changes (AGENTS.md, WORKFLOW.md) now count as high-risk under rule 4, so the human signs
+  them off, this PR included; the roles table now points to rule 6; the Second review prompt notes the merge.
+- Not done / next step: merge this PR once the human signs it off; then merge PR #6 (T2), whose first
+  review is done and whose second review is applied; then T4 (Claude Code).
 - Decisions made: kept PRs and branch protection rather than pushing to `main`, so every change still gets
   a preview deployment, CI (from T6) and a reviewable history. A fix pushed after Gemini's review needs a new
   second review unless it only applies that review's suggestions.
-- Problems noticed outside this task: the `.github/modernize/` lint warnings question is still open.
+- Problems noticed outside this task: none new. The `.github/modernize/` lint warnings are handled in PR #6
+  (ESLint ignores that folder).
 
 ### 2026-12-18, Claude Opus 5.5, process (readable PR descriptions)
 - Done: confirmed PR #3 merged (`327a100`). At the human's request, PR descriptions are now written for a

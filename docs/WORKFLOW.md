@@ -48,7 +48,7 @@ Never skip from spec straight to code.
 | Role | Agent | Does | Does not |
 |---|---|---|---|
 | Owner | the human | approves specs and plans, reads the diff of high-risk PRs, signs in, handles secrets and money, breaks ties | |
-| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges PRs once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge before both reviews are done; count a check of its own code as a review |
+| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges PRs once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge without meeting review rule 6; count a check of its own code as a review |
 | Mid developer | DeepSeek v4.1 Flash 1214 | implements tightly specified tasks that follow an existing pattern: CRUD, UI views and components (from Gemini's design), route handlers, tests from given cases, docs | design decisions, schema design, auth, sync or merge logic |
 | UI/UX designer + **second reviewer** | Gemini Neon (the model, not the Neon database) | writes the UI design for each spec with screens (`docs/specs/NNN-*/ui.md`: screens, layout, components, states, copy, accessibility); reviews every task after Claude Code's fixes and suggests changes | write or edit code, config, tests or migrations; push commits; write specs or ADRs alone (it proposes, the tech lead records) |
 
@@ -82,7 +82,8 @@ Every task, whoever wrote it, goes through the same two passes before Claude Cod
    the rest with a one-line reason. If a suggestion changes behaviour or design, the human decides.
 4. **Human reads the diff** and says it may merge when Claude Code wrote a high-risk PR: one that changes the
    database schema or adds a migration; touches auth, sessions, tokens, secrets or permissions (`userId`
-   scoping); touches sync, merge rules, HLC, the job/reminder pipeline or webhooks; or changes `contracts/`.
+   scoping); touches sync, merge rules, HLC, the job/reminder pipeline or webhooks; changes `contracts/`; or
+   changes the process and permission rules in `AGENTS.md` or `docs/WORKFLOW.md`.
 5. Disagreement between Claude Code and Gemini Neon: the human decides. If it is a design trade-off, it becomes
    an ADR or DEVLOG entry.
 6. **Merge (Claude Code).** Claude Code merges with `gh pr merge <n> --merge --delete-branch` once all of
@@ -169,7 +170,7 @@ End with one verdict: approve, approve with nits, or changes requested.
 ```
 
 The human pastes Gemini Neon's reply to Claude Code, which applies it (review rule 3), including any rewritten
-PR description (with `gh pr edit`).
+PR description (with `gh pr edit`), and merges once review rule 6 is met.
 
 ### Checkpoint (paste when you want to stop, or when the agent's context is getting full)
 
