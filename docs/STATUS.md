@@ -12,11 +12,12 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` blocks force-push and deletion; no PRs); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
-  (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
+  (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health`
+  (every 3 minutes, e-mail alerts).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
-- **Production URL:** not deployed yet
+- **Production URL:** https://daybook-nu-amber.vercel.app
 
 ## Handoff log
 
@@ -30,6 +31,45 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, task 001-T7 (Vercel deploys, error tracking, uptime), self-check
+- Done: `@sentry/nextjs@11.28.0` (pinned; needed to send errors in the Sentry protocol that Better Stack
+  accepts, ADR 0004). Server init in `src/instrumentation.ts` after env validation, plus `onRequestError`;
+  browser init in `src/instrumentation-client.ts`; `src/app/global-error.tsx`; shared options in
+  `src/lib/observability.ts` (errors only, disabled without a DSN, `environment` from `VERCEL_ENV`,
+  `sendDefaultPii: false`). Optional `SENTRY_DSN` in `src/lib/env.ts`. No `withSentryConfig` (its
+  source-map upload and tunnel target Sentry, not Better Stack).
+- Error test (as the human specified): server-only flag `ERROR_TEST_ENABLED` (exactly `"true"`), read per
+  request. `src/proxy.ts` answers 404 for `/debug/*` and `/api/debug/*` while it is off; the route
+  (`POST /api/debug/error-test`) and the page (`/debug/error-test`) check it again. Documented in
+  `.env.example`.
+- [browser] Vercel: previews build for every pushed branch, production builds from `main`. Found and fixed
+  (the human clicked Save): Framework Preset was "Other", so production served `404 NOT_FOUND` for every
+  path; now Next.js. Node.js Version was 26.x; now 24.x to match `.nvmrc` and CI (applies from the next
+  deploy). Vercel env has `DATABASE_URL`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` for Preview and
+  Production, and system env vars are exposed.
+- [browser] Runbook part E.1: Better Stack uptime monitor on `https://daybook-nu-amber.vercel.app/api/health`
+  ("URL becomes unavailable", every 3 minutes, e-mail to the primary responder). Up on the first check.
+- Acceptance so far: production `/api/health` returns 200 `{"status":"ok","db":"ok"}`; uptime monitor green.
+  **Not yet:** the server and browser test errors in production (runbook E.2). They run after the merge,
+  with `ERROR_TEST_ENABLED=true` set in Vercel production only for the test (the human's one-time OK) and
+  removed straight after; results go in the closing handoff.
+- Tests added: unit tests for the env DSN, observability options, the flag, the proxy, the route and the
+  page controls; `e2e/error-test.spec.ts` (both endpoints 404 with the flag off). `lint`, `typecheck`, `test` (50) pass.
+- Self-check (does not count as a review): no findings beyond the above.
+- Gemini Neon's second review (approve with nits), all applied: restored a 001-T2 handoff line that a
+  `sed` in `0da4035` changed by mistake; dropped the resolved Vercel blocker from the checkpoint; the
+  error-test `role="status"` region is now mounted from the start; a failed server request is caught
+  (`request-server-error.ts`, unit-tested) so it is not reported as a browser error; the proxy's 404 sends
+  `Cache-Control: no-store` (tested). Not rewritten: the long subject of `0da4035` (pushed history).
+- Not done / next step: Gemini Neon's second review of `feat/001-t7-deploy-observability`; apply it; merge;
+  run the production error test; close T7 on a small `docs/` branch. Then T8 (README, DeepSeek).
+- Decisions made: DEVLOG "Error tracking on Better Stack, and a deploy that served 404 for everything".
+- Problems noticed outside this task: runbook part C sets the framework but nothing re-checks it after the
+  app exists; worth one line in part E later. Dependabot alert #1 (esbuild via drizzle-kit, dev-only) still
+  open. Better Stack's Incidents list showed 1 incident from before this monitor existed; not looked into.
+- Commands to verify: `curl -i https://daybook-nu-amber.vercel.app/api/health`,
+  `curl -i https://daybook-nu-amber.vercel.app/debug/error-test` (404 while the flag is off), `corepack pnpm check`
 
 ### 2026-12-18, Claude Opus 5.5, task 001-T6 (CI)
 - Done: merged T5 into `main` after Gemini Neon's review was applied. `.github/workflows/ci.yml` runs on every
