@@ -14,6 +14,30 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-18: Error tracking on Better Stack, and a deploy that served 404 for everything
+**As a user:** I want to hear about a crash in production before I notice it myself, and to know within minutes
+when the app is down.
+**Problem:** three parts. (1) Better Stack accepts the Sentry protocol, but `withSentryConfig` (source-map upload,
+tunnel route) targets Sentry's own servers. (2) Proving that reporting works needs an endpoint that throws on
+purpose, and such an endpoint must not be reachable the rest of the time. (3) The first production deploy
+answered Vercel's own `404 NOT_FOUND` (`X-Vercel-Error`) for every path, `/api/health` included.
+**Options:** for (2), a page-level `notFound()` alone vs a gate in `src/proxy.ts`; a build-time flag vs one read
+per request. For (3), redeploying vs reading the project settings.
+**Decision:** (1) the plain SDK, `@sentry/nextjs` pinned, server init in `instrumentation.ts` after env
+validation plus `onRequestError`, browser init in `instrumentation-client.ts`, `global-error.tsx`; errors only,
+`sendDefaultPii: false`, disabled without a DSN; no `withSentryConfig`. (2) A server-only flag
+`ERROR_TEST_ENABLED`, read per request, checked in the proxy (404 before rendering) and again in the route and
+the page. The proxy is needed because with Cache Components the static shell streams first, so a page-level
+`notFound()` answers 200; the e2e test caught that. The route is POST-only so crawlers cannot trigger it.
+(3) The cause was the Vercel Framework Preset: "Other", because the project was created (T0) before the
+Next.js app existed, so Vercel served the build output as static files. Set to Next.js and redeployed. The
+same check found Vercel's Node.js Version on 26.x while `.nvmrc` and CI use 24; set to 24.x.
+**Result:** production `/api/health` returns 200 `{"status":"ok","db":"ok"}`; a Better Stack monitor checks it
+every 3 minutes (up on the first check). Server and browser test errors in production: see the T7 handoff.
+**What I'd do at scale:** keep source maps private but upload them so stack traces are readable; sample
+performance traces; put project settings (framework, Node version, env names) in `vercel.json` or IaC so a
+dashboard default cannot drift from the repo.
+
 ## 2026-12-18: CI without pull requests
 **As a user:** I want every pushed branch checked automatically, so broken code is caught before it reaches `main`.
 **Problem:** this repo merges branches straight into `main` with no pull requests, so the usual "required checks
