@@ -7,7 +7,7 @@ export function sentryOptions(dsn: string | undefined, vercelEnv: string | undef
   return {
     dsn,
     enabled: Boolean(dsn),
-    environment: vercelEnv ?? "development",
+    environment: vercelEnv || "development",
     sendDefaultPii: false,
   };
 }

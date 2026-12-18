@@ -17,7 +17,8 @@ describe("sentryOptions", () => {
     expect(sentryOptions(undefined, undefined)).toMatchObject({ enabled: false });
   });
 
-  it("falls back to 'development' outside Vercel", () => {
+  it("falls back to 'development' outside Vercel, also when the variable is empty", () => {
     expect(sentryOptions(dsn, undefined).environment).toBe("development");
+    expect(sentryOptions(dsn, "").environment).toBe("development");
   });
 });
