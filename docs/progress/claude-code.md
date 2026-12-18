@@ -4,10 +4,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-18 22:25 (UTC)
+- **Updated:** 2026-12-18 23:20 (UTC)
 - **Task:** 001-T7, Vercel deploys + error tracking + uptime, from docs/specs/001-project-setup/tasks.md
 - **Branch:** feat/001-t7-deploy-observability (last code commit: ee422da, pushed: yes)
-- **Why paused:** checkpoint after the Vercel fixes and the uptime monitor; next is the T7 docs
+- **Why paused:** waiting for Gemini Neon's second review (docs and handoff pushed in 0da4035)
 
 ### Done so far
 - T6 merged (CI green on `main`, b71520b). STATUS.md on `main` says Active task T7, Blocked on nothing.
@@ -39,7 +39,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
   unavailable", every 3 minutes, e-mail to the primary responder, monitor id 5444462. First check: Up.
 
 ### Next step
-1. Write DEVLOG entry (Sentry setup, proxy gate, Framework Preset + Node findings) and the T7 STATUS handoff;
+1. DONE (0da4035): DEVLOG entry and T7 STATUS handoff. Waiting: the human sends Gemini Neon the review prompt;
    ask the human to send Gemini Neon the second-review prompt for `feat/001-t7-deploy-observability`.
 2. After review applied: merge into `main`; confirm the production deploy built with Node 24 and is healthy.
 3. Production error test (the human's one-time OK, already given): add `ERROR_TEST_ENABLED=true` to Vercel
