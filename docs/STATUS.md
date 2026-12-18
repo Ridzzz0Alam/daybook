@@ -48,7 +48,10 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   merges (not a rule 4 branch). Then T6 (Claude Code, CI).
 - Decisions made: DEVLOG "A health check that never hangs and is never cached". No e2e test for the route: it
   would need a real `DATABASE_URL` in CI next to `TEST_DATABASE_URL`; T6 decides how CI provides a database.
-- Problems noticed outside this task: none new.
+- Problems noticed outside this task: Dependabot alert #1 (medium): `esbuild@0.18.20`, pulled in by T4's
+  `drizzle-kit@0.31.11` through `@esbuild-kit/esm-loader`. The advisory is about esbuild's dev `serve` mode,
+  which drizzle-kit does not use, and it is a dev-only dependency. Possible fix as its own chore: a pnpm
+  override to `esbuild@>=0.25.0` for that path, or wait for drizzle-kit to drop `@esbuild-kit`.
 - Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`,
   `corepack pnpm build && corepack pnpm start`, then `curl -i http://localhost:3000/api/health`
 
