@@ -1,0 +1,30 @@
+{
+  "description": "Shape example: weekly recurrence expanded in a time zone, including a DST change.",
+  "contractsVersion": "0.1.0",
+  "cases": [
+    {
+      "name": "weekly-monday-0900-budapest-winter",
+      "input": {
+        "rrule": "FREQ=WEEKLY;BYDAY=MO",
+        "dtstartLocal": "2027-01-04T09:00:00",
+        "tz": "Europe/Budapest",
+        "count": 3
+      },
+      "expected": {
+        "occurrencesUtc": ["2027-01-04T08:00:00Z", "2027-01-11T08:00:00Z", "2027-01-18T08:00:00Z"]
+      }
+    },
+    {
+      "name": "weekly-monday-0900-budapest-across-dst-start",
+      "input": {
+        "rrule": "FREQ=WEEKLY;BYDAY=MO",
+        "dtstartLocal": "2027-03-22T09:00:00",
+        "tz": "Europe/Budapest",
+        "count": 2
+      },
+      "expected": {
+        "occurrencesUtc": ["2027-03-22T08:00:00Z", "2027-03-29T07:00:00Z"]
+      }
+    }
+  ]
+}

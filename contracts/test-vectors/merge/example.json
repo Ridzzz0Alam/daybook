@@ -1,0 +1,30 @@
+{
+  "description": "Shape example: field-level last-write-wins. Each local field keeps the HLC of its last write.",
+  "contractsVersion": "0.1.0",
+  "cases": [
+    {
+      "name": "remote-newer-title-keeps-local-newer-notes",
+      "input": {
+        "local": {
+          "entity": "task",
+          "entityId": "018f0000-0000-7000-8000-000000000001",
+          "fields": {
+            "title": { "value": "Buy milk", "hlc": "1734469200000-0000-a" },
+            "notes": { "value": "2 litres", "hlc": "1734469300000-0000-a" }
+          }
+        },
+        "remote": {
+          "op": "upsert",
+          "fields": { "title": "Buy oat milk", "notes": "1 litre" },
+          "hlc": "1734469250000-0000-b"
+        }
+      },
+      "expected": {
+        "fields": {
+          "title": { "value": "Buy oat milk", "hlc": "1734469250000-0000-b" },
+          "notes": { "value": "2 litres", "hlc": "1734469300000-0000-a" }
+        }
+      }
+    }
+  ]
+}

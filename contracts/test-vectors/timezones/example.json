@@ -1,0 +1,16 @@
+{
+  "description": "Shape example: local wall-clock time to UTC. Policy for non-existent times: move forward by the gap; for repeated times: take the earlier instant.",
+  "contractsVersion": "0.1.0",
+  "cases": [
+    {
+      "name": "budapest-normal-winter-time",
+      "input": { "local": "2027-01-10T18:00:00", "tz": "Europe/Budapest" },
+      "expected": { "utc": "2027-01-10T17:00:00Z" }
+    },
+    {
+      "name": "budapest-dst-gap-0230-does-not-exist",
+      "input": { "local": "2027-03-28T02:30:00", "tz": "Europe/Budapest" },
+      "expected": { "utc": "2027-03-28T01:30:00Z", "note": "02:30 is skipped; becomes 03:30 local (CEST)" }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+# env files: secrets never committed; .env.example is the only one tracked
+.env*
+!.env.example
+
+# dependencies and build output
+node_modules/
+.next/
+out/
+.vercel/
+
+# editor and OS
+.DS_Store
+*.log

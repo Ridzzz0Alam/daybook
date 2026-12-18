@@ -1,0 +1,80 @@
+# 001: Project setup, tasks
+
+Accounts already exist: GitHub, Neon, Vercel, Sentry. Still needed for this spec: **Better Stack** (free).
+Needed later: Google Cloud (Phase 1), Cloudflare and Resend (Phase 5). Sentry is kept as a fallback only (ADR 0004).
+
+Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work: T0 → T1 → (T2, T3 in parallel)
+→ T4 → (T5, T6 in parallel) → T7 → T8.
+
+- [ ] **T0 [browser]: Cloud dashboards setup**
+  - Owner: Claude Code (tech lead, [browser])
+  - Reviewers: the human runs the runbook final check (no code diff to review)
+  - Do: Claude Code with `claude --chrome` follows `docs/runbooks/001-cloud-setup.md`, parts A to D.
+  - Acceptance: GitHub repo exists with `main` protected; Neon project `daybook` with `dev` branch; Vercel project
+    linked to the repo; Better Stack source created; every secret is in `.env.local` and Vercel env, never in chat.
+  - Test: the runbook's final check list passes.
+  - Depends on: nothing.
+
+- [ ] **T1: Scaffold the Next.js app**
+  - Owner: DeepSeek
+  - Reviewers: Claude Code
+  - Do: run create-next-app with TypeScript, Tailwind, App Router, ESLint, `src/`, pnpm; add `.nvmrc`; move these docs in.
+  - Acceptance: `pnpm dev` serves the default page; `pnpm lint` passes.
+  - Test: none beyond lint (no logic yet).
+  - Depends on: T0 (repo exists).
+
+- [ ] **T2: Validated environment config**
+  - Owner: DeepSeek
+  - Reviewers: Claude Code
+  - Do: `src/lib/env.ts` parsing env with Zod; `.env.example` with `DATABASE_URL`.
+  - Acceptance: the app fails fast with a clear message when a required variable is missing.
+  - Test: unit tests for valid and missing env.
+  - Depends on: T1.
+
+- [ ] **T3: Test tooling and `pnpm check`**
+  - Owner: Gemini Neon (sets the test conventions every later task copies)
+  - Reviewers: Claude Code
+  - Do: add Vitest and Playwright; scripts `test`, `test:e2e`, `typecheck`, `check`.
+  - Acceptance: `pnpm check` runs lint + typecheck + tests and passes.
+  - Test: one trivial unit test and one Playwright smoke test.
+  - Depends on: T1.
+
+- [ ] **T4: Drizzle + Neon + first migration**
+  - Owner: Gemini Neon (first schema and migration)
+  - Reviewers: Claude Code + the human reads the diff (schema change, review rule 4)
+  - Do: `drizzle.config.ts`, `src/lib/db.ts`, `app_meta` schema, scripts `db:generate`, `db:migrate`.
+  - Acceptance: migration applies to the Neon `dev` branch; a query against `app_meta` works.
+  - Test: integration test reading and writing `app_meta`.
+  - Depends on: T0, T2, T3.
+
+- [ ] **T5: Health check route**
+  - Owner: DeepSeek
+  - Reviewers: Claude Code
+  - Do: `GET /api/health` with a db ping and a short timeout.
+  - Acceptance: matches the spec's 200/503 behaviour.
+  - Test: integration tests for both cases.
+  - Depends on: T4.
+
+- [ ] **T6: CI**
+  - Owner: Gemini Neon
+  - Reviewers: Claude Code + the human reads the diff (handles secrets, review rule 4)
+  - Do: `.github/workflows/ci.yml` running `pnpm check` on PRs and `main`, using a Neon test branch via a GitHub secret
+    (secret added in runbook part A or with `gh secret set`).
+  - Acceptance: a PR shows a green check; a deliberately failing test turns it red.
+  - Depends on: T3, T4.
+
+- [ ] **T7: Vercel deploys + error tracking + uptime**
+  - Owner: Gemini Neon (Sentry SDK code); Claude Code does runbook part E in Chrome
+  - Reviewers: Claude Code reviews the code; Gemini Neon reviews Claude's part E handoff
+  - Do: confirm preview per PR and production from `main`; add the Sentry Next.js SDK with Better Stack's DSN;
+    runbook part E adds the uptime monitor.
+  - Acceptance: production `/api/health` returns 200; a test error from server and browser appears in Better Stack;
+    the uptime monitor is green. If browser errors do not arrive, record it in DEVLOG and apply the ADR 0004 fallback.
+  - Depends on: T5, T6.
+
+- [ ] **T8: README**
+  - Owner: DeepSeek
+  - Reviewers: Claude Code
+  - Do: setup steps, scripts, links to docs.
+  - Acceptance: a fresh clone can be running locally by following it.
+  - Depends on: T1 to T7.

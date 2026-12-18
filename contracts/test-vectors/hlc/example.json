@@ -1,0 +1,15 @@
+{
+  "description": "Shape example: HLC ordering. Compare physical millis, then counter, then device id (byte order).",
+  "contractsVersion": "0.1.0",
+  "cases": [
+    {
+      "name": "order-by-physical-then-counter-then-device",
+      "input": {
+        "hlcs": ["1734469200000-0001-b", "1734469200000-0001-a", "1734469199999-0009-z", "1734469200000-0000-z"]
+      },
+      "expected": {
+        "sorted": ["1734469199999-0009-z", "1734469200000-0000-z", "1734469200000-0001-a", "1734469200000-0001-b"]
+      }
+    }
+  ]
+}

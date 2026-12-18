@@ -1,0 +1,197 @@
+# Architecture
+
+Status: initial design, before code. Sections marked **(planned)** describe phases not built yet.
+Update this file in the same PR as any change that makes it wrong.
+
+## 1. System overview
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    PWA[Web app / PWA<br/>IndexedDB + service worker]
+    NAT[Native apps, separate repos<br/>desktop Rust, Android Kotlin, iOS Swift]
+    INT[Integrations<br/>Slack, MCP, Gmail, Outlook]
+  end
+  subgraph Vercel["Vercel (Next.js modular monolith)"]
+    UI[App Router UI]
+    API[Route handlers<br/>/api/sync, /api/v1]
+    MOD[Domain modules]
+  end
+  CF[Cloudflare Worker<br/>cron tick + inbound email]
+  DB[(Neon Postgres)]
+  R2[(Cloudflare R2)]
+  PUSH[Web Push services]
+  MAIL[Resend]
+
+  PWA <--> UI
+  PWA <--> API
+  NAT <-->|contracts v1| API
+  INT --> API
+  API --> MOD --> DB
+  MOD --> R2
+  CF -->|signed POST every minute| API
+  MOD --> PUSH
+  MOD --> MAIL
+```
+
+**Style: modular monolith.** One deployable Next.js app split into domain modules with enforced boundaries.
+Rationale in `adr/0001-modular-monolith.md`. Modules can be extracted later because they only talk through
+service interfaces.
+
+## 2. Modules
+
+| Module | Owns | Notes |
+|---|---|---|
+| `auth` | users, sessions, accounts | Better Auth; Google provider |
+| `lists` | lists, folders, list membership | ordering via fractional index |
+| `tasks` | tasks, subtasks, checklist items, attachments metadata | core aggregate |
+| `tags` | tags, task_tags | |
+| `recurrence` | RRULE parsing, occurrence expansion | pure domain logic, heavily tested |
+| `reminders` | reminders, jobs, deliveries, push subscriptions | job pipeline (section 6) |
+| `focus` | focus sessions | event-style records |
+| `habits` | habits, check-ins | streaks derived from check-ins |
+| `sync` | change log, device cursors | section 5 |
+| `api` | API tokens, rate limits, webhooks | public `/api/v1` |
+| `integrations` | third-party connections and encrypted tokens | thin clients over `api` |
+
+Layering inside a module: `domain` (pure) ← `service` (use cases, transactions) ← route handlers.
+Only `service` touches `db`. Cross-module calls go through the other module's `service` exports.
+
+## 3. Data model (core)
+
+```mermaid
+erDiagram
+  USER ||--o{ LIST : owns
+  USER ||--o{ TAG : owns
+  LIST ||--o{ TASK : contains
+  TASK ||--o{ TASK : "subtask of"
+  TASK }o--o{ TAG : tagged
+  TASK ||--o{ REMINDER : has
+  REMINDER ||--o{ JOB : schedules
+  USER ||--o{ CHANGE : "change log"
+  USER ||--o{ DEVICE : syncs
+```
+
+Conventions for every table:
+
+- `id uuid` (UUIDv7, time-ordered, can be generated offline by the client).
+- `user_id uuid not null`, first column of most indexes.
+- `created_at`, `updated_at timestamptz`; `deleted_at timestamptz null` for soft delete.
+- `version` / HLC column on synced tables (section 5).
+
+Key `tasks` columns: `list_id`, `parent_id`, `title`, `notes`, `status`, `priority`, `position text`
+(fractional index), `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA), `rrule text`,
+`completed_at`. Indexes start with `(user_id, ...)`, for example `(user_id, list_id, position)` and
+`(user_id, due_at) where deleted_at is null`.
+
+## 4. Request paths
+
+- **Reads in the UI:** Server Components query through module services for the first load; the client then
+  serves from IndexedDB and keeps it fresh through sync.
+- **Writes:** the client applies the change locally (optimistic), queues a mutation, and pushes it to
+  `/api/sync/push`. The server validates, applies, appends to the change log, and returns the new cursor.
+- **Database drivers:** the Neon HTTP driver for single queries; the WebSocket/pooled driver where interactive
+  transactions are needed (sync push, outbox writes). Confirm current driver capabilities in the docs before use.
+
+## 5. Sync design (planned, Phase 4)
+
+```mermaid
+sequenceDiagram
+  participant C as Client (IndexedDB)
+  participant S as Server
+  participant D as Postgres
+  C->>C: apply change locally, add to outbox (idempotency key)
+  C->>S: POST /api/sync/push {mutations[]}
+  S->>D: BEGIN; skip already-seen keys; apply with conflict rule; insert into changes; COMMIT
+  S-->>C: {applied, rejected, serverCursor}
+  C->>S: GET /api/sync/pull?since=cursor
+  S->>D: SELECT changes WHERE user_id=? AND seq > cursor ORDER BY seq LIMIT n
+  S-->>C: {changes[], nextCursor}
+  C->>C: merge into IndexedDB, advance cursor
+```
+
+- **Change log:** `changes(seq bigserial, user_id, entity, entity_id, op, fields jsonb, hlc, device_id)`.
+  Devices pull by `seq` cursor, so pulls are cheap and resumable.
+- **Idempotency:** each mutation carries a client-generated key; the server records processed keys per device,
+  so retries never apply twice.
+- **Conflicts:** field-level last-write-wins ordered by a hybrid logical clock, so two devices editing different
+  fields of one task both win, and clock skew between devices cannot reorder causally related edits.
+- **Deletes:** tombstones (`deleted_at`) sync like any other field; a purge job removes them after 30 days.
+- To decide in an ADR: when (if ever) to move specific fields such as notes to a CRDT.
+
+## 6. Reminder and job pipeline (planned, Phase 5)
+
+```mermaid
+flowchart LR
+  W[Write task/reminder] -->|same transaction| J[(jobs: fire_at, status)]
+  T[Cloudflare cron every minute] -->|HMAC-signed POST| DSP[/api/internal/dispatch/]
+  DSP -->|SELECT ... FOR UPDATE SKIP LOCKED LIMIT n| J
+  DSP --> CH{channel}
+  CH --> WP[Web Push]
+  CH --> EM[Email via Resend]
+  CH --> WH[Webhook]
+  DSP -->|success| DL[(deliveries: unique job_id+channel)]
+  DSP -->|failure| RT[retry with backoff + jitter]
+  RT -->|max attempts| DEAD[status = dead]
+```
+
+- Jobs are written in the same transaction as the reminder (**transactional outbox**), so a crash cannot
+  leave a reminder without a job.
+- Delivery is **at-least-once**; a unique `(job_id, channel)` row in `deliveries` makes handlers idempotent.
+- Repeating reminders schedule the next occurrence when the current one fires.
+- The same pipeline delivers outgoing webhooks (Phase 7).
+- Metric: delay between `fire_at` and delivery, tracked against the SLO in PLAN.md.
+
+## 7. Public API (planned, Phase 7)
+
+- `/api/v1/...` REST, JSON, described by an OpenAPI document generated from Zod schemas.
+- Auth: personal access tokens with scopes, stored as hashes; shown once on creation.
+- Cursor pagination (`?cursor=&limit=`), `Idempotency-Key` header on POST, token-bucket rate limit per token
+  (state in Postgres first; move to Redis only if measurements require it).
+- Webhooks: signed with HMAC-SHA256 over timestamp + body; receivers reject old timestamps (replay protection).
+
+### Native clients
+
+Desktop, Android and iOS are separate repos. They use the same `/api/sync` and `/api/v1` endpoints as the web
+app, sign in through the server's OAuth provider flow (`contracts/auth-native.md`), and must pass the shared test
+vectors in `contracts/test-vectors/`. Any change to an endpoint, sync message or merge rule is a contract change
+(see `contracts/README.md`).
+
+## 8. Integrations (planned, Phase 8)
+
+Every integration is a thin client of `/api/v1`. No integration reads the database directly.
+
+| Integration | Mechanism |
+|---|---|
+| Email-to-task | Cloudflare Email Routing → Worker → `POST /api/v1/tasks` |
+| Slack | Slack app installed to own workspace; slash command + message shortcut; verify Slack request signatures |
+| MCP | MCP server exposing task tools to AI assistants, authenticated by a scoped token |
+| Calendar | Read-only ICS feed with a secret URL; Google Calendar API for two-way sync later |
+| Gmail | Google Workspace add-on (test deployment for own account) |
+| Outlook | Office add-in (sideloaded for own mailbox) |
+
+## 9. Security
+
+- Google OAuth via Better Auth; HTTP-only, secure, same-site session cookies.
+- Tenant isolation: every service function takes `userId`; integration tests assert cross-user access fails.
+- Input validation with Zod at every boundary; output never includes another user's ids.
+- Third-party tokens encrypted at rest (AES-GCM, key in env).
+- Internal endpoints (dispatcher) require an HMAC signature from the Worker.
+- Secrets only in env vars; `.env.example` lists names, never values.
+
+## 10. Observability and operations
+
+- Better Stack for errors (sent by the Sentry SDK to a Better Stack endpoint, see ADR 0004), logs and uptime checks.
+  Structured JSON logs with request id and user id (no personal content).
+- Metrics: request latency, sync push/pull latency, reminder delay, job failures, dead jobs.
+- Neon branches for previews; restore drill from point-in-time recovery once per phase milestone.
+- Migrations follow expand/contract so deploys never need downtime.
+
+## 11. Open questions
+
+Track here until each gets an ADR:
+
+- RLS in Postgres vs application-level scoping only.
+- Exact HLC encoding and where it lives (per row vs per field).
+- Rate-limit storage once traffic exists.
+- Native mobile app (React Native) for widgets and location reminders, or stay PWA-only.
