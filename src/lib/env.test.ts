@@ -10,6 +10,12 @@ describe("parseEnv", () => {
     expect(result.DATABASE_URL).toBe(validDatabaseUrl);
   });
 
+  it("accepts the short postgres:// scheme", () => {
+    const shortUrl = "postgres://user:pass@host.example:5432/daybook";
+
+    expect(parseEnv({ DATABASE_URL: shortUrl }).DATABASE_URL).toBe(shortUrl);
+  });
+
   it("fails with a clear message naming the missing variable", () => {
     expect(() => parseEnv({})).toThrow("DATABASE_URL is missing");
   });
@@ -36,7 +42,7 @@ describe("getEnv", () => {
     vi.resetModules();
     const { getEnv: freshGetEnv } = await import("./env");
 
-    expect(() => freshGetEnv()).toThrow(/DATABASE_URL/);
+    expect(() => freshGetEnv()).toThrow("DATABASE_URL is missing");
   });
 
   it("caches the parsed env", async () => {
