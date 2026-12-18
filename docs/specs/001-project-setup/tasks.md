@@ -50,9 +50,9 @@ plus any extra step. Order of work: T0 → T1 → T3 → T2
   - Test: integration test reading and writing `app_meta`.
   - Depends on: T0, T2, T3.
 
-- [ ] **T5: Health check route**
-  - Owner: DeepSeek
-  - Reviewers: Claude Code, then Gemini Neon
+- [x] **T5: Health check route**
+  - Owner: Claude Code (moved from DeepSeek at the human's request, 2026-12-18, to reach the UI phases sooner)
+  - Reviewers: Claude Code self-check, then Gemini Neon
   - Do: `GET /api/health` with a db ping and a short timeout.
   - Acceptance: matches the spec's 200/503 behaviour.
   - Test: integration tests for both cases.

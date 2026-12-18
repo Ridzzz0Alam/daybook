@@ -14,6 +14,24 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-18: A health check that never hangs and is never cached
+**As a user:** I want an uptime monitor to tell me within seconds when the app or its database is down.
+**Problem:** Neon suspends idle computes, so the first query after a pause is slow, and a database that is down
+can leave a request hanging until the platform kills it. Separately, with Next 16's Cache Components a `GET`
+route handler can be prerendered at build time, which would freeze "ok" into a static file.
+**Options:** abort the query through the driver's fetch options (driver-specific) vs racing the ping against a
+timer (works with any driver; the slow query still finishes in the background); `export const dynamic`
+(not allowed with Cache Components) vs `await connection()`.
+**Decision:** `select 1` raced against a 3 s timer; any throw, rejection or timeout reports `503
+{"status":"error","db":"unreachable"}`. The log line carries only the error message, never the error object.
+`connection()` keeps the route per request, and `Cache-Control: no-store` stops any cache in between.
+**Result:** `next build` lists `/api/health` as dynamic (ƒ). Against `next start`: 200 with the `dev` database,
+and 503 in 3.08 s with an unreachable host. Unit tests cover throw, reject and timeout; integration tests call
+the route against the Neon `test` branch and an unreachable host.
+**What I'd do at scale:** split liveness (process up, no db) from readiness (dependencies up) so a database
+blip does not make a load balancer kill healthy instances, and cache the db result for a few seconds so many
+monitors do not each cost a query.
+
 ## 2026-12-18: Connecting Drizzle to Neon (driver, URL, version)
 **As a user:** I want the app to reach its database reliably on Vercel without paying for a connection pooler.
 **Problem:** Neon offers a direct and a pooled connection string, and several drivers (HTTP, WebSocket, TCP).

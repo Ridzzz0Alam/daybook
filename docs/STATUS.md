@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T5, health check route (Owner: DeepSeek), and T6, CI (Owner: Claude Code), in parallel.
-  Reviewers as in `tasks.md`.
+- **Active task:** T6, CI (Owner: Claude Code). Reviewers as in `tasks.md`.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -31,6 +30,31 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, task 001-T5 (health check route)
+- Done: merged T4 into `main` after the human's OK. Took T5 over from DeepSeek at the human's request
+  (`tasks.md` records it). `GET /api/health` (`src/app/api/health/route.ts`) returns `200
+  {"status":"ok","db":"ok"}` or `503 {"status":"error","db":"unreachable"}`, always with `Cache-Control:
+  no-store`. The logic lives in `src/lib/health.ts`: `select 1` raced against a 3 s timer; a throw, rejection
+  or timeout counts as unreachable and logs one line with the error message only. The route calls
+  `connection()` so Cache Components never prerenders it (checked against the bundled Next 16 docs).
+- Tests added: `src/lib/health.test.ts` (7 unit cases: ok, reject, sync throw, timeout, 200/503 bodies,
+  no-store); `src/app/api/health/route.integration.test.ts` (route against the Neon `test` branch → 200, and an
+  unreachable `.invalid` host → 503; `connection()` is stubbed because it needs a live request). `lint`,
+  `typecheck`, `test` (27 tests) and `build` pass; `build` lists `/api/health` as dynamic. Against `next
+  start`: 200 with the `dev` database, 503 in 3.08 s with an unreachable `DATABASE_URL`.
+- Gemini Neon's second review (approve with nits) applied: the ping result is mapped to `"ok"` before the race,
+  so a ping resolving to the string `"timeout"` no longer reads as a timeout (new test); the unit tests stub
+  `console.error` and assert the exact log line (28 tests now).
+- Not done / next step: none; Claude Code merges under review rule 6 (not a rule 4 branch). Next: T6 (CI).
+- Decisions made: DEVLOG "A health check that never hangs and is never cached". No e2e test for the route: it
+  would need a real `DATABASE_URL` in CI next to `TEST_DATABASE_URL`; T6 decides how CI provides a database.
+- Problems noticed outside this task: Dependabot alert #1 (medium): `esbuild@0.18.20`, pulled in by T4's
+  `drizzle-kit@0.31.11` through `@esbuild-kit/esm-loader`. The advisory is about esbuild's dev `serve` mode,
+  which drizzle-kit does not use, and it is a dev-only dependency. Possible fix as its own chore: a pnpm
+  override to `esbuild@>=0.25.0` for that path, or wait for drizzle-kit to drop `@esbuild-kit`.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`,
+  `corepack pnpm build && corepack pnpm start`, then `curl -i http://localhost:3000/api/health`
 
 ### 2026-12-18, Claude Opus 5.5, task 001-T4 (Drizzle + Neon + first migration)
 - Done: pinned `drizzle-orm@0.45.4`, `@neondatabase/serverless@1.2.2`, `drizzle-kit@0.31.11` (stable, not the
