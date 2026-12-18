@@ -4,10 +4,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-18 23:20 (UTC)
+- **Updated:** 2026-12-18 23:45 (UTC)
 - **Task:** 001-T7, Vercel deploys + error tracking + uptime, from docs/specs/001-project-setup/tasks.md
-- **Branch:** feat/001-t7-deploy-observability (last code commit: ee422da, pushed: yes)
-- **Why paused:** waiting for Gemini Neon's second review (docs and handoff pushed in 0da4035)
+- **Branch:** docs/001-t7-close (T7 code merged into `main` as 4f4c598; feature branch deleted)
+- **Why paused:** browser test error did not reach Better Stack; asking the human how to proceed
 
 ### Done so far
 - T6 merged (CI green on `main`, b71520b). STATUS.md on `main` says Active task T7, Blocked on nothing.
@@ -39,14 +39,21 @@ Rules and template: [README.md](README.md). Read this file at the start of every
   unavailable", every 3 minutes, e-mail to the primary responder, monitor id 5444462. First check: Up.
 
 ### Next step
-1. DONE (0da4035): DEVLOG entry and T7 STATUS handoff. Waiting: the human sends Gemini Neon the review prompt;
-   ask the human to send Gemini Neon the second-review prompt for `feat/001-t7-deploy-observability`.
-2. After review applied: merge into `main`; confirm the production deploy built with Node 24 and is healthy.
-3. Production error test (the human's one-time OK, already given): add `ERROR_TEST_ENABLED=true` to Vercel
-   production env, redeploy, open `/debug/error-test`, click both buttons, confirm both errors in Better Stack
-   (ADR 0004 fallback if the browser error does not arrive), then **immediately remove the variable and
-   redeploy**, and confirm both paths answer 404 again.
-4. Closing T7 docs (handoff results, tick T7, reset this file to idle) on a small `docs/` branch. Then T8.
+- Merged (4f4c598) after Gemini Neon's review was applied; production redeployed (Node 24 from this deploy).
+- Production error test ran: `ERROR_TEST_ENABLED=true` added (Production only), redeployed, both buttons
+  clicked, then the variable was **deleted and production redeployed**; `/debug/error-test` and
+  `POST /api/debug/error-test` answer 404 again, `/api/health` 200.
+- Server error: **arrived** in Better Stack (`Daybook test error from the server`, environment production).
+- Browser error: **did not arrive.** Diagnosis in the human's Chrome: the SDK client is initialised (enabled,
+  DSN set, environment production); `window.onerror` is `null` although SDK 11.28 installs its handler
+  there (`@sentry/core` cacheOrigin.js), so uncaught errors never become events; a manual
+  `captureException` builds an envelope but the POST to `*.betterstackdata.com/api/2989478/envelope/` fails
+  with `net::ERR_BLOCKED_BY_CLIENT`. Both point to a content blocker in that Chrome profile, not the code.
+  ADR 0004's fallback (browser DSN to Sentry) would not help: blockers block sentry.io too.
+- Next: the human allows the app in the blocker (or uses a profile without it); re-test with an uncaught
+  error thrown from the console on `/` (no flag needed). Then write the closing handoff and DEVLOG note,
+  tick T7, reset this file to idle. A same-origin `tunnel` route for real users with blockers is a design
+  change: propose it as a follow-up, do not build it in T7.
 
 ### Open questions / blockers
 - Waiting on Gemini Neon's second review (received 2026-12-18: approve with nits; being applied).
