@@ -40,6 +40,9 @@ jobs:
 
   e2e:
     name: End-to-end (production build)
+    # After `check`: its integration setup migrates the `test` branch that e2e reads, and a failing lint or
+    # unit test skips the slower e2e run.
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
