@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { requestServerError } from "./request-server-error";
 
 export function ErrorTestButtons() {
-  const [serverResult, setServerResult] = useState<string>();
+  const [serverResult, setServerResult] = useState("");
 
   async function triggerServerError() {
-    const response = await fetch("/api/debug/error-test", { method: "POST" });
-    setServerResult(`Server answered ${response.status}`);
+    setServerResult(await requestServerError());
   }
 
   return (
@@ -25,7 +25,8 @@ export function ErrorTestButtons() {
       <button type="button" className="rounded border px-3 py-1" onClick={triggerServerError}>
         Trigger a server error
       </button>
-      {serverResult && <p role="status">{serverResult}</p>}
+      {/* Mounted from the start so screen readers announce the result when it changes. */}
+      <p role="status">{serverResult}</p>
     </div>
   );
 }
