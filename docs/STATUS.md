@@ -55,8 +55,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   with `ERROR_TEST_ENABLED=true` set in Vercel production only for the test (the human's one-time OK) and
   removed straight after; results go in the closing handoff.
 - Tests added: unit tests for the env DSN, observability options, the flag, the proxy, the route and the
-  page controls; `e2e/error-test.spec.ts` (both endpoints 404 with the flag off). `lint`, `typecheck`, `test` (48) pass.
-- Self-check (does not count as a review): no findings beyond the above. Gemini Neon's second review is next.
+  page controls; `e2e/error-test.spec.ts` (both endpoints 404 with the flag off). `lint`, `typecheck`, `test` (50) pass.
+- Self-check (does not count as a review): no findings beyond the above.
+- Gemini Neon's second review (approve with nits), all applied: restored a 001-T2 handoff line that a
+  `sed` in `0da4035` changed by mistake; dropped the resolved Vercel blocker from the checkpoint; the
+  error-test `role="status"` region is now mounted from the start; a failed server request is caught
+  (`request-server-error.ts`, unit-tested) so it is not reported as a browser error; the proxy's 404 sends
+  `Cache-Control: no-store` (tested). Not rewritten: the long subject of `0da4035` (pushed history).
 - Not done / next step: Gemini Neon's second review of `feat/001-t7-deploy-observability`; apply it; merge;
   run the production error test; close T7 on a small `docs/` branch. Then T8 (README, DeepSeek).
 - Decisions made: DEVLOG "Error tracking on Better Stack, and a deploy that served 404 for everything".
