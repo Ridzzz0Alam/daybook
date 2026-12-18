@@ -26,6 +26,7 @@ Work only on tasks whose **Owner** is you. Never review your own code. Full role
 ## Read before you work
 
 1. `docs/STATUS.md`: current state, the active task, and the last agent's handoff notes. **Always read first.**
+   Then your own file in `docs/progress/`: if it holds an active checkpoint, resume from it.
 2. The active spec in `docs/specs/NNN-*/` (`spec.md`, `plan.md`, `tasks.md`).
 3. `docs/ARCHITECTURE.md` for the module you are touching.
 4. Relevant decisions in `docs/adr/`. Do not contradict an accepted ADR; propose a new one instead.
@@ -43,6 +44,7 @@ Work only on tasks whose **Owner** is you. Never review your own code. Full role
 
 Library APIs change fast. Before writing code against a library, check its current docs (Context7 MCP or the official docs).
 Never invent an API from memory. If you could not check, say so in your summary.
+For Next.js, the docs matching the installed version ship in `node_modules/next/dist/docs/`.
 
 ## Commands
 
@@ -112,12 +114,19 @@ Modules talk to each other only through their `service/` exports. No module impo
   `Co-Authored-By`, "Generated with" or similar lines naming any AI agent, in commits or PR bodies, and never push or
   open PRs as a bot or app account. Agent names belong only in docs (STATUS handoffs, PR template fields).
 
+## Saving progress
+
+Checkpoint your work in `docs/progress/<your-agent>.md` during a task: after each meaningful step, before
+anything long, immediately when the human says "checkpoint" or "stop", and as soon as your context gets long.
+Commit it on the task branch. Rules and template: `docs/progress/README.md`.
+
 ## Definition of done (for every task)
 
 1. `pnpm check` passes locally.
 2. Acceptance criteria in the task are met and covered by tests.
 3. Docs updated if behaviour or architecture changed (ARCHITECTURE.md, ADR, `.env.example`).
-4. `docs/STATUS.md` updated with a handoff entry (template inside that file).
+4. `docs/STATUS.md` updated with a handoff entry (template inside that file), and your `docs/progress/` file
+   reset to idle.
 5. If you made a design decision with trade-offs, add an entry to `docs/DEVLOG.md`.
 
 ## Browser and dashboard tasks

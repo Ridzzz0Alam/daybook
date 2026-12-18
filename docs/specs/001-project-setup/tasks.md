@@ -3,7 +3,7 @@
 Accounts set up in T0: GitHub, Neon, Vercel, Better Stack. Sentry exists as a fallback.
 Needed later: Google Cloud (Phase 1), Cloudflare and Resend (Phase 5). Sentry is kept as a fallback only (ADR 0004).
 
-Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work: T0 → T1 → (T2, T3 in parallel)
+Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work: T0 → T1 → T3 → T2
 → T4 → (T5, T6 in parallel) → T7 → T8.
 
 - [x] **T0 [browser]: Cloud dashboards setup**
@@ -29,7 +29,7 @@ Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work:
   - Do: `src/lib/env.ts` parsing env with Zod; `.env.example` with `DATABASE_URL`.
   - Acceptance: the app fails fast with a clear message when a required variable is missing.
   - Test: unit tests for valid and missing env.
-  - Depends on: T1.
+  - Depends on: T1, T3 (unit tests need Vitest; both change package.json).
 
 - [ ] **T3: Test tooling and `pnpm check`**
   - Owner: Gemini Neon (sets the test conventions every later task copies)

@@ -16,6 +16,7 @@ offline sync and integrations. Built from scratch as a learning and portfolio pr
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, data model, sync and reminder pipelines |
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | How multiple AI agents build this: spec-driven loop, prompts, handoffs |
 | [docs/STATUS.md](docs/STATUS.md) | Current state and handoff log; agents read this first |
+| [docs/progress/](docs/progress/) | Per-agent mid-task checkpoints, so paused or out-of-context work can resume |
 | [docs/DEVLOG.md](docs/DEVLOG.md) | Problems and decisions, written as interview stories |
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [contracts/](contracts/) | API spec, sync protocol, native sign-in and shared test cases used by every Daybook app |

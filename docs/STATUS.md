@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T2 and T3 (can run in parallel)
+- **Active task:** T3, test tooling. Owner: Gemini Neon. Then T2 (DeepSeek), which needs T3's test runner.
+- **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` protected); Neon project `daybook`
@@ -29,6 +30,20 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, process (progress checkpoints + task order)
+- Done: reviewed PR #2 (001-T1): requested changes (broken pnpm 11.13.0 pin failed the Vercel deploy;
+  `next dev` rewrote AGENTS.md), then approved after fixes. Added `docs/progress/` with one checkpoint file per
+  agent plus rules, template and idle state; wired it into AGENTS.md, WORKFLOW.md (Checkpoint and Resume
+  prompts) and README. Reordered spec 001: T3 before T2, since T2's unit tests need Vitest and both touch
+  `package.json`. Added a pointer to Next.js's bundled docs in AGENTS.md (replaces the block `next dev` used
+  to write, now disabled by `agentRules: false`).
+- Not done / next step: T3 (Gemini Neon), then T2 (DeepSeek).
+- Decisions made: progress files are committed on the task branch (survive a lost machine state and are
+  visible to reviewers), one per agent (no conflicts between parallel agents), reset to idle when the task
+  merges (no stale checkpoints on `main`).
+- Problems noticed outside this task: CodeRabbit is installed on the repo; it is not part of the review
+  workflow (asked the human).
 
 ### 2026-12-18, DeepSeek v4.1 Flash 1214, task 001-T1
 - Done: scaffolded the Next.js app with `create-next-app@16.5.3` in a temp folder and copied the generated

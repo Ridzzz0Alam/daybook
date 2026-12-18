@@ -94,6 +94,10 @@ and stops; the tech lead answers it there, updating the spec or task if the answ
 `docs/STATUS.md` is the baton. Every session ends by adding a handoff entry; every session starts by reading it.
 Because state lives in the repo, you can switch models mid-phase without losing context.
 
+**Mid-task progress** goes in `docs/progress/<agent>.md`, one file per agent, committed on the task branch.
+It holds the exact next step, so work survives a stopped session or a full context window. STATUS.md records
+what finished; the progress file records where to pick up. Rules: `docs/progress/README.md`.
+
 ## Prompts
 
 ### Session start (paste into any agent)
@@ -102,7 +106,8 @@ Because state lives in the repo, you can switch models mid-phase without losing 
 You are <your agent name> on the Daybook repo in your working directory. Your role is in docs/WORKFLOW.md
 under "Team and roles". Before doing anything:
 1. Read AGENTS.md and follow it.
-2. Read docs/STATUS.md and identify the active task.
+2. Read docs/STATUS.md and identify the active task. Then read your own file in docs/progress/; if it has
+   an active checkpoint, say so and plan to resume from its "Next step" instead of starting over.
 3. Read the active spec folder (spec.md, plan.md, tasks.md) and the ARCHITECTURE.md sections it touches.
 Then summarise in 5 lines: the task, its acceptance criteria, the files you expect to change, and any
 question you need answered. Wait for my go-ahead before editing.
@@ -128,6 +133,23 @@ End with one verdict: approve, approve with nits, or changes requested.
 
 The second reviewer gets the same prompt and does not read the main review first, so the two opinions stay
 independent.
+
+### Checkpoint (paste when you want to stop, or when the agent's context is getting full)
+
+```
+Checkpoint now. Overwrite the "Current checkpoint" section of your file in docs/progress/ using the template
+in docs/progress/README.md: what is done, what is half-done, the exact next step, open questions, and the
+commands to get back to a working state. No secrets. Commit it on the task branch as
+"chore(progress): checkpoint <task id>", push, and tell me the commit hash. Then stop.
+```
+
+### Resume (paste into a fresh session to continue a paused task)
+
+```
+You are <your agent name> on the Daybook repo. Read AGENTS.md, then your file in docs/progress/.
+Check out the branch it names, run its "Commands to get back to a working state", and tell me in 5 lines
+where the task stands and what you will do next. Wait for my go-ahead before editing.
+```
 
 ### Session end
 
