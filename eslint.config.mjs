@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
+    // Local editor-extension files, not part of the project:
+    ".github/modernize/**",
   ]),
 ]);
 

@@ -11,11 +11,17 @@ describe("parseEnv", () => {
   });
 
   it("fails with a clear message naming the missing variable", () => {
-    expect(() => parseEnv({})).toThrow(/DATABASE_URL/);
+    expect(() => parseEnv({})).toThrow("DATABASE_URL is missing");
+  });
+
+  it("treats an empty DATABASE_URL as missing", () => {
+    expect(() => parseEnv({ DATABASE_URL: "" })).toThrow("DATABASE_URL is missing");
   });
 
   it("rejects a DATABASE_URL that is not a Postgres connection string", () => {
-    expect(() => parseEnv({ DATABASE_URL: "https://example.com" })).toThrow(/DATABASE_URL/);
+    expect(() => parseEnv({ DATABASE_URL: "https://example.com" })).toThrow(
+      "DATABASE_URL must be a postgres:// or postgresql:// URL",
+    );
   });
 });
 

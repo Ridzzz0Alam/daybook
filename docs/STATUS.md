@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T2, validated environment config. Owner: DeepSeek. Reviewers: Claude Code (review and fix),
-  then Gemini Neon.
+- **Active task:** T2 in review (PR #6). Next: T4, Drizzle + Neon + first migration. Owner: Claude Code.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -20,6 +19,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Production URL:** not deployed yet
 
 ## Handoff log
+
+### 2026-12-18, Claude Opus 5.5, first review of 001-T2 (PR #6)
+- Fixed: the app did not fail fast (nothing called `getEnv()`), so added `src/instrumentation.ts`, whose
+  `register()` validates the env once at Node.js server start (checked against the bundled Next 16 docs), with
+  tests; clearer messages ("DATABASE_URL is missing", empty counts as missing); ESLint now ignores the local
+  `.github/modernize/` folder, so `pnpm check` has no warnings. Verified by starting `next dev` without
+  `DATABASE_URL` (refuses to start) and `pnpm test:e2e` (passes).
+- Next step: Gemini Neon second review, then the human merges; then T4 (Claude Code).
 
 ### 2026-12-18, DeepSeek v4.1 Flash 1214, task 001-T2
 - Done: added `src/lib/env.ts` with a Zod schema (`DATABASE_URL` required, must be a `postgres://` or
