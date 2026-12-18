@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T2, validated environment config. Owner: DeepSeek. Reviewers: Claude Code (review and fix),
-  then Gemini Neon.
+- **Active task:** T2 in review (PR #6). Next: T4, Drizzle + Neon + first migration. Owner: Claude Code.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -31,6 +30,39 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, second review of 001-T2 applied (PR #6)
+- Done: applied Gemini Neon's second review (approve with nits): moved the handoff entries below the
+  template; added a `postgres://` test and made the `getEnv` test check the exact "DATABASE_URL is missing"
+  message; posted the first-review note on the PR (rule 1, missed before); used Gemini's rewritten PR
+  description (PowerShell and macOS/Linux commands, full error text).
+- Not done / next step: merge PR #6 under review rule 6 (no new second review: these commits only apply
+  Gemini's suggestions); then T4 (Claude Code).
+- Problems noticed outside this task: none new.
+- Commands to verify: `pnpm check`
+
+### 2026-12-18, Claude Opus 5.5, first review of 001-T2 (PR #6)
+- Fixed: the app did not fail fast (nothing called `getEnv()`), so added `src/instrumentation.ts`, whose
+  `register()` validates the env once at Node.js server start (checked against the bundled Next 16 docs), with
+  tests; clearer messages ("DATABASE_URL is missing", empty counts as missing); ESLint now ignores the local
+  `.github/modernize/` folder, so `pnpm check` has no warnings. Verified by starting `next dev` without
+  `DATABASE_URL` (refuses to start) and `pnpm test:e2e` (passes).
+- Next step: Gemini Neon second review, then the human merges; then T4 (Claude Code).
+
+### 2026-12-18, DeepSeek v4.1 Flash 1214, task 001-T2
+- Done: added `src/lib/env.ts` with a Zod schema (`DATABASE_URL` required, must be a `postgres://` or
+  `postgresql://` URL); `parseEnv(source)` validates a given env object and throws a clear error naming the
+  bad/missing variable, `getEnv()` validates `process.env` once and caches it. Added `zod@4.6.7` as a runtime
+  dependency (specified in the plan). Deleted the T3 placeholders `src/lib/smoke.ts` and `src/lib/smoke.test.ts`.
+  `.env.example` already listed `DATABASE_URL`, so unchanged.
+- Tests added: `src/lib/env.test.ts` (valid env, missing `DATABASE_URL`, non-Postgres URL, `getEnv` throws when
+  missing and caches). `pnpm check` passes.
+- Not done / next step: T4 (Drizzle + Neon + first migration, Claude Code). T2 changes are ready for review.
+- Decisions made: validation is lazy via `getEnv()` rather than throwing at import, so unit tests and modules
+  that do not need the env do not fail when `DATABASE_URL` is unset; app code calls `getEnv()` at startup/use.
+- Problems noticed outside this task: `pnpm lint` still reports the 4 pre-existing warnings in the untracked
+  `.github/modernize/.runtime/agent-hooks/` folder.
+- Commands to verify: `pnpm check`
 
 ### 2026-12-18, Claude Opus 5.5, process (readable PR descriptions)
 - Done: confirmed PR #3 merged (`327a100`). At the human's request, PR descriptions are now written for a
