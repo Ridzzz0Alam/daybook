@@ -49,7 +49,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 4. Closing T7 docs (handoff results, tick T7, reset this file to idle) on a small `docs/` branch. Then T8.
 
 ### Open questions / blockers
-- Waiting on the human's approval to save the Vercel Framework Preset and redeploy production.
+- Waiting on Gemini Neon's second review (received 2026-12-18: approve with nits; being applied).
 - Dependabot alert #1 (esbuild via drizzle-kit, dev-only) is still open; noted in the T5 handoff.
 
 ### Commands to get back to a working state
