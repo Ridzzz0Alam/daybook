@@ -111,8 +111,10 @@ what finished; the progress file records where to pick up. Rules: `docs/progress
 You are <your agent name> on the Daybook repo in your working directory. Your role is in docs/WORKFLOW.md
 under "Team and roles". Before doing anything:
 1. Read AGENTS.md and follow it.
-2. Read docs/STATUS.md and identify the active task. Then read your own file in docs/progress/; if it has
-   an active checkpoint, say so and plan to resume from its "Next step" instead of starting over.
+2. Read docs/STATUS.md and identify the active task. If a branch for that task exists
+   (git fetch origin && git branch -a --list '*<task id>*'), read your docs/progress/ file on that branch
+   (git show origin/<branch>:docs/progress/<agent>.md); if it has an active checkpoint, say so and plan to
+   resume from its "Next step" instead of starting over.
 3. Read the active spec folder (spec.md, plan.md, tasks.md) and the ARCHITECTURE.md sections it touches.
 Then summarise in 5 lines: the task, its acceptance criteria, the files you expect to change, and any
 question you need answered. Wait for my go-ahead before editing.
@@ -144,9 +146,9 @@ Read AGENTS.md, docs/WORKFLOW.md ("Review rules") and docs/STATUS.md first.
 
 Review PR #<n> (branch <branch>) for task <ID> in docs/specs/<NNN>/tasks.md. Claude Code has already
 reviewed it and pushed fixes; its review note is in the PR. Use read-only commands only:
-  gh pr view <n> --comments
+  gh pr view <n> --json title,body,comments,reviews,commits
   gh pr diff <n>
-  git log --oneline main..origin/<branch>
+  git fetch origin && git log --oneline origin/main..origin/<branch>
 Check the whole diff, and Claude Code's fix commits in particular, against the task's acceptance criteria,
 AGENTS.md, docs/ARCHITECTURE.md and docs/adr/ (and the spec's ui.md for UI work).
 Report, most serious first, each with file:line, why it matters, and the change you suggest:
@@ -175,8 +177,8 @@ commands to get back to a working state. No secrets. Commit it on the task branc
 ### Resume (paste into a fresh session to continue a paused task)
 
 ```
-You are <your agent name> on the Daybook repo. Read AGENTS.md, then your file in docs/progress/.
-Check out the branch it names, run its "Commands to get back to a working state", and tell me in 5 lines
+You are <your agent name> on the Daybook repo. Read AGENTS.md. Run git fetch origin, check out branch
+<branch>, then read your file in docs/progress/ on it, run its "Commands to get back to a working state", and tell me in 5 lines
 where the task stands and what you will do next. Wait for my go-ahead before editing.
 ```
 
@@ -184,7 +186,8 @@ where the task stands and what you will do next. Wait for my go-ahead before edi
 
 ```
 Finish the session: run pnpm check, update docs/STATUS.md with a handoff entry using its template,
-tick completed items in tasks.md, and add a DEVLOG entry if you made a decision with trade-offs.
+tick completed items in tasks.md, reset your docs/progress/ file to idle if the task is done, and add a
+DEVLOG entry if you made a decision with trade-offs.
 Show me the summary.
 ```
 

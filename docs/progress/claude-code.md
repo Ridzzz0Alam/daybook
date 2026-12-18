@@ -1,6 +1,6 @@
 # Progress: Claude Code (tech lead, senior developer, first reviewer)
 
-Rules and template: [README.md](README.md). Read this file at the start of every session. Also note any review in progress: PR number, what was checked, findings so far.
+Rules and template: [README.md](README.md). Read this file at the start of every session. Checkpoint your own tasks here; a review in progress goes in a draft PR comment instead (rule 6).
 
 ## Current checkpoint
 
