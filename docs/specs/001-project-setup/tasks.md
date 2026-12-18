@@ -25,7 +25,7 @@ plus any extra step. Order of work: T0 → T1 → T3 → T2
   - Test: none beyond lint (no logic yet).
   - Depends on: T0 (repo exists).
 
-- [ ] **T2: Validated environment config**
+- [x] **T2: Validated environment config**
   - Owner: DeepSeek
   - Reviewers: Claude Code, then Gemini Neon
   - Do: `src/lib/env.ts` parsing env with Zod; `.env.example` with `DATABASE_URL`.
