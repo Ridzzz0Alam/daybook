@@ -29,7 +29,7 @@ Initial migration creating `app_meta(key text primary key, value text, updated_a
 ## System design concepts used
 
 Environment separation and validated config; CI/CD; migrations as code; health checks;
-Neon branches for preview databases (stretch: create a branch per PR in CI).
+Neon branches for preview databases (stretch: create a Neon branch per git branch in CI).
 
 ## Risks and edge cases
 

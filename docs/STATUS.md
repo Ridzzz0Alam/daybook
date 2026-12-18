@@ -6,11 +6,12 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T2 in review (PR #6). Next: T4, Drizzle + Neon + first migration. Owner: Claude Code.
+- **Active task:** T4, Drizzle + Neon + first migration. Owner: Claude Code. Reviewers: Claude Code self-check,
+  Gemini Neon, and the human reads the diff (schema change, review rule 4).
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
-- **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` protected); Neon project `daybook`
+- **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` blocks force-push and deletion; no PRs); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
@@ -30,6 +31,24 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Claude Opus 5.5, process (no pull requests; branches merge directly into `main`)
+- Done: at the human's request, this repo no longer uses pull requests. Task branches are reviewed as git
+  branches (`git diff origin/main...origin/<branch>`) and Claude Code merges them into `main` with
+  `git merge --no-ff` once WORKFLOW.md review rule 6 is met; review notes go in STATUS.md handoff entries on
+  the branch. Removed every PR rule, PR-description rule, CodeRabbit rule and `gh pr` command from AGENTS.md,
+  WORKFLOW.md, PLAN.md, spec 001 (spec, plan, tasks: CI and previews now run on branch pushes and `main`),
+  runbook 001, progress README, ARCHITECTURE.md and `.gemini/settings.json`. GitHub branch protection on
+  `main` no longer requires a pull request; force-push and deletion stay blocked, admins included.
+  Closed PR #7 (its "Claude Code merges" rules are folded in here) and PR #6 unmerged, then merged
+  `feat/001-t2-env-config` (T2, both reviews done and applied) and this branch directly, and deleted the
+  remote branches.
+- Not done / next step: T4, Drizzle + Neon + first migration (Claude Code).
+- Decisions made: kept task branches, both reviews and the human's sign-off for high-risk branches (rule 4);
+  only the PR layer is gone. Vercel still builds a preview for every pushed branch. CodeRabbit stays installed
+  on GitHub but only reviews PRs, so it no longer runs; uninstalling it is the human's call.
+- Problems noticed outside this task: none new.
+- Commands to verify: `gh api repos/Ridzzz0Alam/daybook/branches/main/protection`, `pnpm check`
 
 ### 2026-12-18, Claude Opus 5.5, second review of 001-T2 applied (PR #6)
 - Done: applied Gemini Neon's second review (approve with nits): moved the handoff entries below the

@@ -61,17 +61,17 @@ plus any extra step. Order of work: T0 → T1 → T3 → T2
 - [ ] **T6: CI**
   - Owner: Claude Code
   - Reviewers: Claude Code self-check, Gemini Neon, and the human reads the diff (handles secrets, review rule 4)
-  - Do: `.github/workflows/ci.yml` running `pnpm check` on PRs and `main`, using a Neon test branch via a GitHub secret
+  - Do: `.github/workflows/ci.yml` running `pnpm check` on pushes to every branch, `main` included, using a Neon test branch via a GitHub secret
     (secret added in runbook part A or with `gh secret set`).
   - Note: run e2e in CI against a production build (`pnpm build && pnpm start` as Playwright's `webServer`
     when `CI` is set), not `pnpm dev`.
-  - Acceptance: a PR shows a green check; a deliberately failing test turns it red.
+  - Acceptance: a pushed branch shows a green check; a deliberately failing test turns it red.
   - Depends on: T3, T4.
 
 - [ ] **T7: Vercel deploys + error tracking + uptime**
   - Owner: Claude Code (Sentry SDK code and runbook part E in Chrome)
   - Reviewers: Claude Code self-check, Gemini Neon (code and the part E handoff)
-  - Do: confirm preview per PR and production from `main`; add the Sentry Next.js SDK with Better Stack's DSN;
+  - Do: confirm a preview per pushed branch and production from `main`; add the Sentry Next.js SDK with Better Stack's DSN;
     runbook part E adds the uptime monitor.
   - Acceptance: production `/api/health` returns 200; a test error from server and browser appears in Better Stack;
     the uptime monitor is green. If browser errors do not arrive, record it in DEVLOG and apply the ADR 0004 fallback.

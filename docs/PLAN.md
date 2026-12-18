@@ -30,7 +30,7 @@ and record why in `docs/DEVLOG.md`. Concepts are learned from first principles, 
 
 Roles and review rules are in `docs/WORKFLOW.md` ("Team and roles"). In every phase, Claude Code (tech lead)
 writes the spec, plan, ADRs and tasks and reviews and fixes every task first; Gemini Neon reviews every task
-second and writes no code; the human approves plans and merges. The table shows who does what. Final per-task
+second and writes no code; Claude Code merges once both reviews pass; the human approves plans. The table shows who does what. Final per-task
 assignment is in each spec's `tasks.md`.
 
 | Phase | Claude Code (hard tasks) | DeepSeek (mid dev) | Gemini Neon (UI design) | Human reads the diff for |
@@ -72,9 +72,9 @@ Build: cloud dashboards configured by Claude Code through Chrome (runbook 001), 
 Vercel deploy with preview deployments, Better Stack error tracking and uptime monitor, `.env.example`, health check route.
 
 Concepts: environments (local, preview, production) and config management; CI/CD; schema migrations;
-Neon branches as per-PR database copies; health checks.
+Neon branches as per-branch database copies; health checks.
 
-Done when: a PR runs CI, deploys a preview, and `/api/health` reports db connectivity in production.
+Done when: a pushed branch runs CI and deploys a preview, and `/api/health` reports db connectivity in production.
 
 ## Phase 1: Auth and multi-tenancy
 
