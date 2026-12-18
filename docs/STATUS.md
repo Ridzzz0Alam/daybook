@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 0, Foundations
 - **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T2 and T3 (can run in parallel)
+- **Active task:** T2 (DeepSeek), validated environment config
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` protected); Neon project `daybook`
@@ -29,6 +29,26 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-18, Gemini Neon, task 001-T3
+- Done: installed `vitest@5.1.2` (unit/integration test runner) and `@playwright/test@1.66.0` (e2e test runner,
+  Chromium browser installed locally). Configured `vitest.config.mts` (`environment: "node"`, `include: ["src/**/*.test.ts", "src/**/*.test.tsx"]`,
+  `exclude: ["node_modules", ".next", "e2e/**"]`, `@` alias to `./src` via Vite's built-in `resolve.alias` so no extra
+  plugin dependency was needed). Configured `playwright.config.ts` (`testDir: "./e2e"`, Chromium project, `webServer`
+  running `pnpm dev` on `http://localhost:3000` with `reuseExistingServer: !process.env.CI`). Added `typecheck`
+  (`next typegen && tsc --noEmit`), `test` (`vitest run`), `test:e2e` (`playwright test`), and `check`
+  (`pnpm lint && pnpm typecheck && pnpm test`) scripts to `package.json`. Updated `.gitignore` and `eslint.config.mjs`
+  to ignore Playwright reports, `test-results`, and `coverage`.
+- Tests added: `src/lib/smoke.test.ts` (with `src/lib/smoke.ts`) verifying `@/*` path alias resolution and assertions
+  in Vitest; `e2e/home.spec.ts` verifying `/` returns HTTP 200 and renders the `<h1>` heading in Playwright.
+- Not done / next step: T2 (DeepSeek) follows after this PR merges.
+- Decisions made (link DEVLOG or ADR): used `vitest.config.mts` to avoid Vite's CommonJS config-loader warning;
+  used Vite's built-in `resolve.alias` for `@/*` instead of adding `vite-tsconfig-paths`; scoped Playwright to Chromium
+  for a lean setup; kept `src/**/*.test.ts(x)` colocated next to code and `e2e/*.spec.ts` separated.
+- Problems noticed outside this task: `pnpm lint` reports 4 `@typescript-eslint/no-unused-vars` warnings in
+  `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` (pre-existing, outside T3); `pnpm add`
+  printed a peer-dependency warning (`pnpm peers check`). Left both untouched.
+- Commands to verify: `pnpm check`, `pnpm test:e2e`
 
 ### 2026-12-18, DeepSeek v4.1 Flash 1214, task 001-T1
 - Done: scaffolded the Next.js app with `create-next-app@16.5.3` in a temp folder and copied the generated

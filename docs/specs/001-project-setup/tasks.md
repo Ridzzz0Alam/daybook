@@ -31,7 +31,7 @@ Owners and reviewers follow `docs/WORKFLOW.md`, "Team and roles". Order of work:
   - Test: unit tests for valid and missing env.
   - Depends on: T1.
 
-- [ ] **T3: Test tooling and `pnpm check`**
+- [x] **T3: Test tooling and `pnpm check`**
   - Owner: Gemini Neon (sets the test conventions every later task copies)
   - Reviewers: Claude Code
   - Do: add Vitest and Playwright; scripts `test`, `test:e2e`, `typecheck`, `check`. The typecheck script must be `next typegen && tsc --noEmit` (route types like LayoutProps do not exist on a fresh clone otherwise).
