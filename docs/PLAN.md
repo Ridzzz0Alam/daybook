@@ -76,7 +76,7 @@ Neon branches as per-branch database copies; health checks.
 
 Done when: a pushed branch runs CI and deploys a preview, and `/api/health` reports db connectivity in production.
 
-## Phase 1: Auth and multi-tenancy
+## Phase 1: Auth and multi-tenancy (spec 002)
 
 Build: Google sign-in with Better Auth, session handling, user settings (time zone, week start).
 
