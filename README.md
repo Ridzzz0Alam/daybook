@@ -80,7 +80,7 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to every branch, `main` included: `check` runs lint, typecheck and tests against the Neon `test` branch (via the `TEST_DATABASE_URL` secret), then `e2e` runs Playwright against a production build with `DATABASE_URL` set to the same test branch.
 - **Deploys:** Vercel builds a preview for every pushed branch; `main` deploys to production. Production env vars hold `DATABASE_URL`, `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`.
-- **Migrations on production:** generated in `drizzle/` and applied to the production Neon branch separately; never edit an applied migration.
+- **Migrations:** generated into `drizzle/` with `pnpm db:generate` and applied with `pnpm db:migrate` to the branch in `DATABASE_URL`; never edit an applied migration. How migrations reach the production Neon branch is not set up yet.
 
 ## Project docs
 
