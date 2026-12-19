@@ -7,7 +7,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - **Updated:** 2026-12-19 (UTC)
 - **Task:** 002-T1, production migrations in the Vercel build, from docs/specs/002-auth/tasks.md
 - **Branch:** feat/002-t1-production-migrations
-- **Why paused:** end of step
+- **Why paused:** waiting for review
 - **Done:**
   - Neon `main` checked read-only (SQL editor, branch `main`, database `daybook`, the only database):
     `SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN
@@ -21,7 +21,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
     `vitest.config.mts`), `vercel-build` script, `vercel.json`, ARCHITECTURE.md and README updated.
     Lint, typecheck and all 58 tests pass. Locally the runner stops with `spawnSync pnpm ENOENT` because pnpm
     is not on PATH here (corepack only); Vercel has pnpm.
-- **Next step:** read this branch's preview build log on Vercel and quote it (no migration). Then self-check,
-  STATUS review note, hand to Gemini Neon for the second review; the human reads the diff (rule 4). Production
-  log is checked after the merge.
+  - Preview build log checked: no migration (quoted in the STATUS entry). Self-check note in STATUS.md.
+- **Next step:** apply Gemini Neon's second review; the human reads the diff; merge; quote the production build
+  log (`drizzle-kit migrate` before `next build`); tick T1; reset this file.
 - **Open questions:** none.
