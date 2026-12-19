@@ -12,9 +12,9 @@ offline sync and integrations. Built from scratch as a learning and portfolio pr
 
 - **Node.js 24** (pinned in `.nvmrc`; with nvm run `nvm use`)
 - **pnpm 11** (pinned in `packageManager`). Run `corepack enable` once to put it on your PATH; without it, prefix commands with `corepack` (`corepack pnpm install`). `pnpm check` calls `pnpm` internally, so enable it before using that script.
-- A **Neon PostgreSQL** database, or a Postgres URL for a Neon branch. The setup uses three branches: `dev` (local), `test` (tests and CI) and the default branch (production).
+- A **Neon** project (the free plan is enough) with branches `dev` (local development) and `test` (integration tests), plus the default `main` branch for production. A plain local Postgres will not work: the app uses Neon's HTTP driver.
 
-## Setup (6 steps)
+## Setup
 
 1. Clone the repo and move into it:
    ```bash
@@ -53,7 +53,7 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 
 | Variable | Required | Used for |
 |---|---|---|
-| `DATABASE_URL` | Yes | Neon connection string: `dev` branch locally, `dev` for Vercel previews, default branch for production |
+| `DATABASE_URL` | Yes | Neon connection string: `dev` branch locally, `dev` for Vercel previews, `main` for production |
 | `TEST_DATABASE_URL` | For integration tests | Neon `test` branch; must be a different branch from `DATABASE_URL`, since the test setup migrates it before running tests |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | No | Better Stack's Sentry-compatible DSN (same value for both). Without it the server and browser send no errors |
 | `ERROR_TEST_ENABLED` | No | Set to `"true"` only while testing error reporting: enables `/debug/error-test` and `POST /api/debug/error-test`; unset means both answer `404` |
