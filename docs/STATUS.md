@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T1, production migrations in the Vercel build (Claude Code). T0 is done. T2 (DeepSeek) and T5 (Gemini Neon) can start too.
+- **Active tasks:** T2 (DeepSeek) and T5 (Gemini Neon) can start; T3 (Claude Code) after T2. T0 and T1 are done. T2 (DeepSeek) and T5 (Gemini Neon) can start too.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,18 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-19, Claude Opus 5.5, task 002-T1 closed
+- Merged `feat/002-t1-production-migrations` into `main` (`e56762e`) after the human said it may merge; lint,
+  typecheck and 58 tests passed on the merged result.
+- Production build log (deployment of `e56762e`), in order:
+  `Running "pnpm vercel-build"` → `VERCEL_ENV=production: migrating, then building` → `> pnpm db:migrate` →
+  `$ drizzle-kit migrate` → `Using '@neondatabase/serverless' driver` → `applying migrations...` ending in
+  `applied successfully` → `$ next build`. The build's one warning is drizzle-kit's note that this driver connects
+  over a websocket; harmless. Production `/api/health` returns 200 `{"status":"ok","db":"ok"}`.
+- Neon `main` now has migration `0000` (`app_meta`) applied by the deploy, not by hand.
+- Next step: T3 (Claude Code, after T2 by DeepSeek); T2 and T5 can start now.
+- Commands to verify: pnpm check
 
 ### 2026-12-19, Claude Opus 5.5, task 002-T1, second review applied
 - Gemini Neon reviewed `538fef9..01158a4`: approve with nits. Both applied, one commit each:

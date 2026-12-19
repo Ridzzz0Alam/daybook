@@ -25,7 +25,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Test: the runbook's part F final check list passes.
   - Depends on: spec approved.
 
-- [ ] **T1: Production migrations in the Vercel build**
+- [x] **T1: Production migrations in the Vercel build**
   - Owner: Claude Code
   - Reviewers: Claude Code (self-check), then Gemini Neon; the human reads the diff (rule 4: migration and deploy path)
   - Do: first check Neon `main` read-only: does `app_meta` exist, and does Drizzle's migrations table list
