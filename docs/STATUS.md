@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T0 [browser], Google OAuth client and auth secrets (Claude Code); T1, production migrations in the Vercel build (Claude Code). T2 (DeepSeek) and T5 (Gemini Neon) can start too.
+- **Active tasks:** T1, production migrations in the Vercel build (Claude Code). T0 is done. T2 (DeepSeek) and T5 (Gemini Neon) can start too.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
