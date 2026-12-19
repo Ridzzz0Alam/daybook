@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseEnv } from "./env";
+import { parseAuthEnv, parseEnv } from "./env";
 
 const validDatabaseUrl = "postgresql://user:pass@host.example:5432/daybook";
 
@@ -44,6 +44,69 @@ describe("parseEnv", () => {
   it("rejects a SENTRY_DSN that is not a URL", () => {
     expect(() => parseEnv({ DATABASE_URL: validDatabaseUrl, SENTRY_DSN: "not a url" })).toThrow(
       "SENTRY_DSN must be a URL",
+    );
+  });
+});
+
+describe("parseAuthEnv", () => {
+  const local = {
+    BETTER_AUTH_SECRET: "a".repeat(32),
+    BETTER_AUTH_URL: "http://localhost:3000",
+    GOOGLE_CLIENT_ID: "client-id",
+    GOOGLE_CLIENT_SECRET: "client-secret",
+  };
+
+  it("returns the sign-in variables, without VERCEL_ENV", () => {
+    expect(parseAuthEnv({ ...local, VERCEL_ENV: "production" })).toEqual(local);
+  });
+
+  it("does not need the database or Sentry variables", () => {
+    expect(() => parseAuthEnv(local)).not.toThrow();
+  });
+
+  it("requires BETTER_AUTH_SECRET of at least 32 characters", () => {
+    expect(() => parseAuthEnv({ ...local, BETTER_AUTH_SECRET: undefined })).toThrow(
+      "BETTER_AUTH_SECRET is missing",
+    );
+    expect(() => parseAuthEnv({ ...local, BETTER_AUTH_SECRET: "" })).toThrow("BETTER_AUTH_SECRET is missing");
+    expect(() => parseAuthEnv({ ...local, BETTER_AUTH_SECRET: "a".repeat(31) })).toThrow(
+      "BETTER_AUTH_SECRET must be at least 32 characters",
+    );
+  });
+
+  it("requires both Google client values", () => {
+    expect(() => parseAuthEnv({ ...local, GOOGLE_CLIENT_ID: "" })).toThrow("GOOGLE_CLIENT_ID is missing");
+    expect(() => parseAuthEnv({ ...local, GOOGLE_CLIENT_SECRET: undefined })).toThrow(
+      "GOOGLE_CLIENT_SECRET is missing",
+    );
+  });
+
+  it.each([undefined, "development", "production"])(
+    "requires BETTER_AUTH_URL when VERCEL_ENV is %s",
+    (vercelEnv) => {
+      expect(() => parseAuthEnv({ ...local, VERCEL_ENV: vercelEnv, BETTER_AUTH_URL: "" })).toThrow(
+        "BETTER_AUTH_URL is missing",
+      );
+    },
+  );
+
+  it("lets a preview leave BETTER_AUTH_URL unset, since it comes from the request host", () => {
+    const env = parseAuthEnv({ ...local, VERCEL_ENV: "preview", BETTER_AUTH_URL: undefined });
+
+    expect(env.BETTER_AUTH_URL).toBeUndefined();
+  });
+
+  it("rejects a BETTER_AUTH_URL that is not a URL", () => {
+    expect(() => parseAuthEnv({ ...local, BETTER_AUTH_URL: "localhost" })).toThrow(
+      "BETTER_AUTH_URL must be a URL",
+    );
+  });
+
+  it("never puts a secret value in its error message", () => {
+    const secret = "s".repeat(31);
+
+    expect(() => parseAuthEnv({ ...local, BETTER_AUTH_SECRET: secret })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining(secret) }),
     );
   });
 });
