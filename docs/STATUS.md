@@ -32,6 +32,26 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-19, Claude Opus 5.5, task 001-T8, first review and fix
+- Checked every README claim against the code and config, and followed the setup steps from a fresh clone of
+  the branch (with a copy of `.env.local`): `pnpm install`, `pnpm db:migrate` (no-op on `dev`), `pnpm dev`,
+  then `/api/health` 200 `{"status":"ok","db":"ok"}` and `/` 200. Without `.env.local` the server stops with
+  "DATABASE_URL is missing. See .env.example." as the README says. Acceptance met.
+- Findings, most serious first, all fixed (one commit each):
+  1. Wrong: said `pnpm test:e2e` runs integration tests and needs `TEST_DATABASE_URL`, and that tests must
+     never use `dev`. Locally e2e drives the app on `DATABASE_URL` (`dev`); in CI the app runs on `test`.
+  2. Invented: said production migrations are "applied separately". No such step exists; deferred since
+     T4. README now says it is not set up yet.
+  3. Unclear: "a Neon database, or a Postgres URL for a Neon branch". A fresh clone needs its own Neon
+     project with `dev` and `test` branches; plain Postgres fails (Neon HTTP driver). Named `main` for
+     production, as `.env.example` does. Dropped the "(6 steps)" heading count.
+  4. T8 was ticked in `tasks.md` before review; unticked until the merge.
+- Left: nothing.
+- Problems noticed outside this task: how migrations reach the production Neon branch is still undecided
+  (T4 deferred it to T6/T7 and no handoff records it since); it needs a task before Phase 1 adds tables.
+- Next step: second review by Gemini Neon.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test` (50 pass)
+
 ### 2026-12-19, DeepSeek v4.1 Flash 1214, task 001-T8
 - Done: rewrote `README.md`: overview with production URL and stack, requirements (Node 24 from `.nvmrc`, pnpm 11
   via Corepack), setup in 6 steps from clone to the `/api/health` check, tables for environment variables and
