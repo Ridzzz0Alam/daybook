@@ -4,9 +4,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 0, Foundations: done (spec 001 complete). Next: write the Phase 1 spec.
-- **Active spec:** none (last: `docs/specs/001-project-setup/`)
-- **Active task:** none. Open question for the human: how migrations reach the production Neon branch.
+- **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
+- **Active spec:** `docs/specs/002-auth/`, **draft: waiting for the human to approve** spec, plan, tasks and ADRs 0005 to 0007.
+- **Active task:** none until the spec is approved; then T0, T1, T2 and T5 can start (see `tasks.md`).
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -31,6 +31,22 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-19, Claude Opus 5.5, spec 002 drafted (Phase 1)
+- Done: `docs/specs/002-auth/` spec, plan and tasks (T0 to T8), and ADRs 0005 (production migrations in the
+  Vercel production build), 0006 (preview sign-in through oAuthProxy) and 0007 (Neon HTTP for Phase 1, driver
+  switch in Phase 2), all proposed. Decisions follow the human's instructions of today; Better Auth (oAuthProxy,
+  `trustedOrigins`, dynamic `baseURL`, `encryptOAuthTokens`, `testUtils`, Next.js setup), drizzle-kit (schema
+  array) and Vercel (system env vars) checked in current docs through Context7.
+- Choices made while writing, for the human to confirm: oAuthProxy only on production and previews, not local;
+  settings rows created lazily by the first write, so no sign-in hook; `week_start` limited to Sunday, Monday or
+  Saturday; UUIDv7 is a DeepSeek task (T2); signed-in routes are `/app` and `/app/settings`; `contracts/`
+  unchanged because `/api/auth/*` is Better Auth's internal web flow.
+- Tests added: none (docs only).
+- Not done / next step: human approval. On approval: ADRs 0005 to 0007 become accepted, spec and plan status
+  approved, then T0, T1, T2 and T5 start.
+- Problems noticed outside this task: none new.
+- Commands to verify: none (docs only).
 
 ### 2026-12-19, Claude Opus 5.5, task 001-T8, second review applied
 - Gemini Neon reviewed `5865b2a..f954518`: approve with nits. All suggestions applied, one commit each:
