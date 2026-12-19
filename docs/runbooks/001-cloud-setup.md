@@ -125,6 +125,8 @@ production: previews sign in through production's callback (oAuthProxy), so they
      Vercel Authentication (a request without a Vercel login redirects to `vercel.com/sso-api`); T8 must allow for it.
 8. **Fork protection.** Vercel → project → Settings → Git: check that Git fork protection is on (code from forks
    needs authorisation before it is deployed). Record the result here.
+   - Result (2026-12-19): on. The setting is under **Settings → Security → Git Fork Protection** (not Settings →
+     Git). Previews also have Vercel Authentication (Standard Protection) under **Deployment Protection**.
 
 Final check (end of part F):
 
