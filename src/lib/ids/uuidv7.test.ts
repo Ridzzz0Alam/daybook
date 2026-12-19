@@ -109,7 +109,8 @@ describe("uuidv7", () => {
 
   it("moves the timestamp on by 1 ms and reseeds the counter when it overflows", () => {
     const timestamp = 1_700_000_000_000;
-    const seeds = [0xfff, 0x005];
+    // 0x7ff is the largest seed (top bit clear), so 2,048 increments reach 0xfff and the next id overflows.
+    const seeds = [0x7ff, 0x005];
     let seedIndex = 0;
     const next = createUuidV7Generator({
       now: () => timestamp,
@@ -140,7 +141,7 @@ describe("uuidv7", () => {
     let timeIndex = 0;
     const next = createUuidV7Generator({
       now: () => times[timeIndex++],
-      randomBytes: (size) => new Uint8Array(size).fill(size === 2 ? 0x00 : 0x00),
+      randomBytes: fixedRandomBytes(0x00),
     });
 
     const decoded = times.map(() => decode(next()));
