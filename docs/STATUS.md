@@ -32,6 +32,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-19, Claude Opus 5.5, task 001-T8, second review applied
+- Gemini Neon reviewed `5865b2a..f954518`: approve with nits. All suggestions applied, one commit each:
+  Windows PowerShell form of the health check (`curl.exe`); `pnpm test:e2e` also needs `pnpm` on PATH;
+  three wording nits (e2e database, Vercel env covers Preview too, env "missing or invalid").
+- Gemini Neon disagreed with my finding 4 and was right: the owner's session end ticks `tasks.md`
+  (WORKFLOW.md "Session end"; T5 and T6 did the same). Reverted the untick, so T8 is ticked.
+- Not applied: nothing. The 101-character subject of `25268e8` stays, as pushed history is not rewritten.
+- Next step: merge into `main`, then Phase 0 is done.
+
 ### 2026-12-19, Claude Opus 5.5, task 001-T8, first review and fix
 - Checked every README claim against the code and config, and followed the setup steps from a fresh clone of
   the branch (with a copy of `.env.local`): `pnpm install`, `pnpm db:migrate` (no-op on `dev`), `pnpm dev`,
