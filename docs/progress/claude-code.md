@@ -4,4 +4,4 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: 001-T7 (branch feat/001-t7-deploy-observability, merged as 4f4c598).
+Idle: no task in progress. Last task: review and merge of 001-T8 (branch docs/001-t8-readme, merged as be98679); Phase 0 done.
