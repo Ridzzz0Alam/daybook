@@ -14,6 +14,34 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-19: Time-ordered UUIDv7 ids
+**As a user:** I want new tasks and sessions to be listed in the order they were created, and the app to stay
+fast as tables grow.
+**Problem:** Postgres keeps the primary key index as a B-tree that points to rows stored in an unordered heap. Sequential integer ids or random UUIDv4
+sit at opposite ends: integers are server-only and reveal row counts, while random UUIDs scatter every insert
+across the index (page splits, cache misses) and need an extra `created_at` column to sort by. Clients also need
+to create ids offline in Phase 4 (multi-repo roadmap: desktop, Android, iOS), so an id must be generatable
+without the database.
+**Options:** `bigserial`/identity (compact, ordered, but server-generated and guessable); UUIDv4 (standard,
+offline, 122 random bits, but unordered at the index level); ULID or KSUID (ordered, but not a standard and
+needs a dependency or custom code anyway); UUIDv7 from RFC 9562 (48-bit Unix ms timestamp first, then version,
+counter and random bits, so it is a standard UUID column that sorts by creation time).
+**Decision:** a small custom UUIDv7 generator in `src/lib/ids/uuidv7.ts` using only
+`globalThis.crypto.getRandomValues` (no Node imports, so the Phase 4 browser/mobile clients reuse the same
+rules). The timestamp takes the top 48 bits; a 12-bit counter sits in `rand_a`, seeded with 11 random bits (its top bit clear), which
+leaves room for at least 2,048 more ids in one millisecond before a counter overflow pushes the stored
+timestamp on by 1 ms and reseeds; a clock that goes backwards keeps the stored timestamp instead of going
+backwards; `rand_b` holds 62 random bits. Ids are lowercase and hyphenated, and text order equals byte order
+(and Postgres `uuid` order). No new dependency.
+**Result:** unit tests with an injected clock and random source cover format, version and variant bits, the
+embedded timestamp, a random seed with its top bit clear, 10,000 ids in one millisecond strictly increasing,
+counter overflow moving the timestamp on by 1 ms and reseeding, the clock going backwards, and text order
+matching byte order.
+**What I'd do at scale:** keep the generator monotonic per process only, which is enough for one server; if
+many clients generate ids that must be globally ordered, compare timestamps and accept that same-millisecond
+ordering between devices is not guaranteed. UUIDv7 still gives index locality per insert time, which is the
+property that matters for B-tree health.
+
 ## 2026-12-18: Browser errors that a blocker hid
 **As a user:** I want crashes in my browser reported, not only crashes on the server.
 **Problem:** in the production error test the server error reached Better Stack but the browser error did not.

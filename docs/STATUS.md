@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T2 (DeepSeek) and T5 (Gemini Neon) can start; T3 (Claude Code) after T2. T0 and T1 are done. T2 (DeepSeek) and T5 (Gemini Neon) can start too.
+- **Active tasks:** T3 (Claude Code) can start now; T5 (Gemini Neon) can start. T0, T1 and T2 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,54 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-19, Claude Opus 5.5, task 002-T2, second review applied
+- Gemini Neon reviewed `3dd4269..807d754`: no bugs, acceptance met, no rule violations; agreed with both
+  first-review fixes and with what was left. Two nits, both applied:
+  1. DEVLOG said Postgres stores rows in a B-tree keyed by the primary key (that is InnoDB's clustered index).
+     Now: the primary key index is a B-tree pointing to rows in an unordered heap. Fixed in `25689ef`.
+  2. The "Active tasks" line under Current state repeated a clause. Rewritten in this commit.
+- Not applied: nothing. T2 ticked in `tasks.md`.
+- Next step: merge into `main` (not a rule 4 branch), then T3 (Claude Code).
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
+### 2026-12-19, Claude Opus 5.5, task 002-T2, first review and fix
+- Reviewed `3dd4269..3802d53` against T2, plan.md's UUIDv7 cases and AGENTS.md. The generator is correct: bit
+  layout (48-bit ms timestamp, version 7, 12-bit counter, variant 10, 62 random bits), counter seeded with 11
+  random bits, overflow moves the stored timestamp on by 1 ms and reseeds, a backwards clock keeps the stored
+  timestamp; only `globalThis.crypto.getRandomValues`, no Node imports, no new dependency. Every plan.md
+  UUIDv7 case has a test. Acceptance met.
+- Findings, most serious first, both fixed (one commit each):
+  1. DEVLOG said "a 12-bit random seed"; the seed is 11 random bits (mask `0x7ff`), which guarantees at least
+     2,048 more ids per millisecond. Fixed in `60001b4`.
+  2. Unclear test code: `fill(size === 2 ? 0x00 : 0x00)` (both branches equal), and the overflow test seeded
+     `0xfff`, which worked only because the generator masks it to `0x7ff`. Now `fixedRandomBytes(0x00)` and
+     an explicit `0x7ff` seed with a comment. Fixed in `4f1f8d6`.
+- Left: a clock value outside 0 to 2^48 - 1 is not rejected (year 10889; not worth a check). The handoff says
+  10 test cases; there are 11.
+- Lint, typecheck and all tests pass (run as three `corepack pnpm` steps).
+- Next step: second review (Gemini Neon). Not a rule 4 branch, so no human diff read is needed.
+
+### 2026-12-19, DeepSeek v4.1 Flash 1214, task 002-T2
+- Done: `src/lib/ids/uuidv7.ts` (RFC 9562 UUIDv7) exporting `uuidv7()` and
+  `createUuidV7Generator({ now, randomBytes })`. Layout: 48-bit Unix millisecond timestamp, version 7, 12-bit
+  counter in `rand_a`, variant `10`, 62 random bits in `rand_b`; lowercase, hyphenated. Only
+  `globalThis.crypto.getRandomValues` is used (no Node imports; the default `randomBytes` wraps it lazily, so
+  importing the module touches no crypto). A new millisecond seeds the counter randomly with its top bit clear
+  (mask `0x7ff`); the same millisecond adds one; a counter overflow (`> 0xfff`) moves the stored timestamp on by
+  1 ms and reseeds; a clock going backwards keeps the stored timestamp. No new dependency.
+- Tests added: `src/lib/ids/uuidv7.test.ts` (10 cases): format/version/variant, embedded timestamp, counter
+  seed top bit clear, `rand_b` bits, counter increment in the same millisecond, 10,000 ids in one millisecond
+  strictly increasing, overflow moving the timestamp +1 ms and reseeding the counter, clock going backwards,
+  new timestamp after the clock passes the stored one, text order equals byte order (200 ids), and the default
+  `uuidv7()` on the platform clock and Web Crypto.
+- Not done / next step: review of `feat/002-t2-uuidv7` (Claude Code first, then Gemini Neon). T2 is not ticked
+  in `tasks.md` until merged.
+- Decisions made: DEVLOG "Time-ordered UUIDv7 ids" (why time-ordered: B-tree locality, sorting without an extra
+  column, offline generation in Phase 4; custom generator over a dependency or ULID).
+- Problems noticed outside this task: none new. `corepack pnpm check` still fails on this machine because
+  `pnpm` is not on PATH; run its three steps separately.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-19, Claude Opus 5.5, task 002-T1 closed
 - Merged `feat/002-t1-production-migrations` into `main` (`e56762e`) after the human said it may merge; lint,

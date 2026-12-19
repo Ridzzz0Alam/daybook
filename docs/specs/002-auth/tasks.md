@@ -39,7 +39,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Test: unit tests for `shouldMigrate`; build logs checked and quoted in the STATUS handoff.
   - Depends on: spec approved.
 
-- [ ] **T2: UUIDv7 generator**
+- [x] **T2: UUIDv7 generator**
   - Owner: DeepSeek
   - Reviewers: Claude Code (review and fix), then Gemini Neon
   - Do: `src/lib/ids/uuidv7.ts` following RFC 9562: a 48-bit Unix millisecond timestamp, version 7, a 12-bit
