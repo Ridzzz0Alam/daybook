@@ -32,6 +32,20 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-19, Claude Opus 5.5, task 002-T3, second review applied
+- Gemini Neon reviewed `5e5e8b6..dbda8de`: approve with nits, pending ADR 0008 and the human's diff read. It
+  found no bugs, all acceptance criteria met, and agreed with the id-token, pinning, env-split and refresh-token
+  choices. All applied:
+  1. ADR 0001 contradicted the foreign-key schema-import exception. Added ADR 0008 (accepted). The human chose
+     the wider scope in chat: any module's table, `.references()` only, no cycles. AGENTS.md and
+     ARCHITECTURE.md now match it, and ADR 0001's consequence line points to 0008.
+  2. The schema comment implied `id_token` is encrypted; it now says the column is always null. `ea3c9a7`.
+  3. `BETTER_AUTH_URL` accepted any URL scheme; it now accepts only http and https, with tests. `453e9f2`.
+- Not applied: nothing.
+- Next step: the human reads the diff (rule 4: schema, migration, auth, secrets, and AGENTS.md process rules)
+  and says it may merge. Then merge, tick T3, and start T4 and T8.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
 ### 2026-12-19, Claude Opus 5.5, task 002-T3, implementation and self-check
 - Done: Better Auth with Google in `src/modules/auth`:
   - `createAuth()` in `service/auth.ts`: Drizzle adapter `pg`, plural, `transaction: false`; UUIDv7 ids;
