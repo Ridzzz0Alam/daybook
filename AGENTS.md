@@ -80,6 +80,8 @@ contracts/             # API spec, sync protocol, native auth, shared test vecto
 ```
 
 Modules talk to each other only through their `service/` exports. No module imports another module's `db/`.
+One exception: a module's `db/schema.ts` may import the `users` table from `src/modules/auth/db/schema.ts`,
+only to declare a `user_id` foreign key (`.references()`), never to query it (`docs/ARCHITECTURE.md`, section 2).
 
 ## Rules
 
