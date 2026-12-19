@@ -10,32 +10,37 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - **Why paused:** the human is starting a new context window
 - **Done (runbook part F, docs/runbooks/001-cloud-setup.md):**
   - Step 1: Google Cloud project `daybook`, ID `daybook-518210`, no organization.
-  - Step 2: consent screen (Google Auth Platform) created by the human: app `Daybook`, External, Testing.
-    The owner was added as the only test user (Save clicked, not yet re-checked on the Audience page).
-    Scopes `openid`, `userinfo.email` and `userinfo.profile` saved.
-  - Step 3: OAuth client `daybook-web` (Web application), with exactly two redirect URIs,
-    `http://localhost:3000/api/auth/callback/google` and
-    `https://daybook-nu-amber.vercel.app/api/auth/callback/google`, and no JavaScript origins. Create was
-    clicked; Claude did not look at the dialog that shows the secret.
-  - Step 5, local part: `.env.local` now has a generated `BETTER_AUTH_SECRET`,
-    `BETTER_AUTH_URL=http://localhost:3000`, and empty `GOOGLE_CLIENT_ID=` and `GOOGLE_CLIENT_SECRET=` lines for
-    the human to fill.
-  - Step 5, Vercel part: generated values are in a file outside the repo,
-    `C:/Users/ridz/AppData/Local/Temp/claude/s/539264158428/scratchpad/vercel-auth-secrets.txt`
-    (Production: `BETTER_AUTH_SECRET`, `OAUTH_PROXY_SECRET`, `BETTER_AUTH_URL`; Preview: its own
-    `BETTER_AUTH_SECRET` and the same `OAUTH_PROXY_SECRET`). Never print it. If the file is gone (scratchpad
-    cleared), regenerate the values with `openssl rand -base64 32` the same way and tell the human.
-- **Waiting for the human:** copy the Google client ID and secret into `.env.local` and into Vercel as
-  `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Production and Preview); paste the values from the secrets
-  file into Vercel; then delete the file.
+  - Step 2: consent screen: app `Daybook`, External, Testing; owner added as test user (Save clicked, not yet
+    re-checked); scopes `openid`, `userinfo.email`, `userinfo.profile` saved.
+  - Step 3: OAuth client `daybook-web` (client ID `46763772839-gteg4jvu0ve8prmb59b2l4jr4ho801to.apps.googleusercontent.com`,
+    public), two redirect URIs (localhost and production callback), no JavaScript origins.
+  - Step 5, local: `.env.local` has all four (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`
+    matching the client above, `GOOGLE_CLIENT_SECRET`) filled, and no `OAUTH_PROXY_SECRET`. Checked by name only.
+  - Step 7: scope slug `ridzzz0alams-projects`, recorded in part F. Previews are behind Vercel Authentication.
+  - Vercel env (checked 2026-12-19 in the dashboard list, names and targets only):
+    - OK: `GOOGLE_CLIENT_SECRET`, `OAUTH_PROXY_SECRET` (type Secret, Production and Preview);
+      `GOOGLE_CLIENT_ID` (Production and Preview); `DATABASE_URL`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` as before.
+    - NOT OK: `BETTER_AUTH_SECRET` has only a Preview entry, type Config (should be Secret); the Production
+      entry is missing. `BETTER_AUTH_URL` targets Production and Preview again (should be Production only), and
+      it was edited by the human at the same time, so its value may be wrong (possibly a secret pasted into the
+      wrong row). Do not reveal its value; have the human overwrite it.
+  - The first secrets file was deleted. A new Production `BETTER_AUTH_SECRET` (nothing uses the old one yet) is in
+    `C:/Users/ridz/AppData/Local/Temp/claude/s/539264158428/scratchpad/vercel-prod-auth-secret.txt`. Never print it.
+- **Waiting for the human, in Vercel → daybook → Settings → Environment Variables:**
+  1. `BETTER_AUTH_URL` → Edit: Value `https://daybook-nu-amber.vercel.app`, Type Config, Environments
+     Production only (untick Preview in the Environments dropdown), Save.
+  2. Add Environment Variable: `BETTER_AUTH_SECRET`, value from the new file, Type Secret, Production only.
+  3. Existing `BETTER_AUTH_SECRET` (Preview) → Edit: Type Secret (re-paste the value if asked; if it was lost,
+     generate a new one the same way), keep Preview only.
+  4. Delete the new file.
 - **Next step:**
-  1. Check with `grep -c` on names only (never values) that the four auth variables in `.env.local` are filled.
+  1. Re-check the Vercel list (names, types, targets only): `BETTER_AUTH_SECRET` twice (Production, Preview,
+     both Secret), `BETTER_AUTH_URL` Production only, the rest as above. Only then delete the file if it still exists.
   2. Re-check that the Audience page lists the owner as the only test user.
-  3. Part F step 7: read the Vercel scope slug from a preview hostname and write it into part F.
-  4. Part F step 8: check Vercel Git fork protection and record the result in part F.
-  5. Confirm project `daybook-518210` has no billing account linked. A console banner says the owner's billing
-     account "My Billing Account" is incurring charges, probably for the other project `snapspend`; tell the
-     human either way.
-  6. Run part F's final check with the human, add the STATUS handoff, reset this file to idle, merge the branch.
-  7. Then T1 on its own branch (`feat/002-t1-production-migrations`). T1 has not started.
+  3. Part F step 8: check Vercel Git fork protection and record the result in part F.
+  4. Confirm project `daybook-518210` has no billing account linked (a console banner says the owner's
+     billing account is charging, probably for the other project `snapspend`); tell the human either way.
+  5. Run part F's final check with the human, add the STATUS handoff, reset this file to idle, merge the branch.
+  6. Then T1 on its own branch (`feat/002-t1-production-migrations`). T1 has not started.
+- **Lesson:** verify the dashboard before deleting the only copy of generated values.
 - **Open questions:** none.
