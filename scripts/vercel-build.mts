@@ -18,6 +18,7 @@ function runScript(script: string): void {
   console.log(`> pnpm ${script}`);
   const result = spawnSync("pnpm", [script], { stdio: "inherit" });
   if (result.error) console.error(result.error);
+  if (result.signal) console.error(`pnpm ${script} terminated by signal ${result.signal}`);
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
