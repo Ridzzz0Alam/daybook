@@ -33,7 +33,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
     that runs `pnpm db:migrate` then `pnpm build` for `VERCEL_ENV === "production"` and only `pnpm build`
     otherwise, stopping on the first failure. Add the `vercel-build` script and `vercel.json` with
     `"buildCommand": "pnpm vercel-build"`. Confirm in the Vercel docs that the build command override applies to
-    the Next.js preset. Mark ADR 0005 accepted; update ARCHITECTURE.md (migrations) and README (CI and deploys).
+    the Next.js preset. Update ARCHITECTURE.md (migrations) and README (CI and deploys).
   - Acceptance: a preview build log shows no migration; after the merge, the production build log shows
     `drizzle-kit migrate` running before `next build`; `pnpm build` locally never migrates.
   - Test: unit tests for `shouldMigrate`; build logs checked and quoted in the STATUS handoff.
@@ -102,11 +102,13 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Do: the signed-out landing at `/` and the signed-in shell at `/app`, per `ui.md`. Sign-in uses the auth
     client's Google sign-in with `callbackURL: "/app"`; sign-out deletes the session and returns to `/`.
     `src/app/app/layout.tsx` calls `requireSession()`. Extend `src/proxy.ts`: keep the `/debug` gate exactly as
-    is, redirect `/app` paths with no session cookie to `/`, and send `/` with a session cookie to `/app`.
-  - Acceptance: the sign-in, sign-out and redirect criteria in spec.md hold; the existing `/debug` e2e tests pass
+    is, and redirect `/app` paths with no session cookie to `/`. The proxy never redirects `/`: a stale cookie
+    would loop. `src/app/page.tsx` calls `getSession()` and redirects to `/app` only for a valid session.
+  - Acceptance: the sign-in, sign-out and redirect criteria in spec.md hold; a stale session cookie (expired, or
+    its row deleted) shows the signed-out landing with no redirect loop; the existing `/debug` e2e tests pass
     unchanged.
-  - Test: e2e for the redirects both ways and for sign-out (with T4's fixture); unit tests for the proxy's path
-    decisions.
+  - Test: e2e for the redirects both ways, for a stale cookie, and for sign-out (with T4's fixture); unit tests
+    for the proxy's path decisions.
   - Depends on: T4, T5.
 
 - [ ] **T7: User settings and time zone detection**
@@ -127,10 +129,10 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Reviewers: Claude Code (self-check), then Gemini Neon; the human reads the diff (rule 4: auth and secrets)
   - Do: enable `oAuthProxy({ productionURL, secret: OAUTH_PROXY_SECRET })` on production and previews only. On
     previews, use a dynamic `baseURL` whose `allowedHosts` are exactly `VERCEL_BRANCH_URL` and `VERCEL_URL`. On
-    production, set `trustedOrigins` to `http://localhost:3000` and `https://daybook-*-<scope>.vercel.app` (scope
-    from T0), never `*.vercel.app`. Check which host a preview is really opened at (see the risk in plan.md). Try
-    a sign-in started from a foreign host and record the result. Mark ADR 0006 accepted; add a DEVLOG entry on
-    the shared-secret trade-off.
+    production, trust only its own origin and `https://daybook-*-<scope>.vercel.app` (scope from T0): never
+    `http://localhost:3000`, since local signs in directly, and never `*.vercel.app`. Check which host a preview
+    is really opened at (see the risk in plan.md). Try a sign-in started from a foreign host and record the
+    result. Add a DEVLOG entry on the shared-secret trade-off.
   - Acceptance: real Google sign-in works on a preview, and the user and session land in Neon `dev`, not `main`;
     a sign-in started from a host outside the pattern is refused; production sign-in still goes direct.
   - Test: unit tests for the per-environment auth options (origins, hosts, plugin on or off); manual preview and

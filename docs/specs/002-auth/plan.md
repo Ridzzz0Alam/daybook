@@ -47,8 +47,10 @@ Production migrations: a `vercel-build` script runs `pnpm db:migrate` and then `
 `pnpm vercel-build`. `pnpm build` itself never migrates (ADR 0005).
 
 `src/proxy.ts` keeps one `proxy` function with two branches: the existing `/debug` gate, unchanged, and an
-optimistic redirect for `/app` that checks only whether a session cookie exists (`getSessionCookie`). It also
-sends a signed-in visitor from `/` to `/app`. Every real check is `requireSession()` on the server.
+optimistic redirect for `/app` that checks only whether a session cookie exists (`getSessionCookie`). It never
+redirects `/` itself. An expired or deleted session still leaves a cookie behind, so a cookie-based `/` → `/app`
+redirect would loop with `requireSession()` sending `/app` back to `/`. Instead, `src/app/page.tsx` calls
+`getSession()` on the server and redirects to `/app` only for a valid session. Every real check is on the server.
 
 ## Modules and files affected
 

@@ -29,7 +29,9 @@ their week starts on, without asking them to set it up first.
       An expired or deleted session is treated as signed out.
 - [ ] Signing out deletes the session row, clears the cookie and returns to `/`.
 - [ ] Signed out, every `/app` path redirects to `/`; signed in, `/` redirects to `/app`. Every `/app` page and
-      server action checks the session on the server; the cookie check in `src/proxy.ts` is only an early redirect.
+      server action checks the session on the server; the cookie check in `src/proxy.ts` is only an early redirect
+      for `/app`, and `/` decides on the server. A stale cookie (expired or deleted session) shows the signed-out
+      landing, with no redirect loop.
 - [ ] `src/proxy.ts` keeps answering 404 for `/debug/*` and `/api/debug/*` unless `ERROR_TEST_ENABLED` is `"true"`;
       the existing e2e tests for this pass unchanged.
 - [ ] A sign-in or sign-out request whose `Origin` is not trusted is rejected (CSRF).
@@ -67,7 +69,7 @@ their week starts on, without asking them to set it up first.
 
 - Email and password, magic links, other providers, account linking between providers.
 - Tokens for the native apps and the list of signed-in devices (Phase 7, `contracts/auth-native.md`).
-- Personal access tokens for the public API (Phase 9).
+- Personal access tokens for the public API (Phase 7).
 - Postgres row-level security (stretch goal, not in this spec).
 - Account deletion and data export.
 - Switching the database driver for transactions (Phase 2, ADR 0007).
