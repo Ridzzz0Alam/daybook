@@ -17,7 +17,7 @@ each entry as a short story. Newest on top.
 ## 2026-12-19: Time-ordered UUIDv7 ids
 **As a user:** I want new tasks and sessions to be listed in the order they were created, and the app to stay
 fast as tables grow.
-**Problem:** Postgres stores rows in a B-tree keyed by the primary key. Sequential integer ids or random UUIDv4
+**Problem:** Postgres keeps the primary key index as a B-tree that points to rows stored in an unordered heap. Sequential integer ids or random UUIDv4
 sit at opposite ends: integers are server-only and reveal row counts, while random UUIDs scatter every insert
 across the index (page splits, cache misses) and need an extra `created_at` column to sort by. Clients also need
 to create ids offline in Phase 4 (multi-repo roadmap: desktop, Android, iOS), so an id must be generatable
