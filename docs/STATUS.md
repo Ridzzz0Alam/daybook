@@ -32,6 +32,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-19, Claude Opus 5.5, task 002-T1, second review applied
+- Gemini Neon reviewed `538fef9..01158a4`: approve with nits. Both applied, one commit each:
+  `cc1bb49` ADR 0005 (and plan.md, tasks.md, which had the same name) now say `scripts/vercel-build.mts`;
+  `5e4c4b4` the runner logs the signal when a step is killed (status null, no error).
+- Gemini Neon disagreed with none of the self-check. Its note that the test is wired into "tsconfig.json and
+  ESLint" needs no change: `tsconfig.json` already includes `**/*.mts` and ESLint lints the whole repo.
+- Not applied: nothing. Lint, typecheck and all 58 tests pass.
+- Next step: the human reads the diff and says it may merge (rule 4); then merge, quote the production build log, tick T1.
+
 ### 2026-12-19, Claude Opus 5.5, task 002-T1, implementation and self-check
 - Done: Neon `main` checked read-only first (SQL editor, database `daybook`, the only one): no tables at all, so
   no `app_meta` and no Drizzle migrations table; the first production build applies `0000` onto an empty
