@@ -32,6 +32,23 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-19, Claude Opus 5.5, task 002-T2, first review and fix
+- Reviewed `3dd4269..3802d53` against T2, plan.md's UUIDv7 cases and AGENTS.md. The generator is correct: bit
+  layout (48-bit ms timestamp, version 7, 12-bit counter, variant 10, 62 random bits), counter seeded with 11
+  random bits, overflow moves the stored timestamp on by 1 ms and reseeds, a backwards clock keeps the stored
+  timestamp; only `globalThis.crypto.getRandomValues`, no Node imports, no new dependency. Every plan.md
+  UUIDv7 case has a test. Acceptance met.
+- Findings, most serious first, both fixed (one commit each):
+  1. DEVLOG said "a 12-bit random seed"; the seed is 11 random bits (mask `0x7ff`), which guarantees at least
+     2,048 more ids per millisecond. Fixed in `60001b4`.
+  2. Unclear test code: `fill(size === 2 ? 0x00 : 0x00)` (both branches equal), and the overflow test seeded
+     `0xfff`, which worked only because the generator masks it to `0x7ff`. Now `fixedRandomBytes(0x00)` and
+     an explicit `0x7ff` seed with a comment. Fixed in `4f1f8d6`.
+- Left: a clock value outside 0 to 2^48 - 1 is not rejected (year 10889; not worth a check). The handoff says
+  10 test cases; there are 11.
+- Lint, typecheck and all tests pass (run as three `corepack pnpm` steps).
+- Next step: second review (Gemini Neon). Not a rule 4 branch, so no human diff read is needed.
+
 ### 2026-12-19, DeepSeek v4.1 Flash 1214, task 002-T2
 - Done: `src/lib/ids/uuidv7.ts` (RFC 9562 UUIDv7) exporting `uuidv7()` and
   `createUuidV7Generator({ now, randomBytes })`. Layout: 48-bit Unix millisecond timestamp, version 7, 12-bit
