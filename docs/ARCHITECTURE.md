@@ -57,8 +57,8 @@ service interfaces.
 
 Layering inside a module: `domain` (pure) ← `service` (use cases, transactions) ← route handlers.
 Only `service` touches `db`. Cross-module calls go through the other module's `service` exports.
-One exception: a module's `db/schema.ts` may import the `users` table from `src/modules/auth/db/schema.ts`,
-only to declare a `user_id` foreign key. It never queries it.
+One exception (ADR 0008): a module's `db/schema.ts` may import another module's table objects, only to declare a
+foreign key with `.references()`, never to query them, and without a cycle between two modules' schemas.
 
 ## 3. Data model (core)
 

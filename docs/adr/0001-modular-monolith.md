@@ -24,7 +24,8 @@ Modular monolith (option 3), with boundaries enforced by folder structure, lint 
 ## Consequences
 
 - One deploy, one database, local transactions (needed by the outbox pattern).
-- Discipline is required: a module never imports another module's `db/` code.
+- Discipline is required: a module never imports another module's `db/` code, except table objects in
+  `db/schema.ts` for foreign keys (ADR 0008).
 - Long-running work (reminder dispatch) must fit serverless limits; it runs as short, frequent batches.
 
 ## What would change our mind
