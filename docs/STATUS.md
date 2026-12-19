@@ -32,6 +32,27 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-19, DeepSeek v4.1 Flash 1214, task 002-T2
+- Done: `src/lib/ids/uuidv7.ts` (RFC 9562 UUIDv7) exporting `uuidv7()` and
+  `createUuidV7Generator({ now, randomBytes })`. Layout: 48-bit Unix millisecond timestamp, version 7, 12-bit
+  counter in `rand_a`, variant `10`, 62 random bits in `rand_b`; lowercase, hyphenated. Only
+  `globalThis.crypto.getRandomValues` is used (no Node imports; the default `randomBytes` wraps it lazily, so
+  importing the module touches no crypto). A new millisecond seeds the counter randomly with its top bit clear
+  (mask `0x7ff`); the same millisecond adds one; a counter overflow (`> 0xfff`) moves the stored timestamp on by
+  1 ms and reseeds; a clock going backwards keeps the stored timestamp. No new dependency.
+- Tests added: `src/lib/ids/uuidv7.test.ts` (10 cases): format/version/variant, embedded timestamp, counter
+  seed top bit clear, `rand_b` bits, counter increment in the same millisecond, 10,000 ids in one millisecond
+  strictly increasing, overflow moving the timestamp +1 ms and reseeding the counter, clock going backwards,
+  new timestamp after the clock passes the stored one, text order equals byte order (200 ids), and the default
+  `uuidv7()` on the platform clock and Web Crypto.
+- Not done / next step: review of `feat/002-t2-uuidv7` (Claude Code first, then Gemini Neon). T2 is not ticked
+  in `tasks.md` until merged.
+- Decisions made: DEVLOG "Time-ordered UUIDv7 ids" (why time-ordered: B-tree locality, sorting without an extra
+  column, offline generation in Phase 4; custom generator over a dependency or ULID).
+- Problems noticed outside this task: none new. `corepack pnpm check` still fails on this machine because
+  `pnpm` is not on PATH; run its three steps separately.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
 ### 2026-12-19, Claude Opus 5.5, task 002-T1 closed
 - Merged `feat/002-t1-production-migrations` into `main` (`e56762e`) after the human said it may merge; lint,
   typecheck and 58 tests passed on the merged result.
