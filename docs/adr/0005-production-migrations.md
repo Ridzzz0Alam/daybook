@@ -1,6 +1,6 @@
 # 0005: Production migrations run in the Vercel production build
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-19
 - **Deciders:** owner, Claude Opus 5.5 (draft)
 

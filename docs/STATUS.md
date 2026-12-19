@@ -5,8 +5,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ## Current state
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
-- **Active spec:** `docs/specs/002-auth/`, **draft: waiting for the human to approve** spec, plan, tasks and ADRs 0005 to 0007.
-- **Active task:** none until the spec is approved; then T0, T1, T2 and T5 can start (see `tasks.md`).
+- **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
+- **Active tasks:** T0 [browser], Google OAuth client and auth secrets (Claude Code); T1, production migrations in the Vercel build (Claude Code). T2 (DeepSeek) and T5 (Gemini Neon) can start too.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -31,6 +31,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-19, Claude Opus 5.5, spec 002 approved
+- The human approved spec 002, the six choices listed in the entry below, and ADRs 0005 to 0007, after three
+  fixes, all applied: `src/proxy.ts` never redirects `/` (a stale cookie would loop with `requireSession()`;
+  `src/app/page.tsx` checks the session on the server instead, plus a spec criterion and a T6 test for it);
+  production `trustedOrigins` drop `http://localhost:3000`; personal access tokens are Phase 7.
+- ADRs 0005 to 0007 accepted; spec and plan approved. T1 and T8 no longer mark their ADR accepted.
+- Next step: T0 and T1 (Claude Code).
 
 ### 2026-12-19, Claude Opus 5.5, spec 002 drafted (Phase 1)
 - Done: `docs/specs/002-auth/` spec, plan and tasks (T0 to T8), and ADRs 0005 (production migrations in the

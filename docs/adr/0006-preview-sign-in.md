@@ -1,6 +1,6 @@
 # 0006: Sign-in on Vercel previews through Better Auth's oAuthProxy
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-19
 - **Deciders:** owner, Claude Opus 5.5 (draft)
 

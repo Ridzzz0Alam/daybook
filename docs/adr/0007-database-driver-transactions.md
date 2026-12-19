@@ -1,6 +1,6 @@
 # 0007: Database driver and transactions
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-19
 - **Deciders:** owner, Claude Opus 5.5 (draft)
 

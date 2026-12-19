@@ -1,6 +1,6 @@
 # 002: Sign-in, sessions and user settings, plan
 
-- **Status:** draft
+- **Status:** approved by human
 - **Spec:** ./spec.md
 
 ## Approach
@@ -169,5 +169,4 @@ row per user, so `user_id` is the key.
 
 - Uses 0001 (modular monolith) and 0002 (Better Auth).
 - Adds 0005 (production migrations in the Vercel build), 0006 (preview sign-in through oAuthProxy) and
-  0007 (database driver and transactions). All three are proposed and become accepted when the human approves
-  this spec.
+  0007 (database driver and transactions), accepted by the human on 2026-12-19.

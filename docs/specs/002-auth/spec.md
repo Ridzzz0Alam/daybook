@@ -1,6 +1,6 @@
 # 002: Sign-in, sessions and user settings, spec
 
-- **Status:** draft
+- **Status:** approved
 - **Phase:** 1, Auth and multi-tenancy
 
 ## Problem
