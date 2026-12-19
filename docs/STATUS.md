@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T2 (DeepSeek) and T5 (Gemini Neon) can start; T3 (Claude Code) after T2. T0 and T1 are done. T2 (DeepSeek) and T5 (Gemini Neon) can start too.
+- **Active tasks:** T3 (Claude Code) can start now; T5 (Gemini Neon) can start. T0, T1 and T2 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,16 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-19, Claude Opus 5.5, task 002-T2, second review applied
+- Gemini Neon reviewed `3dd4269..807d754`: no bugs, acceptance met, no rule violations; agreed with both
+  first-review fixes and with what was left. Two nits, both applied:
+  1. DEVLOG said Postgres stores rows in a B-tree keyed by the primary key (that is InnoDB's clustered index).
+     Now: the primary key index is a B-tree pointing to rows in an unordered heap. Fixed in `25689ef`.
+  2. The "Active tasks" line under Current state repeated a clause. Rewritten in this commit.
+- Not applied: nothing. T2 ticked in `tasks.md`.
+- Next step: merge into `main` (not a rule 4 branch), then T3 (Claude Code).
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-19, Claude Opus 5.5, task 002-T2, first review and fix
 - Reviewed `3dd4269..3802d53` against T2, plan.md's UUIDv7 cases and AGENTS.md. The generator is correct: bit
