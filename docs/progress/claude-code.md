@@ -27,7 +27,11 @@ Rules and template: [README.md](README.md). Read this file at the start of every
      chose to keep). Runbook part F updated.
   2. Billing: confirmed linked; with the human's yes, Claude disabled billing for `daybook-518210` only.
      The `daybook-web` client still exists with exactly the two redirect URIs and no JavaScript origins.
-  3. Optional, still open: Preview `BETTER_AUTH_SECRET` is type Config.
+  3. Vercel rechecked in the dashboard list: the human re-added Preview `BETTER_AUTH_SECRET` as type Secret.
+     Production: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+     `OAUTH_PROXY_SECRET`; Preview: the same minus `BETTER_AUTH_URL`. `OAUTH_PROXY_SECRET` is one entry for
+     both environments, so the values match. The two `BETTER_AUTH_SECRET` entries are type Secret and cannot be
+     read, so that they differ rests on their separate generation.
 - **Next step:** the human signs off part F's final check (T0's reviewer). Then tick T0 in tasks.md, add the
   STATUS handoff, reset this file to idle, merge into `main`, and start T1 on `feat/002-t1-production-migrations`.
 - **Lesson:** verify the dashboard before deleting the only copy of generated values.
