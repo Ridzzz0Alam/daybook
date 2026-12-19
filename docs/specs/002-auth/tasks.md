@@ -29,7 +29,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Owner: Claude Code
   - Reviewers: Claude Code (self-check), then Gemini Neon; the human reads the diff (rule 4: migration and deploy path)
   - Do: first check Neon `main` read-only: does `app_meta` exist, and does Drizzle's migrations table list
-    `0000`? Record the result. Add `scripts/vercel-build.ts`, a pure `shouldMigrate(env)` function plus a runner
+    `0000`? Record the result. Add `scripts/vercel-build.mts`, a pure `shouldMigrate(env)` function plus a runner
     that runs `pnpm db:migrate` then `pnpm build` for `VERCEL_ENV === "production"` and only `pnpm build`
     otherwise, stopping on the first failure. Add the `vercel-build` script and `vercel.json` with
     `"buildCommand": "pnpm vercel-build"`. Confirm in the Vercel docs that the build command override applies to
