@@ -13,6 +13,15 @@ Rules and template: [README.md](README.md). Read this file at the start of every
     `SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN
     ('pg_catalog','information_schema')` returned no rows. So no `app_meta` and no
     `drizzle.__drizzle_migrations`: the first production build applies `0000` onto an empty database.
-- **Next step:** check Vercel docs (buildCommand override with the Next.js preset, `VERCEL_ENV`), then write
-  `scripts/vercel-build.ts` with `shouldMigrate` and its unit tests.
+  - Vercel docs checked (Context7): `vercel.json` `buildCommand` overrides the Next.js preset's build command;
+    `VERCEL_ENV` is available at build time; "Enable access to System Environment Variables" is checked on the
+    project (dashboard). devDependencies (drizzle-kit) are installed during Vercel builds by default.
+  - `scripts/vercel-build.mts` (`.mts` so Node runs it as ESM without the MODULE_TYPELESS warning; the test
+    imports `./vercel-build.mjs`), unit tests in `scripts/vercel-build.test.ts` (unit glob widened in
+    `vitest.config.mts`), `vercel-build` script, `vercel.json`, ARCHITECTURE.md and README updated.
+    Lint, typecheck and all 58 tests pass. Locally the runner stops with `spawnSync pnpm ENOENT` because pnpm
+    is not on PATH here (corepack only); Vercel has pnpm.
+- **Next step:** read this branch's preview build log on Vercel and quote it (no migration). Then self-check,
+  STATUS review note, hand to Gemini Neon for the second review; the human reads the diff (rule 4). Production
+  log is checked after the merge.
 - **Open questions:** none.
