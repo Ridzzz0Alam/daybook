@@ -8,8 +8,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
 - **Active tasks:** T1, production migrations in the Vercel build (Claude Code). T0 is done. T2 (DeepSeek) and T5 (Gemini Neon) can start too.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
-- **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
-  Cloudflare and Resend needed in later phases.
+- **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
+  project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` blocks force-push and deletion; no PRs); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health`
@@ -31,6 +31,24 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-19, Claude Opus 5.5, task 002-T0 [browser]
+- Done: runbook part F (`docs/runbooks/001-cloud-setup.md`) expanded and carried out. Google Cloud project
+  `daybook` (`daybook-518210`); consent screen External, Testing, scopes `openid`, `email`, `profile`; test users
+  are the owner and two accounts the owner chose (addresses not in the repo). OAuth client `daybook-web` with
+  exactly the two redirect URIs and no JavaScript origins. `.env.local` and Vercel env vars set as part F says;
+  every Vercel secret is type Secret. Scope slug `ridzzz0alams-projects`; Git Fork Protection on (Settings →
+  Security). The human signed off part F's final check.
+- Billing: the project had been linked to the owner's paid billing account; with the human's yes, Claude disabled
+  billing for `daybook-518210` only. No billing account was created.
+- Caveat: the Preview and Production `BETTER_AUTH_SECRET` values are type Secret and cannot be read, so nobody
+  checked that they differ; they were generated separately. `OAUTH_PROXY_SECRET` is one entry for both, so it matches.
+- Tests added: none (dashboard task, no code).
+- Not done / next step: T1 (Claude Code), branch `feat/002-t1-production-migrations`.
+- Decisions made: extra test users allowed when the owner chooses them (runbook part F).
+- Problems noticed outside this task: GitHub reports 1 moderate Dependabot alert on `main`
+  (repo Security → Dependabot alert 1). Not looked into; needs its own task.
+- Commands to verify: none (no code change).
 
 ### 2026-12-19, Claude Opus 5.5, spec 002 approved
 - The human approved spec 002, the six choices listed in the entry below, and ADRs 0005 to 0007, after three
