@@ -4,4 +4,12 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: review and merge of 001-T8 (branch docs/001-t8-readme, merged as be98679); Phase 0 done.
+- **Updated:** 2026-12-19 (UTC)
+- **Task:** 002-T0 [browser], Google OAuth client and auth secrets, from docs/specs/002-auth/tasks.md
+- **Branch:** chore/002-t0-google-oauth
+- **Why paused:** end of step (runbook part F written; browser work next)
+- **Done:** runbook part F expanded (docs/runbooks/001-cloud-setup.md).
+- **In progress:** nothing uncommitted.
+- **Next step:** follow part F from step 1 in Chrome; the human signs in to Google Cloud. T1 (production
+  migrations) is still to start, on its own branch.
+- **Open questions:** none.
