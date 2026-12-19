@@ -74,7 +74,7 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 | `pnpm db:generate` | Generate a Drizzle migration into `drizzle/` from changes in `src/lib/db/schema.ts` |
 | `pnpm db:migrate` | Apply pending migrations to `DATABASE_URL` |
 
-`pnpm test` and `pnpm test:e2e` include integration tests, so `.env.local` (or the environment) needs `TEST_DATABASE_URL` for `pnpm check` to pass locally. Never point tests at the production or `dev` database.
+`pnpm test` (and so `pnpm check`) runs the integration tests, which need `TEST_DATABASE_URL` set to the Neon `test` branch; they refuse a URL on the same branch as `DATABASE_URL`. `pnpm test:e2e` uses no test database: locally it drives the app on your `DATABASE_URL` (the `dev` branch), and in CI the app runs on the `test` branch. Never point either at production.
 
 ## CI and deploys
 
