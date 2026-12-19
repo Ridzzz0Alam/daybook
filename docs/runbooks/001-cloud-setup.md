@@ -120,7 +120,9 @@ production: previews sign in through production's callback (oAuthProxy), so they
    `https://daybook-nu-amber.vercel.app`. Not set for Preview (previews derive it from their host, T8).
 7. **Vercel scope slug.** Open any preview deployment of the project and read its hostname
    (`daybook-<hash>-<scope>.vercel.app`, `daybook-git-<branch>-<scope>.vercel.app`). Record `<scope>` here:
-   - Scope slug: _(filled in during T0)_
+   - Scope slug: `ridzzz0alams-projects` (checked 2026-12-19: the branch preview
+     `daybook-git-chore-002-t0-google-oauth-ridzzz0alams-projects.vercel.app` exists). Previews are behind
+     Vercel Authentication (a request without a Vercel login redirects to `vercel.com/sso-api`); T8 must allow for it.
 8. **Fork protection.** Vercel → project → Settings → Git: check that Git fork protection is on (code from forks
    needs authorisation before it is deployed). Record the result here.
 
