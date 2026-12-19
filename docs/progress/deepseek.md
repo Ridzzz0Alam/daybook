@@ -4,4 +4,4 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: 001-T2 (branch feat/001-t2-env-config).
+Idle: no task in progress. Last task: 001-T8 (branch docs/001-t8-readme).

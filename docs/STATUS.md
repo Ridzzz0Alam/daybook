@@ -4,9 +4,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 0, Foundations
-- **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T8, README (Owner: DeepSeek). Reviewers as in `tasks.md`.
+- **Phase:** 0, Foundations: done (spec 001 complete). Next: write the Phase 1 spec.
+- **Active spec:** none (last: `docs/specs/001-project-setup/`)
+- **Active task:** none. Open question for the human: how migrations reach the production Neon branch.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
@@ -31,6 +31,47 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-19, Claude Opus 5.5, task 001-T8, second review applied
+- Gemini Neon reviewed `5865b2a..f954518`: approve with nits. All suggestions applied, one commit each:
+  Windows PowerShell form of the health check (`curl.exe`); `pnpm test:e2e` also needs `pnpm` on PATH;
+  three wording nits (e2e database, Vercel env covers Preview too, env "missing or invalid").
+- Gemini Neon disagreed with my finding 4 and was right: the owner's session end ticks `tasks.md`
+  (WORKFLOW.md "Session end"; T5 and T6 did the same). Reverted the untick, so T8 is ticked.
+- Not applied: nothing. The 101-character subject of `25268e8` stays, as pushed history is not rewritten.
+- Next step: merge into `main`, then Phase 0 is done.
+
+### 2026-12-19, Claude Opus 5.5, task 001-T8, first review and fix
+- Checked every README claim against the code and config, and followed the setup steps from a fresh clone of
+  the branch (with a copy of `.env.local`): `pnpm install`, `pnpm db:migrate` (no-op on `dev`), `pnpm dev`,
+  then `/api/health` 200 `{"status":"ok","db":"ok"}` and `/` 200. Without `.env.local` the server stops with
+  "DATABASE_URL is missing. See .env.example." as the README says. Acceptance met.
+- Findings, most serious first, all fixed (one commit each):
+  1. Wrong: said `pnpm test:e2e` runs integration tests and needs `TEST_DATABASE_URL`, and that tests must
+     never use `dev`. Locally e2e drives the app on `DATABASE_URL` (`dev`); in CI the app runs on `test`.
+  2. Invented: said production migrations are "applied separately". No such step exists; deferred since
+     T4. README now says it is not set up yet.
+  3. Unclear: "a Neon database, or a Postgres URL for a Neon branch". A fresh clone needs its own Neon
+     project with `dev` and `test` branches; plain Postgres fails (Neon HTTP driver). Named `main` for
+     production, as `.env.example` does. Dropped the "(6 steps)" heading count.
+  4. T8 was ticked in `tasks.md` before review; unticked until the merge.
+- Left: nothing.
+- Problems noticed outside this task: how migrations reach the production Neon branch is still undecided
+  (T4 deferred it to T6/T7 and no handoff records it since); it needs a task before Phase 1 adds tables.
+- Next step: second review by Gemini Neon.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test` (50 pass)
+
+### 2026-12-19, DeepSeek v4.1 Flash 1214, task 001-T8
+- Done: rewrote `README.md`: overview with production URL and stack, requirements (Node 24 from `.nvmrc`, pnpm 11
+  via Corepack), setup in 6 steps from clone to the `/api/health` check, tables for environment variables and
+  scripts, CI and deploy notes, and links to every project doc. Removed the "Setup instructions arrive with T8"
+  placeholder.
+- Tests added: none (docs only). `lint`, `typecheck` and `test` (50) pass. `corepack pnpm check` itself fails on
+  this machine because it calls `pnpm`, which is not on PATH; README tells the reader to run `corepack enable`.
+- Not done / next step: review of `docs/001-t8-readme` (Claude Code first, then Gemini Neon).
+- Decisions made (link DEVLOG or ADR): none.
+- Problems noticed outside this task: none new.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-18, Claude Opus 5.5, task 001-T7 (closing)
 - Done: merged `feat/001-t7-deploy-observability` into `main` (4f4c598) after Gemini Neon's second review
