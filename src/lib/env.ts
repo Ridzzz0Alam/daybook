@@ -60,7 +60,12 @@ const authEnvSchema = z
       ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_URL"], message: "is missing" });
     }
   })
-  .transform(({ VERCEL_ENV: _vercelEnv, ...authEnv }) => authEnv);
+  .transform((env) => ({
+    BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET,
+    BETTER_AUTH_URL: env.BETTER_AUTH_URL,
+    GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET,
+  }));
 
 export type AuthEnv = z.infer<typeof authEnvSchema>;
 
