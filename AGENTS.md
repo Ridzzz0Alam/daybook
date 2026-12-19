@@ -69,7 +69,7 @@ If a command above does not exist yet, the setup spec has not added it. Do not i
 src/
   app/                 # Next.js routes (UI and route handlers only, no business logic)
   modules/<name>/      # one folder per domain module: tasks, lists, tags, recurrence,
-                       #   reminders, focus, habits, sync, auth, api, integrations
+                       #   reminders, focus, habits, sync, auth, settings, api, integrations
     domain/            # pure TypeScript: types, rules, no I/O
     service/           # use cases; the only layer that talks to the db or other modules
     db/                # Drizzle schema + queries for this module

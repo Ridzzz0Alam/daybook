@@ -45,7 +45,7 @@ offline sync and integrations. Built from scratch as a learning and portfolio pr
    ```
    On Windows PowerShell: `curl.exe -i http://localhost:3000/api/health`. It returns `200 {"status":"ok","db":"ok"}` when the database is reachable, or `503 {"status":"error","db":"unreachable"}` otherwise.
 
-The app validates its environment at server start and refuses to start with a clear message if a variable is missing or invalid.
+The app validates its environment at server start and refuses to start with a clear message if a variable is missing or invalid. The sign-in variables are checked the first time sign-in is used, so the build, the migrations and the database tests run without them.
 
 ## Environment variables
 
@@ -55,6 +55,9 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 |---|---|---|
 | `DATABASE_URL` | Yes | Neon connection string: `dev` branch locally, `dev` for Vercel previews, `main` for production |
 | `TEST_DATABASE_URL` | For integration tests | Neon `test` branch; must be a different branch from `DATABASE_URL`, since the test setup migrates it before running tests |
+| `BETTER_AUTH_SECRET` | For sign-in | Signs session cookies and encrypts stored Google tokens; at least 32 characters, a different value in every environment (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | For sign-in, except on previews | The app's own origin: `http://localhost:3000` locally, the production URL in production. Left unset on Vercel previews |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For sign-in | Google OAuth client `daybook-web` (runbook part F), the same client in every environment |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | No | Better Stack's Sentry-compatible DSN (same value for both). Without it the server and browser send no errors |
 | `ERROR_TEST_ENABLED` | No | Set to `"true"` only while testing error reporting: enables `/debug/error-test` and `POST /api/debug/error-test`; unset means both answer `404` |
 | `BETTERSTACK_LOGS_SOURCE_TOKEN`, `BETTERSTACK_LOGS_INGEST_HOST` | No (Phase 10) | Better Stack log source `daybook` |

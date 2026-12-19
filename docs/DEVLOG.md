@@ -14,6 +14,41 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-19: Google id tokens are not stored, because Better Auth would keep them in plaintext
+**As a user:** I want a leaked database backup to give an attacker nothing they can use against my Google
+account.
+**Problem:** spec 002 requires Google tokens to be encrypted at rest, so `account.encryptOAuthTokens` is on.
+An integration test that reads the raw `accounts` row showed that Better Auth 1.7.30 encrypts only the access
+and refresh tokens. The id token (a signed JWT with the user's email, name and Google id) was stored as
+plaintext. The library source confirms it: `setTokenUtil` is only ever applied to `accessToken` and
+`refreshToken`.
+**Options:** encrypt the id token ourselves in a database hook (more code, and our own crypto beside the
+library's); accept it (it expires after an hour, but still leaks identity data and breaks the spec); or not
+store it at all.
+**Decision:** not store it. Daybook never reads the id token after sign-in: identity is already in `users`, and
+refreshing access uses the refresh token. The `account` create and update hooks in `createAuth()` set `idToken`
+to null. Data you don't keep can't leak.
+**Result:** `auth.integration.test.ts` signs in twice through Better Auth's own Google id-token flow, with
+Google's side stubbed, and checks that `id_token` is null and that `access_token` differs from the original
+and decrypts back to it with `BETTER_AUTH_SECRET`.
+**What I'd do at scale:** the same. Add key rotation for the token encryption key (Better Auth supports
+versioned secrets) and a test that fails if a new token column appears unencrypted.
+
+## 2026-12-19: Sign-in variables checked apart from the rest, auth instance built lazily
+**As a user:** none directly; it keeps deploys and CI working while sign-in is added.
+**Problem:** `parseEnv()` runs in drizzle-kit, the health check and the database tests. If it also required
+`GOOGLE_CLIENT_SECRET` and `BETTER_AUTH_SECRET`, every one of those would need OAuth secrets. That includes
+CI's integration job, which has no reason to hold them.
+**Options:** one schema with everything optional (a missing secret is found only at the first sign-in, with a
+vague error); one schema with everything required (spreads secrets to tools that don't need them); or a
+separate `parseAuthEnv()` used only by the auth instance.
+**Decision:** a separate `parseAuthEnv()`/`getAuthEnv()` with the per-environment rule (`BETTER_AUTH_URL`
+required except on Vercel previews, where T8 derives it from the host). The app's auth instance is built
+on first use by `getAuth()`, the same pattern as `getDb()`.
+**Result:** unit tests cover each rule. `next build` succeeds with every sign-in variable blank.
+**What I'd do at scale:** the same split. Add a startup health check that calls `getAuthEnv()`, so a bad
+deploy fails its smoke test, not a user's first sign-in.
+
 ## 2026-12-19: Time-ordered UUIDv7 ids
 **As a user:** I want new tasks and sessions to be listed in the order they were created, and the app to stay
 fast as tables grow.
