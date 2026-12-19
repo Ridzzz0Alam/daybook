@@ -8,7 +8,7 @@ review is the only independent one. Review rule 4 (the human reads the diff) app
 
 Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 must be merged before T6 and T7 start.
 
-- [ ] **T0 [browser]: Google OAuth client and auth secrets**
+- [x] **T0 [browser]: Google OAuth client and auth secrets**
   - Owner: Claude Code (tech lead, [browser])
   - Reviewers: the human runs the runbook's part F final check (no code diff)
   - Do: expand `docs/runbooks/001-cloud-setup.md` part F into numbered steps and commit it first. Then, in

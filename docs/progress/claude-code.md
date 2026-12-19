@@ -4,4 +4,4 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: review and merge of 001-T8 (branch docs/001-t8-readme, merged as be98679); Phase 0 done.
+Idle: no task in progress. Last task: 002-T0 (branch chore/002-t0-google-oauth).
