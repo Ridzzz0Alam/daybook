@@ -45,7 +45,7 @@ offline sync and integrations. Built from scratch as a learning and portfolio pr
    ```
    On Windows PowerShell: `curl.exe -i http://localhost:3000/api/health`. It returns `200 {"status":"ok","db":"ok"}` when the database is reachable, or `503 {"status":"error","db":"unreachable"}` otherwise.
 
-The app validates its environment at server start and refuses to start with a clear message if a required variable is missing.
+The app validates its environment at server start and refuses to start with a clear message if a variable is missing or invalid.
 
 ## Environment variables
 
@@ -74,12 +74,12 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 | `pnpm db:generate` | Generate a Drizzle migration into `drizzle/` from changes in `src/lib/db/schema.ts` |
 | `pnpm db:migrate` | Apply pending migrations to `DATABASE_URL` |
 
-`pnpm test` (and so `pnpm check`) runs the integration tests, which need `TEST_DATABASE_URL` set to the Neon `test` branch; they refuse a URL on the same branch as `DATABASE_URL`. `pnpm test:e2e` uses no test database: locally it drives the app on your `DATABASE_URL` (the `dev` branch), and in CI the app runs on the `test` branch. Never point either at production.
+`pnpm test` (and so `pnpm check`) runs the integration tests, which need `TEST_DATABASE_URL` set to the Neon `test` branch; they refuse a URL on the same branch as `DATABASE_URL`. `pnpm test:e2e` does not read `TEST_DATABASE_URL`: locally it drives the app on your `DATABASE_URL` (the `dev` branch), and in CI `DATABASE_URL` is set to the `test` branch. Never point either at production.
 
 ## CI and deploys
 
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to every branch, `main` included: `check` runs lint, typecheck and tests against the Neon `test` branch (via the `TEST_DATABASE_URL` secret), then `e2e` runs Playwright against a production build with `DATABASE_URL` set to the same test branch.
-- **Deploys:** Vercel builds a preview for every pushed branch; `main` deploys to production. Production env vars hold `DATABASE_URL`, `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`.
+- **Deploys:** Vercel builds a preview for every pushed branch; `main` deploys to production. Vercel env vars (Preview and Production) hold `DATABASE_URL`, `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`.
 - **Migrations:** generated into `drizzle/` with `pnpm db:generate` and applied with `pnpm db:migrate` to the branch in `DATABASE_URL`; never edit an applied migration. How migrations reach the production Neon branch is not set up yet.
 
 ## Project docs
