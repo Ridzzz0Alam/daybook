@@ -77,7 +77,7 @@ plus any extra step. Order of work: T0 → T1 → T3 → T2
     the uptime monitor is green. If browser errors do not arrive, record it in DEVLOG and apply the ADR 0004 fallback.
   - Depends on: T5, T6.
 
-- [x] **T8: README**
+- [ ] **T8: README**
   - Owner: DeepSeek
   - Reviewers: Claude Code, then Gemini Neon
   - Do: setup steps, scripts, links to docs.
