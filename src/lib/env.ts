@@ -51,7 +51,10 @@ const authEnvSchema = z
   .object({
     VERCEL_ENV: z.string().optional(),
     BETTER_AUTH_SECRET: requiredText.min(32, { error: "must be at least 32 characters" }),
-    BETTER_AUTH_URL: optionalUrl,
+    BETTER_AUTH_URL: z
+      .union([z.literal(""), z.url({ protocol: /^https?$/, error: "must be an http:// or https:// URL" })])
+      .optional()
+      .transform((value) => value || undefined),
     GOOGLE_CLIENT_ID: requiredText,
     GOOGLE_CLIENT_SECRET: requiredText,
   })

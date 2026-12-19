@@ -96,10 +96,16 @@ describe("parseAuthEnv", () => {
     expect(env.BETTER_AUTH_URL).toBeUndefined();
   });
 
-  it("rejects a BETTER_AUTH_URL that is not a URL", () => {
-    expect(() => parseAuthEnv({ ...local, BETTER_AUTH_URL: "localhost" })).toThrow(
-      "BETTER_AUTH_URL must be a URL",
+  it.each(["localhost", "ftp://localhost:3000"])("rejects a BETTER_AUTH_URL of %s", (url) => {
+    expect(() => parseAuthEnv({ ...local, BETTER_AUTH_URL: url })).toThrow(
+      "BETTER_AUTH_URL must be an http:// or https:// URL",
     );
+  });
+
+  it("accepts an https BETTER_AUTH_URL", () => {
+    const url = "https://daybook.example.test";
+
+    expect(parseAuthEnv({ ...local, BETTER_AUTH_URL: url }).BETTER_AUTH_URL).toBe(url);
   });
 
   it("never puts a secret value in its error message", () => {
