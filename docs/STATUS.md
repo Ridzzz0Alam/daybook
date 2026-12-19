@@ -32,6 +32,18 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-19, DeepSeek v4.1 Flash 1214, task 001-T8
+- Done: rewrote `README.md`: overview with production URL and stack, requirements (Node 24 from `.nvmrc`, pnpm 11
+  via Corepack), setup in 6 steps from clone to the `/api/health` check, tables for environment variables and
+  scripts, CI and deploy notes, and links to every project doc. Removed the "Setup instructions arrive with T8"
+  placeholder.
+- Tests added: none (docs only). `lint`, `typecheck` and `test` (50) pass. `corepack pnpm check` itself fails on
+  this machine because it calls `pnpm`, which is not on PATH; README tells the reader to run `corepack enable`.
+- Not done / next step: review of `docs/001-t8-readme` (Claude Code first, then Gemini Neon).
+- Decisions made (link DEVLOG or ADR): none.
+- Problems noticed outside this task: none new.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
 ### 2026-12-18, Claude Opus 5.5, task 001-T7 (closing)
 - Done: merged `feat/001-t7-deploy-observability` into `main` (4f4c598) after Gemini Neon's second review
   (approve with nits, all applied); CI green on the reviewed head. Production redeployed (Node 24).
