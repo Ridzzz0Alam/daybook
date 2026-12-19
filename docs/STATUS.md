@@ -4,9 +4,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 0, Foundations
-- **Active spec:** `docs/specs/001-project-setup/`
-- **Active task:** T8, README (Owner: DeepSeek). Reviewers as in `tasks.md`.
+- **Phase:** 0, Foundations: done (spec 001 complete). Next: write the Phase 1 spec.
+- **Active spec:** none (last: `docs/specs/001-project-setup/`)
+- **Active task:** none. Open question for the human: how migrations reach the production Neon branch.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud,
   Cloudflare and Resend needed in later phases.
