@@ -28,8 +28,8 @@ needs a dependency or custom code anyway); UUIDv7 from RFC 9562 (48-bit Unix ms 
 counter and random bits, so it is a standard UUID column that sorts by creation time).
 **Decision:** a small custom UUIDv7 generator in `src/lib/ids/uuidv7.ts` using only
 `globalThis.crypto.getRandomValues` (no Node imports, so the Phase 4 browser/mobile clients reuse the same
-rules). The timestamp takes the top 48 bits; a 12-bit counter sits in `rand_a` and a 12-bit random seed with
-its top bit clear leaves room for 2,048 ids in one millisecond before a counter overflow pushes the stored
+rules). The timestamp takes the top 48 bits; a 12-bit counter sits in `rand_a`, seeded with 11 random bits (its top bit clear), which
+leaves room for at least 2,048 more ids in one millisecond before a counter overflow pushes the stored
 timestamp on by 1 ms and reseeds; a clock that goes backwards keeps the stored timestamp instead of going
 backwards; `rand_b` holds 62 random bits. Ids are lowercase and hyphenated, and text order equals byte order
 (and Postgres `uuid` order). No new dependency.
