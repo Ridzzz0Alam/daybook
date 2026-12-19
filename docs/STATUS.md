@@ -32,6 +32,40 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-19, Claude Opus 5.5, task 002-T1, second review applied
+- Gemini Neon reviewed `538fef9..01158a4`: approve with nits. Both applied, one commit each:
+  `cc1bb49` ADR 0005 (and plan.md, tasks.md, which had the same name) now say `scripts/vercel-build.mts`;
+  `5e4c4b4` the runner logs the signal when a step is killed (status null, no error).
+- Gemini Neon disagreed with none of the self-check. Its note that the test is wired into "tsconfig.json and
+  ESLint" needs no change: `tsconfig.json` already includes `**/*.mts` and ESLint lints the whole repo.
+- Not applied: nothing. Lint, typecheck and all 58 tests pass.
+- Next step: the human reads the diff and says it may merge (rule 4); then merge, quote the production build log, tick T1.
+
+### 2026-12-19, Claude Opus 5.5, task 002-T1, implementation and self-check
+- Done: Neon `main` checked read-only first (SQL editor, database `daybook`, the only one): no tables at all, so
+  no `app_meta` and no Drizzle migrations table; the first production build applies `0000` onto an empty
+  database. Added `scripts/vercel-build.mts` (pure `shouldMigrate(env)` and `buildSteps(env)`, plus a runner
+  that runs each pnpm script and stops on the first non-zero exit), the `vercel-build` script, `vercel.json`
+  with `"buildCommand": "pnpm vercel-build"`, and the migrations text in ARCHITECTURE.md and README.
+- Docs checked (Context7, Vercel): `vercel.json` `buildCommand` overrides the Next.js preset's build command and
+  the `build` script; `VERCEL_ENV` (production, preview, development) is available at build time; Vercel installs
+  devDependencies, so `drizzle-kit` is there. "Enable access to System Environment Variables" is checked on the
+  project (dashboard).
+- Why `.mts`: Node runs the script with built-in type stripping; as `.ts` in a package without `"type"` it
+  printed MODULE_TYPELESS_PACKAGE_JSON. The test imports `./vercel-build.mjs`, which tsc and Vite map to `.mts`.
+- Preview build log (deployment of `17bef4e`, this branch):
+  `Running "pnpm vercel-build"` → `$ node scripts/vercel-build.mts` →
+  `VERCEL_ENV=preview: building only, no migration` → `> pnpm build` → `$ next build`. No migration ran.
+- Tests added: `scripts/vercel-build.test.ts` (8 cases: production migrates; preview, development,
+  "Production", empty and unset do not; step order). Unit glob in `vitest.config.mts` now includes `scripts/`.
+- Self-check (does not count as a review): no findings. Locally the runner fails with `spawnSync pnpm ENOENT`
+  only because pnpm is not on PATH on this machine; Vercel has it.
+- Not done / next step: second review (Gemini Neon); the human reads the diff (rule 4, deploy path). After the
+  merge, quote the production build log showing `drizzle-kit migrate` before `next build`, then tick T1.
+- Problems noticed outside this task: `pnpm check` calls `pnpm` by name, so it fails where pnpm comes only
+  from corepack (run its three steps through `corepack pnpm`). Dependabot alert on `main` (see the T0 entry).
+- Commands to verify: pnpm check
+
 ### 2026-12-19, Claude Opus 5.5, task 002-T0 [browser]
 - Done: runbook part F (`docs/runbooks/001-cloud-setup.md`) expanded and carried out. Google Cloud project
   `daybook` (`daybook-518210`); consent screen External, Testing, scopes `openid`, `email`, `profile`; test users

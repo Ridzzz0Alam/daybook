@@ -70,7 +70,7 @@ redirect would loop with `requireSession()` sending `/app` back to `/`. Instead,
 - `src/proxy.ts`: `/app` redirect added; `/debug` gate kept.
 - `src/lib/env.ts`, `.env.example`: new variables (below), required per environment.
 - `drizzle.config.ts`: `schema` becomes an array (`src/lib/db/schema.ts`, `src/modules/*/db/schema.ts`).
-- `scripts/vercel-build.ts`, `vercel.json`, `package.json` (`vercel-build`).
+- `scripts/vercel-build.mts`, `vercel.json`, `package.json` (`vercel-build`).
 - `src/test/tenancy.ts`: two-user helper; `src/test/auth.ts`: test auth instance with `testUtils`.
 - `e2e/`: signed-in fixture (storage state with a session cookie); auth redirect tests.
 - `.github/workflows/ci.yml`: e2e gets `BETTER_AUTH_SECRET` (random per run), `BETTER_AUTH_URL`, placeholder

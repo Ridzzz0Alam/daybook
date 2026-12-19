@@ -24,7 +24,7 @@ column exists. Constraints: Vercel Hobby, one developer, no manual production st
 
 ## Decision
 
-Option 1. `scripts/vercel-build.ts` decides from `VERCEL_ENV`, and `vercel.json` sets the build command to
+Option 1. `scripts/vercel-build.mts` decides from `VERCEL_ENV`, and `vercel.json` sets the build command to
 `pnpm vercel-build`. `pnpm build` stays pure, so local builds, CI e2e builds and preview builds never migrate.
 Previews use Neon `dev`, which the developer migrates while working on the branch.
 

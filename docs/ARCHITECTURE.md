@@ -85,7 +85,13 @@ One exception: `app_meta(key, value, updated_at)` holds app-wide metadata, belon
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, Neon HTTP driver), `schema.ts`, and
 `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
 `pnpm db:migrate`. Integration tests run against the Neon `test` branch (`TEST_DATABASE_URL`) and migrate it
-first (`src/test/global-setup.ts`).
+first (`src/test/global-setup.ts`). Production (Neon `main`) is migrated by the Vercel production build:
+`vercel.json` sets the build command to `pnpm vercel-build` (`scripts/vercel-build.mts`), which runs
+`pnpm db:migrate` and then `pnpm build` when `VERCEL_ENV` is `production`, and only `pnpm build` otherwise.
+A failed migration fails the build, so the previous deployment keeps serving. `pnpm build` itself never
+migrates, so local, CI and preview builds leave the schema alone; previews use Neon `dev`, which the developer
+migrates. Because a migration runs while the old code still serves, every migration follows expand/contract
+(ADR 0005).
 
 Key `tasks` columns: `list_id`, `parent_id`, `title`, `notes`, `status`, `priority`, `position text`
 (fractional index), `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA), `rrule text`,

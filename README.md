@@ -65,6 +65,7 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 |---|---|
 | `pnpm dev` | Start the development server at http://localhost:3000 |
 | `pnpm build` / `pnpm start` | Production build and local production server |
+| `pnpm vercel-build` | Vercel's build command; migrates first only when `VERCEL_ENV=production`. Not for local use |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | `next typegen && tsc --noEmit` |
 | `pnpm test` | Vitest unit and integration tests; needs `TEST_DATABASE_URL` and migrates the `test` branch first |
@@ -80,7 +81,7 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to every branch, `main` included: `check` runs lint, typecheck and tests against the Neon `test` branch (via the `TEST_DATABASE_URL` secret), then `e2e` runs Playwright against a production build with `DATABASE_URL` set to the same test branch.
 - **Deploys:** Vercel builds a preview for every pushed branch; `main` deploys to production. Vercel env vars (Preview and Production) hold `DATABASE_URL`, `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`.
-- **Migrations:** generated into `drizzle/` with `pnpm db:generate` and applied with `pnpm db:migrate` to the branch in `DATABASE_URL`; never edit an applied migration. How migrations reach the production Neon branch is not set up yet.
+- **Migrations:** generated into `drizzle/` with `pnpm db:generate` and applied with `pnpm db:migrate` to the branch in `DATABASE_URL`; never edit an applied migration. Production builds on Vercel run `pnpm vercel-build`, which applies pending migrations to Neon `main` before `next build` (a failed migration fails the deploy); preview, CI and local builds never migrate. Migrations must be expand/contract, since they run while the previous deployment still serves ([ADR 0005](docs/adr/0005-production-migrations.md)).
 
 ## Project docs
 
