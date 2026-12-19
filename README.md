@@ -43,7 +43,7 @@ offline sync and integrations. Built from scratch as a learning and portfolio pr
    ```bash
    curl -i http://localhost:3000/api/health
    ```
-   It returns `200 {"status":"ok","db":"ok"}` when the database is reachable, or `503 {"status":"error","db":"unreachable"}` otherwise.
+   On Windows PowerShell: `curl.exe -i http://localhost:3000/api/health`. It returns `200 {"status":"ok","db":"ok"}` when the database is reachable, or `503 {"status":"error","db":"unreachable"}` otherwise.
 
 The app validates its environment at server start and refuses to start with a clear message if a required variable is missing.
 
