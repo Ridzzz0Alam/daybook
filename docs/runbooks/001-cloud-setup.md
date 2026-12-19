@@ -94,7 +94,7 @@ Background: ADR 0006 and `docs/specs/002-auth/plan.md`. Only two redirect URIs a
 production: previews sign in through production's callback (oAuthProxy), so they need no URI of their own.
 
 1. **Google Cloud project.** In Chrome, open the Google Cloud console (the human signs in and accepts any terms).
-   Create a project named `daybook`. No billing account: the OAuth client is free, and if any page asks for
+   Create a project named `daybook` (created 2026-12-19: ID `daybook-518210`, no organization). No billing account: the OAuth client is free, and if any page asks for
    billing or payment, stop and ask the human.
 2. **Consent screen.** Open **Google Auth Platform** (APIs & Services → OAuth consent screen):
    - App name `Daybook`, user support e-mail and developer contact: the owner's address (the human picks it).
