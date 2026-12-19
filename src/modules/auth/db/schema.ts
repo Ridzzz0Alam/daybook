@@ -55,6 +55,7 @@ export const accounts = pgTable(
     // Encrypted by Better Auth before they are stored (`account.encryptOAuthTokens`).
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
+    // Always null: Better Auth would store the id token unencrypted, so `createAuth()` drops it.
     idToken: text("id_token"),
     accessTokenExpiresAt: instant("access_token_expires_at"),
     refreshTokenExpiresAt: instant("refresh_token_expires_at"),
