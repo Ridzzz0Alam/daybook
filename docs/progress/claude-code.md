@@ -22,18 +22,13 @@ Rules and template: [README.md](README.md). Read this file at the start of every
     generated-secret files are deleted.
   - Step 7: scope slug `ridzzz0alams-projects`; previews are behind Vercel Authentication.
   - Step 8: Git Fork Protection is on (Settings → Security), recorded in part F.
-- **Open items, for the human:**
-  1. **Test user not saved.** The Audience page test-user table is still empty after two attempts by Claude
-     (typed the owner's address, Enter, Save; the table showed "No rows to display" after reload). The human
-     should add their own account under Google Auth Platform → Audience → Test users → Add users, and look for
-     an error message. Claude stopped retrying.
-  2. **Billing may be linked.** Opening Billing for project `daybook-518210` redirected to the paid billing
-     account overview (`My Billing Account`) instead of saying the project has no billing account. So
-     `daybook-518210` is probably linked. The OAuth client needs no billing. Ask the human whether to unlink it
-     (Billing → Account management, or project → Billing → Disable billing); do not change it without a yes.
-  3. Optional: make the Preview `BETTER_AUTH_SECRET` type Secret (it is Config, so readable in the dashboard).
-- **Next step:** check items 1 and 2 with the human; then run part F's final check, add the STATUS handoff,
-  reset this file to idle and merge the branch. Then T1 on its own branch (`feat/002-t1-production-migrations`);
-  T1 has not started.
+- **Resolved 2026-12-19 (new session):**
+  1. Test user: the human added it; the Audience page lists 3 test users (owner plus two accounts the human
+     chose to keep). Runbook part F updated.
+  2. Billing: confirmed linked; with the human's yes, Claude disabled billing for `daybook-518210` only.
+     The `daybook-web` client still exists with exactly the two redirect URIs and no JavaScript origins.
+  3. Optional, still open: Preview `BETTER_AUTH_SECRET` is type Config.
+- **Next step:** the human signs off part F's final check (T0's reviewer). Then tick T0 in tasks.md, add the
+  STATUS handoff, reset this file to idle, merge into `main`, and start T1 on `feat/002-t1-production-migrations`.
 - **Lesson:** verify the dashboard before deleting the only copy of generated values.
-- **Open questions:** whether to unlink billing from `daybook-518210` (item 2).
+- **Open questions:** none.

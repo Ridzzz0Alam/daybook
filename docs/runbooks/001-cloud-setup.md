@@ -96,9 +96,14 @@ production: previews sign in through production's callback (oAuthProxy), so they
 1. **Google Cloud project.** In Chrome, open the Google Cloud console (the human signs in and accepts any terms).
    Create a project named `daybook` (created 2026-12-19: ID `daybook-518210`, no organization). No billing account: the OAuth client is free, and if any page asks for
    billing or payment, stop and ask the human.
+   - Billing (2026-12-19): the project had been linked to the owner's existing billing account. With the human's yes,
+     Claude disabled billing for `daybook-518210` only (Billing → Account management → project row → Disable
+     billing). To check: opening Billing for the project should no longer land on a billing account.
 2. **Consent screen.** Open **Google Auth Platform** (APIs & Services → OAuth consent screen):
    - App name `Daybook`, user support e-mail and developer contact: the owner's address (the human picks it).
-   - Audience **External**, publishing status **Testing**. Test users: the owner's Google account only.
+   - Audience **External**, publishing status **Testing**. Test users: the owner's Google account, plus any accounts the owner chooses.
+     (2026-12-19: the owner and two more accounts the owner added on purpose; addresses not recorded here.)
+     If **Add users** does not save when Claude tries it, the human adds them.
    - Data access (scopes): `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. No other scopes.
    - No logo, no app domain links: those trigger Google's verification and are not needed in Testing.
 3. **OAuth client.** **Clients → Create client**, type **Web application**, name `daybook-web`:
@@ -131,7 +136,7 @@ production: previews sign in through production's callback (oAuthProxy), so they
 Final check (end of part F):
 
 - [ ] The OAuth client lists exactly the two redirect URIs above; the consent screen is External and in Testing,
-      with the owner as the only test user.
+      with the owner (and only accounts the owner chose) as test users.
 - [ ] `.env.local` has `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and
       no `OAUTH_PROXY_SECRET`.
 - [ ] Vercel Production has `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`,
