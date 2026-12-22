@@ -39,6 +39,7 @@ Every text/background pair below meets WCAG AA (≥ 4.5:1 for normal text, ≥ 3
   - `/app/settings` → `Settings — Daybook`
 - **Radii:** `rounded-xl` for cards, `rounded-lg` for buttons, inputs, and alert banners.
 - **Touch targets:** minimum `h-11` (`44px`) for primary buttons, radio cards, and selects; minimum `h-10` (`40px`) for top-bar links and sign-out button.
+- **Busy buttons:** while its request runs, a button gets `aria-disabled="true"` and `aria-busy="true"`, looks dimmed, and its handler ignores further clicks and submits. Do not use the `disabled` attribute: it drops keyboard focus to the page, and the user has to find the button again.
 - **Responsive range:** works cleanly from `360px` mobile to `1280px+` desktop without horizontal scrolling.
 
 ---
@@ -112,10 +113,11 @@ The button follows [Google's branding guidelines](https://developers.google.com/
 
 | State | Visual & behaviour |
 |---|---|
-| **Default (idle)** | Button enabled, shows Google "G" mark + `"Continue with Google"`. Clicking calls `authClient.signIn.social({ provider: "google", callbackURL: "/app", errorCallbackURL: "/?error=signin_failed" })`. |
-| **Loading (signing in)** | Immediately on click: button becomes `disabled` with `aria-busy="true"`, label changes to `"Signing in…"`, and the "G" mark is replaced with a small CSS spinner (`motion-reduce:animate-none`). Prevents double-clicks while redirecting to Google. |
+| **Default (idle)** | Button enabled, shows Google "G" mark + `"Continue with Google"`. Clicking calls `authClient.signIn.social({ provider: "google", callbackURL: "/app", errorCallbackURL: "/" })`. Better Auth adds `?error=<code>` itself; a URL that already has `error` would end up with two. |
+| **Loading (signing in)** | Immediately on click: button becomes busy (section 1, "Busy buttons"), label changes to `"Signing in…"`, and the "G" mark is replaced with a small CSS spinner (`motion-reduce:animate-none`). Prevents double-clicks while redirecting to Google. It stays in this state after a successful call, until the browser leaves the page. If the user comes back with the browser's Back button, reset it to **Default** (`pageshow` event with `event.persisted`). |
+| **Loading (page)** | The session and `?error=` are only known at request time, and `cacheComponents` is on, so that part renders inside `<Suspense>`. The fallback is the same card with the heading, tagline and footnote, and an empty `h-11` space where the button goes. A signed-in user on the way to `/app` never sees a sign-in button, and the card does not jump. |
 | **Sign-in failed (client / network error)** | If `authClient.signIn.social` returns `{ error }` or throws: button re-enables, returns to `"Continue with Google"`, and an error banner (`role="alert"`) appears above the button with `"Could not start Google sign-in. Please try again."` |
-| **Sign-in failed (OAuth callback error)** | When `/` loads with an `?error=` search parameter (e.g. user cancelled Google consent, `access_denied`, or an unlisted account tried to sign in while the Google consent screen is in Testing mode): render the error banner (`role="alert"`) above the button. Map known codes to plain copy—`access_denied` → `"Google sign-in was cancelled or not allowed for this account."`; any other value → `"Sign-in failed. Please try again."` **Never render the raw query parameter value** in the DOM. |
+| **Sign-in failed (OAuth callback error)** | When `/` loads with an `?error=` search parameter (e.g. user cancelled Google consent, `access_denied`, or an unlisted account tried to sign in while the Google consent screen is in Testing mode): render the error banner (`role="alert"`) above the button. Map known codes to plain copy—`access_denied` → `"Google sign-in was cancelled or not allowed for this account."`; any other value, including a repeated parameter (Next.js passes an array) → `"Sign-in failed. Please try again."` **Never render the raw query parameter value** in the DOM. |
 | **Stale session cookie** | Per `spec.md`, if the browser holds an expired or deleted session cookie, `src/app/page.tsx` sees `getSession() === null` and renders the normal **Default** state with no error banner and no redirect loop. |
 
 ---
@@ -162,8 +164,8 @@ Wraps `/app` and `/app/settings` (and future signed-in pages).
 | State | Visual & behaviour |
 |---|---|
 | **Idle** | Button reads `"Sign out"`, enabled. |
-| **Loading (signing out)** | Button disabled, `aria-busy="true"`, label changes to `"Signing out…"`. Calls `authClient.signOut()`, then navigates to `/` (`router.push("/")` + `router.refresh()`). |
-| **Error (sign-out failed)** | If `authClient.signOut()` returns `{ error }` or throws: button re-enables as `"Sign out"`, and a dismissible or persistent inline error banner (`role="alert"`) appears directly below the header: `"Could not sign out. Please try again."` |
+| **Loading (signing out)** | Button becomes busy (section 1, "Busy buttons"), label changes to `"Signing out…"`. Calls `authClient.signOut()`, then loads `/` with a full page load (`window.location.replace("/")`), not `router.push`. With `cacheComponents`, Next.js keeps visited pages hidden in the DOM after a client navigation, and nothing of a signed-in page may stay behind on a shared computer. |
+| **Error (sign-out failed)** | If `authClient.signOut()` returns `{ error }` or throws: button re-enables as `"Sign out"`, and a persistent inline error banner (cleared by the next attempt) (`role="alert"`) appears directly below the header: `"Could not sign out. Please try again."` |
 
 ### `/app` workspace home (`src/app/app/page.tsx`)
 
@@ -248,11 +250,13 @@ Rendered inside the `/app` shell, centered in `<main id="main-content">` (`mx-au
 
 | State | Visual & behaviour |
 |---|---|
-| **Loaded (default)** | Form shows the user's saved `timeZone` (or `"UTC"` if `null`) and `weekStart` (default `1` / Monday). Status region is empty. |
+| **Loading (page)** | Settings are read at request time, so the form renders inside `<Suspense>`. The heading and subtitle show at once; the fallback is the card with `<p>Loading settings…</p>`. |
+| **Loaded (default)** | Form shows the user's saved `timeZone` (or the pre-selected value above if none is stored) and `weekStart` (default `1` / Monday). Status region is empty. |
 | **Dirty (edited before saving)** | Changing either field clears any previous `"Settings saved."` message and clears that field's validation error so feedback is never stale. |
-| **Saving (pending)** | Submit button is `disabled`, `aria-busy="true"`, label becomes `"Saving…"`. Previous `"Settings saved."` and error messages clear while the request is in flight. |
+| **Saving (pending)** | Submit button becomes busy (section 1, "Busy buttons"), label becomes `"Saving…"`. Previous `"Settings saved."` and error messages clear while the request is in flight. |
 | **Saved** | Submit button returns to `"Save settings"` (enabled). The mounted `role="status"` region announces `"Settings saved."`. If the user previously saw `"Defaulting to UTC until a time zone is saved."`, helper text updates to `"Used for due dates, calendars, and reminders."` |
-| **Validation error (invalid field value)** | Server action `saveSettings` rejects invalid `timeZone` or `weekStart` via Zod and stores nothing. Invalid field gets `aria-invalid="true"`, a red border (`border-red-500`), and an inline error `<p id="<field>-error" role="alert">` referenced in `aria-describedby`. Exact messages: `"Choose a valid IANA time zone."` and `"Week start must be Sunday, Monday, or Saturday."` Submitted values stay intact in the form. |
+| **Validation error (invalid field value)** | Server action `saveSettings` rejects invalid `timeZone` or `weekStart` via Zod and stores nothing. Invalid field gets `aria-invalid="true"`, a red border (`border-red-500`), and an inline error `<p id="<field>-error" role="alert">` referenced in `aria-describedby`. Exact messages: `"Choose a valid IANA time zone."` and `"Week start must be Sunday, Monday, or Saturday."` Submitted values stay intact in the form: keep both fields in React state, because React resets uncontrolled fields after a form action. |
+| **Leaving and returning** | Next.js keeps the page's state while the user visits another `/app` page. Unsaved choices may stay; clear the status and error messages when the page is hidden, so an old `"Settings saved."` never greets the user. |
 | **Unexpected / server error** | Error banner (`role="alert"`) appears at the top of the settings card: `"Could not save your settings. Please try again."` Nothing is stored; submitted values remain in the form; button re-enables. |
 
 ---
@@ -279,6 +283,7 @@ All user-facing copy for T6 and T7 (no third-party task manager names or borrowe
 | `/app` | Link | `Manage time zone and week start` |
 | `/app/settings` | `<h1>` | `Settings` |
 | `/app/settings` | Subtitle | `Choose how dates and weeks work across Daybook.` |
+| `/app/settings` | Loading (page) | `Loading settings…` |
 | `/app/settings` | Time zone label | `Time zone` |
 | `/app/settings` | Time zone helper (stored) | `Used for due dates, calendars, and reminders.` |
 | `/app/settings` | Time zone helper (not stored) | `Defaulting to UTC until a time zone is saved.` |
