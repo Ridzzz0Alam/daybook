@@ -4,4 +4,5 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: 002-T4 (branch feat/002-t4-tenancy-helper), handed off for review.
+Idle: no task in progress. Last task: 002-T5 review (branch docs/002-t5-ui-design), waiting for the human's design
+approval. Next own task: 002-T8, not started.

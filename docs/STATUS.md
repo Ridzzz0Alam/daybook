@@ -18,7 +18,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (every 3 minutes, e-mail alerts).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
-- **Blocked on:** nothing
+- **Blocked on:** the human's approval of the T5 design (`docs/specs/002-auth/ui.md` on `docs/002-t5-ui-design`), asked
+  for on 2026-12-22 and not given yet. After it, Claude Code ticks T5 and merges; then DeepSeek starts T6. T8 is not blocked.
 - **Production URL:** https://daybook-nu-amber.vercel.app
 
 ## Handoff log
