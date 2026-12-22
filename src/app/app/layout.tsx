@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { requireSession } from "@/modules/auth/service/session";
+import { getSettings } from "@/modules/settings/service/settings";
 import { AppHeader } from "./app-header";
+import { TimeZoneDetector } from "./time-zone-detector";
 
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
@@ -27,6 +29,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
 }
 
 async function SessionGate() {
-  await requireSession();
-  return null;
+  const { userId } = await requireSession();
+  const settings = await getSettings(userId);
+  return settings.timeZoneStored ? null : <TimeZoneDetector />;
 }
