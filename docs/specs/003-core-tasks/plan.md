@@ -35,6 +35,10 @@ per client, which keeps quick moves in order, and is also why pages are not load
 that went with it share one `deletion_id`. So restoring means "everything with this `deletion_id`", the trash page
 shows rows whose `deletion_id` is their own id, and tasks deleted earlier keep theirs and are not touched.
 
+Deleting a list for good must not take those earlier tasks with it, although they still hold its `list_id`. In the same
+transaction, before the list row goes, they move to the end of the Inbox with `column_id` null, and stay in the trash.
+A subtask among them whose parent is being deleted for good also gets `parent_id` null.
+
 **Search (ADR 0011).** Postgres full-text search on a generated column, with title words weighted above notes.
 
 **Delivery.** T1 to T6 give usable lists and tasks on production. Then come order (T7), trash (T8), tags (T9), search
@@ -75,7 +79,8 @@ Every table has `id uuid pk` (UUIDv7), `user_id uuid not null references users o
 - `list_columns`: `list_id`, `name`, `position`.
 - `tasks`: `list_id`, `parent_id null`, `column_id null`, `title`, `notes` (default empty), `priority smallint` (0 to 3),
   `position`, `completed_at`, `deleted_at`, `deletion_id`, `search tsvector` (generated). A column must belong to the
-  task's list, by foreign key. There is no `status`: `completed_at` says it. Date columns come in Phase 3.
+  task's list, by foreign key. The key to `lists` does not cascade: deleting a list that still has tasks fails, so a
+  forgotten task is an error and not a silent loss. There is no `status`: `completed_at` says it. Date columns come in Phase 3.
 - `tags`: `name`; unique `(user_id, lower(name))`.
 - `task_tags`: `tag_id`, `task_id`, `user_id`; primary key `(tag_id, task_id)`.
 

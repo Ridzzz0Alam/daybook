@@ -36,7 +36,8 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Reviewers: also the human reads the diff (rule 4: migrations)
   - Do: the two migrations and the schema files from plan.md, "Data changes". Migrate Neon `dev` after the merge.
   - Acceptance: both migrations apply to `test` and, through the deploy, to production; the database refuses a task in
-    another user's list, a column of another list, and a second Inbox.
+    another user's list, a column of another list, a second Inbox, and deleting a list that still has tasks. Deleting a
+    user still removes all their rows.
   - Test: integration tests that try each of those directly in SQL; a check that `position` sorts by byte.
   - Depends on: T1.
 
@@ -79,7 +80,8 @@ Every new service function gets a case in `describeIsolation` and a test that an
 - [ ] **T8: Trash**
   - Do: `trash` module and page: delete a task or list, undo, restore, delete for good, empty the trash.
   - Acceptance: the spec's "Trash" criteria, and "Deleting a list" under "Lists and folders".
-  - Test: a table of cases for every restore rule; a forced failure halfway; e2e for undo, restore and empty.
+  - Test: a table of cases for every restore rule; deleting a list for good while a separately deleted task, one with a
+    board column and a subtask still point to it: all stay in the trash and can be restored; a forced failure halfway; e2e for undo, restore and empty.
   - Depends on: T7, T0 part B.
 
 - [ ] **T9: Tags**
