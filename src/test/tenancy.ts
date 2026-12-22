@@ -39,7 +39,9 @@ export async function checkIsolation<Fn>(
   { ownerId, otherUserId }: IsolationUsers,
 ): Promise<void> {
   const { markers } = await testCase.seed(ownerId);
-  if (markers.length === 0) throw new Error("seed() must return at least one marker");
+  if (markers.length === 0 || markers.includes("")) {
+    throw new Error("seed() must return at least one marker, and no empty ones");
+  }
 
   const before = await testCase.snapshot(ownerId);
   const seeded = serialize(before);

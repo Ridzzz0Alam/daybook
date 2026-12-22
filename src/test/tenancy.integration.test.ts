@@ -101,6 +101,16 @@ describe("checkIsolation", () => {
     });
   });
 
+  it.each([{ markers: [] }, { markers: [""] }])("fails a case whose seed returns $markers", async ({ markers }) => {
+    const testCase: IsolationCase<typeof scoped.getSettings> = {
+      seed: async () => ({ markers }),
+      call: (fn, otherUserId) => fn(otherUserId),
+      snapshot: async () => [],
+    };
+    const users = { ownerId: randomUUID(), otherUserId: randomUUID() };
+    await expect(checkIsolation(scoped.getSettings, testCase, users)).rejects.toThrow("seed() must return");
+  });
+
   it("fails a case whose markers are not in the owner's data", async () => {
     await withTwoUsers(async (users) => {
       const testCase: IsolationCase<typeof scoped.getSettings> = {
