@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T4 (Claude Code) and 003-T0 part A (Gemini Neon, `ui.md`), in parallel.
+- **Active tasks:** 003-T5 (Claude Code), on its own branch.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 003-T4, approved for merge
+- The human read the diff and said it may merge (rule 4). Gemini Neon's review was already applied. T4 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. Then finish T5 on
+  `feat/003-t5-app-shell`.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-22, Claude Opus 5.6, task 003-T4, second review applied
 - Gemini Neon reviewed `184512b..1076f5b`: no bugs, one nit. Applied: a cursor for completed tasks now refuses an empty or missing

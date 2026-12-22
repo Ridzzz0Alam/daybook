@@ -49,7 +49,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests, with two Inbox creations at once; unit tests for names.
   - Depends on: T2.
 
-- [ ] **T4: Tasks service**
+- [x] **T4: Tasks service**
   - Do: `tasks` module: create, edit, complete, reopen, subtasks, move within a list and to another list, page of open
     tasks, page of completed tasks, one task with notes and subtasks.
   - Acceptance: the spec's "Tasks" and "Subtasks" criteria and the first three "Order" criteria, at service level.
