@@ -14,6 +14,21 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-22: Letting the database refuse another user's list
+**As a user:** my tasks must never end up in someone else's list, or disappear because a list was deleted.
+**Problem:** a plain foreign key only proves that the list exists, not whose it is. One forgotten check in a service would
+store a link across users. And `on delete cascade` would silently delete tasks that a service forgot to move.
+**Options:** check ownership in services only; Postgres row-level security (needs the user set on every pooled
+connection); or put `user_id` in the foreign keys.
+**Decision:** foreign keys on `(list_id, user_id)`, and no cascade from lists, columns, folders and parent tasks to what is in
+them. The cost is one extra unique index on each referenced table.
+**Result:** tests try each forbidden link in plain SQL and name the constraint that must refuse it. I expected the missing
+cascade to block deleting a user; it does not, because Postgres checks such a key only after all the user's rows are gone.
+Trying the migrations in a rolled-back transaction with 10,000 tasks showed that list, completed and trash pages read
+straight from their index without sorting. That needed one correction: Drizzle writes `desc` indexes with `nulls last`, which
+does not match a plain `order by ... desc`.
+**What I'd do at scale:** the same keys, plus row-level security as a second barrier if other services wrote to the tables.
+
 ## 2026-12-22: From one HTTP request per query to a connection pool
 **As a user:** when I delete a list, I want all of it to go or none of it, never half.
 **Problem:** Neon's HTTP driver sends each query on its own, so code cannot read, decide and write in one transaction.
