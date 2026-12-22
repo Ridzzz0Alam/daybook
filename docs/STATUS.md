@@ -32,6 +32,19 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-22, Claude Opus 5.6, task 003-T1, ready for review
+- Done: `getDb()` is now a `pg` pool with transactions, through Neon's pooled address (derived from `DATABASE_URL`, so no
+  environment variable changed). Better Auth runs with `transaction: true`. Migrations go through `pg` too.
+- Fluid compute is on. Measured on a preview with a temporary route, since removed; the numbers are in ADR 0009.
+- Differs from the plan: Better Auth creates the session after its transaction. A failed sign-in can no longer leave a
+  user without a Google account, but can still leave one without a session, as before. ADR 0009 and T1 are corrected.
+- Dependencies: added `pg`, `@types/pg`, `@vercel/functions` (planned); removed `@neondatabase/serverless` (unused).
+- Tests added: rollback and commit; a sign-in that fails to save the account (seen failing with transactions off); the
+  pooled address; a lost idle connection; the health check when the database never answers.
+- Next step: Gemini Neon's review; the human reads the diff (rule 4) and signs in on the preview. After the merge, the
+  human signs in on production.
+- Commands to verify: `pnpm check`
+
 ### 2026-12-22, Claude Opus 5.6, spec 003 approved
 - Done: Gemini Neon approved this branch with three nits, all applied: separately deleted tasks move to the Inbox and stay
   in the trash when their list is deleted for good; the subtask index starts with `user_id`; an index on
