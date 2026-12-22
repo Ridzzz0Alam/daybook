@@ -35,6 +35,13 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:flex-row">
+      <a
+        href="#main-content"
+        inert={open}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-surface-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:outline-2 focus:outline-offset-2 focus:outline-focus-ring"
+      >
+        Skip to main content
+      </a>
       <header
         inert={open}
         className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border-hairline bg-surface-card px-2 lg:hidden"

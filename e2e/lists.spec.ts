@@ -101,6 +101,9 @@ for (const screen of [
         await page.getByRole("button", { name: "Open navigation" }).focus();
         await press("Enter");
         await expect(page.getByRole("button", { name: "Close navigation" })).toBeFocused();
+        // Nothing behind the drawer takes the focus, the skip link included.
+        await press("Shift+Tab");
+        await expect(page.getByRole("link", { name: "Skip to main content", includeHidden: true })).not.toBeFocused();
       }
 
       // Every control is reached with Tab, in the order of the page.

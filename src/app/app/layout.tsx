@@ -12,12 +12,6 @@ import { TimeZoneDetector } from "./time-zone-detector";
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-surface-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:outline-2 focus:outline-offset-2 focus:outline-focus-ring"
-      >
-        Skip to main content
-      </a>
       <Suspense fallback={null}>
         <SessionGate />
       </Suspense>
