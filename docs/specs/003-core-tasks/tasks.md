@@ -8,7 +8,7 @@ T0 part A must be merged before T5, and part B before T8.
 Unless a task says otherwise: **Owner** is Claude Code, **Reviewers** are Claude Code (self-check), then Gemini Neon.
 Every new service function gets a case in `describeIsolation` and a test that another user's id gives `not_found`.
 
-- [ ] **T0: UI design**
+- [x] **T0: UI design**
   - Owner: Gemini Neon (`ui.md` only, no code)
   - Reviewers: Claude Code, then the human approves the design
   - Do: write `ui.md` in two parts.

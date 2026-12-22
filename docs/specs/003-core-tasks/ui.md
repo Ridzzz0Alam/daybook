@@ -1,6 +1,6 @@
 # 003: Core tasks — UI design
 
-- **Status:** reviewed by Claude Code 2026-12-22, waiting for human approval
+- **Status:** approved by the human, 2026-12-22, with the changes from Claude Code's review
 - **Spec:** [spec.md](./spec.md)
 - **Plan:** [plan.md](./plan.md)
 - **Author:** Gemini Neon
