@@ -6,7 +6,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T5 (Gemini Neon) and T8 (Claude Code) can start. T6 and T7 (DeepSeek) wait for T5.
+- **Active tasks:** T5 (Gemini Neon, reviewed on `docs/002-t5-ui-design`, waiting for the human's approval) and
+  T8 (Claude Code) can start. T6 (DeepSeek) is implemented on `feat/002-t6-sign-in-protected-routes` and waiting
+  for review; it followed `ui.md` from the T5 branch because the human asked for T6 directly. T7 waits for T5.
   T0 to T4 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -32,6 +34,37 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, DeepSeek v4.1 Flash 1214, task 002-T6
+- Done on `feat/002-t6-sign-in-protected-routes` (branched from `main`; `ui.md` was read from
+  `origin/docs/002-t5-ui-design` at `7bda02f` because T5 is not merged yet):
+  - `/` signed-out landing (`src/app/page.tsx`, `sign-in-button.tsx`, `google-g-logo.tsx`, `sign-in-error.ts`):
+    server `getSession()` redirect to `/app`, `?error=` mapping (`access_denied` and generic, raw value never
+    rendered), Google button with the standard gradient "G" from Google's `signin-assets.zip`, Google Sans
+    Medium, busy/spinner state and client error banner. Session and `searchParams` reads sit in `<Suspense>`
+    with the same static card and an empty `h-11` button slot.
+  - `/app` shell (`src/app/app/layout.tsx`, `app-header.tsx`) and placeholder home (`src/app/app/page.tsx`):
+    skip link, `<header>`, `<nav aria-label="Primary">` with Home (`aria-current="page"`), single `<main
+    id="main-content" tabIndex={-1}>`, Sign out button (`authClient.signOut()` then
+    `window.location.replace("/")`) with inline error banner. `requireSession()` runs in the layout and each
+    page, inside `<Suspense>`. No Settings link yet (T7).
+  - `src/proxy.ts`: `/debug` and `/api/debug` gate unchanged; `/app` paths with no session cookie redirect to
+    `/` via `getSessionCookie`; `/` is never redirected there.
+  - Root metadata (`Daybook`, `Personal task manager.`), Google Sans variable font and Geist body font in
+    `globals.css`.
+- Tests added: `src/app/sign-in-error.test.ts` (4 unit cases); `src/proxy.test.ts` extended for `/app`
+  redirects and pass-throughs (9 cases total); `e2e/auth-routes.spec.ts` (7 tests: signed-out redirects,
+  signed-in redirect, shell, sign-out, failed sign-out, stale cookie) and `e2e/sign-in.spec.ts` (5 tests:
+  landing card, callback error mapping, busy state, failed request). 118 unit + integration tests and 18 e2e
+  tests pass locally; `corepack pnpm build` passes.
+- Not done / next step: reviews (Claude Code, then Gemini Neon). T6 is not ticked until merged. If the human
+  changes `ui.md` before approving T5, rebase this branch on it.
+- Decisions made (link DEVLOG or ADR): none new; followed the approved plan and `ui.md`. Google Sans sets
+  `adjustFontFallback: false` because Next.js has no metric override for it (the build warned otherwise).
+- Problems noticed outside this task: T5 was not merged yet, but the human asked for T6 from `main`; noted
+  under Current state. No other new problems.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`,
+  `corepack pnpm test:e2e` (with `corepack pnpm dev` running locally)
 
 ### 2026-12-22, Claude Opus 5.6, task 002-T4, merged
 - Done: the human read the diff and said it may merge (rule 4). Ticked T4 and merged
