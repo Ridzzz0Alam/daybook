@@ -60,6 +60,10 @@ export function ActionMenu({ id, label, actions }: { id: string; label: string; 
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
+        onKeyDown={(event) => {
+          // The menu shows just before it takes the focus. An Escape in between is for the menu, not for the drawer.
+          if (event.key === "Escape" && menu.current?.matches(":popover-open")) event.stopPropagation();
+        }}
         className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-hover hover:text-ink-primary lg:size-10 ${insetFocusRing}`}
       >
         <MoreIcon />

@@ -198,6 +198,20 @@ for (const screen of [
   });
 }
 
+test("Escape right after opening a menu, before the focus is in it, does not close the drawer too", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await add(page, "folder", "Projects");
+  // In one go, because the browser moves the focus only after this code has run.
+  await actionsOf(page, "folder", "Projects").evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  });
+  await expect(page.getByRole("menuitem").first()).toBeFocused();
+  // The role goes at once when the drawer closes; its content stays visible until it has moved away.
+  await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible();
+});
+
 test("a name that is refused, or cannot be saved, stays in the field", async ({ page }) => {
   await page.getByRole("button", { name: "New list" }).click();
   const field = page.getByLabel("List name");
