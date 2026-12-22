@@ -71,7 +71,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
     token encryption; env unit tests.
   - Depends on: T0, T1, T2.
 
-- [ ] **T4: Tenant-isolation helper and signed-in test fixtures**
+- [x] **T4: Tenant-isolation helper and signed-in test fixtures**
   - Owner: Claude Code
   - Reviewers: Claude Code (self-check), then Gemini Neon; the human reads the diff (rule 4: `userId` scoping)
   - Do: `src/test/auth.ts` (test auth instance with `testUtils`) and `src/test/tenancy.ts`. `createTestUsers(n)`

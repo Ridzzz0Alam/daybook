@@ -219,7 +219,12 @@ Every integration is a thin client of `/api/v1`. No integration reads the databa
 ## 9. Security
 
 - Google OAuth via Better Auth; HTTP-only, secure, same-site session cookies.
-- Tenant isolation: every service function takes `userId`; integration tests assert cross-user access fails.
+- Tenant isolation: every service function takes `userId`. Each service runs `describeIsolation(service, cases)`
+  (`src/test/tenancy.ts`) in its integration tests. User A seeds data with unique markers, then user B calls the
+  function. B's result must contain neither A's id nor a marker, and A's rows must be unchanged. An exported
+  function with no case fails the run.
+- Signed-in e2e tests use the `signedInUser` fixture (`e2e/fixtures/auth.ts`): it saves a user in the app's
+  database and adds a session cookie signed with the app's secret, so no test signs in through Google.
 - Input validation with Zod at every boundary; output never includes another user's ids.
 - Third-party tokens encrypted at rest (AES-GCM, key in env).
 - Internal endpoints (dispatcher) require an HMAC signature from the Worker.
