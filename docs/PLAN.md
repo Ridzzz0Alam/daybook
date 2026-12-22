@@ -29,11 +29,11 @@ and record why in `docs/DEVLOG.md`. Concepts are learned from first principles, 
 ## Team by phase
 
 Roles and review rules are in `docs/WORKFLOW.md` ("Team and roles"). In every phase, Claude Code (tech lead)
-writes the spec, plan, ADRs and tasks and reviews and fixes every task first; Gemini Neon reviews every task
+writes the spec, plan, ADRs and tasks, and implements, checks and fixes every task first; Gemini Neon reviews every task
 second and writes no code; Claude Code merges once both reviews pass; the human approves plans. The table shows who does what. Final per-task
 assignment is in each spec's `tasks.md`.
 
-| Phase | Claude Code (hard tasks) | DeepSeek (mid dev) | Gemini Neon (UI design) | Human reads the diff for |
+| Phase | Claude Code (core work) | Claude Code (follow-on work; DeepSeek's until 002-T7) | Gemini Neon (UI design) | Human reads the diff for |
 |---|---|---|---|---|
 | 0 Foundations | test tooling, Drizzle + first migration, CI, Sentry SDK | scaffold, env config, health route, README | none | migration, CI secrets |
 | 1 Auth | Better Auth setup, sessions, `userId` scoping test helper | settings page and form, sign-in UI | sign-in and settings screens | everything in this phase |
@@ -48,7 +48,7 @@ assignment is in each spec's `tasks.md`.
 | 10 Hardening | zero-downtime migrations, load tests, backups drill | logging fields, dashboards, privacy page, data export | accessibility audit, privacy page | security review findings |
 
 Claude Code also owns every **[browser]** task and writes the test cases for tricky logic (dates, recurrence,
-sync, merges); the owner implements against them.
+sync, merges) before the code.
 
 ## Free-tier budget
 

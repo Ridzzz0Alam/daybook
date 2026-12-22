@@ -16,8 +16,8 @@ It is also a portfolio project, so every non-trivial design decision must be exp
 
 | Agent | Role |
 |---|---|
-| Claude Code | senior tech lead and senior developer: writes the hard tasks, first reviewer of every task (reviews and fixes), merges reviewed branches into `main`, all [browser] tasks |
-| DeepSeek v4.1 Flash 1214 | mid developer |
+| Claude Code | senior tech lead and developer: implements every task except 002-T7, first reviewer of every task (reviews and fixes), merges reviewed branches into `main`, all [browser] tasks |
+| DeepSeek v4.1 Flash 1214 | finishes 002-T7, then gets no new tasks (human's decision, 2026-12-22) |
 | Gemini Neon | UI/UX designer and second reviewer of every task; **writes no code** |
 
 Work only on tasks whose **Owner** is you. Gemini Neon never edits code or config files; it writes UI design

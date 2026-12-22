@@ -7,7 +7,7 @@ runs out of context, or a different session picks it up.
 |---|---|
 | [claude-code.md](claude-code.md) | Claude Code (tech lead, senior developer, first reviewer) |
 | [gemini-neon.md](gemini-neon.md) | Gemini Neon (UI/UX designer, second reviewer; no code) |
-| [deepseek.md](deepseek.md) | DeepSeek v4.1 Flash 1214 (mid dev) |
+| [deepseek.md](deepseek.md) | DeepSeek v4.1 Flash 1214 (until 002-T7 is merged) |
 
 One file per agent, so two agents working at once never edit the same file.
 

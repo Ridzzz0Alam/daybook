@@ -15,7 +15,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health`
   (every 3 minutes, e-mail alerts).
-- **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
+- **Team:** Claude Code (tech lead, developer, first reviewer), DeepSeek v4.1 Flash 1214 (002-T7 only), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
 - **Production URL:** https://daybook-nu-amber.vercel.app
@@ -32,6 +32,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, team change
+- Done: at the human's request, Claude Code takes over DeepSeek's tasks to speed the project up. DeepSeek finishes
+  002-T7 and gets no new ones. Updated AGENTS.md, WORKFLOW.md, PLAN.md, the task template and the progress README.
+- Trade-off: Claude Code cannot independently review its own code, so Gemini Neon's review is the only one.
+- Next step: DeepSeek finishes T7; Claude Code reviews it and does T8.
+- Commands to verify: none (docs only)
 
 ### 2026-12-22, Claude Opus 5.6, tasks 002-T5 and 002-T6, merged
 - Done: the human approved the T5 design, signed in with a real Google account on localhost, and said both may

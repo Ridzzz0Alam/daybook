@@ -49,8 +49,8 @@ Never skip from spec straight to code.
 | Role | Agent | Does | Does not |
 |---|---|---|---|
 | Owner | the human | approves specs and plans, reads the diff of high-risk branches, signs in, handles secrets and money, breaks ties | |
-| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges task branches into `main` once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge without meeting review rule 6; count a check of its own code as a review |
-| Mid developer | DeepSeek v4.1 Flash 1214 | implements tightly specified tasks that follow an existing pattern: CRUD, UI views and components (from Gemini's design), route handlers, tests from given cases, docs | design decisions, schema design, auth, sync or merge logic |
+| Senior tech lead + developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements every task except 002-T7; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges task branches into `main` once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge without meeting review rule 6; count a check of its own code as a review |
+| Developer, until 002-T7 is merged | DeepSeek v4.1 Flash 1214 | finishes 002-T7; Claude Code takes its later tasks, because the human wants faster progress (decided 2026-12-22) | take new tasks |
 | UI/UX designer + **second reviewer** | Gemini Neon (the model, not the Neon database) | writes the UI design for each spec with screens (`docs/specs/NNN-*/ui.md`: screens, layout, components, states, copy, accessibility); reviews every task after Claude Code's fixes and suggests changes | write or edit code, config, tests or migrations; push commits; write specs or ADRs alone (it proposes, the tech lead records) |
 
 ### Assigning tasks
@@ -60,13 +60,12 @@ The tech lead writes an **Owner** and **Reviewers** line on every task in `tasks
 | Task looks like | Owner |
 |---|---|
 | Dashboards, cloud setup ([browser]) | Claude Code |
-| New module's first slice, schema and migrations, auth, sync, merge rules, HLC, job pipeline, rate limiting, webhooks signing, CI and tooling setup, performance work | Claude Code |
-| A second or later slice that copies an existing pattern; CRUD endpoints; UI views and components; tests from cases the tech lead listed; README and doc updates | DeepSeek |
+| All code, tests, migrations, CI and tooling, README and doc updates | Claude Code |
 | UI design for a spec: screens, flows, states, design tokens (a doc, not code) | Gemini Neon |
-| Test **cases** for tricky logic (dates, recurrence, sync) | Claude Code writes the cases; the owner implements them |
+| Test **cases** for tricky logic (dates, recurrence, sync) | Claude Code, written before the code |
 
-If DeepSeek fails a task twice, the task is under-specified: the tech lead rewrites it or splits it, or takes
-it over. It is never retried a third time unchanged.
+Because Claude Code now writes the code, its first pass is only a self-check, and Gemini Neon's second review is
+the only independent one. It is never skipped, and the human reads the diff of more branches (review rule 4).
 
 ### Review rules
 
