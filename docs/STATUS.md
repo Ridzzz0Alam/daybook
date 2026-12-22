@@ -7,8 +7,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
 - **Active tasks:** T5 (Gemini Neon, reviewed on `docs/002-t5-ui-design`, waiting for the human's approval) and
-  T8 (Claude Code) can start. T6 (DeepSeek) is implemented on `feat/002-t6-sign-in-protected-routes` and waiting
-  for review; it followed `ui.md` from the T5 branch because the human asked for T6 directly. T7 waits for T5.
+  T8 (Claude Code) can start. T6 (DeepSeek) is on `feat/002-t6-sign-in-protected-routes`, reviewed and fixed by
+  Claude Code, waiting for Gemini Neon's second review; it followed `ui.md` from the T5 branch because the human asked for T6 directly. T7 waits for T5.
   T0 to T4 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -19,7 +19,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (every 3 minutes, e-mail alerts).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
-- **Blocked on:** nothing
+- **Blocked on:** the human's approval of the T5 design (`docs/specs/002-auth/ui.md` on `docs/002-t5-ui-design`).
+  T5 merges first, then T6.
 - **Production URL:** https://daybook-nu-amber.vercel.app
 
 ## Handoff log
@@ -34,6 +35,27 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 002-T6, first review of DeepSeek's work
+- Verdict: follows the task and `ui.md`; redirects, stale cookie and the `/debug` gate work. DeepSeek's work ends
+  at `90de785`; the fixes are separate commits after it.
+- Fixed:
+  1. `next build` failed without the sign-in variables: prerendering `/` reached `getAuth()` before `headers()`.
+     The bug was in `getSession()` (T3), but T6 is the first page to use it. Failing test written first.
+  2. The Google "G" showed at about 9px instead of 18px, because the SVG kept the padding of Google's 40px button
+     file. Now cropped to the "G" at 20px, its size in that file. The light and dark files have the same "G".
+  3. Google Sans had no fallback, so the label showed in the browser's default font until it loaded, and every
+     page preloaded it. It is now loaded by the button only, with a sans-serif fallback.
+  4. The sign-out error banner did not line up with the header between 640px and about 930px.
+  5. Test gaps: sign-out now proves the session row is gone (the old cookie is refused), not only the cookie;
+     added the Back-button reset and the `__Secure-` cookie name. Removed an outdated comment.
+- Left: the `/app` layout and page each read the session, so one page load queries it twice. React's `cache()`
+  around `getSession()` would fix it; it is an improvement to the auth module, not a T6 bug.
+- Checks: lint, typecheck, 93 unit and 27 integration tests, and 19 e2e tests against a production build pass
+  locally; the build passes with and without the sign-in variables. Landing and shell checked in screenshots
+  (landing also in dark mode, before fixes 2 and 3). Not checked: a real Google sign-in, and Safari or Firefox.
+- Next step: Gemini Neon's second review. Merge only after the human approves T5 and it is merged.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, DeepSeek v4.1 Flash 1214, task 002-T6
 - Done on `feat/002-t6-sign-in-protected-routes` (branched from `main`; `ui.md` was read from
