@@ -18,13 +18,14 @@ const CLIENT_ERROR_MESSAGE = "Could not start Google sign-in. Please try again."
 
 export function SignInButton({ serverError }: { serverError: string | null }) {
   const [busy, setBusy] = useState(false);
-  const [clientError, setClientError] = useState<string | null>(null);
+  // Starts with the callback's error; a retry clears it.
+  const [error, setError] = useState(serverError);
 
   useEffect(() => {
     function onPageShow(event: PageTransitionEvent) {
       if (event.persisted) {
         setBusy(false);
-        setClientError(null);
+        setError(null);
       }
     }
     window.addEventListener("pageshow", onPageShow);
@@ -34,24 +35,22 @@ export function SignInButton({ serverError }: { serverError: string | null }) {
   async function handleSignIn() {
     if (busy) return;
     setBusy(true);
-    setClientError(null);
+    setError(null);
     try {
-      const { error } = await authClient.signIn.social({
+      const { error: signInError } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/app",
         errorCallbackURL: "/",
       });
-      if (error) {
+      if (signInError) {
         setBusy(false);
-        setClientError(CLIENT_ERROR_MESSAGE);
+        setError(CLIENT_ERROR_MESSAGE);
       }
     } catch {
       setBusy(false);
-      setClientError(CLIENT_ERROR_MESSAGE);
+      setError(CLIENT_ERROR_MESSAGE);
     }
   }
-
-  const error = clientError ?? serverError;
 
   return (
     <div className="mt-6">

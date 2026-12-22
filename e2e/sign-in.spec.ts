@@ -29,6 +29,17 @@ test("an unknown callback error shows the generic message", async ({ page }) => 
   await expect(page.getByText("unexpected_code")).toHaveCount(0);
 });
 
+test("retrying clears the callback error", async ({ page }) => {
+  await page.route("**/api/auth/sign-in/social", () => new Promise<void>(() => {}));
+  await page.goto("/?error=access_denied");
+  await expect(page.locator("main").getByRole("alert")).toBeVisible();
+
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+
+  await expect(page.getByRole("button", { name: "Signing in…" })).toBeVisible();
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+});
+
 test("the sign-in button shows a busy state while the request is in flight", async ({ page }) => {
   let release = () => {};
   const gate = new Promise<void>((resolve) => {
