@@ -60,6 +60,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
     No signed-in page exists until T6, so this endpoint stands in for one. 106 unit and integration tests and
     6 e2e tests pass locally.
 - Manual: read-only count of `test-%@example.test` users in Neon `dev` after the local e2e run: 0.
+- CI: passed on `c856224`, both jobs, so the e2e job works with the generated secret.
 - Self-check (does not count as a review): the React hooks lint rule flagged Playwright's `use` callback;
   renamed to `provide`.
 - Not done / next step: second review (Gemini Neon), then the human reads the diff (rule 4: `userId` scoping)
