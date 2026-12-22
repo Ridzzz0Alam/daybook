@@ -14,6 +14,18 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-22: What to lock when lists change places
+**As a user:** when I reorder my lists in two tabs, both changes should count and no list should vanish.
+**Problem:** a new position key is computed from the neighbours' keys. Two writers that read at the same moment compute the
+same key. Deleting a folder has a similar gap: a list can move in after the folder was emptied and before it is deleted.
+**Options:** lock the Inbox row (every user has one, but moving tasks will lock list rows too, so the two could deadlock);
+a unique index on the key, with a retry; or a Postgres advisory lock for each user, held until the transaction ends.
+**Decision:** the advisory lock. It touches no row, so it cannot deadlock with task moves, and it ends with the transaction,
+which Neon's pooler needs. All lists share one order across folders, so changing folder never needs a second key.
+**Result:** I removed the lock to see if the tests would notice. Two of the three tests for this still passed, by lucky
+timing. They now hold the lock in one transaction while another call waits, and fail every time the lock is missing.
+**What I'd do at scale:** the same. The lock is per user, so users never wait for each other.
+
 ## 2026-12-22: Letting the database refuse another user's list
 **As a user:** my tasks must never end up in someone else's list, or disappear because a list was deleted.
 **Problem:** a plain foreign key only proves that the list exists, not whose it is. One forgotten check in a service would
