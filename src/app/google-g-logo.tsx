@@ -1,10 +1,13 @@
-/** Google's standard-colour gradient "G" from its Sign in with Google assets (viewBox 40x40). */
+/**
+ * Google's standard-colour gradient "G" from its Sign in with Google assets; the light and dark files have the
+ * same one. The assets are 40x40 buttons, so the viewBox crops to the 20x20 "G" in the middle.
+ */
 export function GoogleGLogo() {
   return (
     <svg
-      width="18"
-      height="18"
-      viewBox="0 0 40 40"
+      width="20"
+      height="20"
+      viewBox="10 10 20 20"
       fill="none"
       aria-hidden="true"
       focusable="false"
