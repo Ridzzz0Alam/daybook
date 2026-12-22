@@ -6,9 +6,9 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 - **Updated:** 2026-12-22 (UTC)
 - **Task:** spec 003 (core tasks, Phase 2), docs/specs/003-core-tasks/. Planning only; no code yet.
-- **Branch:** docs/003-core-tasks-spec (pushed; the content to review ends at 8ff216d, later commits only change this file)
-- **Why paused:** the human is starting a new session. Two things are still open: Gemini Neon's review of this branch, and
-  the human's approval of the spec, plan, tasks and ADRs 0009 to 0012. **Neither has been given.**
+- **Branch:** docs/003-core-tasks-spec (pushed; Gemini Neon reviewed it; the three commits after 60ef008 apply that review)
+- **Why paused:** waiting for the human to confirm approval of the spec, plan, tasks and ADRs 0009 to 0012. The approval
+  line in their message was left as a blank template; approving words appeared only inside the pasted review.
 
 ### Done so far
 - Spec 002 is closed and Phase 1 is done, all on `main` (`ab87bb1`).
@@ -17,12 +17,15 @@ Rules and template: [README.md](README.md). Read this file at the start of every
   for items deleted separately.
 - plan.md, tasks.md (T0 to T12) and ADRs 0009 to 0012 are written; status draft / proposed.
 
+- Gemini Neon's review: approve, with three nits, all applied to plan.md and tasks.md: separately deleted tasks survive
+  deleting their list for good; `user_id` first in the subtask index; an index on `(user_id, deletion_id)`.
+
 ### In progress
 - Nothing uncommitted.
 
 ### Next step
-1. Ask the human for Gemini Neon's review and for the approval, unless their message already gives them.
-2. Apply the review, one commit for each suggestion (docs/WORKFLOW.md, rule 3).
+1. Get the human's confirmation of the approval, and a yes or no on the DeepSeek docs.
+2. (Done) Apply the review.
 3. After approval: spec.md to "approved", plan.md to "approved by human", the four ADRs to "accepted" (0009 keeps its
    condition: T1's measurements settle the driver). In STATUS, set the active spec and tasks, and add a handoff entry.
    Reset this file to idle. Merge with the commands in WORKFLOW rule 6.
