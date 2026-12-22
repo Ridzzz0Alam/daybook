@@ -114,6 +114,12 @@ Better Auth (ADR 0002) runs in the app, built by `createAuth()` in `src/modules/
 `/api/auth/[...all]` serves Better Auth's handler, and `src/modules/auth/client.ts` is the browser client.
 Tests build their own instance with Better Auth's `testUtils()` plugin on the `test` branch.
 
+Signed-in pages live under `/app`. `src/proxy.ts` only sends `/app` paths with no session cookie to `/`; it never
+redirects `/`. Every `/app` layout and page calls `requireSession()`, and `/` calls `getSession()` on the server
+and redirects signed-in users to `/app`, so an expired or deleted session cookie shows the signed-out landing
+without a redirect loop. Session and search-parameter reads sit inside `<Suspense>` because Cache Components
+streams the static shell first.
+
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, Neon HTTP driver), `schema.ts`, and
 `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
 `pnpm db:migrate`. Integration tests run against the Neon `test` branch (`TEST_DATABASE_URL`) and migrate it

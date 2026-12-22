@@ -6,9 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T5 (Gemini Neon) reviewed on `docs/002-t5-ui-design`, waiting for the human's design approval.
-  T8 (Claude Code) can start. T6 and T7 (DeepSeek) wait for T5.
-  T0 to T4 are done.
+- **Active tasks:** T7 (DeepSeek) and T8 (Claude Code) can start.
+  T0 to T6 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -18,8 +17,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (every 3 minutes, e-mail alerts).
 - **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
-- **Blocked on:** the human's approval of the T5 design (`docs/specs/002-auth/ui.md` on `docs/002-t5-ui-design`), asked
-  for on 2026-12-22 and not given yet. After it, Claude Code ticks T5 and merges; then DeepSeek starts T6. T8 is not blocked.
+- **Blocked on:** nothing
 - **Production URL:** https://daybook-nu-amber.vercel.app
 
 ## Handoff log
@@ -34,6 +32,74 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, tasks 002-T5 and 002-T6, merged
+- Done: the human approved the T5 design, signed in with a real Google account on localhost, and said both may
+  merge. Ticked T5 and T6 and merged `docs/002-t5-ui-design`, then `feat/002-t6-sign-in-protected-routes`.
+- Not done / next step: T7 (DeepSeek) and T8 (Claude Code) can start, each on a new branch from `main`.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-22, Claude Opus 5.6, task 002-T6, second review applied
+- Gemini Neon reviewed `b229ea1..b34957a`: approve with nits, no bugs.
+- Applied: a sign-in error from the callback stayed on screen while the user retried. A retry now clears it; e2e
+  test written first.
+- Not applied: `useId()` for the ids inside the Google logo. The logo appears once per page, so they cannot clash.
+- Checks: lint, typecheck, 120 unit and integration tests, and 20 e2e tests against a production build pass locally.
+- Next step: the human approves T5, tries one real Google sign-in on localhost, and may read `015bdc8` (it changes
+  `session.ts`). Then merge T5, then T6, and tick both.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-22, Claude Opus 5.6, task 002-T6, first review of DeepSeek's work
+- Verdict: follows the task and `ui.md`; redirects, stale cookie and the `/debug` gate work. DeepSeek's work ends
+  at `90de785`; the fixes are separate commits after it.
+- Fixed:
+  1. `next build` failed without the sign-in variables: prerendering `/` reached `getAuth()` before `headers()`.
+     The bug was in `getSession()` (T3), but T6 is the first page to use it. Failing test written first.
+  2. The Google "G" showed at about 9px instead of 18px, because the SVG kept the padding of Google's 40px button
+     file. Now cropped to the "G" at 20px, its size in that file. The light and dark files have the same "G".
+  3. Google Sans had no fallback, so the label showed in the browser's default font until it loaded, and every
+     page preloaded it. It is now loaded by the button only, with a sans-serif fallback.
+  4. The sign-out error banner did not line up with the header between 640px and about 930px.
+  5. Test gaps: sign-out now proves the session row is gone (the old cookie is refused), not only the cookie;
+     added the Back-button reset and the `__Secure-` cookie name. Removed an outdated comment.
+- Left: the `/app` layout and page each read the session, so one page load queries it twice. React's `cache()`
+  around `getSession()` would fix it; it is an improvement to the auth module, not a T6 bug.
+- Checks: lint, typecheck, 93 unit and 27 integration tests, and 19 e2e tests against a production build pass
+  locally; the build passes with and without the sign-in variables. Landing and shell checked in screenshots
+  (landing also in dark mode, before fixes 2 and 3). Not checked: a real Google sign-in, and Safari or Firefox.
+- Next step: Gemini Neon's second review. Merge only after the human approves T5 and it is merged.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-22, DeepSeek v4.1 Flash 1214, task 002-T6
+- Done on `feat/002-t6-sign-in-protected-routes` (branched from `main`; `ui.md` was read from
+  `origin/docs/002-t5-ui-design` at `7bda02f` because T5 is not merged yet):
+  - `/` signed-out landing (`src/app/page.tsx`, `sign-in-button.tsx`, `google-g-logo.tsx`, `sign-in-error.ts`):
+    server `getSession()` redirect to `/app`, `?error=` mapping (`access_denied` and generic, raw value never
+    rendered), Google button with the standard gradient "G" from Google's `signin-assets.zip`, Google Sans
+    Medium, busy/spinner state and client error banner. Session and `searchParams` reads sit in `<Suspense>`
+    with the same static card and an empty `h-11` button slot.
+  - `/app` shell (`src/app/app/layout.tsx`, `app-header.tsx`) and placeholder home (`src/app/app/page.tsx`):
+    skip link, `<header>`, `<nav aria-label="Primary">` with Home (`aria-current="page"`), single `<main
+    id="main-content" tabIndex={-1}>`, Sign out button (`authClient.signOut()` then
+    `window.location.replace("/")`) with inline error banner. `requireSession()` runs in the layout and each
+    page, inside `<Suspense>`. No Settings link yet (T7).
+  - `src/proxy.ts`: `/debug` and `/api/debug` gate unchanged; `/app` paths with no session cookie redirect to
+    `/` via `getSessionCookie`; `/` is never redirected there.
+  - Root metadata (`Daybook`, `Personal task manager.`), Google Sans variable font and Geist body font in
+    `globals.css`.
+- Tests added: `src/app/sign-in-error.test.ts` (4 unit cases); `src/proxy.test.ts` extended for `/app`
+  redirects and pass-throughs (9 cases total); `e2e/auth-routes.spec.ts` (7 tests: signed-out redirects,
+  signed-in redirect, shell, sign-out, failed sign-out, stale cookie) and `e2e/sign-in.spec.ts` (5 tests:
+  landing card, callback error mapping, busy state, failed request). 118 unit + integration tests and 18 e2e
+  tests pass locally; `corepack pnpm build` passes.
+- Not done / next step: reviews (Claude Code, then Gemini Neon). T6 is not ticked until merged. If the human
+  changes `ui.md` before approving T5, rebase this branch on it.
+- Decisions made (link DEVLOG or ADR): none new; followed the approved plan and `ui.md`. Google Sans sets
+  `adjustFontFallback: false` because Next.js has no metric override for it (the build warned otherwise).
+- Problems noticed outside this task: T5 was not merged yet, but the human asked for T6 from `main`; noted
+  under Current state. No other new problems.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`,
+  `corepack pnpm test:e2e` (with `corepack pnpm dev` running locally)
 
 ### 2026-12-22, Claude Opus 5.6, task 002-T5, review of Gemini Neon's `ui.md`
 - Verdict: complete and buildable; every screen and state for T6 and T7 is there. Gemini's original is `30ce6c8`;
