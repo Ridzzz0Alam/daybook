@@ -144,6 +144,12 @@ lock for each user. Services answer with `ServiceResult` (`src/lib/service-resul
 `not_found`, which is also the answer for another user's id. `src/lib/db/ordering.ts` turns "after X", "before X" or "at the
 end" into a position key (ADR 0010).
 
+The signed-in frame is `src/app/app/layout.tsx` with `shell/`: one sidebar, beside the page from 1024px and a drawer over it
+below. `/app` is the Inbox and `/app/lists/[listId]` any other list. The sidebar and the page both read `loadLists()`, which React's
+`cache` runs once for each request. Changes go through the server actions in `lists/actions.ts`: each checks the session, calls one
+service function and refreshes the page. Menus and dialogs use the browser's own popover and `<dialog>`. Colours are semantic
+tokens in `globals.css` (`docs/specs/003-core-tasks/ui.md`).
+
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, a `pg` connection pool, ADR 0009; a
 transaction is a `Db` too, so queries take either), `schema.ts`, and `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
 `pnpm db:migrate`. Integration tests run against the Neon `test` branch (`TEST_DATABASE_URL`) and migrate it

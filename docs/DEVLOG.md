@@ -14,6 +14,20 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-22: Menus, dialogs and a drawer without a component library
+**As a user:** I want to reach every action with the keyboard, on a phone or a laptop, and never lose my place.
+**Problem:** a menu inside a scrolling sidebar gets cut off, a dialog must keep the focus inside, and a row that turns into a form
+takes the focus with it when it goes. The menu, the dialog and the drawer also all listen for Escape.
+**Options:** a headless library such as Radix (tested by many, but a dependency for three small parts); or the browser's own popover,
+`<dialog>` and `inert`, which now do most of this.
+**Decision:** the browser's own. The popover sits above everything and gives the focus back; the dialog keeps the focus inside;
+`inert` on the rest of the page does that for the drawer. Our code adds arrow keys, the menu's position and where the focus goes
+after a change. Each change runs in a React transition, so the new rows and the closed form appear together, and only then does the
+focus move.
+**Result:** one e2e test does every action with the keyboard only, at 360px dark and 1280px light, and checks the focus after each
+step. Another found a real bug: renaming a folder that another tab had deleted removed the form, and the error message with it.
+**What I'd do at scale:** move to a library once we need nested menus or comboboxes, where the edge cases multiply.
+
 ## 2026-12-22: What to lock when lists change places
 **As a user:** when I reorder my lists in two tabs, both changes should count and no list should vanish.
 **Problem:** a new position key is computed from the neighbours' keys. Two writers that read at the same moment compute the
