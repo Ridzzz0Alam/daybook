@@ -5,7 +5,7 @@ import { createTestUsers, deleteTestUsers } from "@/test/auth";
 import { describeIsolation } from "@/test/tenancy";
 import { createTestDb } from "@/test/test-database";
 import { userSettings } from "../db/schema";
-import { getSettings, saveDetectedTimeZone, updateSettings } from "./settings";
+import * as settingsService from "./settings";
 
 vi.mock("@/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/client")>()),
@@ -14,6 +14,7 @@ vi.mock("@/lib/db/client", async (importOriginal) => ({
 
 import { getDb } from "@/lib/db/client";
 
+const { getSettings, saveDetectedTimeZone, updateSettings } = settingsService;
 const db = createTestDb();
 const trackedUserIds: string[] = [];
 
@@ -211,8 +212,7 @@ describe("updateSettings", () => {
   });
 });
 
-const settingsService = { getSettings, updateSettings, saveDetectedTimeZone };
-
+// The whole module, so a new export without a case fails here.
 describeIsolation(settingsService, {
   getSettings: {
     seed: async (ownerId) => {
