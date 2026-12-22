@@ -55,7 +55,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   once ("Settings saved." never appeared), then passed 16 repeats and a full run. A full run on `main` passed too. Cause
   not found.
 - Next step: Gemini Neon reviews; then the human reads the diff (rule 4).
-- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, Claude Opus 5.6, task 002-T7, review of DeepSeek's work, merged
 - Verdict: complete and close to `ui.md`; queries are scoped by `userId` and there is no schema change. DeepSeek's
