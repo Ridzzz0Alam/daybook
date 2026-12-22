@@ -4,10 +4,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
-- **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** none. T0 to T8 are done. Next: close spec 002 (check its acceptance criteria), then write the
-  Phase 2 spec.
+- **Phase:** 2, Core tasks (Phases 0 and 1 done).
+- **Active spec:** none approved. Spec 003 (core tasks) is being drafted.
+- **Active tasks:** none. Spec 002 is closed. No Phase 2 code before the human approves spec 003 and its plan.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -32,6 +31,20 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, spec 002 closed, Phase 1 done
+- Done: Gemini Neon approved `docs/002-t8-results` with no findings; merged as `d075339`. Checked every acceptance
+  criterion of spec 002 against its tests or a recorded live check, and ticked them all.
+- Three criteria had no direct evidence yet, so they were checked now:
+  - Untrusted `Origin` on sign-out: production answers 403 `INVALID_ORIGIN` (sign-in was checked in T8).
+  - Failed migration: `pnpm db:migrate` against an unreachable database exits non-zero, and `vercel-build.mts` stops at
+    the first script that does. Not exercised on Vercel itself: that the previous deployment keeps serving after a
+    failed build is Vercel's behaviour, not something we tested.
+  - `/debug` gate: `e2e/error-test.spec.ts` is unchanged since spec 001, and production answers 404.
+- Tests added: none (docs only).
+- Next step: the human answers spec 003's open questions; then the plan.
+- Problems noticed outside this task: the moderate Dependabot alert on `main` is still not looked into.
+- Commands to verify: none (docs only).
 
 ### 2026-12-22, Claude Opus 5.6, task 002-T8, merged and verified on production
 - Done: Gemini Neon reviewed `f9e0c44..1b74290`: approve, no findings, so nothing to apply. The human approved the

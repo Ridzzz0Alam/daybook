@@ -22,47 +22,47 @@ their week starts on, without asking them to set it up first.
 
 ### Sign-in and sessions
 
-- [ ] Signed out, `/` offers "Continue with Google". Finishing Google sign-in the first time creates a user, a
+- [x] Signed out, `/` offers "Continue with Google". Finishing Google sign-in the first time creates a user, a
       Google account link and a session, and lands on `/app`.
-- [ ] Signing in again with the same Google account reuses that user: no second user or account row.
-- [ ] The session is a database row plus an HTTP-only, `SameSite=Lax` cookie, `Secure` on production and previews.
+- [x] Signing in again with the same Google account reuses that user: no second user or account row.
+- [x] The session is a database row plus an HTTP-only, `SameSite=Lax` cookie, `Secure` on production and previews.
       An expired or deleted session is treated as signed out.
-- [ ] Signing out deletes the session row, clears the cookie and returns to `/`.
-- [ ] Signed out, every `/app` path redirects to `/`; signed in, `/` redirects to `/app`. Every `/app` page and
+- [x] Signing out deletes the session row, clears the cookie and returns to `/`.
+- [x] Signed out, every `/app` path redirects to `/`; signed in, `/` redirects to `/app`. Every `/app` page and
       server action checks the session on the server; the cookie check in `src/proxy.ts` is only an early redirect
       for `/app`, and `/` decides on the server. A stale cookie (expired or deleted session) shows the signed-out
       landing, with no redirect loop.
-- [ ] `src/proxy.ts` keeps answering 404 for `/debug/*` and `/api/debug/*` unless `ERROR_TEST_ENABLED` is `"true"`;
+- [x] `src/proxy.ts` keeps answering 404 for `/debug/*` and `/api/debug/*` unless `ERROR_TEST_ENABLED` is `"true"`;
       the existing e2e tests for this pass unchanged.
-- [ ] A sign-in or sign-out request whose `Origin` is not trusted is rejected (CSRF).
-- [ ] Google OAuth tokens stored for an account are encrypted at rest.
+- [x] A sign-in or sign-out request whose `Origin` is not trusted is rejected (CSRF).
+- [x] Google OAuth tokens stored for an account are encrypted at rest.
 
 ### Ids
 
-- [ ] Every row id in the new tables is a UUIDv7 from `src/lib/ids/uuidv7.ts`. Ids made in the same millisecond
+- [x] Every row id in the new tables is a UUIDv7 from `src/lib/ids/uuidv7.ts`. Ids made in the same millisecond
       still sort in creation order, as text and as Postgres `uuid`. The generator uses only Web Crypto, so the
       browser client in Phase 4 can reuse it.
 
 ### Settings
 
-- [ ] On the first signed-in page load with no stored time zone, the browser's IANA time zone is saved. It never
+- [x] On the first signed-in page load with no stored time zone, the browser's IANA time zone is saved. It never
       replaces a time zone already stored (detected or chosen), including when two tabs load at once.
-- [ ] Until a time zone is stored, the app treats the user's time zone as `UTC`.
-- [ ] `/app/settings` lets the user pick any IANA time zone and a week start of Sunday, Monday or Saturday
+- [x] Until a time zone is stored, the app treats the user's time zone as `UTC`.
+- [x] `/app/settings` lets the user pick any IANA time zone and a week start of Sunday, Monday or Saturday
       (default Monday). An invalid value is rejected with a message and nothing is stored.
 
 ### Tenant isolation
 
-- [ ] Every settings service function takes `userId`. A two-user integration test shows user B can neither read
+- [x] Every settings service function takes `userId`. A two-user integration test shows user B can neither read
       nor change user A's settings, and fails when a settings service function has no isolation case.
       Later modules reuse the same helper.
 
 ### Preview and production
 
-- [ ] Sign-in works on localhost, on production, and on a Vercel preview of this project, which signs in through
+- [x] Sign-in works on localhost, on production, and on a Vercel preview of this project, which signs in through
       production's Google callback (oAuthProxy). A host that is not this project's preview is refused.
-- [ ] Preview users and sessions live in the preview's database (Neon `dev`), never in production.
-- [ ] A production deploy applies pending migrations before it builds. A failed migration fails the deploy and
+- [x] Preview users and sessions live in the preview's database (Neon `dev`), never in production.
+- [x] A production deploy applies pending migrations before it builds. A failed migration fails the deploy and
       the previous deployment keeps serving. Local `pnpm build` and preview builds never migrate.
 
 ## Out of scope
