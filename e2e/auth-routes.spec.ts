@@ -36,7 +36,8 @@ test("signed in, /app opens the signed-in shell", async ({ page, signedInUser })
   expect(signedInUser.id).toBeTruthy();
 });
 
-test("sign out deletes the session and returns to /", async ({ page, signedInUser }) => {
+test("sign out deletes the session and returns to /", async ({ page, context, signedInUser }) => {
+  const signedInCookies = await context.cookies();
   await page.goto("/app");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome to Daybook" })).toBeVisible();
 
@@ -46,6 +47,11 @@ test("sign out deletes the session and returns to /", async ({ page, signedInUse
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   await page.goto("/app");
   await expect(page).toHaveURL("/");
+
+  // The old cookie no longer works, so the session row is gone and not only the browser's cookie.
+  await context.addCookies(signedInCookies);
+  const session = await page.request.get("/api/auth/get-session");
+  expect(await session.json()).toBeNull();
   expect(signedInUser.id).toBeTruthy();
 });
 

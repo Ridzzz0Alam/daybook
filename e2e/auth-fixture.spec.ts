@@ -1,6 +1,5 @@
 import { expect, test } from "./fixtures/auth";
 
-// No signed-in page exists until spec 002 T6 (`/app`), so the session endpoint stands in for one.
 test("the signed-in fixture gives the browser a session the app accepts", async ({ page, signedInUser }) => {
   await page.goto("/api/auth/get-session");
 

@@ -61,6 +61,12 @@ describe("proxy (/app redirect)", () => {
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("accepts the __Secure- cookie name used on https", () => {
+    const response = proxy(request("/app", "__Secure-better-auth.session_token=token"));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("lets nested /app paths through with a session cookie", () => {
     const response = proxy(request("/app/settings", "better-auth.session_token=token"));
 

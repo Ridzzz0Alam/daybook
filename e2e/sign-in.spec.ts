@@ -53,6 +53,20 @@ test("the sign-in button shows a busy state while the request is in flight", asy
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
 });
 
+test("coming back with the Back button resets a busy sign-in button", async ({ page }) => {
+  await page.route("**/api/auth/sign-in/social", () => new Promise<void>(() => {}));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByRole("button", { name: "Signing in…" })).toBeVisible();
+
+  // Playwright's Chromium has no back/forward cache, so send the event a restored page gets.
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+});
+
 test("a failed sign-in request shows an error and returns the button to idle", async ({ page }) => {
   await page.route("**/api/auth/sign-in/social", (route) =>
     route.fulfill({
