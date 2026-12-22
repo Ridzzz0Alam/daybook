@@ -10,8 +10,8 @@
 
 Full design tokens arrive in Phase 2 (`docs/PLAN.md`). For Phase 1, keep the UI calm, quiet, and readable—like a
 clean paper notebook—using Tailwind CSS v4 utilities and the `Geist` (`--font-geist-sans`) and `Geist Mono`
-(`--font-geist-mono`) fonts already loaded in `src/app/layout.tsx`. Do not add an icon library or component
-library; the only custom graphic is the inline SVG for the Google "G" mark.
+(`--font-geist-mono`) fonts already loaded in `src/app/layout.tsx`. The Google button alone uses `Google Sans` (section 3). Do not add an icon library or component
+library; the only graphic is Google's own "G" mark as an inline SVG.
 
 ### Palette (light and dark via `prefers-color-scheme`)
 
@@ -98,14 +98,15 @@ one compact card (`w-full max-w-sm rounded-xl border border-zinc-200 dark:border
 
 ### Google button branding rules
 
-The button follows Google's official Sign-In branding guidelines:
+The button follows [Google's branding guidelines](https://developers.google.com/identity/branding-guidelines) (checked 2026-12-22):
 
 - **Label:** `"Continue with Google"` (exact text from `spec.md`; never shorten to `"Google"` or use an icon-only button).
-- **Icon:** Official 4-color Google "G" mark (`18×18` px inline `<svg aria-hidden="true">`, `focusable="false"`), using the exact brand colors `#4285F4`, `#34A853`, `#FBBC05`, and `#EA4335`. Never recolor, invert, or tint the "G" mark in light or dark mode.
+- **Icon:** the current "G" (the standard colour **gradient** version), copied from the download bundle on Google's guidelines page, as an inline `<svg aria-hidden="true" focusable="false">`. Do not draw it by hand or use the older flat four-colour "G": Google forbids self-made and outdated icons. Take the light and dark versions from the matching button files in the bundle, keep the aspect ratio, and never recolour, invert or tint it.
+- **Font:** `Google Sans` Medium, `14px`/`20px`, for this button only. Load weight 500 with `next/font/google`, like Geist.
 - **Surface & contrast:**
   - **Light mode:** `bg-[#ffffff] text-[#1f1f1f] border border-[#747775]` (hover: `hover:bg-[#f8f9fa]`, active: `active:bg-[#eeeeee]`).
   - **Dark mode:** `dark:bg-[#131314] dark:text-[#e3e3e3] dark:border-[#8e918f]` (hover: `dark:hover:bg-[#1f2022]`, active: `dark:active:bg-[#2a2b2e]`).
-- **Dimensions & spacing:** `h-11` (`44px`, exceeding Google's 40px minimum), `px-4`, `gap-3` (`12px` between the "G" mark and label), `rounded-lg`, `text-sm font-medium`, centered icon + label.
+- **Dimensions & spacing:** `h-11` (`44px`), `px-3` (`12px`), `gap-2.5` (`10px` between the "G" mark and label), `rounded-lg`, `text-sm font-medium`, centered icon + label.
 
 ### States
 
