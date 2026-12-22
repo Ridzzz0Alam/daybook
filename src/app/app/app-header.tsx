@@ -72,9 +72,9 @@ export function AppHeader() {
       {error ? (
         <div
           role="alert"
-          className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
+          className="border-b border-red-200 bg-red-50 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
         >
-          <div className="mx-auto max-w-4xl sm:px-6">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
             Could not sign out. Please try again.
           </div>
         </div>
