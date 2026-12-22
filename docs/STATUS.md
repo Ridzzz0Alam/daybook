@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T7 (DeepSeek) and T8 (Claude Code) can start.
-  T0 to T6 are done.
+- **Active tasks:** T8 (Claude Code) can start. T7 (DeepSeek) is implemented on `feat/002-t7-user-settings` and
+  waiting for review. T0 to T6 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -32,6 +32,39 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, DeepSeek v4.1 Flash 1214, task 002-T7
+- Done on `feat/002-t7-user-settings` (from the latest `main`):
+  - `src/modules/settings/domain/settings.ts`: `Settings`, `WeekStart` (0/1/6), `isValidTimeZone` (Intl accepts,
+    stored as received), `parseWeekStart`, `resolveSettings` (UTC/Monday defaults, `timeZoneStored`),
+    `buildTimeZoneOptions` (UTC first, sorted IANA names plus valid extras such as stored/browser aliases).
+  - `db/queries.ts`: `findSettings`, `upsertSettings`, and `saveDetectedTimeZoneIfUnset` (one conditional
+    `insert ... on conflict do update ... where user_settings.time_zone is null`).
+  - `service/settings.ts`: `getSettings(userId)`, Zod-validated `updateSettings(userId, input)` returning typed
+    field errors, and `saveDetectedTimeZone(userId, timeZone)`; no schema change.
+  - `/app/settings` page (title `Settings — Daybook`, static heading/subtitle, suspense fallback `Loading
+    settings…`), server actions `saveSettings`/`detectTimeZone` (session first), `SettingsForm` client
+    component: server-built select list, browser zone pre-selection via `useSyncExternalStore`, helper text,
+    browser-zone shortcut, week start radios, busy/saved/validation/error states, feedback cleared when the
+    page is hidden. `TimeZoneDetector` mounted in the `/app` layout when `timeZoneStored` is false.
+  - T7 UI links: `Settings` nav item with active state, `/app` link `Manage time zone and week start`.
+- Tests added:
+  - `settings.test.ts`: `isValidTimeZone`, `parseWeekStart`, `resolveSettings`, `buildTimeZoneOptions`.
+  - `actions.test.ts`: session check first, form parsing, exact validation messages, saved/error results,
+    `detectTimeZone`.
+  - `settings.integration.test.ts`: defaults, detection once/never replaced/invalid/race, update create/update/
+    invalid/missing, and `describeIsolation` for all three service exports.
+  - `e2e/settings.spec.ts`: detection on first load, stored zone kept, link/nav active, browser pre-select and
+    shortcut, save + reload, leaving/returning clears status, invalid time zone message.
+  - Checks: lint and typecheck pass; 166 unit + integration tests and 27 e2e tests pass (e2e with
+    `--workers=1`, the CI setting); `corepack pnpm build` passes.
+- Not done / next step: reviews (Claude Code, then Gemini Neon). T7 is not ticked until merged.
+- Decisions made: DEVLOG "Pre-selecting the browser time zone without a hydration mismatch".
+- Problems noticed outside this task: `corepack pnpm check` still fails on this machine because the script calls
+  `pnpm` by name (its three steps pass separately). With the default 6 local Playwright workers on the dev
+  server, the existing T6 sign-out test's 5 s URL wait can flake under load; `--workers=1` passes all 27.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`,
+  `corepack pnpm test:e2e` (locally with `--workers=1` or a running dev server)
 
 ### 2026-12-22, Claude Opus 5.6, tasks 002-T5 and 002-T6, merged
 - Done: the human approved the T5 design, signed in with a real Google account on localhost, and said both may
