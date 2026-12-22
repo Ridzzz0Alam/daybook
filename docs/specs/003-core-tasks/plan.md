@@ -61,7 +61,7 @@ New dependencies, each added in the task that needs it, at a version old enough 
 |---|---|---|
 | `pg`, `@types/pg`, `@vercel/functions` | pooled connections with transactions, closed before Vercel suspends a function | T1 |
 | `@tanstack/react-virtual` | render only the visible rows | T6 |
-| `fractional-indexing` | the position keys; small, no dependencies, public domain | T4 |
+| `fractional-indexing` | the position keys; small, no dependencies, public domain | T3 |
 | `@hello-pangea/dnd` (to be confirmed) | dragging by mouse, touch and keyboard, with screen reader messages | T7 |
 
 ## Data changes

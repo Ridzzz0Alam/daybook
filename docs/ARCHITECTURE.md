@@ -136,6 +136,14 @@ action uses one conditional upsert, so a stored zone is never replaced and racin
 `/app/settings` saves a validated IANA zone and week start (`Date#getDay` values 0, 1, 6). Every query is scoped by
 `userId`, and `describeIsolation` covers all three service exports.
 
+Lists and folders live in `src/modules/lists`: `service/lists.ts` (`getListOverview`, `createList`, `renameList`,
+`moveList`) and `service/folders.ts` (`createFolder`, `renameFolder`, `moveFolder`, `deleteFolder`). `getListOverview`
+creates the Inbox on first use. All of a user's lists share one order, whatever folder they are in, so a list can change
+folder, or lose it, without its key clashing. Changes to that order, and to folders, take turns through a Postgres advisory
+lock for each user. Services answer with `ServiceResult` (`src/lib/service-result.ts`): `invalid` with field names, or
+`not_found`, which is also the answer for another user's id. `src/lib/db/ordering.ts` turns "after X", "before X" or "at the
+end" into a position key (ADR 0010).
+
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, a `pg` connection pool, ADR 0009; a
 transaction is a `Db` too, so queries take either), `schema.ts`, and `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
 `pnpm db:migrate`. Integration tests run against the Neon `test` branch (`TEST_DATABASE_URL`) and migrate it

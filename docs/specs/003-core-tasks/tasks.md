@@ -44,14 +44,14 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 - [ ] **T3: Lists and folders service**
   - Do: `lists` module: Inbox on first use, create, rename and reorder lists and folders, move a list into or out of a
-    folder, delete a folder. Deleting a list comes in T8.
+    folder, delete a folder. Deleting a list comes in T8. Add `fractional-indexing`.
   - Acceptance: the spec's "Lists and folders" criteria, except deleting a list.
   - Test: integration tests, with two Inbox creations at once; unit tests for names.
   - Depends on: T2.
 
 - [ ] **T4: Tasks service**
   - Do: `tasks` module: create, edit, complete, reopen, subtasks, move within a list and to another list, page of open
-    tasks, page of completed tasks, one task with notes and subtasks. Add `fractional-indexing`.
+    tasks, page of completed tasks, one task with notes and subtasks.
   - Acceptance: the spec's "Tasks" and "Subtasks" criteria and the first three "Order" criteria, at service level.
   - Test: the order, all-or-nothing and paging tests from plan.md. Record the longest key after 1,000 moves.
   - Depends on: T3.
