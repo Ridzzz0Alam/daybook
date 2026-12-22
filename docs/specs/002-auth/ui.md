@@ -157,7 +157,7 @@ Wraps `/app` and `/app/settings` (and future signed-in pages).
   - Visual divider (`h-4 w-px bg-zinc-200 dark:bg-zinc-800`, `aria-hidden="true"`) before the sign-out button.
   - `Sign out` (`<button type="button">`): subtle secondary styling (`rounded-lg px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50`).
 - **No user profile block in Phase 1:** `requireSession()` returns `{ userId }` only; keeping the header to brand + nav + `Sign out` avoids extra queries or changes to `src/modules/auth/service/session.ts` in T6.
-- **Silent time zone detector (added in T7):** When `settings.timeZone === null`, `src/app/app/layout.tsx` renders `<TimeZoneDetector />` which returns `null` (no visible UI, no layout shift, no blocking spinner) and calls `detectTimeZone` once on mount.
+- **Silent time zone detector (added in T7):** When no time zone is stored (`timeZoneStored` is `false`, see T7), `src/app/app/layout.tsx` renders `<TimeZoneDetector />` inside its own `<Suspense fallback={null}>`. It returns `null` (no visible UI, no layout shift, no blocking spinner) and calls `detectTimeZone` once on mount.
 
 #### Sign-out states
 
@@ -225,12 +225,14 @@ Rendered inside the `/app` shell, centered in `<main id="main-content">` (`mx-au
    - **`<label htmlFor="time-zone">Time zone</label>`** (`block text-sm font-medium`).
    - **Control:** Native `<select id="time-zone" name="timeZone">` (`mt-2 block h-11 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 text-sm`).
    - **Options:**
+     - Build the list on the server and pass it to the form as a prop. Server and browser lists can differ, and building it in both would break hydration.
      1. `"UTC"` first.
      2. All IANA names from `Intl.supportedValuesOf("timeZone")` (excluding duplicate `"UTC"`), sorted alphabetically.
-     3. If the user's stored `timeZone` is a valid IANA alias not returned by `Intl.supportedValuesOf("timeZone")` (for example, `Asia/Calcutta`), include it as an option so the stored value is never silently replaced when opening the page.
+     3. The list has only one name per zone (Node returns `Asia/Calcutta`, not `Asia/Kolkata`). If the stored zone, or the browser's zone, is valid but not in the list, add it as an option, so a stored value is never silently replaced when opening the page.
+   - **Pre-selected value when nothing is stored:** `UTC` in the server's HTML, then the browser's time zone once hydrated, unless the user has already changed the field. This is the same value the detector saves. Without it, a user who opens settings first and only changes the week start would save `UTC` as a chosen time zone, and detection never replaces a stored one.
    - **Helper text (`<p id="time-zone-help">`)** linked via `aria-describedby`:
-     - When `timeZone` is stored: `Used for due dates, calendars, and reminders.`
-     - When `timeZone` is `null` (not yet stored, control defaults to `"UTC"`): `Defaulting to UTC until a time zone is saved.`
+     - Normally: `Used for due dates, calendars, and reminders.`
+     - When nothing is stored and the browser's time zone is not known (before hydration, or unavailable): `Defaulting to UTC until a time zone is saved.`
    - **Browser time zone shortcut (progressive client enhancement):** Once hydrated, if `Intl.DateTimeFormat().resolvedOptions().timeZone` is a valid IANA zone and differs from the currently selected value in the `<select>`, show a subtle inline text button below the helper text: `Use browser time zone (<browserZone>)` (`type="button"`). Clicking it updates the `<select>` value (it does **not** auto-save; the user still clicks `Save settings`). If the browser zone matches the selected value or is unavailable, do not render the button.
 
 3. **Week starts on**
@@ -285,8 +287,8 @@ All user-facing copy for T6 and T7 (no third-party task manager names or borrowe
 | `/app/settings` | Subtitle | `Choose how dates and weeks work across Daybook.` |
 | `/app/settings` | Loading (page) | `Loading settings…` |
 | `/app/settings` | Time zone label | `Time zone` |
-| `/app/settings` | Time zone helper (stored) | `Used for due dates, calendars, and reminders.` |
-| `/app/settings` | Time zone helper (not stored) | `Defaulting to UTC until a time zone is saved.` |
+| `/app/settings` | Time zone helper (normal) | `Used for due dates, calendars, and reminders.` |
+| `/app/settings` | Time zone helper (not stored, browser zone unknown) | `Defaulting to UTC until a time zone is saved.` |
 | `/app/settings` | Browser zone shortcut | `Use browser time zone (<zone>)` |
 | `/app/settings` | Week start legend & options | `Week starts on` — `Monday`, `Sunday`, `Saturday` |
 | `/app/settings` | Submit button (idle / pending) | `Save settings` / `Saving…` |
@@ -321,5 +323,5 @@ DeepSeek must meet every item in T6 and T7; Gemini Neon verifies them in second 
   - `src/app/layout.tsx` metadata (`Daybook`) and `src/app/globals.css` `body` font-family cleanup.
   - Note: in T6, `/app/settings` does not exist yet (T7 creates it); the `Settings` nav link and home link point to `/app/settings` ready for T7.
 - **T7 builds:**
-  - `TimeZoneDetector` invisible client component mounted in `src/app/app/layout.tsx` when `settings.timeZone === null`.
+  - `TimeZoneDetector` invisible client component mounted in `src/app/app/layout.tsx` when `timeZoneStored` is `false`.
   - `/app/settings` page (`src/app/app/settings/page.tsx`), settings form client component, and `saveSettings` / `detectTimeZone` server actions.
