@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T5 (Claude Code), on its own branch.
+- **Active tasks:** 003-T6 (Claude Code).
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,48 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 003-T5, approved for merge
+- Gemini Neon reviewed `7c80988`, `10d534a`, `01322c1` and `7738c92`: no bugs, one nit, may merge. CI passed on the branch head with
+  all 44 e2e. T5 ticked. No rule 4 approval needed.
+- Nit not applied: on small screens a screen reader may miss "List added.", because the drawer that holds the message closes. The
+  focus moves to the new list's page, which tells the user the same. Revisit when T6 or T8 adds a status region for the whole shell.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. Then T6 on
+  `feat/003-t6-list-view`, which also covers the "…" menu in a list page's header, the counts, and the second line of the empty state.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-22, Claude Opus 5.6, task 003-T5, second review applied, two changes to review
+- T4 is merged (`707f3e2`): CI and the production deploy passed, and `/api/health` answers 200. `main` is merged into this branch.
+- Gemini Neon reviewed `e0695ca..d930d14`: nothing blocking, two nits, both applied in their own commits. Saving again after a lost
+  answer no longer adds a second list or folder; the skip link cannot be reached behind the open drawer.
+- New, decided by the human: adding a list opens it (`01322c1`). The drawer closes and the focus goes to the page. Adding a folder
+  stays where it is. `ui.md` says so. This is not from the review, so it needs a second review before the merge (rule 6).
+- Also new: Escape pressed right after opening a "…" menu closed the drawer too (`7738c92`). The menu shows just before it takes the
+  focus. CI found it: the keyboard test passed only on its second try. This needs a second review as well.
+- Tests added: e2e for that Escape, for a lost answer (list and folder), the skip link behind the drawer, and opening a new list by keyboard at both
+  sizes. They failed before the changes.
+- The tests wait up to 15 seconds for a new list's page. On a server that has just started, the first save took just over 5 seconds: it
+  waits for the time zone to be saved first. The trace showed the page arriving; it did not hang.
+- Known limit: if the answer was lost and the user changes the name before saving again, the list keeps the first name.
+- Checks: lint, typecheck, unit, integration and all 44 e2e against a production build pass locally.
+- Next step: Gemini Neon reviews `01322c1` and `7738c92`, then the merge.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-22, Claude Opus 5.6, task 003-T5, ready for review
+- T0 is merged (`926c9ca`): CI and the production deploy passed, and `/api/health` answers 200. T5 does not need T4.
+- Done: colour tokens; the shell with a sidebar (a drawer below 1024px); `/app` is the Inbox, `/app/lists/[listId]` a list; add,
+  rename and order lists and folders; put a list in a folder; delete a folder. Settings work inside the shell.
+- Tests added: unit tests for the actions and for "Move up" and "Move down"; e2e for every action, by mouse and by keyboard only, at
+  360px dark and 1280px light, for a refused name, a failed save, a change to something gone, an unknown list and an ended
+  session. The auth and settings e2e pass, changed only where they named the old header and home page.
+- Checks: lint, typecheck, unit, integration, and all e2e against a production build pass locally.
+- Not spelled out in the design, please check: adding a list does not open it; an error stays above the lists when its row is gone;
+  the page shows only "No tasks yet.", because the design's second line points to the quick-add field, which comes in T6.
+- Not done / next step: the design's "…" menu in the header of a list page and the open-task counts come with T6. Gemini Neon's
+  review, which needs a look at the preview too. No rule 4 change: the queries are T3's.
+- Decisions made: DEVLOG, "Menus, dialogs and a drawer without a component library".
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, Claude Opus 5.6, task 003-T4, approved for merge
 - The human read the diff and said it may merge (rule 4). Gemini Neon's review was already applied. T4 ticked.

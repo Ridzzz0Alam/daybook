@@ -135,7 +135,7 @@ Desktop (≥ 1024px):
 
 ### Sidebar contents & interactions
 
-1. **Skip link:** First focusable element in `src/app/app/layout.tsx`: `Skip to main content` → `#main-content`.
+1. **Skip link:** First focusable element in `src/app/app/shell/app-shell.tsx`: `Skip to main content` → `#main-content`. `inert` while the drawer is open.
 2. **Brand row:** `Daybook` wordmark (not `<h1>`) at top of sidebar.
 3. **Primary links (`<nav aria-label="Primary">`):**
    - `Inbox` → `/app` (shows open task count if > 0; `aria-current="page"` when active). Cannot be renamed, moved into a folder, or deleted.
@@ -154,6 +154,7 @@ Desktop (≥ 1024px):
      - `Delete list` *(added in T8)* — moves list and its tasks to Trash immediately with Undo toast. If that list is open, go to `/app` first.
    - **Order:** folders come first, then the lists in no folder. Folders are open by default; a closed folder opens when the current list is inside it. The open state is not kept after a reload in Phase 2.
    - **Inline creation / rename form:** clicking `+ List` or `+ Folder` opens a compact inline input (`placeholder="List name"` / `"Folder name"`, `Enter` saves, `Escape` cancels, `Save` / `Cancel` buttons for touch/mouse). Validation error (empty after trim or > 100 chars): `"Name must be between 1 and 100 characters."` shown below input with `role="alert"`, keeping what the user typed.
+   - **After adding a list:** it opens (`/app/lists/[listId]`), the drawer closes, and the focus goes to `<main>`. Adding a folder does not open anything; the focus goes back to `+ Folder`.
 5. **Tags section** *(added in T9)*: see Part B, section 8.
 6. **Footer utilities** (pinned at bottom of sidebar, separated by `--border-hairline`):
    - `Trash` → `/app/trash` *(added in T8)*

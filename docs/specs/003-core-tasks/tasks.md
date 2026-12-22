@@ -56,7 +56,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: the order, all-or-nothing and paging tests from plan.md. Record the longest key after 1,000 moves.
   - Depends on: T3.
 
-- [ ] **T5: App shell and lists**
+- [x] **T5: App shell and lists**
   - Do: tokens and shell from `ui.md`; sidebar with Inbox, lists and folders; create, rename, reorder (menu items) and
     delete a folder. Settings keep working inside the new shell.
   - Acceptance: every action works with the keyboard only and at 360px, in light and dark mode.

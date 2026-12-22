@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
+/* Semantic colours. Values, uses and contrast: docs/specs/003-core-tasks/ui.md, section 2. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --surface-canvas: #fafafa;
+  --surface-sidebar: #f4f4f5;
+  --surface-card: #ffffff;
+  --surface-hover: #f4f4f5;
+  --surface-active: #e4e4e7;
+  --ink-primary: #09090b;
+  --ink-secondary: #52525b;
+  --ink-muted: #52525b;
+  --border-hairline: #e4e4e7;
+  --border-control: #71717a;
+  --accent-primary: #18181b;
+  --accent-primary-ink: #ffffff;
+  --focus-ring: #18181b;
+  --priority-low-ink: #1d4ed8;
+  --priority-low-bg: #eff6ff;
+  --priority-med-ink: #b45309;
+  --priority-med-bg: #fffbeb;
+  --priority-high-ink: #b91c1c;
+  --priority-high-bg: #fef2f2;
+  --danger-bg: #fef2f2;
+  --danger-border: #dc2626;
+  --danger-ink: #991b1b;
+  --danger-solid: #b91c1c;
+  --success-ink: #047857;
+  --toast-bg: #18181b;
+  --toast-ink: #fafafa;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --surface-canvas: #09090b;
+    --surface-sidebar: #111113;
+    --surface-card: #18181b;
+    --surface-hover: #1f1f23;
+    --surface-active: #27272a;
+    --ink-primary: #fafafa;
+    --ink-secondary: #a1a1aa;
+    --ink-muted: #a1a1aa;
+    --border-hairline: #27272a;
+    --border-control: #71717a;
+    --accent-primary: #f4f4f5;
+    --accent-primary-ink: #09090b;
+    --focus-ring: #fafafa;
+    --priority-low-ink: #93c5fd;
+    --priority-low-bg: #172554;
+    --priority-med-ink: #fcd34d;
+    --priority-med-bg: #451a03;
+    --priority-high-ink: #fca5a5;
+    --priority-high-bg: #450a0a;
+    --danger-bg: #450a0a;
+    --danger-border: #f87171;
+    --danger-ink: #fecaca;
+    --danger-solid: #dc2626;
+    --success-ink: #34d399;
+    --toast-bg: #fafafa;
+    --toast-ink: #09090b;
   }
 }
 
+/* Gives each colour its Tailwind classes, such as `bg-surface-card` and `text-ink-secondary`. */
+@theme inline {
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-sidebar: var(--surface-sidebar);
+  --color-surface-card: var(--surface-card);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-border-hairline: var(--border-hairline);
+  --color-border-control: var(--border-control);
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-ink: var(--accent-primary-ink);
+  --color-focus-ring: var(--focus-ring);
+  --color-priority-low-ink: var(--priority-low-ink);
+  --color-priority-low-bg: var(--priority-low-bg);
+  --color-priority-med-ink: var(--priority-med-ink);
+  --color-priority-med-bg: var(--priority-med-bg);
+  --color-priority-high-ink: var(--priority-high-ink);
+  --color-priority-high-bg: var(--priority-high-bg);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-solid: var(--danger-solid);
+  --color-success-ink: var(--success-ink);
+  --color-toast-bg: var(--toast-bg);
+  --color-toast-ink: var(--toast-ink);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--surface-canvas);
+  color: var(--ink-primary);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }

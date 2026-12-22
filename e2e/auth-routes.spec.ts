@@ -20,7 +20,7 @@ test("signed in, / redirects to /app", async ({ page, signedInUser }) => {
   await page.goto("/");
 
   await expect(page).toHaveURL("/app", { timeout: 15_000 });
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome to Daybook" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   expect(signedInUser.id).toBeTruthy();
 });
@@ -29,17 +29,17 @@ test("signed in, /app opens the signed-in shell", async ({ page, signedInUser })
   await page.goto("/app");
 
   await expect(page).toHaveURL("/app");
-  await expect(page.getByRole("link", { name: "Daybook" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveTitle("Inbox — Daybook");
+  await expect(page.getByRole("link", { name: "Inbox" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await expect(page.getByText("You are signed in.")).toBeVisible();
+  await expect(page.getByText("No tasks yet.")).toBeVisible();
   expect(signedInUser.id).toBeTruthy();
 });
 
 test("sign out deletes the session and returns to /", async ({ page, context, signedInUser }) => {
   const signedInCookies = await context.cookies();
   await page.goto("/app");
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome to Daybook" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
 
