@@ -152,6 +152,7 @@ describe("moveList", () => {
     ["after the last", "A", "after", "D", "BCDA"],
     ["before another", "D", "before", "B", "ADBC"],
     ["before the first", "C", "before", "A", "CABD"],
+    ["to the start", "C", "start", undefined, "CABD"],
     ["to the end", "B", "end", undefined, "ACDB"],
     ["to where it already is", "B", "after", "A", "ABCD"],
   ] as const)("moves a list %s", async (_what, moving, place, neighbour, expected) => {

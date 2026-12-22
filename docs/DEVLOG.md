@@ -14,6 +14,20 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-22: Which list to lock, when the task itself can move
+**As a user:** if I add a subtask in one tab while I move its task to another list in the other tab, both must work.
+**Problem:** every change to an order locks the task's list first. But which list that is, I only know by reading the task, and
+it can move between that read and the lock. Then the code holds the wrong lock. Locking the new list as well can deadlock with a
+move in the other direction, which is why two lists are always locked in id order.
+**Options:** one lock per user for all tasks (simple, but every change waits for every other); lock the task row first (then
+two moves can hold a task each and wait for the other's list); or check again under the lock and start over if it moved.
+**Decision:** check and start over, in a new transaction. It can only repeat if another move really happened in between.
+**Result:** removing the lock makes four tests fail. Removing the retry made none fail, so I wrote the missing test: it holds
+both lists' locks in two transactions and moves the task under the waiting call. 219 real moves into one gap wrote exactly the
+keys that the package computes alone; after 1,000 the longest key has 169 characters. Adding 5,000 tasks at the top needs only
+4. With 10,000 tasks, a page from the middle and a move's neighbour each take under 0.1 ms in the database, from their index.
+**What I'd do at scale:** the same, since users never share a list yet. Shared lists (Phase 9) would make the lock busier.
+
 ## 2026-12-22: What to lock when lists change places
 **As a user:** when I reorder my lists in two tabs, both changes should count and no list should vanish.
 **Problem:** a new position key is computed from the neighbours' keys. Two writers that read at the same moment compute the

@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T4 (Claude Code).
+- **Active tasks:** 003-T5 (Claude Code), on its own branch.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,38 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 003-T4, approved for merge
+- The human read the diff and said it may merge (rule 4). Gemini Neon's review was already applied. T4 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. Then finish T5 on
+  `feat/003-t5-app-shell`.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
+### 2026-12-22, Claude Opus 5.6, task 003-T4, second review applied
+- Gemini Neon reviewed `184512b..1076f5b`: no bugs, one nit. Applied: a cursor for completed tasks now refuses an empty or missing
+  date instead of reading it as 1970. The commit only applies that suggestion, so no new second review is needed (rule 6).
+- Tests added: the four wrong dates in the cursor test.
+- Next step: the human reads the diff and says whether it may merge (rule 4).
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
+### 2026-12-22, Claude Opus 5.6, task 003-T4, ready for review
+- T3 is merged (`eedd30d`): CI and the production deploy passed, and `/api/health` answers 200.
+- Done: the `tasks` service. Create, edit, complete, reopen; subtasks; move within a list and to another list; pages of open and
+  of completed tasks; one task with notes and subtasks. No screen uses it yet (T6). No schema change, no new dependency.
+- Tests added: unit tests for titles, notes and priorities; integration tests for every function, including 1,000 keys in one
+  gap, two moves at once, a failure halfway through moving a task with subtasks, paging while tasks change, tasks crossing
+  between two lists, and `describeIsolation` for every export.
+- Checks: lint, typecheck, unit and integration tests pass locally. Without the lock or without the retry, tests fail.
+- Longest key after 1,000 moves into one gap: 169 characters (DEVLOG). The committed test computes those keys and stores them;
+  219 real moves through the service, run once, wrote the same keys.
+- Not spelled out in the plan, please check: new tasks and tasks from another list go to the top, as in the UI design (T0, not
+  yet approved); a subtask cannot move to another list or have subtasks (`not_found`); repeating "complete" on a completed task
+  does not complete a subtask reopened since; an open subtask can be added to a completed task.
+- Not done / next step: Gemini Neon's review, and the human reads the diff (new `userId`-scoped queries, rule 4). The counts
+  that the UI design shows (open, completed, subtask progress) are left for T6, which that design's review assigns them to.
+- Decisions made: DEVLOG, "Which list to lock, when the task itself can move".
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-22, Claude Opus 5.6, review of 003-T0 (`ui.md`, parts A and B)
 - Gemini Neon wrote the design; Claude Code reviewed it. Every UI criterion in the spec has a screen or state. The contrast

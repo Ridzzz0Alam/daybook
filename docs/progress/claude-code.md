@@ -4,4 +4,4 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: 003-T3 (branch feat/003-t3-lists-service).
+Idle: no task in progress. Last task: 003-T4 (branch feat/003-t4-tasks-service).
