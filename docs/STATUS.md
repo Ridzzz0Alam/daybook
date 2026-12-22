@@ -32,6 +32,24 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-22, Claude Opus 5.6, task 003-T4, ready for review
+- T3 is merged (`eedd30d`): CI and the production deploy passed, and `/api/health` answers 200.
+- Done: the `tasks` service. Create, edit, complete, reopen; subtasks; move within a list and to another list; pages of open and
+  of completed tasks; one task with notes and subtasks. No screen uses it yet (T6). No schema change, no new dependency.
+- Tests added: unit tests for titles, notes and priorities; integration tests for every function, including 1,000 keys in one
+  gap, two moves at once, a failure halfway through moving a task with subtasks, paging while tasks change, tasks crossing
+  between two lists, and `describeIsolation` for every export.
+- Checks: lint, typecheck, unit and integration tests pass locally. Without the lock or without the retry, tests fail.
+- Longest key after 1,000 moves into one gap: 169 characters (DEVLOG). The committed test computes those keys and stores them;
+  219 real moves through the service, run once, wrote the same keys.
+- Not spelled out in the plan, please check: new tasks and tasks from another list go to the top, as in the UI design (T0, not
+  yet approved); a subtask cannot move to another list or have subtasks (`not_found`); repeating "complete" on a completed task
+  does not complete a subtask reopened since; an open subtask can be added to a completed task.
+- Not done / next step: Gemini Neon's review, and the human reads the diff (new `userId`-scoped queries, rule 4). The counts
+  that the UI design shows (open, completed, subtask progress) are left for T6, which that design's review assigns them to.
+- Decisions made: DEVLOG, "Which list to lock, when the task itself can move".
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
 ### 2026-12-22, Claude Opus 5.6, task 003-T3, approved for merge
 - Gemini Neon reviewed `817246e..ba66d79`: no findings, so nothing to apply. The human read the diff and said it may merge
   (rule 4). CI passed on the reviewed head. T3 ticked.
