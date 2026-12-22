@@ -40,7 +40,11 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   They are applied to Neon `test`, not to `dev` or production. No service or screen uses the tables yet.
 - Tests added: `src/modules/tasks/db/schema.integration.test.ts` tries in SQL every link, value and delete that the database
   must refuse, the byte order of `position`, the search column, and deleting a user.
-- Checks: lint, typecheck, 163 unit and 89 integration tests pass locally. E2e runs in CI only (no screen changed).
+- Checks: lint, typecheck, 163 unit and 92 integration tests pass locally. E2e runs in CI only (no screen changed).
+- The first CI run failed: one new test passed the 5-second limit, because CI is about 130 ms from the database. The tests
+  now need fewer round trips; the limit is unchanged.
+- For T3 and later: `pg` closes the connection when a query outside a transaction fails, so a refused insert costs a new
+  connection. Where a refusal is expected, use `on conflict` or a transaction.
 - Also tried in a rolled-back transaction with 10,000 tasks: list, completed and trash pages read from their index without
   a sort. Search scanned the table (1 ms) in this small sample; T12 checks it on realistic data.
 - Not spelled out in the plan, please check: column names are limited to 100 characters, like lists; `folders`, `lists` and
