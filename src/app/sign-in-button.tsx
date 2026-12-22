@@ -1,8 +1,18 @@
 "use client";
 
+import { Google_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
 import { authClient } from "@/modules/auth/client";
 import { GoogleGLogo } from "./google-g-logo";
+
+// Google's branding rules ask for this font on the button; loaded here so no other page preloads it.
+const googleSans = Google_Sans({
+  weight: "500",
+  subsets: ["latin"],
+  fallback: ["system-ui", "sans-serif"],
+  // Next.js has no metrics for this font, and warns during the build without this.
+  adjustFontFallback: false,
+});
 
 const CLIENT_ERROR_MESSAGE = "Could not start Google sign-in. Please try again.";
 
@@ -58,12 +68,12 @@ export function SignInButton({ serverError }: { serverError: string | null }) {
         onClick={handleSignIn}
         aria-disabled={busy ? "true" : undefined}
         aria-busy={busy ? "true" : undefined}
-        className={`font-google-sans flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-[#747775] bg-[#ffffff] px-3 text-sm font-medium text-[#1f1f1f] hover:bg-[#f8f9fa] active:bg-[#eeeeee] dark:border-[#8e918f] dark:bg-[#131314] dark:text-[#e3e3e3] dark:hover:bg-[#1f2022] dark:active:bg-[#2a2b2e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${busy ? "cursor-wait opacity-70" : ""}`}
+        className={`${googleSans.className} flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-[#747775] bg-[#ffffff] px-3 text-sm font-medium text-[#1f1f1f] hover:bg-[#f8f9fa] active:bg-[#eeeeee] dark:border-[#8e918f] dark:bg-[#131314] dark:text-[#e3e3e3] dark:hover:bg-[#1f2022] dark:active:bg-[#2a2b2e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${busy ? "cursor-wait opacity-70" : ""}`}
       >
         {busy ? (
           <span
             aria-hidden="true"
-            className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+            className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
           />
         ) : (
           <GoogleGLogo />
