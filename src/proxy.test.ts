@@ -1,5 +1,12 @@
+import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { config, proxy } from "./proxy";
+
+function request(path: string, cookie?: string): NextRequest {
+  return new NextRequest(`http://localhost:3000${path}`, {
+    headers: cookie ? { cookie } : undefined,
+  });
+}
 
 describe("proxy (error-test gate)", () => {
   afterEach(() => {
@@ -9,7 +16,15 @@ describe("proxy (error-test gate)", () => {
   it("answers 404 before any rendering while ERROR_TEST_ENABLED is not 'true'", () => {
     vi.stubEnv("ERROR_TEST_ENABLED", undefined);
 
-    const response = proxy();
+    const response = proxy(request("/debug/error-test"));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("also gates the API test route", () => {
+    vi.stubEnv("ERROR_TEST_ENABLED", undefined);
+
+    const response = proxy(request("/api/debug/error-test"));
     expect(response.status).toBe(404);
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
@@ -17,10 +32,45 @@ describe("proxy (error-test gate)", () => {
   it("lets the request through when enabled", () => {
     vi.stubEnv("ERROR_TEST_ENABLED", "true");
 
-    expect(proxy().headers.get("x-middleware-next")).toBe("1");
+    expect(proxy(request("/debug/error-test")).headers.get("x-middleware-next")).toBe("1");
   });
 
-  it("runs only on the error-test paths", () => {
-    expect(config.matcher).toEqual(["/debug/:path*", "/api/debug/:path*"]);
+  it("runs on the error-test and /app paths", () => {
+    expect(config.matcher).toEqual(["/debug/:path*", "/api/debug/:path*", "/app", "/app/:path*"]);
+  });
+});
+
+describe("proxy (/app redirect)", () => {
+  it("redirects /app to / without a session cookie", () => {
+    const response = proxy(request("/app"));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/");
+  });
+
+  it("redirects nested /app paths to / without a session cookie", () => {
+    const response = proxy(request("/app/settings"));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/");
+  });
+
+  it("lets /app through with a session cookie", () => {
+    const response = proxy(request("/app", "better-auth.session_token=token"));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("lets nested /app paths through with a session cookie", () => {
+    const response = proxy(request("/app/settings", "better-auth.session_token=token"));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("never redirects / itself, even with a session cookie", () => {
+    const response = proxy(request("/", "better-auth.session_token=token"));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("location")).toBeNull();
   });
 });
