@@ -5,7 +5,7 @@ import { users } from "@/modules/auth/db/schema";
 /**
  * One row per user, so `user_id` is the key. `time_zone` is an IANA name, null until the browser's zone is
  * detected or the user picks one (reads fall back to UTC). `week_start` uses `Date#getDay` numbering:
- * 0 Sunday, 1 Monday (default), 6 Saturday. The service arrives in spec 002, T7.
+ * 0 Sunday, 1 Monday (default), 6 Saturday.
  */
 export const userSettings = pgTable(
   "user_settings",

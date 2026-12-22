@@ -73,6 +73,16 @@ describe("proxy (/app redirect)", () => {
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("leaves server actions to their own session check", () => {
+    // Redirecting the action's POST gives the client a page instead of an action result.
+    const action = new NextRequest("http://localhost:3000/app/settings", {
+      method: "POST",
+      headers: { "next-action": "action-id" },
+    });
+
+    expect(proxy(action).headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("never redirects / itself, even with a session cookie", () => {
     const response = proxy(request("/", "better-auth.session_token=token"));
 

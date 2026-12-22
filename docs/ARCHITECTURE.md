@@ -115,10 +115,17 @@ Better Auth (ADR 0002) runs in the app, built by `createAuth()` in `src/modules/
 Tests build their own instance with Better Auth's `testUtils()` plugin on the `test` branch.
 
 Signed-in pages live under `/app`. `src/proxy.ts` only sends `/app` paths with no session cookie to `/`; it never
-redirects `/`. Every `/app` layout and page calls `requireSession()`, and `/` calls `getSession()` on the server
+redirects `/`, and lets server actions through to their own session check. Every `/app` layout and page calls `requireSession()`, and `/` calls `getSession()` on the server
 and redirects signed-in users to `/app`, so an expired or deleted session cookie shows the signed-out landing
 without a redirect loop. Session and search-parameter reads sit inside `<Suspense>` because Cache Components
 streams the static shell first.
+
+Settings live in `src/modules/settings`: domain rules in `domain/settings.ts`, queries in `db/queries.ts`, and
+`service/settings.ts` (`getSettings`, `updateSettings`, `saveDetectedTimeZone`). Reads fall back to UTC and Monday
+and report `timeZoneStored`. The signed-in layout renders `TimeZoneDetector` only while no zone is stored; its
+action uses one conditional upsert, so a stored zone is never replaced and racing tabs settle on one value.
+`/app/settings` saves a validated IANA zone and week start (`Date#getDay` values 0, 1, 6). Every query is scoped by
+`userId`, and `describeIsolation` covers all three service exports.
 
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, Neon HTTP driver), `schema.ts`, and
 `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with

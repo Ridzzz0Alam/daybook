@@ -14,6 +14,26 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-22: Pre-selecting the browser time zone without a hydration mismatch
+**As a user:** when I open settings before any time zone is saved, the picker should already show my browser's
+zone, so changing only the week start does not save `UTC` by mistake.
+**Problem:** the server rendering the settings page cannot know the browser's IANA zone, while the browser can.
+Reading `Intl` during the first client render would make the markup differ from the server's HTML; setting state
+from an effect adds another render and fights the hooks lint rule.
+**Options:** render the browser zone only after an effect (works, but an extra render and state in an effect);
+keep the select controlled by a derived value read through `useSyncExternalStore` (server snapshot `null`, client
+snapshot the browser zone) so the server HTML stays `UTC` until hydration and then updates with no effect; or
+leave `UTC` selected and rely on the layout's hidden detector (saving only the week start still stores `UTC`).
+**Decision:** `useSyncExternalStore` with a `null` server snapshot. The form keeps the user's explicit pick in
+state; until they pick, a derived value follows the browser zone when nothing is stored. The helper text shows
+"Defaulting to UTC…" only while no zone is stored and no valid browser zone is known. The hidden detector still
+uses the conditional upsert, so two tabs or a save racing detection keep one value.
+**Result:** Playwright with a fixed browser time zone verifies the pre-selected value, the "Use browser time
+zone" shortcut and saving; integration tests verify the conditional upsert against two tabs and the
+tenant-isolation helper covers all three service exports.
+**What I'd do at scale:** serve the supported-zone list from a cached endpoint or static asset instead of
+rebuilding it per request, and consider geo/IP hints only as a fallback for clients that cannot report a zone.
+
 ## 2026-12-22: The tenant-isolation check looks for leaked data, not for an empty result
 **As a user:** I never want to see someone else's tasks or settings, even through a bug in one query.
 **Problem:** AGENTS.md says every query is scoped by `userId` and that a test helper checks it. The obvious

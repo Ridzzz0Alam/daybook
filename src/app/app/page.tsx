@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireSession } from "@/modules/auth/service/session";
 
@@ -17,6 +18,12 @@ async function ProtectedHome() {
       <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
         You are signed in. Your lists, tasks, and schedule will appear here next.
       </p>
+      <Link
+        href="/app/settings"
+        className="mt-5 inline-flex items-center text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
+      >
+        Manage time zone and week start
+      </Link>
     </div>
   );
 }

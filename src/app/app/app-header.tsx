@@ -13,6 +13,7 @@ export function AppHeader() {
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState(false);
   const homeActive = pathname === "/app";
+  const settingsActive = pathname === "/app/settings";
 
   async function handleSignOut() {
     if (signingOut) return;
@@ -53,6 +54,17 @@ export function AppHeader() {
               }`}
             >
               Home
+            </Link>
+            <Link
+              href="/app/settings"
+              aria-current={settingsActive ? "page" : undefined}
+              className={`inline-flex h-10 items-center whitespace-nowrap rounded-lg px-2 text-sm sm:px-3 ${focusRing} ${
+                settingsActive
+                  ? "bg-zinc-100 font-medium text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50"
+                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50"
+              }`}
+            >
+              Settings
             </Link>
             <span aria-hidden="true" className="h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
             <button
