@@ -53,7 +53,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Test: unit tests with an injected clock and random source.
   - Depends on: spec approved.
 
-- [ ] **T3: Better Auth with Google, auth and settings schema**
+- [x] **T3: Better Auth with Google, auth and settings schema**
   - Owner: Claude Code
   - Reviewers: Claude Code (self-check), then Gemini Neon; the human reads the diff (rule 4: schema, migration, auth, secrets)
   - Do: install `better-auth` (pinned), checking the current docs first. Add `src/modules/auth` (schema, the

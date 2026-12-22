@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T3 (Claude Code) can start now; T5 (Gemini Neon) can start. T0, T1 and T2 are done.
+- **Active tasks:** T4 and T8 (Claude Code) can start; T5 (Gemini Neon) can start. T0, T1, T2 and T3 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,79 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.5, task 002-T3, merged
+- Done: the human read the diff and said it may merge (rule 4). Ticked T3 and merged
+  `feat/002-t3-better-auth` into `main`. The production build applies migration `0001_auth_and_settings`
+  (tables only) to Neon `main` through T1.
+- Not done / next step: T4 and T8 (Claude Code); T5 (Gemini Neon) can start.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-19, Claude Opus 5.5, task 002-T3, second review applied
+- Gemini Neon reviewed `5e5e8b6..dbda8de`: approve with nits, pending ADR 0008 and the human's diff read. It
+  found no bugs, all acceptance criteria met, and agreed with the id-token, pinning, env-split and refresh-token
+  choices. All applied:
+  1. ADR 0001 contradicted the foreign-key schema-import exception. Added ADR 0008 (accepted). The human chose
+     the wider scope in chat: any module's table, `.references()` only, no cycles. AGENTS.md and
+     ARCHITECTURE.md now match it, and ADR 0001's consequence line points to 0008.
+  2. The schema comment implied `id_token` is encrypted; it now says the column is always null. `ea3c9a7`.
+  3. `BETTER_AUTH_URL` accepted any URL scheme; it now accepts only http and https, with tests. `453e9f2`.
+- Not applied: nothing.
+- Next step: the human reads the diff (rule 4: schema, migration, auth, secrets, and AGENTS.md process rules)
+  and says it may merge. Then merge, tick T3, and start T4 and T8.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
+### 2026-12-19, Claude Opus 5.5, task 002-T3, implementation and self-check
+- Done: Better Auth with Google in `src/modules/auth`:
+  - `createAuth()` in `service/auth.ts`: Drizzle adapter `pg`, plural, `transaction: false`; UUIDv7 ids;
+    `encryptOAuthTokens`; `nextCookies()` last.
+  - `getAuth()`, `getSession()` and `requireSession()` in `service/session.ts`. The instance is built lazily,
+    so `next build` needs no sign-in variables.
+  - The browser client and `/api/auth/[...all]`.
+  - Schemas `auth/db/schema.ts` (users, sessions, accounts, verifications) and `settings/db/schema.ts`
+    (`user_settings`, no service). Migration `0001_auth_and_settings` adds tables only; applied to Neon `dev`.
+  - `parseAuthEnv()`/`getAuthEnv()` in `src/lib/env.ts`: secret of 32+ characters, Google values, and
+    `BETTER_AUTH_URL` required except on previews.
+  - `.env.example`, README, ARCHITECTURE.md (section 3a, the two scoping exceptions, the schema-import
+    exception) and AGENTS.md (module list, schema-import exception).
+- Docs checked: Better Auth 1.7.x through Context7, plus the installed 1.7.30 source and types. Schema columns
+  compared with `auth@1.7.30 generate --adapter drizzle`. Kept the CLI's fields, plus `timestamptz`, no id
+  default and unique `(provider_id, account_id)`.
+- Pinned `better-auth@1.7.30`, not 1.7.31: 1.7.31 is one day old and pnpm's minimum-release-age gate holds it.
+  pnpm had auto-added `minimumReleaseAgeExclude` entries; reverted, not committed. New runtime dependency:
+  `better-auth` only (it brings `@better-auth/*` and `jose`). Why: ADR 0002.
+- Finding from the tests: `encryptOAuthTokens` encrypts only access and refresh tokens, and the Google id token
+  was stored in plaintext. Daybook never reads it, so account hooks store it as null. DEVLOG entry. Human
+  agreed in chat.
+- Tests added:
+  - `src/lib/env.test.ts`: auth env rules.
+  - `auth/service/auth.integration.test.ts`: Better Auth's real Google id-token sign-in with Google stubbed.
+    It covers one user, account and session with v7 ids; a second sign-in reuses them; the access token is
+    encrypted and decrypts with the secret; the id token is null; a `testUtils` session reads back; an expired
+    or deleted session reads as signed out.
+  - `auth/service/session.integration.test.ts`: `getSession` and `requireSession` with `next/headers` mocked.
+  - 92 tests in all.
+- Manual (acceptance): real Google sign-in on localhost (the human signed in). Read-only check of Neon `dev`:
+  1 user, 1 account, 1 session, all ids v7, access token encrypted, id and refresh token null (Google sends no
+  refresh token without offline access). A second sign-in gave 1 user, 1 account, 2 sessions.
+- Self-check (does not count as a review): no other findings. Lint, typecheck and tests pass, and `next build`
+  passes with every sign-in variable blank.
+- Not done / next step: second review (Gemini Neon), then the human reads the diff (rule 4: schema, migration,
+  auth, secrets) before the merge.
+  - The refresh-token encryption path is not covered by a test: the id-token flow carries no refresh token.
+    It goes through the same `setTokenUtil` as the access token.
+  - `OAUTH_PROXY_SECRET` comes with T8.
+- Decisions made: DEVLOG "Google id tokens are not stored" and "Sign-in variables checked apart from the
+  rest". A schema may import `users` for a foreign key only (ARCHITECTURE.md section 2, AGENTS.md). The human
+  agreed in chat.
+- Problems noticed outside this task:
+  - Accepted ADR 0001 still says a module never imports another module's `db/`. The foreign-key exception
+    above needs a short new ADR, or the human's word on how to record it.
+  - `neonctl` is not signed in on this machine, so the `dev` branch was taken from `.env.local` and not
+    re-checked by name.
+  - The Dependabot alert on `main` is unchanged.
+  - `pnpm peers check` reports ESLint 10 against older eslint-plugin peers (pre-existing).
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-19, Claude Opus 5.5, task 002-T2, second review applied
 - Gemini Neon reviewed `3dd4269..807d754`: no bugs, acceptance met, no rule violations; agreed with both

@@ -1,0 +1,39 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getDb } from "@/lib/db/client";
+import { getAuthEnv } from "@/lib/env";
+import { createAuth, type Auth } from "./auth";
+
+export type SignedIn = { userId: string };
+
+let cachedAuth: Auth | undefined;
+
+/**
+ * The app's auth instance, built on first use like `getDb()`, so importing this module (for example during
+ * `next build`) needs no sign-in variables.
+ */
+export function getAuth(): Auth {
+  if (!cachedAuth) {
+    const env = getAuthEnv();
+    cachedAuth = createAuth({
+      db: getDb(),
+      secret: env.BETTER_AUTH_SECRET,
+      baseURL: env.BETTER_AUTH_URL,
+      google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
+    });
+  }
+  return cachedAuth;
+}
+
+/** Reads the session from the request's cookie; an expired or deleted session reads as signed out. */
+export async function getSession(): Promise<SignedIn | null> {
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  return session ? { userId: session.user.id } : null;
+}
+
+/** For signed-in pages and server actions: the signed-in user, or a redirect to the signed-out landing. */
+export async function requireSession(): Promise<SignedIn> {
+  const session = await getSession();
+  if (!session) redirect("/");
+  return session;
+}

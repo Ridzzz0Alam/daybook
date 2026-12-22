@@ -69,7 +69,7 @@ If a command above does not exist yet, the setup spec has not added it. Do not i
 src/
   app/                 # Next.js routes (UI and route handlers only, no business logic)
   modules/<name>/      # one folder per domain module: tasks, lists, tags, recurrence,
-                       #   reminders, focus, habits, sync, auth, api, integrations
+                       #   reminders, focus, habits, sync, auth, settings, api, integrations
     domain/            # pure TypeScript: types, rules, no I/O
     service/           # use cases; the only layer that talks to the db or other modules
     db/                # Drizzle schema + queries for this module
@@ -80,6 +80,8 @@ contracts/             # API spec, sync protocol, native auth, shared test vecto
 ```
 
 Modules talk to each other only through their `service/` exports. No module imports another module's `db/`.
+One exception: a module's `db/schema.ts` may import another module's table objects, only to declare a foreign
+key with `.references()`, never to query them (ADR 0008).
 
 ## Rules
 

@@ -42,7 +42,8 @@ service interfaces.
 
 | Module | Owns | Notes |
 |---|---|---|
-| `auth` | users, sessions, accounts | Better Auth; Google provider |
+| `auth` | users, sessions, accounts, verifications | Better Auth; Google provider (section 3a) |
+| `settings` | user_settings (time zone, week start) | one row per user, keyed by `user_id` |
 | `lists` | lists, folders, list membership | ordering via fractional index |
 | `tasks` | tasks, subtasks, checklist items, attachments metadata | core aggregate |
 | `tags` | tags, task_tags | |
@@ -56,6 +57,8 @@ service interfaces.
 
 Layering inside a module: `domain` (pure) ← `service` (use cases, transactions) ← route handlers.
 Only `service` touches `db`. Cross-module calls go through the other module's `service` exports.
+One exception (ADR 0008): a module's `db/schema.ts` may import another module's table objects, only to declare a
+foreign key with `.references()`, never to query them, and without a cycle between two modules' schemas.
 
 ## 3. Data model (core)
 
@@ -79,8 +82,37 @@ Conventions for every table:
 - `created_at`, `updated_at timestamptz`; `deleted_at timestamptz null` for soft delete.
 - `version` / HLC column on synced tables (section 5).
 
-One exception: `app_meta(key, value, updated_at)` holds app-wide metadata, belongs to no user, and has no
-`user_id`. Its queries (`src/lib/db/app-meta.ts`) are the only ones not scoped by `userId`.
+Two exceptions to `userId` scoping:
+
+- `app_meta(key, value, updated_at)` holds app-wide metadata, belongs to no user, and has no `user_id`.
+  Its queries live in `src/lib/db/app-meta.ts`.
+- Better Auth's own queries on `users`, `sessions`, `accounts` and `verifications`. Better Auth reads and
+  writes these through its Drizzle adapter: it looks a user up by email or by Google account, and a session
+  by its token, before any `userId` is known. Our code never queries these tables directly. It gets the
+  signed-in `userId` from `getSession()` and passes it to every other service.
+
+### 3a. Auth
+
+Better Auth (ADR 0002) runs in the app, built by `createAuth()` in `src/modules/auth/service/auth.ts`:
+
+- Google is the only provider. Sessions are database rows behind a signed, HTTP-only cookie. The cookie
+  cache is off, so a deleted session is signed out on the next request.
+- Every id comes from `uuidv7()` (`src/lib/ids/uuidv7.ts`), and the id columns have no database default.
+- Access and refresh tokens are encrypted with `BETTER_AUTH_SECRET`
+  (`account.encryptOAuthTokens`). Better Auth does not encrypt the Google id token, and Daybook never needs
+  it after sign-in, so a database hook stores it as null.
+- The adapter runs with `transaction: false`, because the Neon HTTP driver has no interactive transactions
+  (ADR 0007).
+
+`src/modules/auth/service/session.ts` holds the app's instance:
+
+- `getAuth()` builds it on first use from `getAuthEnv()`, so `next build`, drizzle-kit and the database
+  tests need no OAuth variables.
+- `getSession()` returns `{ userId }` or `null`.
+- `requireSession()` returns `{ userId }` or redirects to `/`.
+
+`/api/auth/[...all]` serves Better Auth's handler, and `src/modules/auth/client.ts` is the browser client.
+Tests build their own instance with Better Auth's `testUtils()` plugin on the `test` branch.
 
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, Neon HTTP driver), `schema.ts`, and
 `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
