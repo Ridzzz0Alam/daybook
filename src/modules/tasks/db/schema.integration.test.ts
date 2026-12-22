@@ -9,14 +9,15 @@ const db = createTestDb();
 
 const ownedTables = ["folders", "lists", "list_columns", "tasks", "tags", "task_tags"];
 
+function insertInto(table: string, values: Record<string, unknown>): SQL {
+  const columns = Object.keys(values).map((name) => sql.identifier(name));
+  return sql`insert into ${sql.identifier(table)} (${sql.join(columns, sql`, `)})
+    values (${sql.join(Object.values(values).map((value) => sql`${value}`), sql`, `)})`;
+}
+
 async function insert(table: string, row: Record<string, unknown>): Promise<string> {
   const id = uuidv7();
-  const values = table === "task_tags" ? row : { id, ...row };
-  const columns = Object.keys(values).map((name) => sql.identifier(name));
-  await db.execute(
-    sql`insert into ${sql.identifier(table)} (${sql.join(columns, sql`, `)})
-      values (${sql.join(Object.values(values).map((value) => sql`${value}`), sql`, `)})`,
-  );
+  await db.execute(insertInto(table, table === "task_tags" ? row : { id, ...row }));
   return id;
 }
 
@@ -25,18 +26,40 @@ async function count(query: SQL): Promise<number> {
   return rows[0]?.n ?? 0;
 }
 
+/** How many rows a user has in each of `ownedTables`. */
+async function rowsOf(userId: string): Promise<number[]> {
+  const counts = ownedTables.map(
+    (table) => sql`(select count(*)::int from ${sql.identifier(table)} where user_id = ${userId})`,
+  );
+  const { rows } = await db.execute<{ counts: number[] }>(sql`select array[${sql.join(counts, sql`, `)}] as counts`);
+  return rows[0]?.counts ?? [];
+}
+
+/**
+ * Expects the database to refuse a statement because of one constraint. Runs it in a transaction, because `pg` closes
+ * the connection when a query outside one fails, and a new connection from CI takes most of a second.
+ */
+async function expectRefused(statement: SQL, constraint: string): Promise<void> {
+  await expect(db.transaction((tx) => tx.execute(statement))).rejects.toMatchObject({ cause: { constraint } });
+}
+
 /** One of everything, linked together, plus a second list with its own column. */
 async function seed(userId: string) {
+  const [folderId, inboxId, listId, columnId, otherColumnId, taskId, tagId] = Array.from({ length: 7 }, () => uuidv7());
   const own = { user_id: userId, position: "a0" };
-  const folderId = await insert("folders", { ...own, name: "Home" });
-  const inboxId = await insert("lists", { ...own, name: "Inbox", is_inbox: true });
-  const listId = await insert("lists", { ...own, name: "Garden", folder_id: folderId });
-  const columnId = await insert("list_columns", { ...own, list_id: listId, name: "Doing" });
-  const otherColumnId = await insert("list_columns", { ...own, list_id: inboxId, name: "Later" });
-  const taskId = await insert("tasks", { ...own, list_id: listId, column_id: columnId, title: "Water plants" });
-  await insert("tasks", { ...own, list_id: listId, parent_id: taskId, title: "Fill the can" });
-  const tagId = await insert("tags", { user_id: userId, name: "Outside" });
-  await insert("task_tags", { user_id: userId, tag_id: tagId, task_id: taskId });
+  // One statement, so one round trip: Postgres checks the keys between the rows when it ends.
+  const rows = [
+    insertInto("folders", { ...own, id: folderId, name: "Home" }),
+    insertInto("lists", { ...own, id: inboxId, name: "Inbox", is_inbox: true }),
+    insertInto("lists", { ...own, id: listId, name: "Garden", folder_id: folderId }),
+    insertInto("list_columns", { ...own, id: columnId, list_id: listId, name: "Doing" }),
+    insertInto("list_columns", { ...own, id: otherColumnId, list_id: inboxId, name: "Later" }),
+    insertInto("tasks", { ...own, id: taskId, list_id: listId, column_id: columnId, title: "Water plants" }),
+    insertInto("tasks", { ...own, id: uuidv7(), list_id: listId, parent_id: taskId, title: "Fill the can" }),
+    insertInto("tags", { user_id: userId, id: tagId, name: "Outside" }),
+    insertInto("task_tags", { user_id: userId, tag_id: tagId, task_id: taskId }),
+  ].map((row, index) => sql`${sql.identifier(`row_${index}`)} as (${row})`);
+  await db.execute(sql`with ${sql.join(rows, sql`, `)} select 1`);
   return { userId, folderId, inboxId, listId, columnId, otherColumnId, taskId, tagId };
 }
 
@@ -67,7 +90,7 @@ const valid = {
 type Table = keyof typeof valid;
 type Case = [what: string, table: Table, change: () => Record<string, unknown>, constraint: string];
 
-describe("the database refuses", () => {
+describe.concurrent("the database refuses", () => {
   const links: Case[] = [
     ["a list in another user's folder", "lists", () => ({ folder_id: theirs.folderId }), "lists_folder_fk"],
     ["a column in another user's list", "list_columns", () => ({ list_id: theirs.listId }), "list_columns_list_fk"],
@@ -96,33 +119,23 @@ describe("the database refuses", () => {
   ];
 
   it.each([...links, ...values])("%s", async (_what, table, change, constraint) => {
-    await expect(insert(table, { ...valid[table](), ...change() })).rejects.toMatchObject({ cause: { constraint } });
+    await expectRefused(insertInto(table, { id: uuidv7(), ...valid[table](), ...change() }), constraint);
   });
 
   it("another user's tag on a task, and a tag on another user's task", async () => {
     const link = { user_id: mine.userId, tag_id: mine.tagId, task_id: mine.taskId };
 
-    await expect(insert("task_tags", { ...link, tag_id: theirs.tagId })).rejects.toMatchObject({
-      cause: { constraint: "task_tags_tag_fk" },
-    });
-    await expect(insert("task_tags", { ...link, task_id: theirs.taskId })).rejects.toMatchObject({
-      cause: { constraint: "task_tags_task_fk" },
-    });
+    await expectRefused(insertInto("task_tags", { ...link, tag_id: theirs.tagId }), "task_tags_tag_fk");
+    await expectRefused(insertInto("task_tags", { ...link, task_id: theirs.taskId }), "task_tags_task_fk");
   });
 
-  it("deleting a list, column, parent task or folder that is still in use", async () => {
-    const inUse = [
-      ["lists", mine.listId, "tasks_list_fk"],
-      ["list_columns", mine.columnId, "tasks_column_fk"],
-      ["tasks", mine.taskId, "tasks_parent_fk"],
-      ["folders", mine.folderId, "lists_folder_fk"],
-    ] as const;
-
-    for (const [table, id, constraint] of inUse) {
-      await expect(db.execute(sql`delete from ${sql.identifier(table)} where id = ${id}`)).rejects.toMatchObject({
-        cause: { constraint },
-      });
-    }
+  it.each([
+    ["list", "lists", () => mine.listId, "tasks_list_fk"],
+    ["column", "list_columns", () => mine.columnId, "tasks_column_fk"],
+    ["parent task", "tasks", () => mine.taskId, "tasks_parent_fk"],
+    ["folder", "folders", () => mine.folderId, "lists_folder_fk"],
+  ] as const)("deleting a %s that is still in use", async (_what, table, id, constraint) => {
+    await expectRefused(sql`delete from ${sql.identifier(table)} where id = ${id()}`, constraint);
   });
 });
 
@@ -198,8 +211,6 @@ describe("deleting", () => {
     const [user] = await createTestUsers(1);
     if (!user) throw new Error("expected a user");
     await seed(user.id);
-    const rowsOf = (userId: string) =>
-      Promise.all(ownedTables.map((table) => count(sql`${sql.identifier(table)} where user_id = ${userId}`)));
     expect(await rowsOf(user.id)).toEqual([1, 2, 2, 2, 1, 1]);
     const theirsBefore = await rowsOf(theirs.userId);
 
