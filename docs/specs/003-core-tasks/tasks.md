@@ -42,7 +42,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests that try each of those directly in SQL; a check that `position` sorts by byte.
   - Depends on: T1.
 
-- [ ] **T3: Lists and folders service**
+- [x] **T3: Lists and folders service**
   - Do: `lists` module: Inbox on first use, create, rename and reorder lists and folders, move a list into or out of a
     folder, delete a folder. Deleting a list comes in T8. Add `fractional-indexing`.
   - Acceptance: the spec's "Lists and folders" criteria, except deleting a list.
