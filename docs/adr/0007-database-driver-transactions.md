@@ -1,6 +1,6 @@
 # 0007: Database driver and transactions
 
-- **Status:** accepted
+- **Status:** accepted; the driver choice is amended by ADR 0009
 - **Date:** 2026-12-19
 - **Deciders:** owner, Claude Opus 5.5 (draft)
 

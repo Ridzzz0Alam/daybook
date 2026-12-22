@@ -14,6 +14,20 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-22: From one HTTP request per query to a connection pool
+**As a user:** when I delete a list, I want all of it to go or none of it, never half.
+**Problem:** Neon's HTTP driver sends each query on its own, so code cannot read, decide and write in one transaction.
+**Options:** Neon's WebSocket pool (already in the repo, and what ADR 0007 expected); plain `pg` with a pool (what Neon now
+recommends on Vercel's Fluid compute, where one instance serves many requests); or HTTP for reads plus a pool for
+transactions (two clients to test).
+**Decision:** `pg`, after measuring instead of trusting either document (ADR 0009). The app derives Neon's pooled address
+from the direct one, so no environment variable had to change and migrations keep a direct connection.
+**Result:** on a preview, a warm query takes 1.1 to 1.6 ms (HTTP: 2.4 to 3.4 ms) and a four-step transaction 4.5 to 6.2 ms
+(WebSocket: 8.6 to 13.6 ms). The price is 22 to 28 ms for a new connection. Reading Better Auth's source also corrected
+our plan: its transaction covers the user and the account, but not the session. A test that makes saving the account fail
+left a user row behind before the change, and leaves none now.
+**What I'd do at scale:** watch the pooler's queue, and size the pool from measured load instead of a safe guess.
+
 ## 2026-12-22: One shared secret lets previews sign in, and it is the only real barrier
 **As a user:** (as the developer) I want to try a change behind sign-in on its preview before it reaches production.
 **Problem:** Google accepts only exact callback URLs, and every preview has a new hostname. Previews therefore sign in

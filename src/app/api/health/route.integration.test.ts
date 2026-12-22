@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createDb, getDb } from "@/lib/db/client";
+import { DB_CHECK_TIMEOUT_MS } from "@/lib/health";
 import { createTestDb } from "@/test/test-database";
 import { GET } from "./route";
 
@@ -39,4 +40,15 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ status: "error", db: "unreachable" });
   });
+
+  it("returns 503 in time when the database never answers the connection", async () => {
+    // 192.0.2.0/24 is reserved for documentation (RFC 5737): nothing there answers.
+    vi.mocked(getDb).mockReturnValue(createDb("postgresql://user:password@192.0.2.1/daybook"));
+    const start = performance.now();
+
+    const response = await GET();
+
+    expect(response.status).toBe(503);
+    expect(performance.now() - start).toBeLessThan(DB_CHECK_TIMEOUT_MS + 1_000);
+  }, 10_000);
 });

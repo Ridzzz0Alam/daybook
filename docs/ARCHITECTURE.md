@@ -101,8 +101,8 @@ Better Auth (ADR 0002) runs in the app, built by `createAuth()` in `src/modules/
 - Access and refresh tokens are encrypted with `BETTER_AUTH_SECRET`
   (`account.encryptOAuthTokens`). Better Auth does not encrypt the Google id token, and Daybook never needs
   it after sign-in, so a database hook stores it as null.
-- The adapter runs with `transaction: false`, because the Neon HTTP driver has no interactive transactions
-  (ADR 0007).
+- The adapter runs with `transaction: true`: a new user and its Google account are saved together or not at all. Better
+  Auth creates the session after that transaction (ADR 0009).
 
 `src/modules/auth/service/session.ts` holds the app's instance:
 
@@ -136,8 +136,8 @@ action uses one conditional upsert, so a stored zone is never replaced and racin
 `/app/settings` saves a validated IANA zone and week start (`Date#getDay` values 0, 1, 6). Every query is scoped by
 `userId`, and `describeIsolation` covers all three service exports.
 
-Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, Neon HTTP driver), `schema.ts`, and
-`app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
+Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, a `pg` connection pool, ADR 0009; a
+transaction is a `Db` too, so queries take either), `schema.ts`, and `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
 `pnpm db:migrate`. Integration tests run against the Neon `test` branch (`TEST_DATABASE_URL`) and migrate it
 first (`src/test/global-setup.ts`). Production (Neon `main`) is migrated by the Vercel production build:
 `vercel.json` sets the build command to `pnpm vercel-build` (`scripts/vercel-build.mts`), which runs
@@ -158,8 +158,8 @@ Key `tasks` columns: `list_id`, `parent_id`, `title`, `notes`, `status`, `priori
   serves from IndexedDB and keeps it fresh through sync.
 - **Writes:** the client applies the change locally (optimistic), queues a mutation, and pushes it to
   `/api/sync/push`. The server validates, applies, appends to the change log, and returns the new cursor.
-- **Database drivers:** the Neon HTTP driver for single queries; the WebSocket/pooled driver where interactive
-  transactions are needed (sync push, outbox writes). Confirm current driver capabilities in the docs before use.
+- **Database driver:** `pg` with a small pool for each function instance, through Neon's pooled address. Migrations use
+  the direct address in `DATABASE_URL` (ADR 0009).
 
 ## 5. Sync design (planned, Phase 4)
 

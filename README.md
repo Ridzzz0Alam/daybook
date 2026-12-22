@@ -12,7 +12,7 @@ offline sync and integrations. Built from scratch as a learning and portfolio pr
 
 - **Node.js 24** (pinned in `.nvmrc`; with nvm run `nvm use`)
 - **pnpm 11** (pinned in `packageManager`). Run `corepack enable` once to put it on your PATH; without it, prefix commands with `corepack` (`corepack pnpm install`). `pnpm check` and `pnpm test:e2e` call `pnpm` internally, so enable Corepack before using them.
-- A **Neon** project (the free plan is enough) with branches `dev` (local development) and `test` (integration tests), plus the default `main` branch for production. A plain local Postgres will not work: the app uses Neon's HTTP driver.
+- A **Neon** project (the free plan is enough) with branches `dev` (local development) and `test` (integration tests), plus the default `main` branch for production. Other Postgres servers are not tested.
 
 ## Setup
 

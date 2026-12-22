@@ -15,7 +15,7 @@ const googleProfiles = new Map<string, GoogleProfile>();
 
 const db = createTestDb();
 const secret = randomBytes(32).toString("hex");
-const auth = createAuth({
+const config = {
   db,
   secret,
   baseURL: "http://localhost:3000",
@@ -23,7 +23,7 @@ const auth = createAuth({
     clientId: "test-client-id",
     clientSecret: "test-client-secret",
     verifyIdToken: async () => true,
-    getUserInfo: async (tokens) => {
+    getUserInfo: async (tokens: { idToken?: string }) => {
       const profile = googleProfiles.get(tokens.idToken ?? "");
       if (!profile) return null;
       return {
@@ -33,8 +33,8 @@ const auth = createAuth({
       };
     },
   },
-  plugins: [testUtils()],
-});
+};
+const auth = createAuth({ ...config, plugins: [testUtils()] });
 
 let test: TestHelpers;
 const createdEmails: string[] = [];
@@ -130,6 +130,40 @@ describe("Google sign-in", () => {
     const [row] = await db.select().from(accounts).where(eq(accounts.userId, userId));
 
     expect(row.idToken).toBeNull();
+  });
+
+  it("leaves no user behind when saving the Google account fails", async () => {
+    const { idToken, profile } = newGoogleIdentity();
+    let userWasCreated = false;
+    const failingAuth = createAuth({
+      ...config,
+      plugins: [
+        {
+          id: "fail-account-creation",
+          init: () => ({
+            options: {
+              databaseHooks: {
+                account: {
+                  create: {
+                    before: async () => {
+                      userWasCreated = true;
+                      throw new Error("account not saved");
+                    },
+                  },
+                },
+              },
+            },
+          }),
+        },
+      ],
+    });
+
+    const signIn = failingAuth.api.signInSocial({ body: { provider: "google", idToken: { token: idToken } } });
+
+    await expect(signIn).rejects.toThrow();
+    // The account is saved after the user, so there was a user row to roll back.
+    expect(userWasCreated).toBe(true);
+    expect(await db.select().from(users).where(eq(users.email, profile.email))).toHaveLength(0);
   });
 });
 
