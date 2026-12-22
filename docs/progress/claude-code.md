@@ -6,19 +6,14 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 - **Updated:** 2026-12-22 (UTC)
 - **Task:** 002-T8, sign-in on previews, from docs/specs/002-auth/tasks.md
-- **Branch:** feat/002-t8-preview-sign-in (pushed; code is complete at 4568627, later commits only change docs)
-- **Why paused:** waiting for Gemini Neon's review and the human's approval of the diff; the human is opening a new
-  session
-- **Done:** code, tests, docs and self-check; CI passed on 7ca8332. Details are in the T8 entry in docs/STATUS.md.
+- **Branch:** docs/002-t8-results (docs only; its preview is the one to test sign-in on)
+- **Why paused:** waiting for the human to sign in with Google on production and on this branch's preview
+- **Done:** Gemini Neon approved `1b74290` with no findings; the human approved the diff; merged to `main` as
+  `5fef6d9`. Lint, typecheck and 211 tests passed on the merged result. The production deploy succeeded: health and
+  landing return 200, and sign-in asks Google for production's own callback.
 - **In progress:** nothing uncommitted.
-- **Decided by the human (2026-12-22):** the plan is approved; keep the preview host pattern on production; test the
-  real preview sign-in after the merge. The merge itself is **not** approved yet.
 - **Next step:**
-  1. The human pastes Gemini Neon's review. Apply it, one commit per suggestion (docs/WORKFLOW.md, rule 3).
-  2. The human reads the diff and says whether to merge (rule 4). Do not merge before both are done. Then merge with
-     the commands in rule 6.
-  3. After the merge, watch the production deploy. The human signs in with Google on production and on a new preview.
-     If production sign-in breaks, ask the human to approve a revert.
-  4. Check that the preview's user and session are in Neon `dev` and not in `main` (read-only), and try a real sign-in
-     from a foreign host.
-  5. On a small `docs/` branch: record the results in STATUS, tick T8 in tasks.md, reset this file to idle.
+  1. The human signs in on production, then on the preview. If production sign-in breaks, ask to approve a revert.
+  2. Check read-only that the preview's user and session are in Neon `dev` and not in `main`; try a sign-in from a
+     foreign host.
+  3. Record the results in STATUS, tick T8 in tasks.md, reset this file to idle.
