@@ -1,6 +1,6 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   CHANGE_ERROR_MESSAGE,
@@ -8,6 +8,7 @@ import {
   GONE_ERROR_MESSAGE,
   NAME_ERROR_MESSAGE,
 } from "../lists/change-result";
+import { MAIN_CONTENT, useCloseDrawer } from "./app-shell";
 
 /**
  * What is open in the sidebar: a form in place of a row, or a dialog. Only one at a time. The id of something new is made
@@ -37,6 +38,8 @@ export function useChanges() {
   const [announcement, setAnnouncement] = useState("");
   const [busy, startTransition] = useTransition();
   const focusNext = useRef<string | null>(null);
+  const router = useRouter();
+  const closeDrawer = useCloseDrawer();
 
   // Rows and forms replace each other, which would drop the focus. It moves once the new rows are on the page.
   useEffect(() => {
@@ -57,7 +60,11 @@ export function useChanges() {
     setEditing(null);
   }
 
-  function run(change: () => Promise<ChangeResult>, done: { announce: string; focusId: string }) {
+  /** With `goTo`, a saved change opens that page and the focus goes there. `focusId` is then for when it was not saved. */
+  function run(
+    change: () => Promise<ChangeResult>,
+    done: { announce: string; focusId: string; goTo?: string },
+  ) {
     if (busy) return;
     setError(null);
     setAnnouncement("");
@@ -77,7 +84,12 @@ export function useChanges() {
         if (result === "invalid" || result === "failed") return;
         focusNext.current = done.focusId;
         setEditing(null);
-        if (result === "saved") setAnnouncement(done.announce);
+        if (result !== "saved") return;
+        setAnnouncement(done.announce);
+        if (!done.goTo) return;
+        focusNext.current = MAIN_CONTENT;
+        closeDrawer();
+        router.push(done.goTo);
       });
     });
   }

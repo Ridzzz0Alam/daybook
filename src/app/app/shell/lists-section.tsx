@@ -17,7 +17,7 @@ import { NEW_LIST, useChanges } from "./use-changes";
 
 const NEW_FOLDER = "new-folder";
 const menuId = (id: string) => `actions-${id}`;
-const listPath = (list: List) => `/app/lists/${list.id}`;
+const listPath = (id: string) => `/app/lists/${id}`;
 
 const addButton = `inline-flex h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary lg:h-10 ${insetFocusRing}`;
 
@@ -32,7 +32,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
   const [lastPathname, setLastPathname] = useState(pathname);
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
-    const folderId = lists.find((list) => listPath(list) === pathname)?.folderId;
+    const folderId = lists.find((list) => listPath(list.id) === pathname)?.folderId;
     if (folderId) setFolderOpen(folderId, true);
   }
 
@@ -104,7 +104,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
         error={error}
         busy={busy}
         onSave={(name) =>
-          run(() => actions.addList({ id, name, folderId }), { announce: "List added.", focusId })
+          run(() => actions.addList({ id, name, folderId }), { announce: "List added.", focusId, goTo: listPath(id) })
         }
         onCancel={() => close(focusId)}
       />
@@ -116,7 +116,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
     const { rename, moves } = commonActions("list", list, siblings);
     return (
       <li key={list.id} className="flex items-center">
-        <NavItem href={listPath(list)}>{list.name}</NavItem>
+        <NavItem href={listPath(list.id)}>{list.name}</NavItem>
         <ActionMenu
           id={menuId(list.id)}
           label={`Actions for list ${list.name}`}

@@ -14,11 +14,16 @@ async function choose(page: Page, kind: "list" | "folder", name: string, action:
   await page.getByRole("menuitem", { name: action, exact: true }).click();
 }
 
+/** Saving and then loading the page can take over 5 seconds, when the server has just started. */
+const expectListOpen = (page: Page, name: string) =>
+  expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible({ timeout: 15_000 });
+
 async function add(page: Page, kind: "list" | "folder", name: string) {
   await page.getByRole("button", { name: `New ${kind}` }).click();
   await page.getByLabel(kind === "list" ? "List name" : "Folder name").fill(name);
   await page.keyboard.press("Enter");
-  await expect(actionsOf(page, kind, name)).toBeVisible();
+  if (kind === "list") await expectListOpen(page, name);
+  else await expect(actionsOf(page, kind, name)).toBeVisible();
 }
 
 test.beforeEach(async ({ page, signedInUser }) => {
@@ -28,6 +33,7 @@ test.beforeEach(async ({ page, signedInUser }) => {
 
 test("adds, opens, renames and orders lists, and keeps them after a reload", async ({ page }) => {
   for (const name of ["Home", "Work", "Garden"]) await add(page, "list", name);
+  await expect(row(page, "Garden")).toHaveAttribute("aria-current", "page");
   await row(page, "Work").click();
   await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible();
   await expect(page).toHaveTitle("Work — Daybook");
@@ -95,12 +101,21 @@ for (const screen of [
         while ((await page.locator(":focus").textContent()) !== item) await press("ArrowDown");
         await press("Enter");
       };
-      await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
-
-      if (small) {
+      const openDrawer = async () => {
+        if (!small) return;
         await page.getByRole("button", { name: "Open navigation" }).focus();
         await press("Enter");
         await expect(page.getByRole("button", { name: "Close navigation" })).toBeFocused();
+      };
+      // Adding a list opens it, and the focus goes to its page. The drawer would cover that, so it closes.
+      const expectOpened = async (name: string) => {
+        await expectListOpen(page, name);
+        if (small) await expect(page.getByRole("button", { name: "Close navigation" })).toHaveCount(0);
+        await expect(page.getByRole("main")).toBeFocused();
+      };
+      await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+      await openDrawer();
+      if (small) {
         // Nothing behind the drawer takes the focus, the skip link included.
         await press("Shift+Tab");
         await expect(page.getByRole("link", { name: "Skip to main content", includeHidden: true })).not.toBeFocused();
@@ -121,11 +136,15 @@ for (const screen of [
       await menuItem("folder", "Projects", "New list in folder");
       await page.keyboard.type("One");
       await press("Enter");
-      await expect(actionsOf(page, "folder", "Projects")).toBeFocused();
+      await expectOpened("One");
+      await openDrawer();
+      await actionsOf(page, "folder", "Projects").focus();
       await menuItem("folder", "Projects", "New list in folder");
       await page.keyboard.type("Two");
       await press("Enter");
-      await expect(actionsOf(page, "folder", "Projects")).toBeFocused();
+      await expectOpened("Two");
+      await openDrawer();
+      await actionsOf(page, "folder", "Projects").focus();
 
       await press("Tab", "Tab");
       await menuItem("list", "One", "Move down");
@@ -168,10 +187,11 @@ for (const screen of [
       const name = "W".repeat(100);
       if (small) await page.getByRole("button", { name: "Open navigation" }).click();
       await add(page, "list", name);
+      if (small) await page.getByRole("button", { name: "Open navigation" }).click();
       await row(page, name).click();
-      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       // Following a link closes the drawer, which would cover the page.
       if (small) await expect(page.getByRole("button", { name: "Close navigation" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(screen.size.width);
     });

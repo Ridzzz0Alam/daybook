@@ -1,11 +1,18 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { CloseIcon, MenuIcon } from "./icons";
 import { focusRing } from "./styles";
 
 /** Tailwind's `lg`: from here on the sidebar is always on the page. */
 const WIDE = "(min-width: 64rem)";
+
+export const MAIN_CONTENT = "main-content";
+
+const CloseDrawer = createContext(() => {});
+
+/** For what is in the sidebar and goes to a page without a link. Links close the drawer by themselves. */
+export const useCloseDrawer = () => useContext(CloseDrawer);
 
 const iconButton = `flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface-hover ${focusRing}`;
 
@@ -36,7 +43,7 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:flex-row">
       <a
-        href="#main-content"
+        href={`#${MAIN_CONTENT}`}
         inert={open}
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-surface-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:outline-2 focus:outline-offset-2 focus:outline-focus-ring"
       >
@@ -92,11 +99,11 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
             <CloseIcon />
           </button>
         </div>
-        {sidebar}
+        <CloseDrawer value={() => setOpen(false)}>{sidebar}</CloseDrawer>
       </aside>
 
       <main
-        id="main-content"
+        id={MAIN_CONTENT}
         tabIndex={-1}
         inert={open}
         className="min-w-0 flex-1 bg-surface-card outline-none lg:overflow-y-auto"
