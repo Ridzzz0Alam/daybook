@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T4 (Claude Code) and 003-T0 part A (Gemini Neon, `ui.md`), in parallel.
+- **Active tasks:** 003-T4 (Claude Code).
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,18 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, review of 003-T0 (`ui.md`, parts A and B)
+- Gemini Neon wrote the design; Claude Code reviewed it. Every UI criterion in the spec has a screen or state. The contrast
+  of the colour pairs was calculated and holds. Fixes are in their own commit, after the original.
+- Settled where the design left a choice: new and moved-in tasks go to the top of a list; one "Completed" bar under the
+  open tasks; notes save by themselves; deleting a folder asks first; search updates while typing.
+- Changed: no `maxLength` (it cuts pasted text silently, against the spec); a failed quick add does not overwrite the input;
+  hover and selection differ in dark mode; board columns load their own pages.
+- Added: the open task is in the URL (`?task=<id>`); focus rules for the task detail; the counts are assigned to T6.
+- The human approved the design with these changes on 2026-12-22. T0 ticked, both parts.
+- Next step: T4's review and merge, then T5 on `feat/003-t5-app-shell`.
+- Commands to verify: none (docs only)
 
 ### 2026-12-22, Claude Opus 5.6, task 003-T3, approved for merge
 - Gemini Neon reviewed `817246e..ba66d79`: no findings, so nothing to apply. The human read the diff and said it may merge

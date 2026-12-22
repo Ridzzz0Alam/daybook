@@ -8,7 +8,7 @@ T0 part A must be merged before T5, and part B before T8.
 Unless a task says otherwise: **Owner** is Claude Code, **Reviewers** are Claude Code (self-check), then Gemini Neon.
 Every new service function gets a case in `describeIsolation` and a test that another user's id gives `not_found`.
 
-- [ ] **T0: UI design**
+- [x] **T0: UI design**
   - Owner: Gemini Neon (`ui.md` only, no code)
   - Reviewers: Claude Code, then the human approves the design
   - Do: write `ui.md` in two parts.
@@ -65,7 +65,8 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 - [ ] **T6: List view and task detail**
   - Do: quick add, complete and reopen, "Completed" section, task detail with notes, priority and subtasks, moving to
-    another list, paging and virtualised rows, optimistic changes with rollback.
+    another list, paging and virtualised rows, optimistic changes with rollback. The counts from `ui.md`: open and
+    completed tasks of a list, and subtask progress.
   - Acceptance: the spec's "Tasks" and "Subtasks" criteria in the browser; at most 200 task rows in the page with 5,000
     tasks. After the merge, the human uses it on production.
   - Test: unit tests for the client store; e2e for each action, an invalid value and a failed save.
