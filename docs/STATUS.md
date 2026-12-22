@@ -6,9 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T8 (Claude Code) is on branch `feat/002-t8-preview-sign-in`, waiting for Gemini Neon's review and
-  the human's approval of the diff. It is the last task of this spec.
-  T0 to T7 are done.
+- **Active tasks:** none. T0 to T8 are done. Next: close spec 002 (check its acceptance criteria), then write the
+  Phase 2 spec.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -33,6 +32,25 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 002-T8, merged and verified on production
+- Done: Gemini Neon reviewed `f9e0c44..1b74290`: approve, no findings, so nothing to apply. The human approved the
+  diff. Merged as `5fef6d9`; lint, typecheck, 211 unit and integration tests, and CI on `main` passed. T8 ticked.
+- Real Google sign-in, done by the human: works on production, and on the preview of `docs/002-t8-results` at its
+  branch URL.
+- Neon, checked read-only: `main` holds one user and one session, from the production sign-in (14:40:26 UTC). The
+  preview's session is in `dev` (14:40:41 UTC) and not in `main`. It reused the `dev` user from the localhost sign-in
+  of 2026-12-19, so this run did not create a new user through the proxy; the integration tests cover that.
+- Foreign host, tried against live production:
+  - A sign-in state made by a foreign host with its own proxy secret, sent to production's callback with a fake code:
+    redirected to production's `/?error=state_mismatch`, no session cookie. Google's consent page was skipped.
+  - Starting sign-in with a foreign `Origin`: 403 `INVALID_ORIGIN`. With a foreign `callbackURL`: 403
+    `INVALID_CALLBACK_URL`.
+- Production's own sign-in asks Google for production's own callback. That it goes direct, with the state cookie check,
+  is proven by the integration test, not separately on the live site.
+- Problems noticed outside this task: GitHub reports one moderate Dependabot alert on `main`; not looked into.
+- Next step: close spec 002, then the Phase 2 spec.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-22, Claude Opus 5.6, task 002-T8, implementation and self-check
 - Done: previews sign in through production's Google callback (ADR 0006). `auth-options.ts` holds what differs between
