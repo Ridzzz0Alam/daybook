@@ -8,7 +8,8 @@ import { isErrorTestEnabled } from "@/lib/error-test";
  *
  * Also sends `/app` requests without any session cookie to `/`. This is only an early redirect: an expired
  * or deleted session still has a cookie, so `/app` pages check the session on the server, and `/` never
- * redirects from the cookie here (that would loop).
+ * redirects from the cookie here (that would loop). Server actions pass through: each checks the session itself,
+ * and its redirect reaches the browser, while a redirect from here would only break the action's response.
  */
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
@@ -21,7 +22,8 @@ export function proxy(request: NextRequest): NextResponse {
     return NextResponse.next();
   }
 
-  if ((pathname === "/app" || pathname.startsWith("/app/")) && !getSessionCookie(request)) {
+  const isAppPath = pathname === "/app" || pathname.startsWith("/app/");
+  if (isAppPath && !request.headers.has("next-action") && !getSessionCookie(request)) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
