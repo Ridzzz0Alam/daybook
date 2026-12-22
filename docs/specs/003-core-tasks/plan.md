@@ -93,6 +93,7 @@ Every table has `id uuid pk` (UUIDv7), `user_id uuid not null references users o
 | `(user_id, list_id, position)` | neighbours for a move |
 | `(user_id, parent_id, position)` where `parent_id` is not null | subtasks |
 | `(user_id, deleted_at desc, id)` where `deletion_id = id` | trash (`lists` has the same) |
+| `(user_id, deletion_id)` where deleted | restoring or deleting for good everything that was deleted together |
 | GIN `(search)` | search |
 | `task_tags (task_id)`, and its primary key | a task's tags, a tag's tasks |
 
@@ -108,7 +109,8 @@ Tried on 2026-12-22 on Neon `test` (Postgres 18), with 20,000 rows for two users
 | Search matching all 9,800 live tasks | sequential scan | 8.4 ms |
 
 The last row is why the spec now allows a scan there: when most rows match, an index only adds work. T12 repeats this on
-the real tables. The tag page was not tried.
+the real tables. The tag page was not tried, nor the subtask and `deletion_id` indexes in their
+current form, which came from the review.
 
 ## API changes
 
