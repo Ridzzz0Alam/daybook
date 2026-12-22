@@ -31,12 +31,12 @@ export const test = base.extend<{ signedInUser: SignedInUser }, { authHelpers: T
     { scope: "worker" },
   ],
 
-  signedInUser: async ({ authHelpers, context, baseURL }, provide) => {
+  signedInUser: async ({ authHelpers, context }, provide) => {
     const [user] = await createTestUsers(1, authHelpers);
     if (!user) throw new Error("createTestUsers(1) returned no user");
     try {
-      const domain = new URL(baseURL ?? "http://localhost:3000").hostname;
-      await context.addCookies(await authHelpers.getCookies({ userId: user.id, domain }));
+      // The cookie's domain is the host of BETTER_AUTH_URL.
+      await context.addCookies(await authHelpers.getCookies({ userId: user.id }));
       await provide({ id: user.id, email: user.email });
     } finally {
       await deleteTestUsers([user.id], authHelpers);
