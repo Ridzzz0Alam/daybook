@@ -44,6 +44,12 @@ Option 2, kept as narrow as the plugin allows:
   choosing a matching project name. Such a host would receive only a payload encrypted with the proxy secret, and
   previews only ever reach Neon `dev`, never production data. T8 tests a sign-in started from a foreign host and
   records the result.
+- **Clarification (2026-12-22, T8, from the Better Auth 1.7.30 source and our tests).** The hostname pattern is not
+  what stops a foreign host from using production's callback. That callback never compares the preview's host with
+  `trustedOrigins`: it accepts any sign-in state it can decrypt with `OAUTH_PROXY_SECRET`. The secret is the barrier,
+  and a holder of it can have a profile sent to any host. The pattern only decides which origins production accepts in
+  requests made to itself, for example from its other Vercel URLs. We keep it because Better Auth's docs ask for it
+  and a later version may check it. The decision above is unchanged.
 - Preview users and sessions live in `dev`, so production holds only real production sign-ins.
 - If a Daybook app later needs more than the owner's account, or outside contributors push code that gets
   previewed, this decision must be revisited.

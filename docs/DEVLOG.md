@@ -14,6 +14,25 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-22: One shared secret lets previews sign in, and it is the only real barrier
+**As a user:** (as the developer) I want to try a change behind sign-in on its preview before it reaches production.
+**Problem:** Google accepts only exact callback URLs, and every preview has a new hostname. Previews therefore sign in
+through production's callback with Better Auth's `oAuthProxy`, and both sides must share a secret (ADR 0006). I expected
+production's list of trusted preview hosts to limit who can use that callback. The library source says otherwise: the
+callback accepts any state it can decrypt with the shared secret, and never looks at the host.
+**Options:** no sign-in on previews (nothing shared, but previews show only signed-out pages); a fixed preview domain
+registered with Google (needs a domain we do not own); or the shared secret, kept as narrow as possible.
+**Decision:** the shared secret, separate from `BETTER_AUTH_SECRET`, so a leak does not expose sessions or stored tokens.
+It does let an attacker assert any Google identity, so only the owner's branches get previews and forks never do. A
+preview accepts only its own two hosts. Production's own sign-ins are pinned to the direct flow with `currentURL`,
+because a proxied sign-in skips the check that the browser finishing it is the one that started it.
+**Result:** `oauth-proxy.integration.test.ts` runs both deployments in one process, with only Google faked. Production
+gets a database that cannot be reached, so a passing sign-in proves it writes nothing. It also covers cancelling, an old
+or reused hand-over, foreign hosts and a wrong secret. One test records that a foreign host holding the secret is served.
+The first real preview sign-in has to wait for the merge, because production must run the plugin first.
+**What I'd do at scale:** a separate Google client and a stable staging domain for previews, so production shares
+nothing with them.
+
 ## 2026-12-22: Pre-selecting the browser time zone without a hydration mismatch
 **As a user:** when I open settings before any time zone is saved, the picker should already show my browser's
 zone, so changing only the week start does not save `UTC` by mistake.
