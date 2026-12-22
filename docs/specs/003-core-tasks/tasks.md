@@ -21,7 +21,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: none (doc).
   - Depends on: spec and plan approved.
 
-- [ ] **T1: Pooled connections and transactions**
+- [x] **T1: Pooled connections and transactions**
   - Reviewers: also the human reads the diff (rule 4: Better Auth's adapter setting)
   - Do: check that Fluid compute is on for the Vercel project. On a preview, measure cold and warm times for the current
     HTTP client, `pg` with `attachDatabasePool`, and the WebSocket pool. Record the numbers in ADR 0009 and settle it.
