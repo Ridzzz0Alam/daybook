@@ -96,7 +96,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
     );
   }
 
-  function newListForm(folderId: string | null) {
+  function newListForm(id: string, folderId: string | null) {
     const focusId = folderId ? menuId(folderId) : NEW_LIST;
     return (
       <NameForm
@@ -104,7 +104,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
         error={error}
         busy={busy}
         onSave={(name) =>
-          run(() => actions.addList({ id: uuidv7(), name, folderId }), { announce: "List added.", focusId })
+          run(() => actions.addList({ id, name, folderId }), { announce: "List added.", focusId })
         }
         onCancel={() => close(focusId)}
       />
@@ -160,7 +160,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
                   label: "New list in folder",
                   onSelect: () => {
                     setFolderOpen(folder.id, true);
-                    open({ kind: "new-list", folderId: folder.id });
+                    open({ kind: "new-list", id: uuidv7(), folderId: folder.id });
                   },
                 },
                 ...moves,
@@ -174,7 +174,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
             {inside.length > 0 ? (
               <ul aria-label={`Lists in ${folder.name}`}>{inside.map((list) => listRow(list, inside))}</ul>
             ) : null}
-            {editing?.kind === "new-list" && editing.folderId === folder.id ? newListForm(folder.id) : null}
+            {editing?.kind === "new-list" && editing.folderId === folder.id ? newListForm(editing.id, folder.id) : null}
           </div>
         ) : null}
       </li>
@@ -197,7 +197,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
             id={NEW_LIST}
             type="button"
             aria-label="New list"
-            onClick={() => open({ kind: "new-list", folderId: null })}
+            onClick={() => open({ kind: "new-list", id: uuidv7(), folderId: null })}
             className={addButton}
           >
             <PlusIcon />
@@ -207,7 +207,7 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
             id={NEW_FOLDER}
             type="button"
             aria-label="New folder"
-            onClick={() => open({ kind: "new-folder" })}
+            onClick={() => open({ kind: "new-folder", id: uuidv7() })}
             className={addButton}
           >
             <PlusIcon />
@@ -229,12 +229,12 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
           error={error}
           busy={busy}
           onSave={(name) =>
-            run(() => actions.addFolder({ id: uuidv7(), name }), { announce: "Folder added.", focusId: NEW_FOLDER })
+            run(() => actions.addFolder({ id: editing.id, name }), { announce: "Folder added.", focusId: NEW_FOLDER })
           }
           onCancel={() => close(NEW_FOLDER)}
         />
       ) : null}
-      {editing?.kind === "new-list" && editing.folderId === null ? newListForm(null) : null}
+      {editing?.kind === "new-list" && editing.folderId === null ? newListForm(editing.id, null) : null}
       {folders.length > 0 ? <ul aria-label="Folders">{folders.map(folderRow)}</ul> : null}
       {topLevel.length > 0 ? (
         <ul aria-label="Lists in no folder">{topLevel.map((list) => listRow(list, topLevel))}</ul>

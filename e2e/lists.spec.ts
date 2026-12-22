@@ -199,6 +199,27 @@ test("a name that is refused, or cannot be saved, stays in the field", async ({ 
   await expect(alert).toHaveCount(0);
 });
 
+for (const kind of ["list", "folder"] as const) {
+  test(`trying again after the answer was lost does not add a second ${kind}`, async ({ page }) => {
+    // The server saves it, but the browser never hears that.
+    await page.route("**/app", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      await route.fetch();
+      await route.fulfill({ status: 500, body: "" });
+    });
+    await page.getByRole("button", { name: `New ${kind}` }).click();
+    await page.getByLabel(kind === "list" ? "List name" : "Folder name").fill("Home");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("navigation", { name: "Lists" }).getByRole("alert")).toBeVisible();
+
+    await page.unroute("**/app");
+    await page.keyboard.press("Enter");
+    await expect(actionsOf(page, kind, "Home").first()).toBeVisible();
+    await page.reload();
+    await expect(actionsOf(page, kind, "Home")).toHaveCount(1);
+  });
+}
+
 test("a change to something removed in another tab says so and updates the sidebar", async ({ page, context }) => {
   await add(page, "folder", "Old");
   const other = await context.newPage();

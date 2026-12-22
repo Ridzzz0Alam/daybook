@@ -9,10 +9,13 @@ import {
   NAME_ERROR_MESSAGE,
 } from "../lists/change-result";
 
-/** What is open in the sidebar: a form in place of a row, or a dialog. Only one at a time. */
+/**
+ * What is open in the sidebar: a form in place of a row, or a dialog. Only one at a time. The id of something new is made
+ * when its form opens, so saving again after a lost answer cannot add it twice.
+ */
 export type Editing =
-  | { kind: "new-list"; folderId: string | null }
-  | { kind: "new-folder" }
+  | { kind: "new-list"; id: string; folderId: string | null }
+  | { kind: "new-folder"; id: string }
   | { kind: "rename"; id: string }
   | { kind: "move-list"; id: string }
   | { kind: "delete-folder"; id: string };
