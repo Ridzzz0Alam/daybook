@@ -15,7 +15,7 @@ library; the only graphic is Google's own "G" mark as an inline SVG.
 
 ### Palette (light and dark via `prefers-color-scheme`)
 
-Every text/background pair below meets WCAG AA (≥ 4.5:1 for normal text, ≥ 3:1 for large text and UI borders):
+Every text/background pair below meets WCAG AA (≥ 4.5:1). Control borders and focus rings meet ≥ 3:1. Hairline borders are decorative and need no minimum:
 
 | Role | Light mode | Dark mode | Usage |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Every text/background pair below meets WCAG AA (≥ 4.5:1 for normal text, ≥ 3
 | Primary ink | `text-zinc-950` (`#09090b`) | `dark:text-zinc-50` (`#fafafa`) | Headings, primary labels |
 | Secondary ink | `text-zinc-600` (`#52525b`) | `dark:text-zinc-400` (`#a1a1aa`) | Subtitles, helper text |
 | Hairline border | `border-zinc-200` (`#e4e4e7`) | `dark:border-zinc-800` (`#27272a`) | Card edges, header divider |
-| Control border | `border-zinc-300` (`#d4d4d8`) | `dark:border-zinc-700` (`#3f3f46`) | Inputs, selects, secondary buttons |
+| Control border | `border-zinc-500` (`#71717a`) | `dark:border-zinc-500` (`#71717a`) | Inputs, selects, secondary buttons |
 | Primary action | `bg-zinc-900 text-white hover:bg-zinc-800` | `dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200` | "Save settings" button |
 | Focus ring | `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900` | `dark:focus-visible:outline-zinc-100` | All interactive elements |
 | Error surface / ink | `bg-red-50 border-red-200 text-red-800` | `dark:bg-red-950/50 dark:border-red-900 dark:text-red-200` | Error banners and field errors |
@@ -137,7 +137,7 @@ Wraps `/app` and `/app/settings` (and future signed-in pages).
 │ [!] (optional sign-out error banner, only on failure)    │
 │                                                          │
 │   ┌──────────────────────────────────────────────────┐   │
-│   │  <main id="main-content" class="max-w-2xl ...">  │   │
+│   │  <main id="main-content" tabindex="-1">          │   │
 │   │                    page content                  │   │
 │   │  </main>                                         │   │
 │   └──────────────────────────────────────────────────┘   │
@@ -147,15 +147,16 @@ Wraps `/app` and `/app/settings` (and future signed-in pages).
 
 #### Header & navigation details
 
-- **Skip link:** First focusable element in the layout: `<a href="#main-content" className="sr-only focus:not-sr-only ...">Skip to main content</a>`.
+- **Skip link:** First focusable element in the layout: `<a href="#main-content" className="sr-only focus:not-sr-only ...">Skip to main content</a>`. Its target, `<main id="main-content" tabIndex={-1}>`, is rendered **once, by this layout** (`mx-auto w-full max-w-2xl px-4 py-10 sm:px-6`). Pages return only their content and never their own `<main>`.
 - **Top bar (`<header>`):** `border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900`. Inner container `mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6`.
 - **Brand link (left):** `<Link href="/app">Daybook</Link>` (`text-base font-semibold tracking-tight`). Not an `<h1>`, so each page owns its own `<h1>`.
 - **Navigation (`<nav aria-label="Primary">`, right):** horizontal list (`flex items-center gap-1 sm:gap-2`):
+  - Links and the button use `px-2 sm:px-3` and `whitespace-nowrap`, so `Signing out…` still fits at `360px`.
   - `Home` → `/app`
   - `Settings` → `/app/settings`
   - Active link carries `aria-current="page"` and a subtle pill background (`bg-zinc-100 text-zinc-950 font-medium dark:bg-zinc-800 dark:text-zinc-50`); inactive links use `text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50`.
   - Visual divider (`h-4 w-px bg-zinc-200 dark:bg-zinc-800`, `aria-hidden="true"`) before the sign-out button.
-  - `Sign out` (`<button type="button">`): subtle secondary styling (`rounded-lg px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50`).
+  - `Sign out` (`<button type="button">`): subtle secondary styling (`rounded-lg px-2 sm:px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50`).
 - **No user profile block in Phase 1:** `requireSession()` returns `{ userId }` only; keeping the header to brand + nav + `Sign out` avoids extra queries or changes to `src/modules/auth/service/session.ts` in T6.
 - **Silent time zone detector (added in T7):** When no time zone is stored (`timeZoneStored` is `false`, see T7), `src/app/app/layout.tsx` renders `<TimeZoneDetector />` inside its own `<Suspense fallback={null}>`. It returns `null` (no visible UI, no layout shift, no blocking spinner) and calls `detectTimeZone` once on mount.
 
@@ -171,7 +172,7 @@ Wraps `/app` and `/app/settings` (and future signed-in pages).
 
 Minimal placeholder until Phase 2 adds lists and tasks.
 
-- **`<main id="main-content">`** centered container (`mx-auto w-full max-w-2xl px-4 py-10 sm:px-6`).
+- Rendered inside the layout's `<main>`.
 - **Card:** `rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8`.
 - **`<h1>`**: `Welcome to Daybook` (`text-xl font-semibold tracking-tight`).
 - **Body (`<p>`)**: `You are signed in. Your lists, tasks, and schedule will appear here next.` (`mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400`).
@@ -183,7 +184,7 @@ Minimal placeholder until Phase 2 adds lists and tasks.
 
 ### Layout
 
-Rendered inside the `/app` shell, centered in `<main id="main-content">` (`mx-auto w-full max-w-2xl px-4 py-10 sm:px-6`).
+Rendered inside the `/app` layout's `<main>`.
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -223,7 +224,7 @@ Rendered inside the `/app` shell, centered in `<main id="main-content">` (`mx-au
 
 2. **Time zone**
    - **`<label htmlFor="time-zone">Time zone</label>`** (`block text-sm font-medium`).
-   - **Control:** Native `<select id="time-zone" name="timeZone">` (`mt-2 block h-11 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 text-sm`).
+   - **Control:** Native `<select id="time-zone" name="timeZone">` (`mt-2 block h-11 w-full rounded-lg border border-zinc-500 bg-white dark:bg-zinc-950 px-3 text-sm`).
    - **Options:**
      - Build the list on the server and pass it to the form as a prop. Server and browser lists can differ, and building it in both would break hydration.
      1. `"UTC"` first.
@@ -241,7 +242,7 @@ Rendered inside the `/app` shell, centered in `<main id="main-content">` (`mx-au
      - `Monday` (`value="1"`, default when no row exists)
      - `Sunday` (`value="0"`)
      - `Saturday` (`value="6"`)
-   - **Layout:** `mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3`. Each option is a `<label>` card (`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm font-medium`) containing a visible native `<input type="radio" name="weekStart" value="..." />`. Selected option highlights with `has-[:checked]:border-zinc-900 has-[:checked]:bg-zinc-50 dark:has-[:checked]:border-zinc-100 dark:has-[:checked]:bg-zinc-800/60`.
+   - **Layout:** `mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3`. Each option is a `<label>` card (`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-500 px-3.5 py-2.5 text-sm font-medium`) containing a visible native `<input type="radio" name="weekStart" value="..." />`. Selected option highlights with `has-[:checked]:border-zinc-900 has-[:checked]:bg-zinc-50 dark:has-[:checked]:border-zinc-100 dark:has-[:checked]:bg-zinc-800/60`.
 
 4. **Submit row**
    - Flex row (`mt-6 flex flex-wrap items-center gap-4`).
