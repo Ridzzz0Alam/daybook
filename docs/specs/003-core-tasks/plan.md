@@ -91,7 +91,7 @@ Every table has `id uuid pk` (UUIDv7), `user_id uuid not null references users o
 | `(user_id, list_id, position, id)` where open, not deleted, no parent | a list page, a board |
 | `(user_id, list_id, completed_at desc, id)` where completed, not deleted, no parent | the "Completed" section |
 | `(user_id, list_id, position)` | neighbours for a move |
-| `(parent_id, position)` | subtasks |
+| `(user_id, parent_id, position)` where `parent_id` is not null | subtasks |
 | `(user_id, deleted_at desc, id)` where `deletion_id = id` | trash (`lists` has the same) |
 | GIN `(search)` | search |
 | `task_tags (task_id)`, and its primary key | a task's tags, a tag's tasks |
