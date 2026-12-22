@@ -32,19 +32,21 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
-### 2026-12-22, Claude Opus 5.6, task 003-T5, second review applied, one change to review
+### 2026-12-22, Claude Opus 5.6, task 003-T5, second review applied, two changes to review
 - T4 is merged (`707f3e2`): CI and the production deploy passed, and `/api/health` answers 200. `main` is merged into this branch.
 - Gemini Neon reviewed `e0695ca..d930d14`: nothing blocking, two nits, both applied in their own commits. Saving again after a lost
   answer no longer adds a second list or folder; the skip link cannot be reached behind the open drawer.
 - New, decided by the human: adding a list opens it (`01322c1`). The drawer closes and the focus goes to the page. Adding a folder
   stays where it is. `ui.md` says so. This is not from the review, so it needs a second review before the merge (rule 6).
-- Tests added: e2e for a lost answer (list and folder), the skip link behind the drawer, and opening a new list by keyboard at both
+- Also new: Escape pressed right after opening a "…" menu closed the drawer too (`7738c92`). The menu shows just before it takes the
+  focus. CI found it: the keyboard test passed only on its second try. This needs a second review as well.
+- Tests added: e2e for that Escape, for a lost answer (list and folder), the skip link behind the drawer, and opening a new list by keyboard at both
   sizes. They failed before the changes.
 - The tests wait up to 15 seconds for a new list's page. On a server that has just started, the first save took just over 5 seconds: it
   waits for the time zone to be saved first. The trace showed the page arriving; it did not hang.
 - Known limit: if the answer was lost and the user changes the name before saving again, the list keeps the first name.
-- Checks: lint, typecheck, unit, integration and all 43 e2e against a production build pass locally.
-- Next step: Gemini Neon reviews `01322c1`, then the merge.
+- Checks: lint, typecheck, unit, integration and all 44 e2e against a production build pass locally.
+- Next step: Gemini Neon reviews `01322c1` and `7738c92`, then the merge.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, Claude Opus 5.6, task 003-T5, ready for review
