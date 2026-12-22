@@ -32,6 +32,24 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-22, Claude Opus 5.6, task 003-T3, ready for review
+- T2 is merged (`b285212`): CI and the production deploy passed, `/api/health` answers 200, and Neon `dev` is migrated.
+- Done: the `lists` service. Inbox on first use; create, rename and move lists and folders; move a list into or out of a
+  folder; delete a folder and keep its lists. No screen uses it yet (T5). No schema change.
+- Tests added: unit tests for names and for failure results; integration tests for every function, including two Inbox
+  creations at once, two moves to the same place at once, a failure halfway through deleting a folder, other users' ids,
+  and `describeIsolation` for every export.
+- Checks: lint, typecheck, 179 unit and 130 integration tests pass locally. With the lock removed, four tests fail.
+- Dependencies: added `fractional-indexing` 4.0.0 here and not in T4, because ordering lists needs it already.
+- Changed for all integration tests: the time limit is 15 seconds instead of 5 (`vitest.config`). Tests of a service need
+  many round trips, and CI is about 130 ms from the database.
+- Not spelled out in the plan, please check: renaming or moving the Inbox answers `not_found`; sending the same "create"
+  twice answers with the existing list and does not change it; lists share one order across folders.
+- Decisions made: DEVLOG, "What to lock when lists change places".
+- Next step: Gemini Neon's review. Rule 4 asks the human to read a diff that touches `userId` scoping. This branch adds new
+  scoped queries, so the human reads it too.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
 ### 2026-12-22, Claude Opus 5.6, task 003-T2, approved for merge
 - Gemini Neon reviewed `95c41d7..93e6708`: no findings, so nothing to apply. The human read the diff and said it may merge
   (rule 4). CI passed on the reviewed head. T2 ticked.
