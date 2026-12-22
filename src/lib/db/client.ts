@@ -7,22 +7,24 @@ import { getEnv } from "@/lib/env";
 /** The app's client, or a transaction it opened: queries take either. */
 export type Db = PgDatabase<NodePgQueryResultHKT>;
 
+export type NeonAddress = "pooled" | "direct";
+
 /**
- * The address the app connects to. `DATABASE_URL` is Neon's direct address, which migrations need; the app goes
- * through Neon's pooler, so that many function instances do not use up the database's connections (ADR 0009).
+ * Neon gives each database two addresses. The app uses the pooled one, so that many function instances do not use
+ * up the database's connections; migrations use the direct one (ADR 0009). Other servers keep their address.
  */
-export function appConnectionString(databaseUrl: string): string {
+export function connectionStringFor(databaseUrl: string, address: NeonAddress): string {
   const url = new URL(databaseUrl);
   if (!url.hostname.endsWith(".neon.tech")) return databaseUrl;
-  url.hostname = url.hostname.replace(/^([^.]+?)(?:-pooler)?\./, "$1-pooler.");
+  url.hostname = url.hostname.replace(/^([^.]+?)(?:-pooler)?\./, address === "pooled" ? "$1-pooler." : "$1.");
   // pg already checks the certificate under `require`, but warns that its next major version will not.
   url.searchParams.set("sslmode", "verify-full");
   return url.href;
 }
 
-export function createPool(databaseUrl: string): Pool {
+export function createPool(databaseUrl: string, address: NeonAddress = "pooled"): Pool {
   const pool = new Pool({
-    connectionString: appConnectionString(databaseUrl),
+    connectionString: connectionStringFor(databaseUrl, address),
     max: 5,
     // Short, because an attached pool keeps the Vercel function awake until its idle connections close.
     idleTimeoutMillis: 5_000,
