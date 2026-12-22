@@ -4,6 +4,7 @@ import { instant, positionKey, softDelete, timestamps, tsvector } from "@/lib/db
 import { users } from "@/modules/auth/db/schema";
 import { listColumns, lists } from "@/modules/lists/db/schema";
 import { tags } from "@/modules/tags/db/schema";
+import type { Priority } from "../domain/tasks";
 
 /**
  * Tasks and subtasks (rows with a `parent_id`). `completed_at` says whether a task is done. `priority` is 0 none,
@@ -21,7 +22,7 @@ export const tasks = pgTable(
     columnId: uuid("column_id"),
     title: text("title").notNull(),
     notes: text("notes").notNull().default(""),
-    priority: smallint("priority").notNull().default(0),
+    priority: smallint("priority").$type<Priority>().notNull().default(0),
     position: positionKey("position").notNull(),
     completedAt: instant("completed_at"),
     ...softDelete,

@@ -8,6 +8,7 @@ import type { Db } from "./client";
 export const moveTargetSchema = z.discriminatedUnion("place", [
   z.object({ place: z.literal("after"), id: z.uuidv7() }),
   z.object({ place: z.literal("before"), id: z.uuidv7() }),
+  z.object({ place: z.literal("start") }),
   z.object({ place: z.literal("end") }),
 ]);
 
@@ -39,6 +40,7 @@ export async function findPosition(
     return row?.key == null ? null : String(row.key);
   };
 
+  if (target.place === "start") return generateKeyBetween(null, await nearest(min));
   if (target.place === "end") return generateKeyBetween(await nearest(max), null);
 
   const [neighbour] = await db

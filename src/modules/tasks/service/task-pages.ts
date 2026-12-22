@@ -1,0 +1,82 @@
+import { z } from "zod";
+import { getDb } from "@/lib/db/client";
+import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
+import { hasList } from "@/modules/lists/service/in-transaction";
+import { findCompletedTasks, findOpenTasks, findSubtasks, findTaskDetail } from "../db/queries";
+import type { Task, TaskDetail } from "../domain/tasks";
+
+export const PAGE_SIZE = 100;
+
+/** Where the next page starts: after this row. A page is never "skip 100", which repeats or misses rows (plan.md). */
+const openCursorSchema = z.object({ position: z.string().regex(/^[0-9A-Za-z]+$/), id: z.uuidv7() });
+const completedCursorSchema = z.object({ completedAt: z.coerce.date(), id: z.uuidv7() });
+
+export type OpenCursor = z.infer<typeof openCursorSchema>;
+export type CompletedCursor = z.infer<typeof completedCursorSchema>;
+
+/** `next` is `null` on the last page. */
+export type TaskPage<Cursor> = { tasks: Task[]; next: Cursor | null };
+
+const openPageSchema = z.object({ listId: z.uuidv7(), after: openCursorSchema.optional() });
+const completedPageSchema = z.object({ listId: z.uuidv7(), after: completedCursorSchema.optional() });
+const idSchema = z.object({ id: z.uuidv7() });
+
+/** `rows` has one more than fits, if there is a next page. */
+function toPage<Cursor>(rows: Task[], cursorOf: (last: Task) => Cursor): TaskPage<Cursor> {
+  const tasks = rows.slice(0, PAGE_SIZE);
+  const last = tasks.at(-1);
+  return { tasks, next: rows.length > PAGE_SIZE && last ? cursorOf(last) : null };
+}
+
+/** Open tasks of a list, in the user's order, without subtasks. */
+export async function getOpenTasks(userId: string, input: unknown): Promise<ServiceResult<TaskPage<OpenCursor>>> {
+  const parsed = openPageSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { listId, after } = parsed.data;
+
+  const db = getDb();
+  const [listExists, rows] = await Promise.all([
+    hasList(db, userId, listId),
+    findOpenTasks(db, userId, listId, after, PAGE_SIZE + 1),
+  ]);
+  if (!listExists) return notFound;
+  return { ok: true, ...toPage(rows, ({ position, id }) => ({ position, id })) };
+}
+
+/** Completed tasks of a list, most recently completed first, without subtasks. */
+export async function getCompletedTasks(
+  userId: string,
+  input: unknown,
+): Promise<ServiceResult<TaskPage<CompletedCursor>>> {
+  const parsed = completedPageSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { listId, after } = parsed.data;
+
+  const db = getDb();
+  const [listExists, rows] = await Promise.all([
+    hasList(db, userId, listId),
+    findCompletedTasks(db, userId, listId, after, PAGE_SIZE + 1),
+  ]);
+  if (!listExists) return notFound;
+  return {
+    ok: true,
+    ...toPage(rows, ({ completedAt, id }) => {
+      if (!completedAt) throw new Error("An open task is on a page of completed tasks");
+      return { completedAt, id };
+    }),
+  };
+}
+
+/** One task or subtask with its notes and all its subtasks, open and completed. */
+export async function getTask(
+  userId: string,
+  input: unknown,
+): Promise<ServiceResult<{ task: TaskDetail; subtasks: Task[] }>> {
+  const parsed = idSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { id } = parsed.data;
+
+  const db = getDb();
+  const [task, subtasks] = await Promise.all([findTaskDetail(db, userId, id), findSubtasks(db, userId, id)]);
+  return task ? { ok: true, task, subtasks } : notFound;
+}

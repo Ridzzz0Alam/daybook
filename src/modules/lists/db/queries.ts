@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { findPosition, type MoveTarget } from "@/lib/db/ordering";
 import { uuidv7 } from "@/lib/ids/uuidv7";
@@ -18,6 +18,10 @@ const folderFields = { id: folders.id, name: folders.name };
 /** One list the user can change: theirs, not in the trash, and not the Inbox. */
 function editableList(userId: string, id: string) {
   return and(eq(lists.userId, userId), eq(lists.id, id), eq(lists.isInbox, false), isNull(lists.deletedAt));
+}
+
+function liveLists(userId: string, ids: string[]) {
+  return and(eq(lists.userId, userId), inArray(lists.id, ids), isNull(lists.deletedAt));
 }
 
 function ownFolder(userId: string, id: string) {
@@ -44,6 +48,23 @@ export async function findLists(db: Db, userId: string): Promise<List[]> {
 export async function findList(db: Db, userId: string, id: string): Promise<List | undefined> {
   const [row] = await db.select(listFields).from(lists).where(editableList(userId, id));
   return row;
+}
+
+/** Which of these lists exist and are not in the trash. The Inbox counts. */
+export async function findLiveListIds(db: Db, userId: string, ids: string[]): Promise<string[]> {
+  const rows = await db.select({ id: lists.id }).from(lists).where(liveLists(userId, ids));
+  return rows.map((row) => row.id);
+}
+
+/** Like `findLiveListIds`, and locks the rows. Always in id order, so that two callers cannot wait for each other. */
+export async function lockLiveLists(tx: Db, userId: string, ids: string[]): Promise<string[]> {
+  const rows = await tx
+    .select({ id: lists.id })
+    .from(lists)
+    .where(liveLists(userId, ids))
+    .orderBy(asc(lists.id))
+    .for("no key update");
+  return rows.map((row) => row.id);
 }
 
 /** Does nothing if the user already has an Inbox: a unique index allows only one, also for two tabs at once. */
