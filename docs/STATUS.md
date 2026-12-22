@@ -5,7 +5,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ## Current state
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
-- **Active spec:** none approved. Spec 003 (core tasks) is being drafted.
+- **Active spec:** none approved. `docs/specs/003-core-tasks/` (spec, plan, tasks) waits for the human's approval.
 - **Active tasks:** none. Spec 002 is closed. No Phase 2 code before the human approves spec 003 and its plan.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -31,6 +31,19 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, spec 003 plan and tasks written
+- Done: Gemini Neon approved `docs/002-close` with no findings; merged as `ab87bb1`. The human answered spec 003's
+  questions (all recommended). Wrote `plan.md`, `tasks.md` (T0 to T12) and ADRs 0009 to 0012, all proposed.
+- Tried on Neon `test`, in a transaction that was rolled back: the planned indexes, search setup and queries on 20,000
+  rows. Results are in `plan.md`.
+- Spec changed after the answers: a search matching most tasks may scan the table (still under 50 ms); paging covers
+  changes in the same tab; two trash rules added for items that were deleted separately.
+- Owners: every coding task is Claude Code's, as the human decided on 2026-12-22 (DeepSeek gets no tasks after 002-T7).
+  The team tables in AGENTS.md, WORKFLOW.md and PLAN.md still list DeepSeek; changing them needs the human's word.
+- Tests added: none (docs only).
+- Next step: Gemini Neon reviews this branch; the human approves the spec, the plan and the ADRs. No code before that.
+- Commands to verify: none (docs only).
 
 ### 2026-12-22, Claude Opus 5.6, spec 002 closed, Phase 1 done
 - Done: Gemini Neon approved `docs/002-t8-results` with no findings; merged as `d075339`. Checked every acceptance

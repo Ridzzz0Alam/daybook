@@ -1,6 +1,6 @@
 # 003: Core tasks, spec
 
-- **Status:** draft
+- **Status:** draft; open questions answered 2026-12-22, waiting for approval together with plan.md
 - **Phase:** 2, Core tasks
 
 ## Problem
@@ -22,8 +22,6 @@ fast after years of use, and a wrong click must not lose work.
 
 ## Acceptance criteria
 
-Criteria marked **(Qn)** depend on an open question below and are written with the recommended answer.
-
 ### Lists and folders
 
 - [ ] Every user has an Inbox, without setting it up. It cannot be renamed, deleted or put in a folder. Two tabs
@@ -38,7 +36,7 @@ Criteria marked **(Qn)** depend on an open question below and are written with t
 
 - [ ] Typing a title and pressing Enter adds a task to the open list, and the field is ready for the next one. A title
       is 1 to 500 characters after trimming.
-- [ ] A task has a title, plain-text notes of up to 20,000 characters **(Q3)**, and a priority of none, low, medium or
+- [ ] A task has a title, plain-text notes of up to 20,000 characters, and a priority of none, low, medium or
       high (default none). All can be edited, and are still there after a reload.
 - [ ] A task can be completed and reopened. Completed tasks leave the open tasks and appear in a "Completed" section,
       most recently completed first.
@@ -47,7 +45,7 @@ Criteria marked **(Qn)** depend on an open question below and are written with t
 
 ### Subtasks
 
-- [ ] A task can have subtasks, one level deep **(Q2)**. A subtask has its own title, notes, priority and completed
+- [ ] A task can have subtasks, one level deep. A subtask has its own title, notes, priority and completed
       state, and its own order within its parent. A subtask cannot have subtasks.
 - [ ] Completing a task completes its open subtasks. Reopening it does not reopen them. Completing every subtask does
       not complete the task.
@@ -71,7 +69,7 @@ Criteria marked **(Qn)** depend on an open question below and are written with t
 ### List view and board view
 
 - [ ] Every list can be shown as a list or as a board, and remembers the choice.
-- [ ] A board shows the list's own columns **(Q1)**. The user can add, rename, reorder and delete columns. Tasks in no
+- [ ] A board shows the list's own columns. The user can add, rename, reorder and delete columns. Tasks in no
       column appear in a first column, "No column". Deleting a column keeps its tasks and moves them there.
 - [ ] Dragging a card changes its column and its position in one step: both are saved, or neither is.
 - [ ] Both views work from 360px wide, in light and dark mode, and with the keyboard only.
@@ -81,7 +79,7 @@ Criteria marked **(Qn)** depend on an open question below and are written with t
 - [ ] Search finds open and completed tasks, and subtasks, by words in the title or notes, in every list. Title
       matches come before notes matches. Tasks in the trash are not found.
 - [ ] The beginning of a word is enough ("inv" finds "invoice"), and upper and lower case and accents do not
-      matter ("cafe" finds "Café") **(Q4)**.
+      matter ("cafe" finds "Café").
 - [ ] Quotes, operators and other punctuation in the search never cause an error.
 
 ### Trash
@@ -90,17 +88,20 @@ Criteria marked **(Qn)** depend on an open question below and are written with t
 - [ ] The trash shows deleted tasks and lists, most recently deleted first. Anything in it can be restored, with what
       was deleted together with it, to where it was. A task whose list is itself deleted is restored to the Inbox.
 - [ ] Restoring a list does not bring back tasks that were deleted separately before it.
+- [ ] A subtask restored while its parent is in the trash or gone becomes an ordinary task. Deleting a task or list for
+      good leaves items that were deleted separately before it in the trash.
 - [ ] The user can delete one item for good or empty the trash, each after a confirmation that says it cannot be
-      undone. Nothing leaves the trash by itself **(Q5)**.
+      undone. Nothing leaves the trash by itself.
 
 ### Speed with 10,000 tasks
 
 Measured with a seed script: one user with 10,000 tasks, 5,000 of them in one list, next to a second user with as many.
 
 - [ ] Long lists load in pages. Scrolling to the end shows every task once, also when tasks are added, moved or
-      completed meanwhile.
+      completed in the same tab meanwhile. Changes from another tab may need a reload.
 - [ ] `EXPLAIN ANALYZE` shows an index scan for the queries behind a list page, a tag page, search and the trash. None
-      reads the whole task table, and each runs in under 50 ms in the database. The plans are recorded in the repo.
+      reads the whole task table, except a search whose words match most tasks, where that is the faster plan. Every
+      one, that search included, runs in under 50 ms in the database. The plans are recorded in the repo.
 - [ ] The 5,000-task list never has more than 200 task rows in the page, and dragging in it stays smooth: no frame
       longer than 50 ms on the developer's laptop, in a production build.
 
@@ -124,21 +125,7 @@ Measured with a seed script: one user with 10,000 tasks, 5,000 of them in one li
 
 ## Open questions
 
-For the human to answer before planning. The recommendation comes first in each.
-
-1. **Q1, what are the board's columns?** Recommended: columns the user makes for each list ("Ideas", "Doing",
-   "Waiting"), since each project has its own steps. It costs one more table. The alternative is fixed To do, Doing,
-   Done columns: simpler, but every list gets the same board.
-2. **Q2, how deep do subtasks go?** Recommended: one level. Deeper nesting makes ordering, dragging, completing and
-   later sync harder. Allowing it later is possible without changing stored tasks.
-3. **Q3, are notes plain text?** Recommended: yes for now. Markdown can be added later on top of the same stored text.
-4. **Q4, which languages will you write tasks in?** Recommended: language-neutral search on word beginnings. It works
-   the same in every language but does not know that "ran" and "run" are related. If you only write English, English
-   word forms can be matched instead.
-5. **Q5, may the trash keep things until you empty it?** Recommended: yes, until Phase 5 adds the planned 30-day
-   clean-up.
-6. **Q6, one spec or two?** Recommended: keep one spec, and order the tasks so that lists and tasks can be used on
-   production first, then order and trash, then tags, search and boards. Two specs would mean smaller plans to
-   approve, but the second would change tables the first had just created.
-7. **Q7, are the speed targets right?** 50 ms per query, 200 rows in the page and 50 ms per frame are proposals, chosen
-   to make "smooth" testable.
+- None. Decided by the human on 2026-12-22: board columns are made by the user for each list; subtasks are one level
+  deep; notes are plain text; search is language-neutral, on word beginnings; the trash keeps things until the user
+  empties it (automatic clean-up in Phase 5); Phase 2 is one spec, with lists and tasks usable on production first;
+  the speed targets are 50 ms per query, 200 task rows in the page and 50 ms per frame.
