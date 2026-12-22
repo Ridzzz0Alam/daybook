@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T4 (Claude Code).
+- **Active tasks:** 003-T4 (in review, on its own branch) and 003-T5 (Claude Code). The human asked to start T5 before T4 was merged.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,21 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 003-T5, ready for review
+- T0 is merged (`926c9ca`): CI and the production deploy passed, and `/api/health` answers 200. T5 does not need T4.
+- Done: colour tokens; the shell with a sidebar (a drawer below 1024px); `/app` is the Inbox, `/app/lists/[listId]` a list; add,
+  rename and order lists and folders; put a list in a folder; delete a folder. Settings work inside the shell.
+- Tests added: unit tests for the actions and for "Move up" and "Move down"; e2e for every action, by mouse and by keyboard only, at
+  360px dark and 1280px light, for a refused name, a failed save, a change to something gone, an unknown list and an ended
+  session. The auth and settings e2e pass, changed only where they named the old header and home page.
+- Checks: lint, typecheck, unit, integration, and all e2e against a production build pass locally.
+- Not spelled out in the design, please check: adding a list does not open it; an error stays above the lists when its row is gone;
+  the page shows only "No tasks yet.", because the design's second line points to the quick-add field, which comes in T6.
+- Not done / next step: the design's "…" menu in the header of a list page and the open-task counts come with T6. Gemini Neon's
+  review, which needs a look at the preview too. No rule 4 change: the queries are T3's.
+- Decisions made: DEVLOG, "Menus, dialogs and a drawer without a component library".
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, Claude Opus 5.6, review of 003-T0 (`ui.md`, parts A and B)
 - Gemini Neon wrote the design; Claude Code reviewed it. Every UI criterion in the spec has a screen or state. The contrast
