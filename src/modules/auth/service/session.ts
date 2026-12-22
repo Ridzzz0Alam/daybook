@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db/client";
 import { getAuthEnv } from "@/lib/env";
 import { createAuth, type Auth } from "./auth";
+import { deploymentOptions } from "./auth-options";
 
 export type SignedIn = { userId: string };
 
@@ -18,7 +19,7 @@ export function getAuth(): Auth {
     cachedAuth = createAuth({
       db: getDb(),
       secret: env.BETTER_AUTH_SECRET,
-      baseURL: env.BETTER_AUTH_URL,
+      ...deploymentOptions(env),
       google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
     });
   }

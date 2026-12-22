@@ -58,6 +58,7 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 | `BETTER_AUTH_SECRET` | For sign-in | Signs session cookies and encrypts stored Google tokens; at least 32 characters, a different value in every environment (`openssl rand -base64 32`) |
 | `BETTER_AUTH_URL` | For sign-in, except on previews | The app's own origin: `http://localhost:3000` locally, the production URL in production. Left unset on Vercel previews |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For sign-in | Google OAuth client `daybook-web` (runbook part F), the same client in every environment |
+| `OAUTH_PROXY_SECRET` | On Vercel only | Lets previews sign in through production's Google callback ([ADR 0006](docs/adr/0006-preview-sign-in.md)); one value shared by Production and Preview, at least 32 characters. Never set locally |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | No | Better Stack's Sentry-compatible DSN (same value for both). Without it the server and browser send no errors |
 | `ERROR_TEST_ENABLED` | No | Set to `"true"` only while testing error reporting: enables `/debug/error-test` and `POST /api/debug/error-test`; unset means both answer `404` |
 | `BETTERSTACK_LOGS_SOURCE_TOKEN`, `BETTERSTACK_LOGS_INGEST_HOST` | No (Phase 10) | Better Stack log source `daybook` |

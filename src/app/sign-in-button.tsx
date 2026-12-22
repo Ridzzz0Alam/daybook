@@ -40,7 +40,8 @@ export function SignInButton({ serverError }: { serverError: string | null }) {
       const { error: signInError } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/app",
-        errorCallbackURL: "/",
+        // Absolute: a preview's sign-in fails on production's callback, where "/" is production's landing.
+        errorCallbackURL: `${window.location.origin}/`,
       });
       if (signInError) {
         setBusy(false);

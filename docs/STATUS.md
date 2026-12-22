@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T8 (Claude Code, in a separate session) can start. It is the last task of this spec.
+- **Active tasks:** T8 (Claude Code) is on branch `feat/002-t8-preview-sign-in`, waiting for Gemini Neon's review and
+  the human's approval of the diff. It is the last task of this spec.
   T0 to T7 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -32,6 +33,29 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 002-T8, implementation and self-check
+- Done: previews sign in through production's Google callback (ADR 0006). `auth-options.ts` holds what differs between
+  local, production and preview; `env.ts` requires `OAUTH_PROXY_SECRET` (32 characters or more) on Vercel only. Better
+  Auth's errors now go to our landing (`onAPIError.errorURL`, the T5 note). The sign-in button sends an absolute error
+  URL, because cancelling on a preview would otherwise end on production's landing.
+- Tests added: unit tests for the environment rules and per-environment options; `oauth-proxy.integration.test.ts` runs
+  a preview and production together with only Google faked; one e2e test for the button's request. The relative
+  `callbackURL: "/app"` is tested end to end and returns to the preview, so it stays relative.
+- Checks: lint, typecheck, 156 unit, 55 integration and 31 e2e tests (production build) pass locally.
+- Checked on this branch's real preview, up to Google: it opens at both the branch URL and the deployment URL, both ask
+  Google for production's callback, and a foreign `callbackURL` gets 403. In Vercel, `OAUTH_PROXY_SECRET` is one entry
+  for Production and Preview (value not viewed).
+- **Not done, needs the merge first** (production must run the plugin): real sign-in on production and on a preview;
+  check that the preview's user and session are in Neon `dev` and not `main`; a real sign-in from a foreign host.
+  Record the results here and tick T8 on a small `docs/` branch. T8 stays unticked until then.
+- Decisions made: DEVLOG entry on the shared secret; ADR 0006 clarified: the secret, not production's host pattern, is
+  what stops a foreign host. The human approved keeping the pattern.
+- Problems noticed outside this task: the e2e test "clears the saved status after leaving and returning" (T7) failed
+  once ("Settings saved." never appeared), then passed 16 repeats and a full run. A full run on `main` passed too. Cause
+  not found.
+- Next step: Gemini Neon reviews; then the human reads the diff (rule 4).
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, Claude Opus 5.6, task 002-T7, review of DeepSeek's work, merged
 - Verdict: complete and close to `ui.md`; queries are scoped by `userId` and there is no schema change. DeepSeek's
