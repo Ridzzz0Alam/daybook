@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T4 and T8 (Claude Code) can start; T5 (Gemini Neon) can start. T0, T1, T2 and T3 are done.
+- **Active tasks:** T4 (Claude Code) in review on `feat/002-t4-tenancy-helper`; T8 (Claude Code) can start;
+  T5 (Gemini Neon) can start. T0, T1, T2 and T3 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +32,49 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.5, task 002-T4, implementation and self-check
+- Done:
+  - `src/test/auth.ts`: `createTestAuth()`, the app's `createAuth()` plus `testUtils()` with placeholder
+    Google values. Also `getTestHelpers()` (Neon `test`, random secret), `createTestUsers(n)` and
+    `deleteTestUsers(ids)`.
+  - `src/test/tenancy.ts`: `describeIsolation(service, cases)`, built on `checkIsolation()` and
+    `findMissingCases()`. User A seeds data and returns markers. B's result must contain neither A's id nor a
+    marker, and A's snapshot must be unchanged. Markers must appear in A's snapshot. Every exported function
+    needs a case (a type error and a failing test). How to use it: the last block of
+    `tenancy.integration.test.ts`.
+  - `e2e/fixtures/auth.ts`: the `signedInUser` fixture. It saves a user in the app's database and adds a
+    session cookie signed with the app's `BETTER_AUTH_SECRET`, then deletes the user after the test.
+    `playwright.config.ts` loads `.env.local`.
+  - CI e2e job: `BETTER_AUTH_SECRET` generated and masked per run, `BETTER_AUTH_URL=http://localhost:3000`,
+    placeholder Google values. No new repository secrets.
+  - ARCHITECTURE.md section 9 (tenant isolation, signed-in fixture).
+- Docs checked: Better Auth 1.7.30 `testUtils` in the installed source (`saveUser`, `getCookies`, cookie
+  signing and naming); Playwright fixtures and `addCookies` through Context7.
+- Tests added:
+  - `src/test/tenancy.test.ts`: `findMissingCases`, and the case type requiring one case per function.
+  - `src/test/tenancy.integration.test.ts`: scoped sample read and write pass; the same read and write without
+    the `userId` filter fail, each with its own message; a case whose markers are not in A's data fails;
+    one `describeIsolation` block.
+  - `e2e/auth-fixture.spec.ts`: with the fixture, `/api/auth/get-session` returns the user; without it, `null`.
+    No signed-in page exists until T6, so this endpoint stands in for one. 106 unit and integration tests and
+    6 e2e tests pass locally.
+- Manual: read-only count of `test-%@example.test` users in Neon `dev` after the local e2e run: 0.
+- Self-check (does not count as a review): the React hooks lint rule flagged Playwright's `use` callback;
+  renamed to `provide`.
+- Not done / next step: second review (Gemini Neon), then the human reads the diff (rule 4: `userId` scoping)
+  before the merge.
+  - Locally the signed-in fixture writes a short-lived user to the app's database (Neon `dev`), as the task
+    says, and deletes it after the test. In CI it is the `test` branch.
+  - Locally `pnpm test:e2e` cannot start its own server, because `pnpm` is not on PATH here. Start
+    `corepack pnpm dev` first; Playwright reuses it.
+- Decisions made: DEVLOG "The tenant-isolation check looks for leaked data, not for an empty result".
+- Problems noticed outside this task:
+  - Dependabot alert 1 (moderate): `esbuild` 0.18.20 via `drizzle-kit` → `@esbuild-kit/*`. It affects only the
+    esbuild dev server. Needs its own task.
+  - `pnpm check` calls `pnpm` inside its script, so it fails where only `corepack pnpm` works (this machine).
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`,
+  `corepack pnpm test:e2e` (with `corepack pnpm dev` running locally)
 
 ### 2026-12-22, Claude Opus 5.5, task 002-T3, merged
 - Done: the human read the diff and said it may merge (rule 4). Ticked T3 and merged
