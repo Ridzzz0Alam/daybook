@@ -56,8 +56,61 @@ describe("parseAuthEnv", () => {
     GOOGLE_CLIENT_SECRET: "client-secret",
   };
 
-  it("returns the sign-in variables, without VERCEL_ENV", () => {
-    expect(parseAuthEnv({ ...local, VERCEL_ENV: "production" })).toEqual(local);
+  const proxySecret = "p".repeat(32);
+  const production = { ...local, VERCEL_ENV: "production", OAUTH_PROXY_SECRET: proxySecret };
+  const preview = {
+    ...local,
+    BETTER_AUTH_URL: undefined,
+    VERCEL_ENV: "preview",
+    OAUTH_PROXY_SECRET: proxySecret,
+    VERCEL_URL: "daybook-abc123-scope.vercel.app",
+    VERCEL_BRANCH_URL: "daybook-git-topic-scope.vercel.app",
+    VERCEL_PROJECT_PRODUCTION_URL: "daybook.example.test",
+  };
+
+  it.each([undefined, "", "development"])("reads the local variables when VERCEL_ENV is %j", (vercelEnv) => {
+    expect(parseAuthEnv({ ...local, VERCEL_ENV: vercelEnv })).toEqual({ ...local, deployment: "local" });
+  });
+
+  it("leaves the proxy secret out locally, even when it is set", () => {
+    expect(parseAuthEnv({ ...local, OAUTH_PROXY_SECRET: proxySecret })).not.toHaveProperty("OAUTH_PROXY_SECRET");
+  });
+
+  it("reads the production variables", () => {
+    expect(parseAuthEnv(production)).toEqual({
+      ...local,
+      OAUTH_PROXY_SECRET: proxySecret,
+      deployment: "production",
+    });
+  });
+
+  it.each([production, preview])("requires OAUTH_PROXY_SECRET of at least 32 characters on $VERCEL_ENV", (env) => {
+    for (const missing of [undefined, ""]) {
+      expect(() => parseAuthEnv({ ...env, OAUTH_PROXY_SECRET: missing })).toThrow("OAUTH_PROXY_SECRET is missing");
+    }
+    expect(() => parseAuthEnv({ ...env, OAUTH_PROXY_SECRET: "p".repeat(31) })).toThrow(
+      "OAUTH_PROXY_SECRET must be at least 32 characters",
+    );
+  });
+
+  it.each(["VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"])("requires %s on a preview", (name) => {
+    expect(() => parseAuthEnv({ ...preview, [name]: undefined })).toThrow(`${name} is missing`);
+  });
+
+  it.each(["VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"])(
+    "refuses a URL or a wildcard as %s",
+    (name) => {
+      for (const value of ["https://daybook.example.test", "*.vercel.app"]) {
+        expect(() => parseAuthEnv({ ...preview, [name]: value })).toThrow(`${name} must be a host name`);
+      }
+    },
+  );
+
+  it.each([undefined, ""])("accepts a preview without a branch URL (%j)", (branchUrl) => {
+    expect(parseAuthEnv({ ...preview, VERCEL_BRANCH_URL: branchUrl })).toMatchObject({
+      deployment: "preview",
+      VERCEL_BRANCH_URL: undefined,
+    });
   });
 
   it("does not need the database or Sentry variables", () => {
@@ -90,10 +143,10 @@ describe("parseAuthEnv", () => {
     },
   );
 
-  it("lets a preview leave BETTER_AUTH_URL unset, since it comes from the request host", () => {
-    const env = parseAuthEnv({ ...local, VERCEL_ENV: "preview", BETTER_AUTH_URL: undefined });
+  it("never uses BETTER_AUTH_URL on a preview, since the base URL is the request host", () => {
+    const env = parseAuthEnv({ ...preview, BETTER_AUTH_URL: "https://daybook.example.test" });
 
-    expect(env.BETTER_AUTH_URL).toBeUndefined();
+    expect(env).not.toHaveProperty("BETTER_AUTH_URL");
   });
 
   it.each(["localhost", "ftp://localhost:3000"])("rejects a BETTER_AUTH_URL of %s", (url) => {
@@ -105,15 +158,17 @@ describe("parseAuthEnv", () => {
   it("accepts an https BETTER_AUTH_URL", () => {
     const url = "https://daybook.example.test";
 
-    expect(parseAuthEnv({ ...local, BETTER_AUTH_URL: url }).BETTER_AUTH_URL).toBe(url);
+    expect(parseAuthEnv({ ...local, BETTER_AUTH_URL: url })).toMatchObject({ BETTER_AUTH_URL: url });
   });
 
   it("never puts a secret value in its error message", () => {
     const secret = "s".repeat(31);
 
-    expect(() => parseAuthEnv({ ...local, BETTER_AUTH_SECRET: secret })).toThrow(
-      expect.objectContaining({ message: expect.not.stringContaining(secret) }),
-    );
+    for (const name of ["BETTER_AUTH_SECRET", "OAUTH_PROXY_SECRET"]) {
+      expect(() => parseAuthEnv({ ...production, [name]: secret })).toThrow(
+        expect.objectContaining({ message: expect.not.stringContaining(secret) }),
+      );
+    }
   });
 });
 

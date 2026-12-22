@@ -111,6 +111,15 @@ Better Auth (ADR 0002) runs in the app, built by `createAuth()` in `src/modules/
 - `getSession()` returns `{ userId }` or `null`.
 - `requireSession()` returns `{ userId }` or redirects to `/`.
 
+`deploymentOptions()` (`src/modules/auth/service/auth-options.ts`) holds what differs per environment (ADR 0006):
+
+- Local signs in directly with a localhost callback and has no proxy secret.
+- Production signs in directly too, and trusts its own origin and this project's preview hosts. It also runs
+  Better Auth's `oAuthProxy`, to answer Google's callback for previews: it exchanges the code and hands the profile,
+  encrypted with `OAUTH_PROXY_SECRET`, to the preview. It writes nothing to its own database for them.
+- A preview takes its base URL from the request host, which must be its `VERCEL_BRANCH_URL` or `VERCEL_URL`; any
+  other host is an error. It creates the user and session in its own database (Neon `dev`).
+
 `/api/auth/[...all]` serves Better Auth's handler, and `src/modules/auth/client.ts` is the browser client.
 Tests build their own instance with Better Auth's `testUtils()` plugin on the `test` branch.
 

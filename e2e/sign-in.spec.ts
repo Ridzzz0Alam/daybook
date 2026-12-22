@@ -29,6 +29,19 @@ test("an unknown callback error shows the generic message", async ({ page }) => 
   await expect(page.getByText("unexpected_code")).toHaveCount(0);
 });
 
+test("sign-in asks to return to this site's landing on an error, and to /app on success", async ({ page, baseURL }) => {
+  await page.route("**/api/auth/sign-in/social", () => new Promise<void>(() => {}));
+  await page.goto("/");
+
+  const request = page.waitForRequest("**/api/auth/sign-in/social");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+
+  expect((await request).postDataJSON()).toMatchObject({
+    callbackURL: "/app",
+    errorCallbackURL: `${baseURL}/`,
+  });
+});
+
 test("retrying clears the callback error", async ({ page }) => {
   await page.route("**/api/auth/sign-in/social", () => new Promise<void>(() => {}));
   await page.goto("/?error=access_denied");

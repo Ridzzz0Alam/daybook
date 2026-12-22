@@ -1,16 +1,17 @@
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { oAuthProxy } from "better-auth/plugins";
 import type { GoogleOptions } from "better-auth/social-providers";
 import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { authSchema } from "../db/schema";
+import type { DeploymentOptions } from "./auth-options";
 
-export type AuthConfig<Plugins extends BetterAuthPlugin[] = []> = {
+export type AuthConfig<Plugins extends BetterAuthPlugin[] = []> = Partial<DeploymentOptions> & {
   db: Db;
   secret: string;
-  /** Unset only on a Vercel preview, where spec 002 T8 derives it from the request host. */
-  baseURL: string | undefined;
+  baseURL: DeploymentOptions["baseURL"];
   google: GoogleOptions;
   /** Plugins that run before `nextCookies()`, such as `testUtils()` in tests; never shipped by the app. */
   plugins?: Plugins;
@@ -24,6 +25,9 @@ export function createAuth<Plugins extends BetterAuthPlugin[] = []>(config: Auth
   return betterAuth({
     secret: config.secret,
     baseURL: config.baseURL,
+    trustedOrigins: config.trustedOrigins,
+    // Our landing shows the error, also when Better Auth has lost the sign-in state.
+    onAPIError: { errorURL: "/" },
     database: drizzleAdapter(config.db, {
       provider: "pg",
       schema: authSchema,
@@ -33,6 +37,8 @@ export function createAuth<Plugins extends BetterAuthPlugin[] = []>(config: Auth
     }),
     advanced: {
       database: { generateId: () => uuidv7() },
+      // The default everywhere except under NODE_ENV=test, where Better Auth would skip the check.
+      disableOriginCheck: false,
     },
     socialProviders: { google: config.google },
     // Encrypts the access and refresh tokens. Better Auth does not encrypt the id token, and Daybook never
@@ -46,7 +52,11 @@ export function createAuth<Plugins extends BetterAuthPlugin[] = []>(config: Auth
     },
     // The session cookie cache stays off (the default), so a deleted session is signed out on the next request.
     // nextCookies() must be the last plugin.
-    plugins: [...(config.plugins ?? []), nextCookies()],
+    plugins: [
+      ...(config.oauthProxy ? [oAuthProxy(config.oauthProxy)] : []),
+      ...(config.plugins ?? []),
+      nextCookies(),
+    ],
   });
 }
 

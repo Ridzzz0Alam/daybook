@@ -19,7 +19,7 @@ export const test = base.extend<{ signedInUser: SignedInUser }, { authHelpers: T
     async ({}, provide) => {
       const env = parseEnv(process.env);
       const authEnv = parseAuthEnv(process.env);
-      if (!authEnv.BETTER_AUTH_URL) throw new Error("BETTER_AUTH_URL must be set for e2e tests");
+      if (authEnv.deployment !== "local") throw new Error("VERCEL_ENV must not be set for e2e tests");
       await provide(
         await getTestHelpersFor({
           db: createDb(env.DATABASE_URL),
