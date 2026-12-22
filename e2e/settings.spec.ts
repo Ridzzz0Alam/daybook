@@ -28,7 +28,7 @@ test.describe("time zone detection (browser zone Asia/Tokyo)", () => {
     signedInUser,
   }) => {
     await page.goto("/app");
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome to Daybook" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
 
     await expect.poll(async () => (await readStoredSettings(signedInUser.id))?.timeZone).toBe(
       "Asia/Tokyo",
@@ -41,7 +41,7 @@ test.describe("time zone detection (browser zone Asia/Tokyo)", () => {
       .values({ userId: signedInUser.id, timeZone: "Europe/London", weekStart: 1 });
 
     await page.goto("/app");
-    await expect(page.getByRole("link", { name: "Manage time zone and week start" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
     await page.goto("/app/settings");
 
     await expect(page.getByLabel("Time zone")).toHaveValue("Europe/London");
@@ -52,9 +52,9 @@ test.describe("time zone detection (browser zone Asia/Tokyo)", () => {
 test.describe("settings page (browser zone Europe/Paris)", () => {
   test.use({ timezoneId: "Europe/Paris" });
 
-  test("is linked from /app and marked active in the nav", async ({ page, signedInUser }) => {
+  test("is linked from the sidebar and marked active there", async ({ page, signedInUser }) => {
     await page.goto("/app");
-    await page.getByRole("link", { name: "Manage time zone and week start" }).click();
+    await page.getByRole("link", { name: "Settings" }).click();
 
     await expect(page).toHaveURL("/app/settings");
     await expect(page).toHaveTitle("Settings — Daybook");
@@ -63,7 +63,7 @@ test.describe("settings page (browser zone Europe/Paris)", () => {
       "aria-current",
       "page",
     );
-    await expect(page.getByRole("link", { name: "Home" })).not.toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Inbox" })).not.toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -125,7 +125,7 @@ test.describe("settings page (browser zone Europe/Paris)", () => {
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.locator("main").getByRole("status")).toHaveText("Settings saved.");
 
-    await page.getByRole("link", { name: "Home" }).click();
+    await page.getByRole("link", { name: "Inbox" }).click();
     await expect(page).toHaveURL("/app");
     await page.getByRole("link", { name: "Settings" }).click();
     await expect(page).toHaveURL("/app/settings");

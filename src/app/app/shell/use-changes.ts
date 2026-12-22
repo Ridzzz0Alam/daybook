@@ -1,0 +1,83 @@
+"use client";
+
+import { unstable_rethrow } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  CHANGE_ERROR_MESSAGE,
+  type ChangeResult,
+  GONE_ERROR_MESSAGE,
+  NAME_ERROR_MESSAGE,
+} from "../lists/change-result";
+
+/** What is open in the sidebar: a form in place of a row, or a dialog. Only one at a time. */
+export type Editing =
+  | { kind: "new-list"; folderId: string | null }
+  | { kind: "new-folder" }
+  | { kind: "rename"; id: string }
+  | { kind: "move-list"; id: string }
+  | { kind: "delete-folder"; id: string };
+
+const MESSAGES = {
+  saved: null,
+  invalid: NAME_ERROR_MESSAGE,
+  not_found: GONE_ERROR_MESSAGE,
+  failed: CHANGE_ERROR_MESSAGE,
+};
+
+/** The id of the "New list" button, which is always there to take the focus. */
+export const NEW_LIST = "new-list";
+
+/** Runs one change at a time, and keeps track of what is open, what went wrong and where the focus goes next. */
+export function useChanges() {
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [busy, startTransition] = useTransition();
+  const focusNext = useRef<string | null>(null);
+
+  // Rows and forms replace each other, which would drop the focus. It moves once the new rows are on the page.
+  useEffect(() => {
+    if (busy || !focusNext.current) return;
+    (document.getElementById(focusNext.current) ?? document.getElementById(NEW_LIST))?.focus();
+    focusNext.current = null;
+  }, [busy, editing]);
+
+  function open(next: Editing) {
+    if (busy) return;
+    setError(null);
+    setEditing(next);
+  }
+
+  function close(focusId: string) {
+    focusNext.current = focusId;
+    setError(null);
+    setEditing(null);
+  }
+
+  function run(change: () => Promise<ChangeResult>, done: { announce: string; focusId: string }) {
+    if (busy) return;
+    setError(null);
+    setAnnouncement("");
+    // The refreshed lists and this state show together, when the transition ends.
+    startTransition(async () => {
+      let result: ChangeResult | "failed";
+      try {
+        result = await change();
+      } catch (thrown) {
+        // The action redirects to `/` when the session has ended; that arrives here as an error for Next.js.
+        unstable_rethrow(thrown);
+        result = "failed";
+      }
+      startTransition(() => {
+        setError(MESSAGES[result]);
+        // The form stays open for another try, unless what it is about is gone: its row, and so the form, is too.
+        if (result === "invalid" || result === "failed") return;
+        focusNext.current = done.focusId;
+        setEditing(null);
+        if (result === "saved") setAnnouncement(done.announce);
+      });
+    });
+  }
+
+  return { editing, error, announcement, busy, open, close, run };
+}
