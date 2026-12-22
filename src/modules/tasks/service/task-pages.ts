@@ -9,7 +9,11 @@ export const PAGE_SIZE = 100;
 
 /** Where the next page starts: after this row. A page is never "skip 100", which repeats or misses rows (plan.md). */
 const openCursorSchema = z.object({ position: z.string().regex(/^[0-9A-Za-z]+$/), id: z.uuidv7() });
-const completedCursorSchema = z.object({ completedAt: z.coerce.date(), id: z.uuidv7() });
+const completedCursorSchema = z.object({
+  // A `Date` from code on the server, or its JSON form from a browser.
+  completedAt: z.union([z.date(), z.iso.datetime().transform((text) => new Date(text))]),
+  id: z.uuidv7(),
+});
 
 export type OpenCursor = z.infer<typeof openCursorSchema>;
 export type CompletedCursor = z.infer<typeof completedCursorSchema>;

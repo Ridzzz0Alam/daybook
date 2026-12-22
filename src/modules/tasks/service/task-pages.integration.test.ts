@@ -145,9 +145,9 @@ describe("getCompletedTasks", () => {
     const [listId, theirs] = await Promise.all([seedList(userId), seedList(otherId)]);
 
     expect(await getCompletedTasks(userId, { listId: theirs })).toEqual(missing);
-    expect(await getCompletedTasks(userId, { listId, after: { completedAt: "soon", id: uuidv7() } })).toEqual(
-      invalid("after"),
-    );
+    for (const completedAt of ["soon", "", null, 0]) {
+      expect(await getCompletedTasks(userId, { listId, after: { completedAt, id: uuidv7() } })).toEqual(invalid("after"));
+    }
   });
 });
 

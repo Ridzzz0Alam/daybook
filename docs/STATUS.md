@@ -32,6 +32,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-22, Claude Opus 5.6, task 003-T4, second review applied
+- Gemini Neon reviewed `184512b..1076f5b`: no bugs, one nit. Applied: a cursor for completed tasks now refuses an empty or missing
+  date instead of reading it as 1970. The commit only applies that suggestion, so no new second review is needed (rule 6).
+- Tests added: the four wrong dates in the cursor test.
+- Next step: the human reads the diff and says whether it may merge (rule 4).
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
 ### 2026-12-22, Claude Opus 5.6, task 003-T4, ready for review
 - T3 is merged (`eedd30d`): CI and the production deploy passed, and `/api/health` answers 200.
 - Done: the `tasks` service. Create, edit, complete, reopen; subtasks; move within a list and to another list; pages of open and
