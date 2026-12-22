@@ -111,7 +111,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
     for the proxy's path decisions.
   - Depends on: T4, T5.
 
-- [ ] **T7: User settings and time zone detection**
+- [x] **T7: User settings and time zone detection**
   - Owner: DeepSeek
   - Reviewers: Claude Code (review and fix), then Gemini Neon
   - Do: `src/modules/settings` domain and service on the existing `user_settings` table, with no schema change.

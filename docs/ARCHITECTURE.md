@@ -115,7 +115,7 @@ Better Auth (ADR 0002) runs in the app, built by `createAuth()` in `src/modules/
 Tests build their own instance with Better Auth's `testUtils()` plugin on the `test` branch.
 
 Signed-in pages live under `/app`. `src/proxy.ts` only sends `/app` paths with no session cookie to `/`; it never
-redirects `/`. Every `/app` layout and page calls `requireSession()`, and `/` calls `getSession()` on the server
+redirects `/`, and lets server actions through to their own session check. Every `/app` layout and page calls `requireSession()`, and `/` calls `getSession()` on the server
 and redirects signed-in users to `/app`, so an expired or deleted session cookie shows the signed-out landing
 without a redirect loop. Session and search-parameter reads sit inside `<Suspense>` because Cache Components
 streams the static shell first.

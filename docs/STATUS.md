@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T8 (Claude Code) can start. T7 (DeepSeek) is implemented on `feat/002-t7-user-settings` and
-  waiting for review. T0 to T6 are done.
+- **Active tasks:** T8 (Claude Code, in a separate session) can start. It is the last task of this spec.
+  T0 to T7 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -32,6 +32,29 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 002-T7, review of DeepSeek's work, merged
+- Verdict: complete and close to `ui.md`; queries are scoped by `userId` and there is no schema change. DeepSeek's
+  work ends at `e40ff0c`; the fixes are separate commits after it.
+- Fixed:
+  1. After a save, the form went back to the old values on screen (React resets a form after its action), so
+     saving again stored the old settings over the new ones.
+  2. Saving after the session ended showed "Could not save" and stayed on the page. The form swallowed the
+     action's redirect, and `src/proxy.ts` (T6) redirected the action's own request when the cookie was gone.
+  3. `isValidTimeZone` accepted offsets such as `+05:30`, which are not IANA names. `plan.md` updated.
+  4. The isolation test listed the service functions by hand, so a new export could skip it. It now takes the module.
+  5. `saveSettings` caught unexpected errors, so they never reached error reporting. They are now thrown.
+  6. Switching browser tabs cleared validation errors. Messages now clear only when the user leaves the page.
+- Checks: lint, typecheck, 169 unit and integration tests, and 30 e2e tests against a production build pass
+  locally. Settings page checked in a screenshot at 360px. Not checked: Safari, Firefox, a screen reader.
+- **No second review:** the human asked for the merge directly, so Gemini Neon has not reviewed T7.
+- Problems noticed (not fixed, already on `main` before T7):
+  - Prefetching a link to `/`, `/app` or `/app/settings` starts the session query and then cancels it, so Better Auth
+    logs "Failed query" errors in production logs. Pages work. Probable fix: `await connection()` before the
+    session read in `getSession()`, so prefetches stop earlier; not tried yet.
+  - The layout and the page each read the session and settings, so a page load queries them twice (`cache()`).
+- Next step: T8. See also the T5 review entry below: `onAPIError.errorURL` for a lost sign-in state.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, DeepSeek v4.1 Flash 1214, task 002-T7
 - Done on `feat/002-t7-user-settings` (from the latest `main`):
