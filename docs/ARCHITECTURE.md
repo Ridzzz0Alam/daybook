@@ -44,9 +44,9 @@ service interfaces.
 |---|---|---|
 | `auth` | users, sessions, accounts, verifications | Better Auth; Google provider (section 3a) |
 | `settings` | user_settings (time zone, week start) | one row per user, keyed by `user_id` |
-| `lists` | lists, folders, list membership | ordering via fractional index |
-| `tasks` | tasks, subtasks, checklist items, attachments metadata | core aggregate |
-| `tags` | tags, task_tags | |
+| `lists` | folders, lists (with the Inbox), board columns | ordering via fractional index (ADR 0010) |
+| `tasks` | tasks, subtasks, task_tags, search; later attachments metadata | core aggregate |
+| `tags` | tags | which tasks have a tag is in `task_tags`, because a tag page reads both in one query |
 | `recurrence` | RRULE parsing, occurrence expansion | pure domain logic, heavily tested |
 | `reminders` | reminders, jobs, deliveries, push subscriptions | job pipeline (section 6) |
 | `focus` | focus sessions | event-style records |
@@ -147,10 +147,18 @@ migrates, so local, CI and preview builds leave the schema alone; previews use N
 migrates. Because a migration runs while the old code still serves, every migration follows expand/contract
 (ADR 0005).
 
-Key `tasks` columns: `list_id`, `parent_id`, `title`, `notes`, `status`, `priority`, `position text`
-(fractional index), `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA), `rrule text`,
-`completed_at`. Indexes start with `(user_id, ...)`, for example `(user_id, list_id, position)` and
-`(user_id, due_at) where deleted_at is null`.
+Key `tasks` columns: `list_id`, `parent_id` (set on a subtask), `column_id`, `title`, `notes`, `priority` (0 to 3),
+`position` (fractional index, `collate "C"`), `completed_at` (there is no `status`), `deleted_at`, `deletion_id` and the
+generated `search` column (ADR 0011). Phase 3 adds `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA) and
+`rrule text`. Indexes start with `(user_id, ...)`, except the search index and `task_tags (task_id)`.
+
+The database keeps these rules itself, whatever the code does:
+
+- Keys between lists, tasks and tags include `user_id`, for example `(list_id, user_id)`, so a row cannot link to another
+  user's row. A task's column must belong to the task's list.
+- A user has at most one Inbox. Tag names are unique per user, ignoring case. Lengths and priorities have check constraints.
+- A folder, list, column or parent task that is still in use cannot be deleted: the service must move or delete what is
+  in it first. Deleting a user still deletes everything they own.
 
 ## 4. Request paths
 

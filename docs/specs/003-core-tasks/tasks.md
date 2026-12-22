@@ -33,7 +33,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
     (the session is outside Better Auth's transaction, ADR 0009); existing tests pass.
   - Depends on: plan approved.
 
-- [ ] **T2: Tables for lists, tasks and tags**
+- [x] **T2: Tables for lists, tasks and tags**
   - Reviewers: also the human reads the diff (rule 4: migrations)
   - Do: the two migrations and the schema files from plan.md, "Data changes". Migrate Neon `dev` after the merge.
   - Acceptance: both migrations apply to `test` and, through the deploy, to production; the database refuses a task in
