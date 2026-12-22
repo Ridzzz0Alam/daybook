@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T2 (Claude Code) and 003-T0 part A (Gemini Neon, `ui.md`), in parallel.
+- **Active tasks:** 003-T3 (Claude Code) and 003-T0 part A (Gemini Neon, `ui.md`), in parallel.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 003-T2, approved for merge
+- Gemini Neon reviewed `95c41d7..93e6708`: no findings, so nothing to apply. The human read the diff and said it may merge
+  (rule 4). CI passed on the reviewed head. T2 ticked.
+- T1: the human signed in on production after its merge, which was the last open part of its acceptance.
+- Tests added: none (docs only).
+- Next step: after the merge, check that production migrated and `/api/health` answers 200, and migrate Neon `dev`. Then T3
+  on `feat/003-t3-lists-service`.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
 
 ### 2026-12-22, Claude Opus 5.6, task 003-T2, ready for review
 - T1 is merged (`f1b787c`): CI passed, and production's `/api/health` answers 200. **Still open for T1:** the human signs in
