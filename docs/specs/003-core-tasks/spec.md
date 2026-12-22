@@ -1,6 +1,6 @@
 # 003: Core tasks, spec
 
-- **Status:** draft; open questions answered 2026-12-22, waiting for approval together with plan.md
+- **Status:** approved by the human, 2026-12-22
 - **Phase:** 2, Core tasks
 
 ## Problem

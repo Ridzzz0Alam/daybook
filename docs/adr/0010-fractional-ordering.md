@@ -1,6 +1,6 @@
 # 0010: Task order by fractional index, with a lock on the list
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 

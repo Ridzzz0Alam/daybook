@@ -1,6 +1,6 @@
 # 0009: Pooled Postgres connections
 
-- **Status:** proposed
+- **Status:** accepted; the driver is confirmed by the measurements in task 003-T1
 - **Date:** 2026-12-22
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 - **Amends:** ADR 0007 (its expected choice of driver)

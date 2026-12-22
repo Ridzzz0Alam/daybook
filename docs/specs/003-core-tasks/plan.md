@@ -1,6 +1,6 @@
 # 003: Core tasks, plan
 
-- **Status:** draft
+- **Status:** approved by human, 2026-12-22
 - **Spec:** ./spec.md
 
 ## Approach
@@ -174,7 +174,7 @@ No public API, so `contracts/` does not change. Internal only:
 
 ## ADRs
 
-All proposed, to be accepted with this plan:
+All accepted with this plan. In 0009, T1's measurements still settle the driver:
 
 - 0009: pooled Postgres connections. Replaces 0007's expected choice of driver.
 - 0010: fractional indexing with a lock on the list.

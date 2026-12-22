@@ -1,6 +1,6 @@
 # 0012: Transactions across modules
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 - **Amends:** ADR 0001
