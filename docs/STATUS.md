@@ -33,6 +33,20 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-22, Claude Opus 5.6, task 002-T4, second review applied
+- Gemini Neon reviewed `a027924..c856224`: approve with nits, no bugs, all acceptance criteria met. All applied:
+  1. `checkIsolation` accepted an empty marker and then failed with a misleading leak message. It now rejects
+     empty markers with the `seed()` message; test written first.
+  2. The e2e cookie's domain came from Playwright's `baseURL`, the rest from `BETTER_AUTH_URL`. Both now come
+     from `BETTER_AUTH_URL`.
+- Not applied: nothing.
+- Checks: lint, typecheck, 108 unit and integration tests and 6 e2e tests pass locally.
+- Problem noticed: one Vitest run of `tenancy.integration.test.ts` failed to load the file ("Cannot read
+  properties of undefined (reading 'config')"). The same command passed later; cause unknown.
+- Next step: the human reads the diff (rule 4: `userId` scoping) and says it may merge. Then merge, tick T4,
+  and start T8.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
 ### 2026-12-22, Claude Opus 5.5, task 002-T4, implementation and self-check
 - Done:
   - `src/test/auth.ts`: `createTestAuth()`, the app's `createAuth()` plus `testUtils()` with placeholder
