@@ -22,7 +22,7 @@ decide and write in one transaction. When a transaction crosses modules (deletin
 coordinating service opens it and passes it to the other modules' service functions.
 
 **Order (ADR 0010).** Each task has a `position`, a short text key that sorts between its neighbours' keys. A move sends
-"after task X", "before task X" or "at the end", never a key. The server locks the list row, reads the neighbour, and
+"after task X", "before task X", "at the start" or "at the end", never a key. The server locks the list row, reads the neighbour, and
 writes one new key. The lock makes two simultaneous moves take turns, so they cannot get the same key. Neighbours include
 completed and deleted tasks, so reopening or restoring a task never causes a clash either.
 
