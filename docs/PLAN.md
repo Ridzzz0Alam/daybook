@@ -30,25 +30,26 @@ and record why in `docs/DEVLOG.md`. Concepts are learned from first principles, 
 
 Roles and review rules are in `docs/WORKFLOW.md` ("Team and roles"). In every phase, Claude Code (tech lead)
 writes the spec, plan, ADRs and tasks and reviews and fixes every task first; Gemini Neon reviews every task
-second and writes no code; Claude Code merges once both reviews pass; the human approves plans. The table shows who does what. Final per-task
+second and writes no code; Claude Code merges once both reviews pass; the human approves plans. The table shows who does what.
+DeepSeek wrote some tasks in Phases 0 and 1; since Phase 2, Claude Code writes all code. Final per-task
 assignment is in each spec's `tasks.md`.
 
-| Phase | Claude Code (hard tasks) | DeepSeek (mid dev) | Gemini Neon (UI design) | Human reads the diff for |
-|---|---|---|---|---|
-| 0 Foundations | test tooling, Drizzle + first migration, CI, Sentry SDK | scaffold, env config, health route, README | none | migration, CI secrets |
-| 1 Auth | Better Auth setup, sessions, `userId` scoping test helper | settings page and form, sign-in UI | sign-in and settings screens | everything in this phase |
-| 2 Core tasks | schema, fractional indexing, full-text search, index tuning | lists/tags/tasks CRUD after the first slice, list and Kanban views, trash | app shell, list, Kanban, task detail, trash; design tokens | schema and migrations |
-| 3 Time | time-zone conversion, RRULE expansion | natural-language date parser from given cases, calendar views | calendar views, date and repeat pickers | recurrence and time-zone logic; contracts test vectors |
-| 4 Sync (flagship) | change log, push/pull, HLC, merge rules, offline test harness | IndexedDB store wiring, PWA install, sync status UI | offline, syncing and conflict states | everything in this phase |
-| 5 Reminders (flagship) | jobs table, dispatcher, retries, outbox, load test | reminder UI, email templates, daily digest | reminder settings, notification and email layouts | everything except UI |
-| 6 Productivity | event model and stats aggregation | Pomodoro timer UI, habits UI, matrix, countdowns | focus timer, habits, matrix, stats screens | stats derivation |
-| 7 API (flagship) | token auth, rate limiting, webhook signing, native PKCE sign-in, OpenAPI generation | CRUD endpoints following the first one, token management page | token management page | auth, webhooks, `contracts/` |
-| 8 Integrations | Slack request signing, Google Calendar two-way sync, MCP server | email-to-task Worker, ICS feed, Gmail and Outlook add-ins | integration settings, add-in panels | third-party token storage |
-| 9 Collaboration | permissions, real-time fan-out | comments, activity feed UI | sharing, comments, activity feed | authorization |
-| 10 Hardening | zero-downtime migrations, load tests, backups drill | logging fields, dashboards, privacy page, data export | accessibility audit, privacy page | security review findings |
+| Phase | Claude Code | Gemini Neon (UI design) | Human reads the diff for |
+|---|---|---|---|
+| 0 Foundations | test tooling, Drizzle + first migration, CI, Sentry SDK; scaffold, env config, health route, README | none | migration, CI secrets |
+| 1 Auth | Better Auth setup, sessions, `userId` scoping test helper; settings page and form, sign-in UI | sign-in and settings screens | everything in this phase |
+| 2 Core tasks | schema, fractional indexing, full-text search, index tuning; lists/tags/tasks CRUD, list and Kanban views, trash | app shell, list, Kanban, task detail, trash; design tokens | schema and migrations |
+| 3 Time | time-zone conversion, RRULE expansion; natural-language date parser, calendar views | calendar views, date and repeat pickers | recurrence and time-zone logic; contracts test vectors |
+| 4 Sync (flagship) | change log, push/pull, HLC, merge rules, offline test harness; IndexedDB store wiring, PWA install, sync status UI | offline, syncing and conflict states | everything in this phase |
+| 5 Reminders (flagship) | jobs table, dispatcher, retries, outbox, load test; reminder UI, email templates, daily digest | reminder settings, notification and email layouts | everything except UI |
+| 6 Productivity | event model and stats aggregation; Pomodoro timer UI, habits UI, matrix, countdowns | focus timer, habits, matrix, stats screens | stats derivation |
+| 7 API (flagship) | token auth, rate limiting, webhook signing, native PKCE sign-in, OpenAPI generation; CRUD endpoints, token management page | token management page | auth, webhooks, `contracts/` |
+| 8 Integrations | Slack request signing, Google Calendar two-way sync, MCP server; email-to-task Worker, ICS feed, Gmail and Outlook add-ins | integration settings, add-in panels | third-party token storage |
+| 9 Collaboration | permissions, real-time fan-out; comments, activity feed UI | sharing, comments, activity feed | authorization |
+| 10 Hardening | zero-downtime migrations, load tests, backups drill; logging fields, dashboards, privacy page, data export | accessibility audit, privacy page | security review findings |
 
 Claude Code also owns every **[browser]** task and writes the test cases for tricky logic (dates, recurrence,
-sync, merges); the owner implements against them.
+sync, merges) before the code.
 
 ## Free-tier budget
 

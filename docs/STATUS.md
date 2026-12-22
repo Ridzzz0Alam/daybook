@@ -14,7 +14,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health`
   (every 3 minutes, e-mail alerts).
-- **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
+- **Team:** Claude Code (tech lead, writes all code, first reviewer), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
 - **Production URL:** https://daybook-nu-amber.vercel.app
