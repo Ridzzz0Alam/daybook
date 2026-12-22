@@ -7,8 +7,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
 - **Active tasks:** T5 (Gemini Neon, reviewed on `docs/002-t5-ui-design`, waiting for the human's approval) and
-  T8 (Claude Code) can start. T6 (DeepSeek) is on `feat/002-t6-sign-in-protected-routes`, reviewed and fixed by
-  Claude Code, waiting for Gemini Neon's second review; it followed `ui.md` from the T5 branch because the human asked for T6 directly. T7 waits for T5.
+  T8 (Claude Code) can start. T6 (DeepSeek) is on `feat/002-t6-sign-in-protected-routes`, both reviews
+  done, waiting for T5 to merge; it followed `ui.md` from the T5 branch because the human asked for T6 directly. T7 waits for T5.
   T0 to T4 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -35,6 +35,16 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 002-T6, second review applied
+- Gemini Neon reviewed `b229ea1..b34957a`: approve with nits, no bugs.
+- Applied: a sign-in error from the callback stayed on screen while the user retried. A retry now clears it; e2e
+  test written first.
+- Not applied: `useId()` for the ids inside the Google logo. The logo appears once per page, so they cannot clash.
+- Checks: lint, typecheck, 120 unit and integration tests, and 20 e2e tests against a production build pass locally.
+- Next step: the human approves T5, tries one real Google sign-in on localhost, and may read `015bdc8` (it changes
+  `session.ts`). Then merge T5, then T6, and tick both.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, Claude Opus 5.6, task 002-T6, first review of DeepSeek's work
 - Verdict: follows the task and `ui.md`; redirects, stale cookie and the `/debug` gate work. DeepSeek's work ends
