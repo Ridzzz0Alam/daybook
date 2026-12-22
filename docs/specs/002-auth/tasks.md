@@ -85,7 +85,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Test: the helper's own integration tests; one e2e test that uses the fixture.
   - Depends on: T3.
 
-- [ ] **T5: UI design for sign-in, signed-in shell and settings**
+- [x] **T5: UI design for sign-in, signed-in shell and settings**
   - Owner: Gemini Neon (design doc only)
   - Reviewers: Claude Code; the human approves the design
   - Do: `docs/specs/002-auth/ui.md`. Cover the signed-out landing with "Continue with Google" (the Google button

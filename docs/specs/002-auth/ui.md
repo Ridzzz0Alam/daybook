@@ -1,6 +1,6 @@
 # 002: Sign-in, sessions and user settings — UI design
 
-- **Status:** reviewed by Claude Code, waiting for human approval
+- **Status:** reviewed by Claude Code, approved by the human on 2026-12-22
 - **Spec:** [spec.md](./spec.md)
 - **Plan:** [plan.md](./plan.md)
 - **Tasks covered:** T6 (sign-in, sign-out and protected routes) and T7 (user settings and time zone detection)
