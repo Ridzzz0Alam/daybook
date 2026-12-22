@@ -1,6 +1,6 @@
 # 002: Sign-in, sessions and user settings — UI design
 
-- **Status:** draft (for Claude Code review and human approval)
+- **Status:** reviewed by Claude Code, waiting for human approval
 - **Spec:** [spec.md](./spec.md)
 - **Plan:** [plan.md](./plan.md)
 - **Tasks covered:** T6 (sign-in, sign-out and protected routes) and T7 (user settings and time zone detection)
@@ -153,7 +153,7 @@ Wraps `/app` and `/app/settings` (and future signed-in pages).
 - **Navigation (`<nav aria-label="Primary">`, right):** horizontal list (`flex items-center gap-1 sm:gap-2`):
   - Links and the button use `px-2 sm:px-3` and `whitespace-nowrap`, so `Signing out…` still fits at `360px`.
   - `Home` → `/app`
-  - `Settings` → `/app/settings`
+  - `Settings` → `/app/settings` (added in T7, with the page)
   - Active link carries `aria-current="page"` and a subtle pill background (`bg-zinc-100 text-zinc-950 font-medium dark:bg-zinc-800 dark:text-zinc-50`); inactive links use `text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50`.
   - Visual divider (`h-4 w-px bg-zinc-200 dark:bg-zinc-800`, `aria-hidden="true"`) before the sign-out button.
   - `Sign out` (`<button type="button">`): subtle secondary styling (`rounded-lg px-2 sm:px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50`).
@@ -176,7 +176,7 @@ Minimal placeholder until Phase 2 adds lists and tasks.
 - **Card:** `rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8`.
 - **`<h1>`**: `Welcome to Daybook` (`text-xl font-semibold tracking-tight`).
 - **Body (`<p>`)**: `You are signed in. Your lists, tasks, and schedule will appear here next.` (`mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400`).
-- **Secondary link**: `<Link href="/app/settings">Manage time zone and week start</Link>` (`mt-5 inline-flex items-center text-sm font-medium underline underline-offset-4`).
+- **Secondary link** (added in T7, with the page): `<Link href="/app/settings">Manage time zone and week start</Link>` (`mt-5 inline-flex items-center text-sm font-medium underline underline-offset-4`).
 
 ---
 
@@ -322,7 +322,9 @@ DeepSeek must meet every item in T6 and T7; Gemini Neon verifies them in second 
   - `/app` layout shell (`src/app/app/layout.tsx`, header, nav, `Sign out` client button, skip link).
   - `/app` home page (`src/app/app/page.tsx`).
   - `src/app/layout.tsx` metadata (`Daybook`) and `src/app/globals.css` `body` font-family cleanup.
-  - Note: in T6, `/app/settings` does not exist yet (T7 creates it); the `Settings` nav link and home link point to `/app/settings` ready for T7.
+  - No links to `/app/settings` yet: each merge deploys to production, and the page would be a 404 until T7.
+  - The layout's `requireSession()` does not protect the pages on its own: each `/app` page calls it too (spec.md). Session reads go inside `<Suspense>` (`cacheComponents` is on).
 - **T7 builds:**
+  - The `Settings` nav link and the link on `/app`.
   - `TimeZoneDetector` invisible client component mounted in `src/app/app/layout.tsx` when `timeZoneStored` is `false`.
   - `/app/settings` page (`src/app/app/settings/page.tsx`), settings form client component, and `saveSettings` / `detectTimeZone` server actions.

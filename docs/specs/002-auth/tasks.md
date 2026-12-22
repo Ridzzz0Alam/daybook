@@ -115,7 +115,8 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Owner: DeepSeek
   - Reviewers: Claude Code (review and fix), then Gemini Neon
   - Do: `src/modules/settings` domain and service on the existing `user_settings` table, with no schema change.
-    `getSettings` returns the defaults when there is no row. `saveDetectedTimeZone` is the single conditional
+    `getSettings` returns `{ timeZone, weekStart, timeZoneStored }`, with the defaults (`UTC`, Monday) and
+    `timeZoneStored: false` when no time zone is stored; the detector and the form (`ui.md`) need that flag. `saveDetectedTimeZone` is the single conditional
     upsert in plan.md. `updateSettings` is Zod-validated. Add the detector client component and the
     `detectTimeZone` action in the `/app` layout, and the `/app/settings` page and `saveSettings` action per
     `ui.md`. Every action checks the session first.
