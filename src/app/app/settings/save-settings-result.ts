@@ -5,8 +5,7 @@ export type SettingsFieldErrorMessages = {
 
 export type SaveSettingsResult =
   | { status: "saved" }
-  | { status: "invalid"; fieldErrors: SettingsFieldErrorMessages }
-  | { status: "error" };
+  | { status: "invalid"; fieldErrors: SettingsFieldErrorMessages };
 
 export const SETTINGS_VALIDATION_MESSAGES = {
   timeZone: "Choose a valid IANA time zone.",

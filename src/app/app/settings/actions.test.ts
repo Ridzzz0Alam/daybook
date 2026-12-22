@@ -2,10 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireSession } from "@/modules/auth/service/session";
 import { saveDetectedTimeZone, updateSettings } from "@/modules/settings/service/settings";
 import { detectTimeZone, saveSettings } from "./actions";
-import {
-  SAVE_SETTINGS_ERROR_MESSAGE,
-  SETTINGS_VALIDATION_MESSAGES,
-} from "./save-settings-result";
+import { SETTINGS_VALIDATION_MESSAGES } from "./save-settings-result";
 
 vi.mock("@/modules/auth/service/session", () => ({ requireSession: vi.fn() }));
 vi.mock("@/modules/settings/service/settings", () => ({
@@ -69,11 +66,10 @@ describe("saveSettings", () => {
     });
   });
 
-  it("returns an error result when the service throws", async () => {
+  it("lets an unexpected error through, so onRequestError reports it", async () => {
     vi.mocked(updateSettings).mockRejectedValue(new Error("database down"));
 
-    expect(await saveSettings(form())).toEqual({ status: "error" });
-    expect(SAVE_SETTINGS_ERROR_MESSAGE).toBe("Could not save your settings. Please try again.");
+    await expect(saveSettings(form())).rejects.toThrow("database down");
   });
 
   it("checks the session before anything else", async () => {

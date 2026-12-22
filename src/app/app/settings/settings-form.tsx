@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   buildTimeZoneOptions,
@@ -67,20 +68,16 @@ export function SettingsForm({
       ? "Defaulting to UTC until a time zone is saved."
       : "Used for due dates, calendars, and reminders.";
 
+  // The cleanup also runs when Next.js hides this page after a navigation, so old messages never come back.
   useEffect(() => {
     function clearFeedback() {
       setStatusMessage("");
       setFieldErrors({});
       setFormError(null);
     }
-    function onVisibilityChange() {
-      if (document.hidden) clearFeedback();
-    }
     window.addEventListener("pagehide", clearFeedback);
-    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       window.removeEventListener("pagehide", clearFeedback);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
       clearFeedback();
     };
   }, []);
@@ -119,12 +116,12 @@ export function SettingsForm({
       if (result.status === "saved") {
         setTimeZoneStored(true);
         setStatusMessage("Settings saved.");
-      } else if (result.status === "invalid") {
-        setFieldErrors(result.fieldErrors);
       } else {
-        setFormError(SAVE_SETTINGS_ERROR_MESSAGE);
+        setFieldErrors(result.fieldErrors);
       }
-    } catch {
+    } catch (error) {
+      // The action redirects to `/` when the session has ended; that arrives here as an error for Next.js.
+      unstable_rethrow(error);
       setFormError(SAVE_SETTINGS_ERROR_MESSAGE);
     } finally {
       submitting.current = false;
@@ -135,6 +132,9 @@ export function SettingsForm({
   return (
     <form
       action={handleSave}
+      // React resets the form after the action, which would put the fields back to the server's values while
+      // our state still holds the user's choice.
+      onReset={(event) => event.preventDefault()}
       noValidate
       className="mt-6 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900"
     >

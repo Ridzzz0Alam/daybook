@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { createDb, type Db } from "@/lib/db/client";
 import { parseEnv } from "@/lib/env";
+import { sessions } from "@/modules/auth/db/schema";
 import { userSettings } from "@/modules/settings/db/schema";
 import { expect, test } from "./fixtures/auth";
 
@@ -102,10 +103,16 @@ test.describe("settings page (browser zone Europe/Paris)", () => {
     await page.getByRole("button", { name: "Save settings" }).click();
 
     await expect(page.locator("main").getByRole("status")).toHaveText("Settings saved.");
-    expect(await readStoredSettings(signedInUser.id)).toEqual({
-      timeZone: "Europe/London",
-      weekStart: 0,
-    });
+    const saved = { timeZone: "Europe/London", weekStart: 0 };
+    expect(await readStoredSettings(signedInUser.id)).toEqual(saved);
+
+    // React resets a form after its action. The fields must still show, and save again, what was chosen.
+    await expect(select).toHaveValue("Europe/London");
+    await expect(page.getByRole("radio", { name: "Sunday" })).toBeChecked();
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByRole("button", { name: "Save settings" })).not.toHaveAttribute("aria-busy");
+    await expect(page.locator("main").getByRole("status")).toHaveText("Settings saved.");
+    expect(await readStoredSettings(signedInUser.id)).toEqual(saved);
 
     await page.reload();
     await expect(page.getByLabel("Time zone")).toHaveValue("Europe/London");
@@ -124,6 +131,42 @@ test.describe("settings page (browser zone Europe/Paris)", () => {
     await expect(page).toHaveURL("/app/settings");
     await expect(page.locator("main").getByRole("status")).toHaveText("");
 
+    expect(signedInUser.id).toBeTruthy();
+  });
+
+  for (const ended of ["cookie gone", "session deleted"] as const) {
+    test(`saving after the session ended goes to the signed-out landing (${ended})`, async ({
+      page,
+      context,
+      signedInUser,
+    }) => {
+      await page.goto("/app/settings");
+      await expect(page.getByLabel("Time zone")).toHaveValue("Europe/Paris");
+      if (ended === "cookie gone") await context.clearCookies();
+      else await getAppDb().delete(sessions).where(eq(sessions.userId, signedInUser.id));
+
+      await page.getByRole("button", { name: "Save settings" }).click();
+
+      await expect(page).toHaveURL("/");
+      await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    });
+  }
+
+  test("a failed save shows the error and keeps the chosen values", async ({ page, signedInUser }) => {
+    await page.goto("/app/settings");
+    const select = page.getByLabel("Time zone");
+    await expect(select).toHaveValue("Europe/Paris");
+    await select.selectOption("Europe/London");
+    await page.route("**/app/settings", (route) =>
+      route.request().method() === "POST" ? route.fulfill({ status: 500, body: "" }) : route.continue(),
+    );
+
+    await page.getByRole("button", { name: "Save settings" }).click();
+
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Could not save your settings. Please try again.",
+    );
+    await expect(select).toHaveValue("Europe/London");
     expect(signedInUser.id).toBeTruthy();
   });
 
