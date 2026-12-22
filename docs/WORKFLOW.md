@@ -49,8 +49,7 @@ Never skip from spec straight to code.
 | Role | Agent | Does | Does not |
 |---|---|---|---|
 | Owner | the human | approves specs and plans, reads the diff of high-risk branches, signs in, handles secrets and money, breaks ties | |
-| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements the hard tasks; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges task branches into `main` once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current; unblocks the devs | merge without meeting review rule 6; count a check of its own code as a review |
-| Mid developer | DeepSeek v4.1 Flash 1214 | implements tightly specified tasks that follow an existing pattern: CRUD, UI views and components (from Gemini's design), route handlers, tests from given cases, docs | design decisions, schema design, auth, sync or merge logic |
+| Senior tech lead + senior developer + **first reviewer** | Claude Code (Opus) | writes specs, plans, ADRs and `tasks.md`; assigns every task; implements every coding task; does all **[browser]** tasks; reviews every task first and fixes what it finds; merges task branches into `main` once review rule 6 is met; keeps `STATUS.md`, `ARCHITECTURE.md` and `AGENTS.md` current | merge without meeting review rule 6; count a check of its own code as a review |
 | UI/UX designer + **second reviewer** | Gemini Neon (the model, not the Neon database) | writes the UI design for each spec with screens (`docs/specs/NNN-*/ui.md`: screens, layout, components, states, copy, accessibility); reviews every task after Claude Code's fixes and suggests changes | write or edit code, config, tests or migrations; push commits; write specs or ADRs alone (it proposes, the tech lead records) |
 
 ### Assigning tasks
@@ -60,13 +59,12 @@ The tech lead writes an **Owner** and **Reviewers** line on every task in `tasks
 | Task looks like | Owner |
 |---|---|
 | Dashboards, cloud setup ([browser]) | Claude Code |
-| New module's first slice, schema and migrations, auth, sync, merge rules, HLC, job pipeline, rate limiting, webhooks signing, CI and tooling setup, performance work | Claude Code |
-| A second or later slice that copies an existing pattern; CRUD endpoints; UI views and components; tests from cases the tech lead listed; README and doc updates | DeepSeek |
+| All code, tests, migrations, CI and tooling; README and doc updates | Claude Code |
 | UI design for a spec: screens, flows, states, design tokens (a doc, not code) | Gemini Neon |
-| Test **cases** for tricky logic (dates, recurrence, sync) | Claude Code writes the cases; the owner implements them |
+| Test **cases** for tricky logic (dates, recurrence, sync) | Claude Code writes the cases first, then the code |
 
-If DeepSeek fails a task twice, the task is under-specified: the tech lead rewrites it or splits it, or takes
-it over. It is never retried a third time unchanged.
+If a task fails twice, it is under-specified: the tech lead rewrites it or splits it. It is never retried a third
+time unchanged.
 
 ### Review rules
 
@@ -76,7 +74,8 @@ Every task, whoever wrote it, goes through the same two passes before Claude Cod
    below and **pushes the fixes itself** to it, one commit per fix or group of related fixes, each message
    naming the finding. It writes a short review note as a handoff entry in `docs/STATUS.md` on the branch
    (findings, what it fixed, what it left and why).
-   When Claude Code wrote the task, this pass is a self-check: useful, but it does not count as a review.
+   When Claude Code wrote the task, this pass is a self-check: useful, but it does not count as a review. Claude Code
+   now writes all code, so this is the normal case and Gemini Neon's review is the only independent one.
 2. **Second review (Gemini Neon).** Gemini Neon reviews the whole branch, with Claude Code's fixes, using the
    Second review prompt below. It reports findings and suggested changes; it does not push commits or edit
    files. For a task Claude Code wrote, this is the only independent review.
@@ -104,8 +103,8 @@ Every task, whoever wrote it, goes through the same two passes before Claude Cod
 
 ### Questions and blockers
 
-Devs do not message each other. A dev who is blocked writes the question under "Blocked on" in `STATUS.md`
-and stops; the tech lead answers it there, updating the spec or task if the answer changes them.
+Agents do not message each other. An agent that is blocked writes the question under "Blocked on" in `STATUS.md`
+and stops; the tech lead or the human answers it there, updating the spec or task if the answer changes them.
 
 ## Handoff between agents
 

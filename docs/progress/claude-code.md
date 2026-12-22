@@ -4,4 +4,4 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: closing spec 002 (branch docs/002-close); Phase 1 done.
+Idle: no task in progress. Last task: spec 003 planning (branch docs/003-core-tasks-spec).

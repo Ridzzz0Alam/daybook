@@ -5,8 +5,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ## Current state
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
-- **Active spec:** none approved. Spec 003 (core tasks) is being drafted.
-- **Active tasks:** none. Spec 002 is closed. No Phase 2 code before the human approves spec 003 and its plan.
+- **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
+- **Active tasks:** 003-T1 (Claude Code) and 003-T0 part A (Gemini Neon, `ui.md`), in parallel.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -14,7 +14,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health`
   (every 3 minutes, e-mail alerts).
-- **Team:** Claude Code (tech lead, senior dev, first reviewer), DeepSeek v4.1 Flash 1214 (mid dev), Gemini Neon
+- **Team:** Claude Code (tech lead, writes all code, first reviewer), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
 - **Production URL:** https://daybook-nu-amber.vercel.app
@@ -31,6 +31,30 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, spec 003 approved
+- Done: Gemini Neon approved this branch with three nits, all applied: separately deleted tasks move to the Inbox and stay
+  in the trash when their list is deleted for good; the subtask index starts with `user_id`; an index on
+  `(user_id, deletion_id)`. Also added: the database refuses to delete a list that still has tasks.
+- The human approved the spec, plan, tasks and ADRs 0009 to 0012, and asked for this merge.
+- At the human's request, the team docs now say that Claude Code writes all code; DeepSeek gets no more tasks. Gemini Neon
+  has not seen that change; the human asked for it in this merge.
+- Tests added: none (docs only).
+- Next step: T1 (Claude Code) on `feat/003-t1-transactions`; T0 part A (Gemini Neon).
+- Commands to verify: none (docs only).
+
+### 2026-12-22, Claude Opus 5.6, spec 003 plan and tasks written
+- Done: Gemini Neon approved `docs/002-close` with no findings; merged as `ab87bb1`. The human answered spec 003's
+  questions (all recommended). Wrote `plan.md`, `tasks.md` (T0 to T12) and ADRs 0009 to 0012, all proposed.
+- Tried on Neon `test`, in a transaction that was rolled back: the planned indexes, search setup and queries on 20,000
+  rows. Results are in `plan.md`.
+- Spec changed after the answers: a search matching most tasks may scan the table (still under 50 ms); paging covers
+  changes in the same tab; two trash rules added for items that were deleted separately.
+- Owners: every coding task is Claude Code's, as the human decided on 2026-12-22 (DeepSeek gets no tasks after 002-T7).
+  The team tables in AGENTS.md, WORKFLOW.md and PLAN.md still list DeepSeek; changing them needs the human's word.
+- Tests added: none (docs only).
+- Next step: Gemini Neon reviews this branch; the human approves the spec, the plan and the ADRs. No code before that.
+- Commands to verify: none (docs only).
 
 ### 2026-12-22, Claude Opus 5.6, spec 002 closed, Phase 1 done
 - Done: Gemini Neon approved `docs/002-t8-results` with no findings; merged as `d075339`. Checked every acceptance
