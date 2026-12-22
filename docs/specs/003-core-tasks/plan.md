@@ -50,7 +50,7 @@ A subtask among them whose parent is being deleted for good also gets `parent_id
   `test-database.ts` follow. `src/modules/auth/service/auth.ts`: `transaction: true`.
 - `src/modules/{lists,tasks,tags,trash}/`: `domain/`, `service/`, `db/` (`trash` has no `db/`).
 - `src/app/app/`: shell with sidebar; `lists/[listId]`, `tags/[tagId]`, `search`, `trash`. `/app` shows the Inbox.
-  The routes are a proposal: `ui.md` (T0) may change them before T5.
+  `ui.md` (T0) confirms the routes, and opens a task as `?task=<id>` on them.
 - `src/app/api/web/`: `GET` handlers for further pages.
 - `scripts/seed-tasks.mts`: the 10,000-task seed. Refuses to run unless the target is the Neon `test` branch.
 - Docs: ARCHITECTURE.md (modules, data model, drivers, no separate checklist items), AGENTS.md (module list), DEVLOG.

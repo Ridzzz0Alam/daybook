@@ -1,6 +1,6 @@
 # 003: Core tasks — UI design
 
-- **Status:** draft (for Claude Code review and human approval)
+- **Status:** reviewed by Claude Code 2026-12-22, waiting for human approval
 - **Spec:** [spec.md](./spec.md)
 - **Plan:** [plan.md](./plan.md)
 - **Author:** Gemini Neon
@@ -23,6 +23,8 @@ All routes from [plan.md](./plan.md) are **confirmed unchanged**:
 | `/app/search` | Full-text search (`?q=...`) | T10 |
 | `/app/settings` | User settings (existing page, now inside the sidebar shell) | Existing (kept in T5) |
 
+**The open task is in the URL:** task detail opens as `?task=<id>` on the page it was opened from. The browser's Back button then closes it (on a phone it fills the screen, so Back must not leave the list), and a reload keeps it open. An id that is not there shows the "Not found" state of section 5.
+
 **No dead links or premature actions:** every merge deploys to production. Sidebar links and action buttons appear **only in the task that implements them** (no Trash link or Delete buttons before T8; no Tags section before T9; no Search link before T10; no Board view toggle before T11).
 
 ---
@@ -40,7 +42,7 @@ Every text/surface pair below meets **WCAG AA ≥ 4.5:1**. Every control border,
 | `--surface-canvas` | `#fafafa` (`zinc-50`) | `#09090b` (`zinc-950`) | App canvas, board background |
 | `--surface-sidebar` | `#f4f4f5` (`zinc-100`) | `#111113` | Left navigation sidebar |
 | `--surface-card` | `#ffffff` | `#18181b` (`zinc-900`) | Main list sheet, board cards, detail pane, dialogs |
-| `--surface-hover` | `#f4f4f5` (`zinc-100`) | `#27272a` (`zinc-800`) | Row hover, sidebar item hover |
+| `--surface-hover` | `#f4f4f5` (`zinc-100`) | `#1f1f23` | Row hover, sidebar item hover (dark differs from `--surface-active`, so hover and selection can be told apart) |
 | `--surface-active` | `#e4e4e7` (`zinc-200`) | `#27272a` (`zinc-800`) | Active sidebar item, selected task row |
 | `--ink-primary` | `#09090b` (`zinc-950`) | `#fafafa` (`zinc-50`) | Titles, headings, primary labels |
 | `--ink-secondary` | `#52525b` (`zinc-600`) | `#a1a1aa` (`zinc-400`) | Subtitles, counts, metadata, completed titles |
@@ -143,14 +145,15 @@ Desktop (≥ 1024px):
    - **Folders:** collapsible disclosure button (`aria-expanded="true|false"`), folder name (truncated with `title`), and `…` menu button (`aria-label="Actions for folder <name>"`) containing:
      - `Rename` (opens inline input or small rename dialog)
      - `New list in folder`
-     - `Move up` / `Move down` (hidden or disabled at top/bottom)
-     - `Delete folder` (moves its lists out of the folder to root; shows confirmation dialog `"Delete folder “<name>”? Its lists will be kept outside the folder."` — or immediate with clear feedback; confirmation dialog keeps accidental clicks safe).
+     - `Move up` / `Move down` (`aria-disabled="true"` at the top/bottom, so the menu keeps its shape)
+     - `Delete folder` opens a confirmation dialog: `"Delete folder “<name>”?"`, `"Its lists will be kept, outside the folder."`, button `"Delete folder"`.
    - **Lists (root or inside a folder):** link to `/app/lists/[listId]` (`aria-current="page"` when active), list name, optional open task count, and `…` menu button (`aria-label="Actions for list <name>"`) containing:
      - `Rename`
      - `Move up` / `Move down` (within its folder or root)
      - `Move to folder…` (submenu or select: `No folder (top level)` + existing folders)
-     - `Delete list` *(added in T8)* — moves list and its tasks to Trash immediately with Undo toast.
-   - **Inline creation / rename form:** clicking `+ List` or `+ Folder` opens a compact inline input (`maxLength={100}`, `placeholder="List name"` / `"Folder name"`, `Enter` saves, `Escape` cancels, `Save` / `Cancel` buttons for touch/mouse). Validation error (empty after trim or > 100 chars): `"Name must be between 1 and 100 characters."` shown below input with `role="alert"`, keeping what the user typed.
+     - `Delete list` *(added in T8)* — moves list and its tasks to Trash immediately with Undo toast. If that list is open, go to `/app` first.
+   - **Order:** folders come first, then the lists in no folder. Folders are open by default; a closed folder opens when the current list is inside it. The open state is not kept after a reload in Phase 2.
+   - **Inline creation / rename form:** clicking `+ List` or `+ Folder` opens a compact inline input (`placeholder="List name"` / `"Folder name"`, `Enter` saves, `Escape` cancels, `Save` / `Cancel` buttons for touch/mouse). Validation error (empty after trim or > 100 chars): `"Name must be between 1 and 100 characters."` shown below input with `role="alert"`, keeping what the user typed.
 5. **Tags section** *(added in T9)*: see Part B, section 8.
 6. **Footer utilities** (pinned at bottom of sidebar, separated by `--border-hairline`):
    - `Trash` → `/app/trash` *(added in T8)*
@@ -172,14 +175,15 @@ Desktop (≥ 1024px):
 ### Quick-add bar (top of list)
 
 - Always visible at the top of the open list, sticky or fixed above the virtualised scroll container so adding tasks never requires scrolling.
-- Single-line `<form>` with `<label htmlFor="quick-add" className="sr-only">Add a task</label>`, `<input id="quick-add" placeholder="Add a task… Press Enter to save" maxLength={500} />`, and an `"Add"` submit button (`h-11`).
+- Single-line `<form>` with `<label htmlFor="quick-add" className="sr-only">Add a task</label>`, `<input id="quick-add" placeholder="Add a task… Press Enter to save" />`, and an `"Add"` submit button (`h-11`).
 - **On Enter / submit:**
-  - Client generates `uuidv7()` for the new task, inserts it optimistically at the top (or bottom—pick **top of open list** so the newly added task is immediately visible without scrolling a 5,000-task list!), clears the input, and **keeps focus in `#quick-add`** so the user can type the next task immediately.
+  - Client generates `uuidv7()` for the new task, inserts it optimistically at the **top of the open list** (the server gives it the first place too, so it is still there after a reload), clears the input, and **keeps focus in `#quick-add`** so the user can type the next task immediately. A task moved here from another list also arrives at the top. Subtasks are added at the end of their parent.
   - **Validation error** (empty after trim or > 500 chars or contains NUL): do not submit; show inline `role="alert"` (`"Title must be between 1 and 500 characters."`) and keep what the user typed in `#quick-add`.
-  - **Save failure:** roll back the optimistic row, restore the failed title (or show an inline `role="alert"` banner `"Could not add task. Please try again."` with a `"Retry"` option).
+  - **Save failure:** roll back the optimistic row and show a `role="alert"` banner `"Could not add “<title>”."` with `"Try again"` and `"Dismiss"`. The title stays in the banner and is not put back in the input: the user may already be typing the next task there. One line per failed task.
 
 ### Virtualised open-tasks list (`@tanstack/react-virtual`)
 
+- **No `maxLength` on any text field in this doc.** It cuts a long paste without a word, and the spec wants the message and the user's text kept. The rules are checked on submit.
 - Scroll container fills remaining viewport height (`flex-1 overflow-y-auto`), rendering **at most 200 DOM rows** (overscan ~10–15 rows) even with 5,000 tasks.
 - **Loading more pages:** when scrolling within ~10 rows of the end of loaded tasks and `hasMore` is true, fetch the next page from `GET /api/web/...` (keyset cursor). Show a subtle `"Loading more tasks…"` row at the bottom; if the page fetch fails, show `"Could not load more tasks."` with a `"Try again"` button.
 - **Empty list state:** centered calm message inside the list area:
@@ -208,8 +212,8 @@ Desktop (≥ 1024px):
 
 ### "Completed" section
 
-- Positioned below the open tasks (or as a collapsible disclosure bar pinned at the bottom of the list when there are thousands of open tasks, so the user does not have to scroll past 5,000 open tasks to reach completed ones!).
-- **Recommended placement:** a collapsible `<button aria-expanded="true|false">` section header `"Completed (<count>)"` right below the open-tasks area when open tasks are short, and reachable without scrolling past 5,000 rows via a compact toggle pill `"Completed (<count>)"` in the list sub-header / footer bar.
+- One disclosure bar, `<button aria-expanded="true|false">` `"Completed (<count>)"`, fixed at the bottom of the list area, **below** the scroll container of the open tasks. It is reachable without scrolling past 5,000 rows. Hidden when the count is 0.
+- Expanded, it takes the lower half of the list area with its own scroll (below `768px`: the whole list area, under the quick-add bar). It is virtualised too: open and completed rows **together** stay within 200 DOM rows.
 - When expanded, shows completed tasks **most recently completed first**, loaded via keyset pagination (`GET /api/web/...`), with checked checkbox (`Reopen <title>`), struck-through `--ink-secondary` title, and clickable to open Task Detail.
 
 ### Drag-and-drop states & screen-reader announcements (T7)
@@ -237,16 +241,17 @@ Opens when clicking a task (or subtask) from any view (List, Completed, Tag, Sea
 - **Header bar:**
   - Completion checkbox (`Complete <title>` / `Reopen <title>`).
   - If viewing a **subtask**: breadcrumb button `"← Back to <parent title>"` above the title so the user can return to the parent task.
-  - Close button `×` (`aria-label="Close task details"`, `Escape` also closes and returns focus to the task row).
-- **Title field:** `<label className="sr-only" htmlFor="detail-title">Task title</label>` + editable text input / auto-growing textarea (`maxLength={500}`). Saves on blur or `Enter` (single line); shows inline `role="alert"` `"Title must be between 1 and 500 characters."` if invalid and keeps the typed text.
+  - Close button `×` (`aria-label="Close task details"`, `Escape` also closes and returns focus to the task row, or to the `<h1>` if the row is gone). Closing saves unsaved text first; if that text is invalid or the save fails, the pane stays open with the error.
+- **Focus and role:** from `1024px` the pane is `<section aria-label="Task details">` beside the list and does not trap focus. Below that it covers the list: `role="dialog" aria-modal="true"`, focus trapped. In both, opening moves focus to the close button, not into the title, so a phone keyboard does not pop up.
+- **Title field:** `<label className="sr-only" htmlFor="detail-title">Task title</label>` + editable text input / auto-growing textarea. Saves on blur or `Enter` (single line); shows inline `role="alert"` `"Title must be between 1 and 500 characters."` if invalid and keeps the typed text.
 - **Metadata controls** (compact vertical key-value rows):
   - **Priority:** `<select id="detail-priority">` with `None` (`0`), `Low` (`1`), `Medium` (`2`), `High` (`3`). Saves immediately on change (optimistic with rollback).
   - **List:** `<select id="detail-list">` listing `Inbox` + all non-trashed lists (grouped by folder name if in a folder). Changing moves the task (and its subtasks) to the chosen list. Hidden for subtasks (subtasks stay in their parent's list).
   - **Column** *(added in T11, shown only when the task's list has columns and the task is not a subtask)*: `<select id="detail-column">` with `No column` + the list's columns.
   - **Tags** *(added in T9)*: current tag pills (each with an `×` button `aria-label="Remove tag <name>"`) + `"Add tag"` combobox/picker to attach an existing tag or create a new one inline.
 - **Notes field:**
-  - `<label htmlFor="detail-notes">Notes</label>` + plain-text `<textarea id="detail-notes" rows={6} maxLength={20000} placeholder="Add notes…" />`.
-  - Saves on blur or `"Save notes"` button (or debounced auto-save with mounted `role="status"` showing `"Saved."` / `"Saving…"`). On validation error (> 20,000 chars or NUL): inline `role="alert"` `"Notes must be at most 20,000 characters."` keeping typed text.
+  - `<label htmlFor="detail-notes">Notes</label>` + plain-text `<textarea id="detail-notes" rows={6} placeholder="Add notes…" />`.
+  - Saves by itself 1 second after typing stops, and on blur. A mounted `role="status"` shows `"Saving…"` / `"Saved."`. On validation error (> 20,000 chars): inline `role="alert"` `"Notes must be at most 20,000 characters."`. On a failed save: `"Could not save change. Please try again."` with `"Try again"`. Both keep the typed text. Leaving the site with unsaved notes triggers the browser's own warning.
 - **Subtasks section** *(shown only on top-level tasks; hidden on subtasks because subtasks are 1 level deep)*:
   - Heading: `Subtasks` with progress count (`2/4`).
   - Ordered list of subtasks: each row has drag handle / `Move up` / `Move down` *(T7)*, completion checkbox, clickable title (opens the subtask in the detail pane), priority pill (if set), and `Delete` *(T8)*.
@@ -271,7 +276,7 @@ Opens when clicking a task (or subtask) from any view (List, Completed, Tag, Sea
 - Copy:
   - Task deleted: `"Moved “<title>” to Trash."` + `"Undo"` button.
   - List deleted: `"Moved list “<name>” to Trash."` + `"Undo"` button.
-- Visible for **8 seconds**, timer pauses on hover or keyboard focus, closes on `Escape` or dismiss `×`. Clicking `"Undo"` calls restore immediately.
+- Visible for **8 seconds**, timer pauses on hover or keyboard focus, closes on dismiss `×`, or on `Escape` while focus is inside it (elsewhere `Escape` closes the task detail). A new deletion replaces the toast; the earlier item is still in the Trash. Clicking `"Undo"` calls restore immediately.
 
 ### Confirmation modal dialog (for destructive / structural actions)
 
@@ -296,8 +301,9 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 - **Header:** `<h1>Trash</h1>`, subtitle `"Deleted tasks and lists stay here until you restore them or delete them for good."`, and right-aligned `"Empty trash"` button (`text-(--danger-ink) border border-(--border-control)`, hidden when trash is empty).
 - **Item list:** keyset-paginated (same `"Loading more…"` pattern as lists), ordered **most recently deleted first**. Shows only top-level deletion groups (`deletion_id = id`):
   - **Deleted list row:** folder/list icon, list name, badge `"List"`, subtitle e.g. `"Deleted <relative or short date> · Includes <N> tasks"` (or `"Deleted list"`), buttons **`Restore`** and **`Delete for good`**.
-  - **Deleted task row:** task icon, title (or subtask indicator if it was a subtask), subtitle showing original list name (or `"Will restore to Inbox"` if its original list is also in the trash), plus `"Includes <N> subtasks"` if applicable, buttons **`Restore`** and **`Delete for good`**.
+  - **Deleted task row:** task icon, title (or `"Subtask"` label if it was a subtask), subtitle showing original list name (or `"Will restore to Inbox"` if its original list is also in the trash), plus `"Includes <N> subtasks"` if applicable, buttons **`Restore`** and **`Delete for good`**.
 - **Interactions & states:**
+  - After an item leaves the page, focus goes to the next row, or to the `<h1>` when none is left.
   - **Restore:** immediate (busy button `"Restoring…"`). Removes row from Trash and announces in `role="status"`: `"Restored “<name>”."` (or `"Restored “<title>” to Inbox."` when its original list is deleted).
   - **Delete for good:** opens confirmation dialog:
     - Title: `"Delete “<name>” for good?"`
@@ -318,7 +324,7 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 ### Sidebar Tags section
 
 - Below `Lists`, heading `Tags` with `+ Tag` button (`aria-label="New tag"`).
-- Inline creation form (`maxLength={50}`, `placeholder="Tag name"`). Validation errors:
+- Inline creation form (`placeholder="Tag name"`). Validation errors:
   - Empty or > 50 chars: `"Tag name must be between 1 and 50 characters."`
   - Duplicate (case-insensitive): `"A tag with that name already exists."`
 - Each tag item: link to `/app/tags/[tagId]` (`#<name>`, `aria-current="page"` when active) + `…` menu (`Rename`, `Delete tag`).
@@ -330,7 +336,7 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 ### Tag page (`/app/tags/[tagId]`)
 
 - **Header:** `<h1>#<Tag name></h1>`, right-aligned `…` menu (`Rename tag`, `Delete tag`).
-- **Task list:** shows all non-trashed tasks (from every list) carrying this tag, **newest tasks first**, keyset-paginated.
+- **Task list:** shows all non-trashed tasks (from every list) carrying this tag, **newest tasks first**, keyset-paginated. Completed tasks are included, struck through; subtasks have a `"Subtask"` label.
 - Each task row shows completion checkbox, title (opens Task Detail), **list badge** (showing which list the task belongs to, e.g. `Work`), priority pill (if set), and other tags. No drag handle on a tag page (tasks have per-list order, not per-tag order).
 - **Empty state:** `"No tasks with #<name>."` + `"Add this tag from any task's details."`
 - **Loading state (`<Suspense>`):** heading + skeleton rows.
@@ -342,7 +348,7 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 ### Layout & interaction
 
 - **Header:** `<h1>Search</h1>` + prominent search `<form role="search">` with `<label htmlFor="search-input" className="sr-only">Search tasks and notes</label>`, `<input id="search-input" type="search" name="q" placeholder="Search tasks and notes…" autoFocus />`, clear button `×` when non-empty, and `"Search"` submit button.
-- Submitting updates the URL (`/app/search?q=<encoded>`) so searches are bookmarkable and work with Back/Forward. (Optional `250ms` debounced `router.replace` on typing, or submit-on-Enter + debounced update—keep URL in sync.)
+- Submitting updates the URL (`/app/search?q=<encoded>`) so searches are bookmarkable and work with Back/Forward. Results also update `250ms` after typing stops, with `router.replace`, so that typing does not fill the Back history; `Enter` or `"Search"` searches at once.
 - **Results list:** keyset-paginated, showing open tasks, completed tasks, and subtasks across every non-trashed list, **title matches before notes matches**, then newest first.
 - Each result row displays:
   - Completion checkbox (completed tasks styled with struck-through `--ink-secondary` title).
@@ -391,9 +397,10 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 - **First column — `"No column"`:** always present first, holds tasks with `column_id === null`. Cannot be renamed, reordered, or deleted (no `…` menu).
 - **User columns:** each shows column name (`<h2>`), open task count, and `…` menu (`Rename column`, `Move left`, `Move right`, `Delete column`).
   - **Delete column confirmation dialog:** `"Delete column “<name>”? Its tasks will be kept and moved to No column."`
-- **`+ Add column` button** at the right end of the board: opens inline input (`maxLength={100}`, `placeholder="Column name"`, `Enter` saves, `Escape` cancels; validation error `"Name must be between 1 and 100 characters."`).
+- **`+ Add column` button** at the right end of the board: opens inline input (`placeholder="Column name"`, `Enter` saves, `Escape` cancels; validation error `"Name must be between 1 and 100 characters."`).
 - **Board card:** rounded-lg card (`bg-(--surface-card) border border-(--border-hairline) p-3 shadow-xs`), containing drag handle, completion checkbox, title (opens Task Detail), optional subtask count (`1/3`), priority pill, and tag pills.
-- **Quick add inside a column:** `"+ Add task"` button at the bottom of each column opens a compact inline input (`Enter` creates the task directly in that column and keeps focus for another; `Escape` closes).
+- **Long columns:** each column loads its own pages and is virtualised, and counts come from the server. Otherwise a column whose tasks are all on a later page would look empty. All columns together stay within 200 task rows.
+- **Quick add inside a column:** `"+ Add task"` button at the bottom of each column opens a compact inline input (`Enter` creates the task at the **end** of that column, next to the input, and keeps focus for another; `Escape` closes).
 - **Dragging cards (mouse, touch, keyboard):**
   - Moving a card within a column or into another column saves `column_id` and `position` in one optimistic action (atomic on server; rolls back to original column & position with `role="alert"` `"Could not move <title>. Returned to its previous position."` on failure).
   - Keyboard drag: Space to lift, `ArrowUp`/`ArrowDown` within column, `ArrowLeft`/`ArrowRight` across columns, Space/Enter to drop, Escape to cancel.
@@ -445,7 +452,7 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 | Task | UI pieces implemented from this doc |
 |---|---|
 | **T5** | Tokens in `globals.css`, responsive shell + sidebar drawer, Inbox & list routes, create/rename/reorder/delete folder, create/rename/reorder/move list, Settings inside new shell. |
-| **T6** | Quick add, virtualised list (`≤ 200` DOM rows), keyset paging, complete/reopen, Completed section, Task Detail pane (title, notes, priority, move to list, subtasks), optimistic rollback. |
+| **T6** | Quick add, virtualised list (`≤ 200` DOM rows), keyset paging, complete/reopen, Completed section, Task Detail pane (title, notes, priority, move to list, subtasks), optimistic rollback, and the counts: open tasks per list in the sidebar, completed tasks per list, subtask progress on a row. |
 | **T7** | Drag-and-drop handles, lift/drop states, keyboard drag + screen-reader announcements, `Move up` / `Move down` menu items. |
 | **T8** | Delete task/list buttons, floating Undo toast, `/app/trash` route + sidebar link, Restore, Delete for good & Empty trash confirmation dialogs. |
 | **T9** | Sidebar Tags section, tag CRUD + delete confirmation, tag picker in Task Detail, tag pills on rows, `/app/tags/[tagId]` route. |

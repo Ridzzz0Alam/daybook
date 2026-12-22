@@ -32,6 +32,17 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-22, Claude Opus 5.6, review of 003-T0 (`ui.md`, parts A and B)
+- Gemini Neon wrote the design; Claude Code reviewed it. Every UI criterion in the spec has a screen or state. The contrast
+  of the colour pairs was calculated and holds. Fixes are in their own commit, after the original.
+- Settled where the design left a choice: new and moved-in tasks go to the top of a list; one "Completed" bar under the
+  open tasks; notes save by themselves; deleting a folder asks first; search updates while typing.
+- Changed: no `maxLength` (it cuts pasted text silently, against the spec); a failed quick add does not overwrite the input;
+  hover and selection differ in dark mode; board columns load their own pages.
+- Added: the open task is in the URL (`?task=<id>`); focus rules for the task detail; the counts are assigned to T6.
+- Next step: the human approves the design. Then tick T0 and merge; T5 needs it.
+- Commands to verify: none (docs only)
+
 ### 2026-12-22, Claude Opus 5.6, task 003-T3, approved for merge
 - Gemini Neon reviewed `817246e..ba66d79`: no findings, so nothing to apply. The human read the diff and said it may merge
   (rule 4). CI passed on the reviewed head. T3 ticked.
