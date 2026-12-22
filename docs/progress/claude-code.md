@@ -5,12 +5,36 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-22 (UTC)
-- **Task:** spec 003 (core tasks, Phase 2), docs/specs/003-core-tasks/
-- **Branch:** docs/003-core-tasks-spec
-- **Why paused:** waiting for Gemini Neon's review and the human's approval of the spec, plan, tasks and ADRs 0009 to 0012
-- **Done:** all four written; status draft / proposed.
-- **In progress:** nothing uncommitted.
-- **Next step:**
-  1. Apply the review. After approval, set the spec to approved, the plan to approved by human and the ADRs to
-     accepted, reset this file, and merge.
-  2. Start T1 on `feat/003-t1-transactions`; Gemini Neon starts T0 (ui.md).
+- **Task:** spec 003 (core tasks, Phase 2), docs/specs/003-core-tasks/. Planning only; no code yet.
+- **Branch:** docs/003-core-tasks-spec (pushed; the content to review ends at 8ff216d, later commits only change this file)
+- **Why paused:** the human is starting a new session. Two things are still open: Gemini Neon's review of this branch, and
+  the human's approval of the spec, plan, tasks and ADRs 0009 to 0012. **Neither has been given.**
+
+### Done so far
+- Spec 002 is closed and Phase 1 is done, all on `main` (`ab87bb1`).
+- spec.md: the human answered Q1 to Q7 with "all recommended". Three things changed after those answers and were pointed
+  out to the human: a search matching most tasks may scan the table; paging covers changes in the same tab; trash rules
+  for items deleted separately.
+- plan.md, tasks.md (T0 to T12) and ADRs 0009 to 0012 are written; status draft / proposed.
+
+### In progress
+- Nothing uncommitted.
+
+### Next step
+1. Ask the human for Gemini Neon's review and for the approval, unless their message already gives them.
+2. Apply the review, one commit for each suggestion (docs/WORKFLOW.md, rule 3).
+3. After approval: spec.md to "approved", plan.md to "approved by human", the four ADRs to "accepted" (0009 keeps its
+   condition: T1's measurements settle the driver). In STATUS, set the active spec and tasks, and add a handoff entry.
+   Reset this file to idle. Merge with the commands in WORKFLOW rule 6.
+4. Then start T1 on `feat/003-t1-transactions`. Gemini Neon starts T0 (ui.md).
+
+### Open questions / blockers
+- Offered to the human, not answered: update AGENTS.md, WORKFLOW.md and PLAN.md, which still list DeepSeek as a
+  developer. The human decided on 2026-12-22 that Claude Code takes all coding tasks. Do not edit them without a yes.
+- One moderate Dependabot alert on `main`, not looked into: https://github.com/Ridzzz0Alam/daybook/security/dependabot/1
+
+### Commands to get back to a working state
+- `git fetch origin && git switch docs/003-core-tasks-spec && git pull --ff-only && corepack pnpm install`
+- Read the change: `git diff origin/main...origin/docs/003-core-tasks-spec`
+- `pnpm` is not on PATH on this machine: use `corepack pnpm <script>`, and run lint, typecheck and test separately
+  instead of `pnpm check`.
