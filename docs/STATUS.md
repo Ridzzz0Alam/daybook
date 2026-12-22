@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T3 (Claude Code) in review on `feat/002-t3-better-auth`; T5 (Gemini Neon) can start. T0, T1 and T2 are done.
+- **Active tasks:** T4 and T8 (Claude Code) can start; T5 (Gemini Neon) can start. T0, T1, T2 and T3 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.5, task 002-T3, merged
+- Done: the human read the diff and said it may merge (rule 4). Ticked T3 and merged
+  `feat/002-t3-better-auth` into `main`. The production build applies migration `0001_auth_and_settings`
+  (tables only) to Neon `main` through T1.
+- Not done / next step: T4 and T8 (Claude Code); T5 (Gemini Neon) can start.
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-19, Claude Opus 5.5, task 002-T3, second review applied
 - Gemini Neon reviewed `5e5e8b6..dbda8de`: approve with nits, pending ADR 0008 and the human's diff read. It
