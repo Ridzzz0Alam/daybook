@@ -141,8 +141,15 @@ Lists and folders live in `src/modules/lists`: `service/lists.ts` (`getListOverv
 creates the Inbox on first use. All of a user's lists share one order, whatever folder they are in, so a list can change
 folder, or lose it, without its key clashing. Changes to that order, and to folders, take turns through a Postgres advisory
 lock for each user. Services answer with `ServiceResult` (`src/lib/service-result.ts`): `invalid` with field names, or
-`not_found`, which is also the answer for another user's id. `src/lib/db/ordering.ts` turns "after X", "before X" or "at the
-end" into a position key (ADR 0010).
+`not_found`, which is also the answer for another user's id. `src/lib/db/ordering.ts` turns "after X", "before X", "at the
+start" or "at the end" into a position key (ADR 0010).
+
+Tasks and subtasks live in `src/modules/tasks`: `service/tasks.ts` changes them (`createTask`, `createSubtask`, `editTask`,
+`completeTask`, `reopenTask`, `moveTask`, `moveTaskToList`) and `service/task-pages.ts` reads them (`getOpenTasks`,
+`getCompletedTasks`, `getTask`). New tasks, and tasks from another list, go to the top of a list. A list's own tasks share one
+order, and the subtasks of each task have theirs. Every change to an order first locks the list row with `lockLists` from the
+`lists` module's `service/in-transaction.ts` (ADR 0012), in id order when there are two. Pages hold 100 tasks without notes and
+continue after the last row seen, never by offset.
 
 The signed-in frame is `src/app/app/layout.tsx` with `shell/`: one sidebar, beside the page from 1024px and a drawer over it
 below. `/app` is the Inbox and `/app/lists/[listId]` any other list. The sidebar and the page both read `loadLists()`, which React's

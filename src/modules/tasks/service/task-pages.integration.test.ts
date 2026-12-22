@@ -1,0 +1,196 @@
+import { eq } from "drizzle-orm";
+import { generateNKeysBetween } from "fractional-indexing";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/lib/db/client";
+import { uuidv7 } from "@/lib/ids/uuidv7";
+import type { ServiceResult } from "@/lib/service-result";
+import { describeIsolation } from "@/test/tenancy";
+import type { Task } from "../domain/tasks";
+import { tasks } from "../db/schema";
+import * as pages from "./task-pages";
+import { completeTask, createTask, moveTask } from "./tasks";
+import { db, deleteUsers, invalid, missing, newUser, rowsOf, seedList, seedTasks } from "./test-data";
+
+vi.mock("@/lib/db/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/db/client")>()),
+  getDb: vi.fn(),
+}));
+
+const { getCompletedTasks, getOpenTasks, getTask, PAGE_SIZE } = pages;
+
+beforeEach(() => {
+  vi.mocked(getDb).mockReturnValue(db);
+});
+
+afterAll(deleteUsers);
+
+const COUNT = 2 * PAGE_SIZE + 50;
+
+/** A list with more than two pages of tasks, in order, plus a subtask and a deleted task that pages must leave out. */
+async function seedLongList(extra: (index: number) => Partial<typeof tasks.$inferInsert> = () => ({})) {
+  const userId = await newUser();
+  const listId = await seedList(userId);
+  const keys = generateNKeysBetween(null, null, COUNT);
+  const rows = keys.map((position, index) => ({
+    id: uuidv7(),
+    userId,
+    listId,
+    title: `${index}`,
+    position,
+    ...extra(index),
+  }));
+  await db.insert(tasks).values(rows);
+  const hidden = { ...extra(0), position: "a0V" };
+  await seedTasks(userId, listId, ["subtask"], { ...hidden, parentId: rows[0]?.id });
+  await seedTasks(userId, listId, ["deleted"], { ...hidden, deletedAt: new Date(), deletionId: uuidv7() });
+  return { userId, listId, ids: rows.map((row) => row.id) };
+}
+
+/** Reads to the last page, and runs `between` after the first. */
+async function readAll<Cursor>(
+  read: (after: Cursor | undefined) => Promise<ServiceResult<pages.TaskPage<Cursor>>>,
+  between?: () => Promise<unknown>,
+): Promise<Task[][]> {
+  const found: Task[][] = [];
+  let after: Cursor | undefined;
+  do {
+    const page = await read(after);
+    if (!page.ok) throw new Error(page.error);
+    found.push(page.tasks);
+    if (found.length === 1) await between?.();
+    after = page.next ?? undefined;
+  } while (after);
+  return found;
+}
+
+describe("getOpenTasks", () => {
+  it("gives every open task once, in order, in pages", async () => {
+    const { userId, listId, ids } = await seedLongList();
+
+    const found = await readAll<pages.OpenCursor>((after) => getOpenTasks(userId, { listId, after }));
+
+    expect(found.map((page) => page.length)).toEqual([PAGE_SIZE, PAGE_SIZE, 50]);
+    expect(found.flat().map((task) => task.id)).toEqual(ids);
+    expect(found[0]?.[0]).not.toHaveProperty("notes");
+  });
+
+  it("does not skip or repeat other tasks when some are added, moved or completed between pages", async () => {
+    const { userId, listId, ids } = await seedLongList();
+    const [first, second, third] = ids;
+    const last = ids[COUNT - 1];
+
+    const found = await readAll<pages.OpenCursor>(
+      (after) => getOpenTasks(userId, { listId, after }),
+      async () => {
+        await createTask(userId, { id: uuidv7(), listId, title: "New" });
+        // The end of the page that was read is where the next one starts.
+        await completeTask(userId, { id: ids[PAGE_SIZE - 1] });
+        await moveTask(userId, { id: second, target: { place: "before", id: first } });
+        await moveTask(userId, { id: third, target: { place: "end" } });
+        await moveTask(userId, { id: last, target: { place: "start" } });
+      },
+    );
+
+    const seen = found.flat().map((task) => task.id);
+    // The third task moved down, so it comes again: the client's store shows it once (plan.md). The last moved up past
+    // what was read: the client moved it itself, so it knows.
+    expect(seen).toEqual([...ids.slice(0, -1), third]);
+  });
+
+  it("has no next page when the tasks just fill one", async () => {
+    const { userId, listId, ids } = await seedLongList();
+    await db.update(tasks).set({ completedAt: new Date() }).where(eq(tasks.userId, userId));
+    await Promise.all(
+      ids.slice(0, PAGE_SIZE).map((id) => db.update(tasks).set({ completedAt: null }).where(eq(tasks.id, id))),
+    );
+
+    const page = await getOpenTasks(userId, { listId });
+
+    expect(page).toMatchObject({ ok: true, next: null });
+    expect(page.ok && page.tasks).toHaveLength(PAGE_SIZE);
+  });
+
+  it("gives an empty page for an empty list, and refuses a list or cursor that is wrong", async () => {
+    const [userId, otherId] = await Promise.all([newUser(), newUser()]);
+    const [listId, theirs] = await Promise.all([seedList(userId), seedList(otherId)]);
+
+    expect(await getOpenTasks(userId, { listId })).toEqual({ ok: true, tasks: [], next: null });
+    expect(await getOpenTasks(userId, { listId: theirs })).toEqual(missing);
+    expect(await getOpenTasks(userId, { listId: uuidv7() })).toEqual(missing);
+    expect(await getOpenTasks(userId, { listId, after: { position: "a\0", id: uuidv7() } })).toEqual(invalid("after"));
+  });
+});
+
+describe("getCompletedTasks", () => {
+  it("gives every completed task once, the latest first, also when many were completed at the same moment", async () => {
+    const start = Date.UTC(2026, 0, 1);
+    // Groups of 60 share one moment, so both page ends fall inside a group.
+    const { userId, listId, ids } = await seedLongList((index) => ({
+      completedAt: new Date(start + Math.floor(index / 60)),
+    }));
+
+    const found = await readAll<pages.CompletedCursor>((after) =>
+      // The cursor reaches the server as JSON.
+      getCompletedTasks(userId, { listId, after: after && JSON.parse(JSON.stringify(after)) }),
+    );
+
+    const groups = [4, 3, 2, 1, 0].map((group) => ids.slice(group * 60, (group + 1) * 60));
+    expect(found.map((page) => page.length)).toEqual([PAGE_SIZE, PAGE_SIZE, 50]);
+    expect(found.flat().map((task) => task.id)).toEqual(groups.flat());
+    expect(await getOpenTasks(userId, { listId })).toEqual({ ok: true, tasks: [], next: null });
+  });
+
+  it("refuses a list or cursor that is wrong", async () => {
+    const [userId, otherId] = await Promise.all([newUser(), newUser()]);
+    const [listId, theirs] = await Promise.all([seedList(userId), seedList(otherId)]);
+
+    expect(await getCompletedTasks(userId, { listId: theirs })).toEqual(missing);
+    for (const completedAt of ["soon", "", null, 0]) {
+      expect(await getCompletedTasks(userId, { listId, after: { completedAt, id: uuidv7() } })).toEqual(invalid("after"));
+    }
+  });
+});
+
+describe("getTask", () => {
+  it("gives a task with its notes and its subtasks in order, without those in the trash", async () => {
+    const userId = await newUser();
+    const listId = await seedList(userId);
+    const { A } = await seedTasks(userId, listId, ["A"], { notes: "Some notes", priority: 2 });
+    const subs = await seedTasks(userId, listId, ["a", "b", "c"], { parentId: A });
+    await db.update(tasks).set({ position: "a9", completedAt: new Date() }).where(eq(tasks.id, subs.a));
+    await db.update(tasks).set({ deletedAt: new Date(), deletionId: subs.b }).where(eq(tasks.id, subs.b));
+
+    const result = await getTask(userId, { id: A });
+
+    expect(result).toMatchObject({ ok: true, task: { id: A, title: "A", notes: "Some notes", priority: 2 } });
+    expect(result.ok && result.subtasks.map((task) => task.title)).toEqual(["c", "a"]);
+    expect(await getTask(userId, { id: subs.a })).toMatchObject({ ok: true, task: { parentId: A }, subtasks: [] });
+    expect(await getTask(userId, { id: subs.b })).toEqual(missing);
+    expect(await getTask(userId, { id: "1" })).toEqual(invalid("id"));
+  });
+});
+
+/** A case whose owner has a task with a subtask; `call` aims at the task or its list. */
+function pageCase<Fn>(
+  call: (fn: Fn, otherUserId: string, ids: { taskId: string; listId: string }) => Promise<unknown>,
+  extra: Partial<typeof tasks.$inferInsert> = {},
+) {
+  let ids = { taskId: "", listId: "" };
+  return {
+    seed: async (userId: string) => {
+      const listId = await seedList(userId);
+      const { Secret } = await seedTasks(userId, listId, ["Secret"], extra);
+      await seedTasks(userId, listId, ["Hidden"], { ...extra, parentId: Secret });
+      ids = { taskId: Secret, listId };
+      return { markers: ["Secret", "Hidden", Secret] };
+    },
+    call: (fn: Fn, otherUserId: string) => call(fn, otherUserId, ids),
+    snapshot: rowsOf,
+  };
+}
+
+describeIsolation(pages, {
+  getOpenTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId })),
+  getCompletedTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId }), { completedAt: new Date() }),
+  getTask: pageCase((fn, userId, { taskId }) => fn(userId, { id: taskId })),
+});
