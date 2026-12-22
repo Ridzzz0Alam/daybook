@@ -14,6 +14,25 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-22: The tenant-isolation check looks for leaked data, not for an empty result
+**As a user:** I never want to see someone else's tasks or settings, even through a bug in one query.
+**Problem:** AGENTS.md says every query is scoped by `userId` and that a test helper checks it. The obvious
+check, "user B gets nothing back", does not fit every function. `getSettings` for a user with no row returns
+that user's defaults: correct, but not empty. A write such as "rename this time zone" returns nothing whether
+or not it touched another user's row.
+**Options:** a per-case assertion written by each test (flexible, but a careless case passes anything); "null
+or not found" only (wrong for defaults and for writes); or a fixed rule every case must meet.
+**Decision:** a fixed rule in `checkIsolation` (`src/test/tenancy.ts`). User A's seed returns markers, values
+unique to A's data. B's result, serialised, must contain neither A's id nor a marker, which catches unscoped
+reads. A snapshot of A's rows, read straight from the database, must be the same before and after B's call,
+which catches unscoped writes and deletes. Markers must appear in A's snapshot, so a case cannot check
+nothing. `describeIsolation` adds a failing test for every exported function with no case, so a new export
+cannot skip the check. The case type has the same rule, so a missing case is also a type error.
+**Result:** `tenancy.integration.test.ts` runs sample functions on `user_settings`. The scoped read and write
+pass. The same read and write without the `userId` filter both fail, each with its own message.
+**What I'd do at scale:** keep the helper and add Postgres row-level security as a second layer, so a missed
+filter fails in the database too (an open question in ARCHITECTURE.md).
+
 ## 2026-12-19: Google id tokens are not stored, because Better Auth would keep them in plaintext
 **As a user:** I want a leaked database backup to give an attacker nothing they can use against my Google
 account.
