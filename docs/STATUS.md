@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 1, Auth and multi-tenancy (Phase 0 done).
 - **Active spec:** `docs/specs/002-auth/` (approved 2026-12-19).
-- **Active tasks:** T5 (Gemini Neon) and T8 (Claude Code) can start. T6 and T7 (DeepSeek) wait for T5.
+- **Active tasks:** T5 (Gemini Neon) reviewed on `docs/002-t5-ui-design`, waiting for the human's design approval.
+  T8 (Claude Code) can start. T6 and T7 (DeepSeek) wait for T5.
   T0 to T4 are done.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -32,6 +33,29 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-22, Claude Opus 5.6, task 002-T5, review of Gemini Neon's `ui.md`
+- Verdict: complete and buildable; every screen and state for T6 and T7 is there. Gemini's original is `30ce6c8`;
+  the fixes are separate commits after it.
+- Fixed:
+  1. Settings could save `UTC` as a chosen time zone before detection ran, and detection never replaces a stored
+     one. The form now pre-selects the browser's time zone when nothing is stored.
+  2. `errorCallbackURL: "/?error=signin_failed"` gave two `error` parameters, because Better Auth adds its own.
+     It is now `/`.
+  3. No loading state for pages, though `cacheComponents` needs session and settings reads inside `<Suspense>`.
+     Fallbacks added for `/` and settings.
+  4. Sign-out used `router.push`; Next.js then keeps signed-in pages hidden in the DOM. Now a full page load.
+  5. Google button: font is now Google Sans, the "G" the current gradient version from Google's bundle, gap 10px.
+  6. Control borders had 1.5:1 (light) and 1.9:1 (dark) contrast, not the 3:1 the doc claimed. Now `zinc-500`.
+  7. `<main>` was defined by both layout and page; the layout owns it. Busy buttons keep keyboard focus.
+  8. Links to `/app/settings` moved from T6 to T7, so production never links to a 404.
+- T7 in `tasks.md`: `getSettings` also returns `timeZoneStored`, because its `UTC` default hid whether a time zone
+  was stored, and the detector needs to know.
+- Checked: installed Better Auth 1.7.30 source, the installed Next.js docs, Google's branding page (2026-12-22),
+  computed contrast ratios. Nothing was rendered: this is a design doc.
+- Not fixed, for T8: if Better Auth loses the sign-in state, it shows its own `/api/auth/error` page, not our
+  landing. Setting `onAPIError.errorURL` should fix it; it is an auth setting, so not a T6 job.
+- Next step: the human approves the design. Then merge, tick T5, and DeepSeek starts T6.
 
 ### 2026-12-22, Claude Opus 5.6, task 002-T4, merged
 - Done: the human read the diff and said it may merge (rule 4). Ticked T4 and merged
