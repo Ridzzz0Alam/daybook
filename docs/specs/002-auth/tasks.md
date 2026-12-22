@@ -125,7 +125,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
     service export; e2e for saving settings and for detection on the first load.
   - Depends on: T4, T5.
 
-- [ ] **T8: Sign-in on previews through oAuthProxy**
+- [x] **T8: Sign-in on previews through oAuthProxy**
   - Owner: Claude Code
   - Reviewers: Claude Code (self-check), then Gemini Neon; the human reads the diff (rule 4: auth and secrets)
   - Do: enable `oAuthProxy({ productionURL, secret: OAUTH_PROXY_SECRET })` on production and previews only. On
