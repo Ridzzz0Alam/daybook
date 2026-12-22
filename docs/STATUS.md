@@ -32,6 +32,23 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-22, Claude Opus 5.6, task 003-T2, ready for review
+- T1 is merged (`f1b787c`): CI passed, and production's `/api/health` answers 200. **Still open for T1:** the human signs in
+  on production once.
+- Done: migration `0002` (the `unaccent` extension and the `daybook` search configuration) and `0003` (`folders`, `lists`,
+  `list_columns`, `tasks`, `tags`, `task_tags`), with the schema files of the `lists`, `tasks` and `tags` modules. Both only add.
+  They are applied to Neon `test`, not to `dev` or production. No service or screen uses the tables yet.
+- Tests added: `src/modules/tasks/db/schema.integration.test.ts` tries in SQL every link, value and delete that the database
+  must refuse, the byte order of `position`, the search column, and deleting a user.
+- Checks: lint, typecheck, 163 unit and 89 integration tests pass locally. E2e runs in CI only (no screen changed).
+- Also tried in a rolled-back transaction with 10,000 tasks: list, completed and trash pages read from their index without
+  a sort. Search scanned the table (1 ms) in this small sample; T12 checks it on realistic data.
+- Not spelled out in the plan, please check: column names are limited to 100 characters, like lists; `folders`, `lists` and
+  `list_columns` also have an index by owner and position; subtasks may only be tied to a parent of the same user, so
+  keeping them in the parent's list and one level deep is the service's job (T4).
+- Next step: Gemini Neon's review; the human reads the diff (rule 4: migrations). After the merge, migrate Neon `dev`.
+- Commands to verify: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`
+
 ### 2026-12-22, Claude Opus 5.6, task 003-T1, approved for merge
 - Done: the human read the diff, said it may merge (rule 4), and confirmed that Google sign-in works on the preview.
   CI passed on the reviewed head `35d059f`. T1 ticked.
