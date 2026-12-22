@@ -27,7 +27,9 @@ export function getAuth(): Auth {
 
 /** Reads the session from the request's cookie; an expired or deleted session reads as signed out. */
 export async function getSession(): Promise<SignedIn | null> {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  // Read first: `next build` stops prerendering here, before getAuth() needs the sign-in variables.
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
   return session ? { userId: session.user.id } : null;
 }
 
