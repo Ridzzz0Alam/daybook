@@ -85,7 +85,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Test: the helper's own integration tests; one e2e test that uses the fixture.
   - Depends on: T3.
 
-- [ ] **T5: UI design for sign-in, signed-in shell and settings**
+- [x] **T5: UI design for sign-in, signed-in shell and settings**
   - Owner: Gemini Neon (design doc only)
   - Reviewers: Claude Code; the human approves the design
   - Do: `docs/specs/002-auth/ui.md`. Cover the signed-out landing with "Continue with Google" (the Google button
@@ -115,7 +115,8 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Owner: DeepSeek
   - Reviewers: Claude Code (review and fix), then Gemini Neon
   - Do: `src/modules/settings` domain and service on the existing `user_settings` table, with no schema change.
-    `getSettings` returns the defaults when there is no row. `saveDetectedTimeZone` is the single conditional
+    `getSettings` returns `{ timeZone, weekStart, timeZoneStored }`, with the defaults (`UTC`, Monday) and
+    `timeZoneStored: false` when no time zone is stored; the detector and the form (`ui.md`) need that flag. `saveDetectedTimeZone` is the single conditional
     upsert in plan.md. `updateSettings` is Zod-validated. Add the detector client component and the
     `detectTimeZone` action in the `/app` layout, and the `/app/settings` page and `saveSettings` action per
     `ui.md`. Every action checks the session first.
