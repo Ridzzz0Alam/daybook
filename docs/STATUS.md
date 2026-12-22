@@ -32,6 +32,16 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-22, Claude Opus 5.6, task 003-T1, second review applied
+- Gemini Neon reviewed `bc87fa9`: changes requested, two findings.
+  - Test migrations went through the pooler: fixed, `src/test/global-setup.ts` now uses the direct address.
+  - Unhandled rejection after a health-check timeout: not a bug, so `health.ts` is unchanged. `Promise.race` attaches
+    handlers to every promise it gets, so the late rejection is handled. Checked by running it (0 unhandled, against 1
+    for a control without a handler), and the suggested test was added to keep it so.
+- **Not merged.** Waiting for the human: reading the diff (rule 4) and a Google sign-in on the preview.
+- Next step: see `docs/progress/claude-code.md`.
+- Commands to verify: `pnpm check`
+
 ### 2026-12-22, Claude Opus 5.6, task 003-T1, ready for review
 - Done: `getDb()` is now a `pg` pool with transactions, through Neon's pooled address (derived from `DATABASE_URL`, so no
   environment variable changed). Better Auth runs with `transaction: true`. Migrations go through `pg` too.
