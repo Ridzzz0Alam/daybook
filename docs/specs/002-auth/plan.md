@@ -139,7 +139,7 @@ row per user, so `user_id` is the key.
 - **No transactions:** if creating the user succeeds and a later Better Auth write fails, a user row can exist
   without a session. The next sign-in finds the account and goes on, so the effect is only a retry.
 - **Browser time zone values** can be aliases (`Asia/Calcutta`) or missing. Validation accepts anything
-  `Intl.DateTimeFormat` accepts and stores it as received. A missing or invalid value stores nothing, and the
+  `Intl.DateTimeFormat` accepts, except bare offsets such as `+05:30`, and stores it as received. A missing or invalid value stores nothing, and the
   user picks one in settings.
 - **Clock going backwards or many ids in one millisecond:** the generator never goes backwards (see Test strategy).
 - **`/app` route name:** if Gemini Neon's `ui.md` proposes other paths, the spec changes first.

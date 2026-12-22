@@ -15,7 +15,7 @@ describe("isValidTimeZone", () => {
     },
   );
 
-  it.each(["", "Not/AZone", "Europe London", "UTC+1"])("rejects %j", (zone) => {
+  it.each(["", "Not/AZone", "Europe London", "UTC+1", "+05:30", "-0300"])("rejects %j", (zone) => {
     expect(isValidTimeZone(zone)).toBe(false);
   });
 });

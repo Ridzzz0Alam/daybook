@@ -22,9 +22,12 @@ export const DEFAULT_SETTINGS: Settings = {
   timeZoneStored: false,
 };
 
-/** Anything `Intl.DateTimeFormat` accepts as an IANA time zone, stored as received (no normalising). */
+/**
+ * Any IANA name `Intl.DateTimeFormat` accepts, stored as received (no normalising). It also accepts offsets such
+ * as "+05:30"; those are refused, because they ignore daylight saving time and Postgres reads their sign reversed.
+ */
 export function isValidTimeZone(value: string): boolean {
-  if (typeof value !== "string" || value.length === 0) return false;
+  if (typeof value !== "string" || !/^[a-z]/i.test(value)) return false;
   try {
     new Intl.DateTimeFormat(undefined, { timeZone: value });
     return true;
