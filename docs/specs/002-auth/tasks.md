@@ -96,7 +96,7 @@ Order of work: (T0, T1, T2, T5 in parallel) → T3 → T4 → (T6, T7, T8). T5 m
   - Test: none (design doc).
   - Depends on: spec approved.
 
-- [ ] **T6: Sign-in, sign-out and protected routes**
+- [x] **T6: Sign-in, sign-out and protected routes**
   - Owner: DeepSeek
   - Reviewers: Claude Code (review and fix), then Gemini Neon
   - Do: the signed-out landing at `/` and the signed-in shell at `/app`, per `ui.md`. Sign-in uses the auth
