@@ -41,6 +41,22 @@ describe("checkDatabase", () => {
     expect(await checkDatabase(neverSettles, 10)).toBe("unreachable");
     expect(consoleError).toHaveBeenCalledExactlyOnceWith("Health check: database did not answer within 10 ms");
   });
+
+  it("leaves no unhandled rejection when the ping fails after the timeout", async () => {
+    const onUnhandled = vi.fn();
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const failsLate = (): Promise<void> =>
+        new Promise((_, reject) => setTimeout(() => reject(new Error("connection timeout")), 30));
+
+      expect(await checkDatabase(failsLate, 10)).toBe("unreachable");
+      await new Promise((resolve) => setTimeout(resolve, 60));
+
+      expect(onUnhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
 });
 
 describe("healthResponse", () => {

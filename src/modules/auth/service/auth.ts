@@ -32,8 +32,8 @@ export function createAuth<Plugins extends BetterAuthPlugin[] = []>(config: Auth
       provider: "pg",
       schema: authSchema,
       usePlural: true,
-      // The Neon HTTP driver cannot run interactive transactions (ADR 0007).
-      transaction: false,
+      // A new user and its Google account are saved together or not at all. The session follows separately.
+      transaction: true,
     }),
     advanced: {
       database: { generateId: () => uuidv7() },

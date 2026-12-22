@@ -21,7 +21,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: none (doc).
   - Depends on: spec and plan approved.
 
-- [ ] **T1: Pooled connections and transactions**
+- [x] **T1: Pooled connections and transactions**
   - Reviewers: also the human reads the diff (rule 4: Better Auth's adapter setting)
   - Do: check that Fluid compute is on for the Vercel project. On a preview, measure cold and warm times for the current
     HTTP client, `pg` with `attachDatabasePool`, and the WebSocket pool. Record the numbers in ADR 0009 and settle it.
@@ -29,7 +29,8 @@ Every new service function gets a case in `describeIsolation` and a test that an
     measuring code before the merge.
   - Acceptance: a transaction that throws leaves nothing behind; the health check still answers 503 in time when the
     database is unreachable; sign-in still works on a preview and, after the merge, on production.
-  - Test: integration tests for rollback, and for a failed sign-in leaving no user row; existing tests pass.
+  - Test: integration tests for rollback, and for a sign-in that fails to save the Google account leaving no user row
+    (the session is outside Better Auth's transaction, ADR 0009); existing tests pass.
   - Depends on: plan approved.
 
 - [ ] **T2: Tables for lists, tasks and tags**
