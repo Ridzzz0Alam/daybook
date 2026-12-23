@@ -42,6 +42,7 @@ async function seedTasks(userId: string) {
     { ...base, id: uuidv7(), title: "Cafeteria menu", position: "a1", completedAt: new Date() },
     { ...base, id: uuidv7(), listId: work.id, title: "Team lunch", notes: "At the CAFÉ", position: "a0" },
     { ...base, id: uuidv7(), listId: work.id, title: "Café invoice", position: "a1", priority: 3 as const },
+    { ...base, id: uuidv7(), title: "Buy milk/eggs", position: "a2" },
   ]);
 }
 
@@ -122,9 +123,9 @@ test("Enter searches at once, and Back brings the search before it", async ({ pa
   await field(page).fill("invoice");
   await field(page).press("Enter");
   await expect(rows(page)).toHaveText([/^Café invoice/]);
-  await field(page).fill("lunch");
+  await field(page).fill("eggs");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(rows(page)).toHaveText([/^Team lunch/]);
+  await expect(rows(page)).toHaveText([/^Buy milk\/eggs/]);
 
   await page.goBack();
   await expect(field(page)).toHaveValue("invoice");
