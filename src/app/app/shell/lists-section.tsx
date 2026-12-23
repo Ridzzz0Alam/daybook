@@ -14,14 +14,12 @@ import { MoveToFolderDialog } from "./move-to-folder-dialog";
 import { NameForm } from "./name-form";
 import { ListNavItem } from "./list-nav-item";
 import { type Direction, stepTarget } from "./neighbours";
-import { insetFocusRing, sidebarRow } from "./styles";
+import { addButton, sidebarRow } from "./styles";
 import { NEW_LIST, useChanges } from "./use-changes";
 
 const NEW_FOLDER = "new-folder";
 const menuId = (id: string) => `actions-${id}`;
 const listPath = (id: string) => `/app/lists/${id}`;
-
-const addButton = `inline-flex h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary lg:h-10 ${insetFocusRing}`;
 
 /** Folders first, each with its lists, then the lists in no folder. */
 export function ListsSection({ folders, lists, counts }: { folders: Folder[]; lists: List[]; counts: CountsSnapshot }) {

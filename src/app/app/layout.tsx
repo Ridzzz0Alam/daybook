@@ -9,6 +9,8 @@ import { NavItem } from "./shell/nav-item";
 import { SignOutButton } from "./shell/sign-out-button";
 import { UndoProvider } from "./shell/undo";
 import { ViewTitle } from "./shell/view-title";
+import { loadTags } from "./tags/load-tags";
+import { TagsSection } from "./tags/tags-section";
 import type { CountsSnapshot } from "./tasks/receive";
 import { TasksProvider } from "./tasks/tasks-provider";
 import { TimeZoneDetector } from "./time-zone-detector";
@@ -36,6 +38,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
               <Suspense fallback={<ListsSkeleton />}>
                 <Lists />
               </Suspense>
+              <Suspense fallback={null}>
+                <Tags />
+              </Suspense>
               <nav aria-label="Account" className="mt-auto border-t border-border-hairline pt-2">
                 <NavItem href="/app/trash">Trash</NavItem>
                 <NavItem href="/app/settings">Settings</NavItem>
@@ -58,7 +63,8 @@ async function SessionGate() {
 }
 
 async function CurrentTitle() {
-  return <ViewTitle lists={(await loadLists()).lists} />;
+  const [{ lists }, tags] = await Promise.all([loadLists(), loadTags()]);
+  return <ViewTitle lists={lists} tags={tags} />;
 }
 
 /** Every list is in it, those without open tasks too, so that the browser knows their count is 0. */
@@ -79,6 +85,10 @@ async function Inbox() {
 async function Lists() {
   const [{ folders, lists }, counts] = await Promise.all([loadLists(), loadCounts()]);
   return <ListsSection folders={folders} lists={lists} counts={counts} />;
+}
+
+async function Tags() {
+  return <TagsSection tags={await loadTags()} />;
 }
 
 function ListsSkeleton() {

@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
+import type { Tag } from "@/modules/tags/domain/tags";
 import { CloseIcon } from "../shell/icons";
 import { focusRing, secondaryButton } from "../shell/styles";
 import { fetchTask, NotFoundError } from "./api";
@@ -50,6 +51,7 @@ export function TaskDetail({
   taskId,
   view,
   overview,
+  tags,
   listScope,
   isCovering,
   onOpen,
@@ -59,6 +61,7 @@ export function TaskDetail({
   taskId: string;
   view: TaskView;
   overview: ListOverview;
+  tags: Tag[];
   listScope: string;
   isCovering: boolean;
   onOpen: OpenTask;
@@ -126,6 +129,7 @@ export function TaskDetail({
             task={task}
             view={view}
             overview={overview}
+            tags={tags}
             listScope={listScope}
             flushRef={flushRef}
             onOpen={onOpen}

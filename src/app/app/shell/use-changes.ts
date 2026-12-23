@@ -5,8 +5,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import {
   CHANGE_ERROR_MESSAGE,
   type ChangeResult,
+  DUPLICATE_ERROR_MESSAGE,
   GONE_ERROR_MESSAGE,
   NAME_ERROR_MESSAGE,
+  TAG_NAME_ERROR_MESSAGE,
 } from "../lists/change-result";
 import { MAIN_CONTENT, useAnnounce, useCloseDrawer } from "./app-shell";
 
@@ -19,20 +21,30 @@ export type Editing =
   | { kind: "new-folder"; id: string }
   | { kind: "rename"; id: string }
   | { kind: "move-list"; id: string }
-  | { kind: "delete-folder"; id: string };
+  | { kind: "delete-folder"; id: string }
+  | { kind: "new-tag"; id: string }
+  | { kind: "delete-tag"; id: string };
 
 const MESSAGES = {
   saved: null,
-  invalid: NAME_ERROR_MESSAGE,
+  duplicate: DUPLICATE_ERROR_MESSAGE,
   not_found: GONE_ERROR_MESSAGE,
   failed: CHANGE_ERROR_MESSAGE,
 };
 
-/** The id of the "New list" button, which is always there to take the focus. */
+/** The ids of the "New list" and "New tag" buttons, which are always there to take the focus. */
 export const NEW_LIST = "new-list";
+export const NEW_TAG = "new-tag";
+
+/** What is different for changes to tags: which name is refused, and the button that takes the focus. */
+const FOR = {
+  lists: { invalid: NAME_ERROR_MESSAGE, button: NEW_LIST },
+  tags: { invalid: TAG_NAME_ERROR_MESSAGE, button: NEW_TAG },
+};
 
 /** Runs one change at a time, and keeps track of what is open, what went wrong and where the focus goes next. */
-export function useChanges() {
+export function useChanges(kind: keyof typeof FOR = "lists") {
+  const { invalid, button } = FOR[kind];
   const [editing, setEditing] = useState<Editing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
@@ -44,9 +56,9 @@ export function useChanges() {
   // Rows and forms replace each other, which would drop the focus. It moves once the new rows are on the page.
   useEffect(() => {
     if (busy || !focusNext.current) return;
-    (document.getElementById(focusNext.current) ?? document.getElementById(NEW_LIST))?.focus();
+    (document.getElementById(focusNext.current) ?? document.getElementById(button))?.focus();
     focusNext.current = null;
-  }, [busy, editing]);
+  }, [busy, editing, button]);
 
   function open(next: Editing) {
     if (busy) return;
@@ -82,9 +94,9 @@ export function useChanges() {
         result = "failed";
       }
       startTransition(() => {
-        setError(MESSAGES[result]);
+        setError(result === "invalid" ? invalid : MESSAGES[result]);
         // The form stays open for another try, unless what it is about is gone: its row, and so the form, is too.
-        if (result === "invalid" || result === "failed") return;
+        if (result === "invalid" || result === "duplicate" || result === "failed") return;
         focusNext.current = done.focusId;
         setEditing(null);
         if (result === "saved") {

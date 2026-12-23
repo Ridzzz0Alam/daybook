@@ -2,16 +2,18 @@ import { notFound } from "next/navigation";
 import { requireSession } from "@/modules/auth/service/session";
 import type { List, ListOverview } from "@/modules/lists/domain/lists";
 import { getCompletedTaskCount, getOpenTasks } from "@/modules/tasks/service/task-pages";
+import { loadTags } from "../tags/load-tags";
 import { ListTasks } from "../tasks/list-tasks";
 import { loadOpenCounts } from "./load-lists";
 
 /** The page of a list, the Inbox included, with its first tasks. */
 export async function ListPage({ list, overview }: { list: List; overview: ListOverview }) {
   const { userId } = await requireSession();
-  const [open, completed, openCounts] = await Promise.all([
+  const [open, completed, openCounts, tags] = await Promise.all([
     getOpenTasks(userId, { listId: list.id }),
     getCompletedTaskCount(userId, { listId: list.id }),
     loadOpenCounts(),
+    loadTags(),
   ]);
   // The list was there a moment ago, so it was deleted since.
   if (!open.ok || !completed.ok) notFound();
@@ -20,6 +22,7 @@ export async function ListPage({ list, overview }: { list: List; overview: ListO
       key={list.id}
       list={list}
       overview={overview}
+      tags={tags}
       snapshot={{
         kind: "list",
         listId: list.id,
