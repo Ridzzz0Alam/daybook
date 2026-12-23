@@ -86,7 +86,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
     board column and a subtask still point to it: all stay in the trash and can be restored; a forced failure halfway; e2e for undo, restore and empty.
   - Depends on: T7, T0 part B.
 
-- [ ] **T9: Tags**
+- [x] **T9: Tags**
   - Do: `tags` module; tags on a task; tag page, newest tasks first; create, rename and delete.
   - Acceptance: the spec's "Tags" criteria.
   - Test: integration tests, with names that differ only in case; e2e for adding, opening and deleting a tag.

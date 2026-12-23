@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T9, 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
+- **Active tasks:** 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
   handoff "003-T8, approved for merge".
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -32,6 +32,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T9, approved for merge
+- Gemini Neon reviewed `ce4dab3`: approved, no findings. The human read the new `userId`-scoped queries (rule 4) and approved the merge.
+  CI passed on `ce4dab3`. T9 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. T10 and T11 take `main` in with a merge;
+  the entry below says what they need to change for tags.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T9, ready for review
 - Done: tags. Create, rename and delete them in the sidebar and on the tag's page; add and remove them in the task detail, a new one too;
