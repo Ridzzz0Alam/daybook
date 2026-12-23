@@ -17,13 +17,17 @@ export type SearchCursor = { match: SearchMatch; id: string };
 export type SearchPage = { tasks: FoundTask[]; next: SearchCursor | null };
 
 /**
- * What the user typed, as text for `to_tsquery`: tasks with words that begin with each of these. Every word is quoted,
- * so nothing in it is an operator. Postgres leaves out a word that is only punctuation. `null` if there are no words.
+ * What the user typed, as text for `to_tsquery`: tasks with words that begin with each of these. ASCII punctuation
+ * becomes spaces, as in the `search` column (`db/schema.ts`), so nothing is an operator. Words that it joined stay in one
+ * pair of quotes: "milk/eggs" finds them next to each other. `null` if there are no words.
  */
 export function toTsQuery(text: string, where: "anywhere" | "title"): string | null {
   // Postgres cannot take the NUL character, and no task contains it.
-  const words = text.split(/[\s\0]+/).filter(Boolean);
+  const words = text
+    .split(/[\s\0]+/)
+    .map((word) => word.replace(/[!-/:-@[-`{-~]+/g, " ").trim())
+    .filter(Boolean);
   if (words.length === 0) return null;
   const suffix = where === "title" ? ":*A" : ":*";
-  return words.map((word) => `'${word.replaceAll("\\", "\\\\").replaceAll("'", "''")}'${suffix}`).join(" & ");
+  return words.map((word) => `'${word}'${suffix}`).join(" & ");
 }

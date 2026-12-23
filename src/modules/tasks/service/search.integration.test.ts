@@ -76,6 +76,52 @@ describe("words", () => {
     },
   );
 
+  it("finds every part of words joined by punctuation", async () => {
+    const owner = await newUser();
+    const listId = await seedList(owner);
+    const titles = {
+      shop: "Buy milk/eggs",
+      mail: "Write to anna@example.com",
+      link: "Read https://www.example.org/docs/my-page.html?id=42",
+      file: "Send tax_report.final.pdf",
+      date: "Party 2026-12-23",
+      tag: "Fix <strong>bold</strong> text",
+    };
+    await seedTasks(owner, listId, Object.values(titles));
+
+    const cases: [string, string[]][] = [
+      ["eggs", [titles.shop]],
+      ["milk/eg", [titles.shop]],
+      ["eggs/milk", []],
+      ["ggs", []],
+      ["example", [titles.link, titles.mail]],
+      ["anna@exa", [titles.mail]],
+      ["example.com", [titles.mail]],
+      ["https://www.exam", [titles.link]],
+      ["example.org/docs", [titles.link]],
+      ["my-page", [titles.link]],
+      ["report", [titles.file]],
+      ["tax_report.fin", [titles.file]],
+      ["12-23", [titles.date]],
+      ["23", [titles.date]],
+      ["bold", [titles.tag]],
+    ];
+    const found = await Promise.all(cases.map(async ([query]) => [query, (await titlesFor(owner, query)).toSorted()]));
+    expect(found).toEqual(cases.map(([query, expected]) => [query, expected.toSorted()]));
+  });
+
+  it("puts a part of a joined word in the title before one in the notes", async () => {
+    const owner = await newUser();
+    const listId = await seedList(owner);
+    await seedTasks(owner, listId, ["Milk/eggs"]);
+    await seedTasks(owner, listId, ["Shopping"], { notes: "bread/eggs" });
+    const { tasks: found } = await find(owner, "eggs");
+    expect(found.map(({ title, match }) => [title, match])).toEqual([
+      ["Milk/eggs", "title"],
+      ["Shopping", "notes"],
+    ]);
+  });
+
   it("takes 500 characters, as one word too, and refuses more", async () => {
     for (const character of ["a", "漢", "'", "\\"]) {
       expect(await titlesFor(userId, character.repeat(500))).toEqual([]);

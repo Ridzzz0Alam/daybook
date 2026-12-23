@@ -1,10 +1,17 @@
 import { type SQL, sql } from "drizzle-orm";
-import { check, foreignKey, index, pgTable, primaryKey, smallint, text, unique, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, check, foreignKey, index, pgTable, primaryKey, smallint, text, unique, uuid } from "drizzle-orm/pg-core";
 import { instant, positionKey, softDelete, timestamps, tsvector } from "@/lib/db/columns";
 import { users } from "@/modules/auth/db/schema";
 import { listColumns, lists } from "@/modules/lists/db/schema";
 import { tags } from "@/modules/tags/db/schema";
 import type { Priority } from "../domain/tasks";
+
+/**
+ * The words of a text for `search`. Postgres reads "milk/eggs" and "anna@example.com" as one word each, so ASCII
+ * punctuation becomes spaces first. `toTsQuery` does the same to what the user searches for.
+ */
+const wordsOf = (column: AnyPgColumn) =>
+  sql`to_tsvector('public.daybook'::regconfig, translate(${column}, '!"#$%&''()*+,-./:;<=>?@[\\]^_\`{|}~', repeat(' ', 32)))`;
 
 /**
  * Tasks and subtasks (rows with a `parent_id`). `completed_at` says whether a task is done. `priority` is 0 none,
@@ -30,7 +37,7 @@ export const tasks = pgTable(
       .notNull()
       .generatedAlwaysAs(
         (): SQL =>
-          sql`setweight(to_tsvector('public.daybook'::regconfig, ${tasks.title}), 'A') || setweight(to_tsvector('public.daybook'::regconfig, ${tasks.notes}), 'B')`,
+          sql`setweight(${wordsOf(tasks.title)}, 'A') || setweight(${wordsOf(tasks.notes)}, 'B')`,
       ),
     ...timestamps,
   },
