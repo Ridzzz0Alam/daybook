@@ -33,6 +33,23 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-23, Claude Opus 5.6, chore: split the e2e tests in CI into three jobs, approved for merge
+- Gemini Neon reviewed `1fff987`: approved, no findings. The human asked for the merge. CI passed on that commit: the three jobs took 10.6, 5.9 and
+  7.8 minutes, with all 115 e2e. No rule 4 approval needed.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. T11 takes `main` in with a merge.
+- Commands to verify: the CI run of `main`
+
+### 2026-12-23, Claude Opus 5.6, chore: split the e2e tests in CI into three jobs, ready for review
+- Done, asked for by the human: CI runs the e2e tests in three parallel jobs, not two. On 003-T11's branch (`7ead6d6`, 134 tests) both jobs
+  were stopped at the limit of 15 minutes; on `main` the slower one took 13.7. Branch `chore/split-e2e-ci-three`, from `main`, so without T11.
+- The logs of the stopped jobs show no failed test, but they would not: CI's reporter prints failures at the end. So T11 still needs a full CI run.
+- Tests added: none. `playwright test --list` gives 39, 38 and 38 of the 115 tests. The limit stays at 15 minutes.
+- Checks: lint, typecheck, 389 unit and 323 integration tests pass locally. The e2e tests were not run locally: CI runs them in the new jobs.
+- Next step: CI on this branch, Gemini Neon's review, then the merge. After it, T11 takes `main` in with a merge. No rule 4 change: the
+  secrets and permissions of the job are the same.
+- Commands to verify: the CI run of the branch
+
 ### 2026-12-23, Claude Opus 5.6, task 003-T10, approved for merge
 - Gemini Neon looked at the merge commit `b937d1f`: approved, no findings. The human approved the new queries before (rule 4) and asked for
   the merge. CI passed on `b937d1f`, with all 115 e2e. T10 ticked.
