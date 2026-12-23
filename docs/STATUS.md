@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T8 (Claude Code).
+- **Active tasks:** 003-T9, 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
+  handoff "003-T8, approved for merge".
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +32,22 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T8, approved for merge
+- Gemini Neon reviewed `247b496..cc43c72`: approved, no findings. The human read the delete queries (rule 4) and approved the merge.
+  CI passed on `cc43c72`. T8 ticked.
+- Decided by the human: T9, T10 and T11 are made at the same time. They need only T8, change no tables, and do not need each other.
+- Rules for that:
+  - One Claude Code session, one worktree and one branch for each task: `feat/003-t9-tags`, `feat/003-t10-search`, `feat/003-t11-board`. A session
+    works on its own task only.
+  - Only one e2e run or server on the laptop at a time. All use port 3000, and Playwright takes a server that already runs there, so it
+    would test another task's build. The memory of the laptop does not allow for more either.
+  - They merge one by one. A later branch takes `main` in with a merge, never a rebase, because it is pushed. If that changes code, or needs
+    more than keeping both sides, Gemini Neon looks at the result again (review rule 6). CI must pass on the branch after it.
+- Decided by the human for T9: a leading `#` in the name of a tag is dropped, so `#home` is saved as `home`, and `#` alone counts as empty.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T8, test fix after the approval, ready for a second look
 - Gemini Neon approved `247b496` with no findings, and the human read the delete queries and approved the merge once CI is green. CI then

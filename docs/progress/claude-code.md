@@ -4,7 +4,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: 003-T8 (branch feat/003-t8-trash), waiting for review.
+Idle: no task in progress. Last task: 003-T8 (branch feat/003-t8-trash), merged.
 
 ### Commands on this machine
 - `cd /c/Users/ridz/Desktop/Projects/daybook` with a capital P: from `projects`, every Vitest suite fails with "failed to
