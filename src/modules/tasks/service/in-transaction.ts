@@ -8,7 +8,7 @@ import {
   deleteDeletedWith,
   findDeletedBeforeList,
   findFirstPosition,
-  findOrphans,
+  findSubtasksDeletedBefore,
   findTaskPlace,
   findTrashedTasks,
   moveDeletedBeforeList,
@@ -75,13 +75,22 @@ async function placeFirst(tx: Db, userId: string, listId: string, ids: string[])
 
 /** Its subtasks go with it. One that was deleted before it stays in the trash, as an ordinary task. */
 export async function deleteTrashedTask(tx: Db, userId: string, id: string, listId: string): Promise<void> {
-  await placeFirst(tx, userId, listId, await findOrphans(tx, userId, id));
+  await placeFirst(tx, userId, listId, await findSubtasksDeletedBefore(tx, userId, id));
   await deleteDeletedWith(tx, userId, id);
 }
 
 /** Deletes the tasks that were deleted with their list. Those deleted before it move to the Inbox, still deleted. */
 export async function deleteTrashedListTasks(tx: Db, userId: string, listId: string, inboxId: string): Promise<void> {
-  await placeFirst(tx, userId, inboxId, await findDeletedBeforeList(tx, userId, listId));
+  const before = await findDeletedBeforeList(tx, userId, listId);
+  // Decided here and not with a join: Postgres compared every row with every other one, which took seconds.
+  const kept = new Set(before.map((task) => task.id));
+  const withoutParent = before.filter(({ parentId }) => !parentId || !kept.has(parentId));
+  await placeFirst(
+    tx,
+    userId,
+    inboxId,
+    withoutParent.map((task) => task.id),
+  );
   // What is left are subtasks that keep their task.
   await moveDeletedBeforeList(tx, userId, listId, inboxId);
   await deleteDeletedWith(tx, userId, listId);

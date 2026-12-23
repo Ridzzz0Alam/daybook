@@ -1,5 +1,4 @@
-import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, lte, ne, notExists, or, type SQL, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import type { DeletionCursor } from "@/lib/db/deletion";
 import { tasks } from "./schema";
@@ -59,31 +58,23 @@ export async function placeDeletedTask(
     .where(own(userId, eq(tasks.id, id), isNotNull(tasks.deletedAt)));
 }
 
-/** Subtasks of tasks deleted with `deletionId` that were themselves deleted before that. */
-export async function findOrphans(tx: Db, userId: string, deletionId: string): Promise<string[]> {
-  const parents = alias(tasks, "parents");
+/** Subtasks of a task that were deleted before it, in order. */
+export async function findSubtasksDeletedBefore(tx: Db, userId: string, id: string): Promise<string[]> {
   const rows = await tx
     .select({ id: tasks.id })
     .from(tasks)
-    .innerJoin(parents, and(eq(parents.id, tasks.parentId), eq(parents.userId, tasks.userId)))
-    .where(own(userId, isNotNull(tasks.deletedAt), ne(tasks.deletionId, deletionId), eq(parents.deletionId, deletionId)))
+    .where(own(userId, eq(tasks.parentId, id), ne(tasks.deletionId, id)))
     .orderBy(asc(tasks.position), asc(tasks.id));
   return rows.map((row) => row.id);
 }
 
-/** What was deleted before its list, without subtasks that keep their task. */
-export async function findDeletedBeforeList(tx: Db, userId: string, listId: string): Promise<string[]> {
-  const parents = alias(tasks, "parents");
-  const keptParent = tx
-    .select({ id: parents.id })
-    .from(parents)
-    .where(and(eq(parents.id, tasks.parentId), eq(parents.userId, userId), ne(parents.deletionId, listId)));
-  const rows = await tx
-    .select({ id: tasks.id })
+/** What was deleted before its list, in order. */
+export async function findDeletedBeforeList(tx: Db, userId: string, listId: string) {
+  return tx
+    .select({ id: tasks.id, parentId: tasks.parentId })
     .from(tasks)
-    .where(own(userId, eq(tasks.listId, listId), ne(tasks.deletionId, listId), notExists(keptParent)))
+    .where(own(userId, eq(tasks.listId, listId), ne(tasks.deletionId, listId)))
     .orderBy(asc(tasks.position), asc(tasks.id));
-  return rows.map((row) => row.id);
 }
 
 /** The lowest key among a list's own tasks, those in the trash too. */
