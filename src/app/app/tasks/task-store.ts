@@ -76,13 +76,13 @@ export class TaskStore {
 
   /**
    * Reads from the server while nothing is being saved, and reads again if something was changed meanwhile. So the
-   * answer always fits what the browser has.
+   * answer always fits what the browser has. `fetchData` gets the state that the answer will be added to.
    */
-  async read<Data>(fetchData: () => Promise<Data>, apply: (state: TaskState, data: Data) => TaskState): Promise<void> {
+  async read<Data>(fetchData: (state: TaskState) => Promise<Data>, apply: (state: TaskState, data: Data) => TaskState): Promise<void> {
     for (;;) {
       if (this.#pending.length > 0) await new Promise<void>((resolve) => this.#waiting.push(resolve));
       const version = this.#version;
-      const data = await fetchData();
+      const data = await fetchData(this.#saved);
       if (version !== this.#version) continue;
       this.#saved = apply(this.#saved, data);
       this.#emit();

@@ -63,7 +63,7 @@ New dependencies, each added in the task that needs it, at a version old enough 
 | `pg`, `@types/pg`, `@vercel/functions` | pooled connections with transactions, closed before Vercel suspends a function | T1 |
 | `@tanstack/react-virtual` | render only the visible rows | T6 |
 | `fractional-indexing` | the position keys; small, no dependencies, public domain | T3 |
-| `@hello-pangea/dnd` (to be confirmed) | dragging by mouse, touch and keyboard, with screen reader messages | T7 |
+| `@hello-pangea/dnd` | dragging by mouse, touch and keyboard, with screen reader messages | T7 |
 
 ## Data changes
 
@@ -144,7 +144,7 @@ No public API, so `contracts/` does not change. Internal only:
   a Vercel preview before deciding (ADR 0009).
 - **Dragging in a virtualised list** is the hardest UI part. `@hello-pangea/dnd` documents virtual lists, keyboard use and
   React 19, but its last release is from February 2025. T7 starts with a trial on 5,000 tasks. If it fails the spec's
-  criteria, the fallback is `@dnd-kit/react`, which is active but not yet at 1.0. "Move up", "Move down" and "Move to"
+  criteria, the fallback is `@dnd-kit/react`, which is active but not yet at 1.0. The trial passed (DEVLOG), so the fallback was not needed. "Move up", "Move down" and "Move to"
   menu items are built either way.
 - **Position keys grow** when many moves hit the same gap. T4 tests 1,000 such moves and records the longest key. No
   clean-up of long keys is built.

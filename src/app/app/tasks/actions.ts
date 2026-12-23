@@ -1,5 +1,6 @@
 "use server";
 
+import type { MoveTarget } from "@/lib/db/ordering";
 import type { ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
 import type { Priority } from "@/modules/tasks/domain/tasks";
@@ -8,6 +9,7 @@ import {
   createSubtask,
   createTask,
   editTask,
+  moveTask,
   moveTaskToList,
   reopenTask,
 } from "@/modules/tasks/service/tasks";
@@ -50,6 +52,10 @@ export async function markCompleted(input: { id: string }): Promise<SaveResult> 
 
 export async function markOpen(input: { id: string }): Promise<SaveResult> {
   return save((userId) => reopenTask(userId, input));
+}
+
+export async function changeTaskPlace(input: { id: string; target: MoveTarget }): Promise<SaveResult> {
+  return save((userId) => moveTask(userId, input));
 }
 
 export async function changeTaskList(input: { id: string; listId: string }): Promise<SaveResult> {

@@ -21,6 +21,7 @@ describe.each([
   ["changeTask", actions.changeTask, tasks.editTask, { id, title: "A", priority: 2 }, { ok: true }, undefined],
   ["markCompleted", actions.markCompleted, tasks.completeTask, { id }, { ok: true }, undefined],
   ["markOpen", actions.markOpen, tasks.reopenTask, { id }, { ok: true }, undefined],
+  ["changeTaskPlace", actions.changeTaskPlace, tasks.moveTask, { id, target: { place: "after", id: "n" } }, { ok: true, position: "a2" }, "a2"],
   ["changeTaskList", actions.changeTaskList, tasks.moveTaskToList, { id, listId: "l" }, { ok: true, position: "a2" }, "a2"],
 ])("%s", (_name, action, serviceFunction, input, answer, position) => {
   const call = () => (action as (input: unknown) => Promise<unknown>)(input);

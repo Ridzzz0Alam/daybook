@@ -72,7 +72,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: unit tests for the client store; e2e for each action, an invalid value and a failed save.
   - Depends on: T4, T5.
 
-- [ ] **T7: Drag to reorder**
+- [x] **T7: Drag to reorder**
   - Do: first try the drag library on 5,000 virtualised rows, and record the result and choice in DEVLOG. Then dragging
     by mouse, touch and keyboard, screen reader messages, and the "Move" menu items.
   - Acceptance: the spec's "Order" criteria in the browser.
