@@ -14,6 +14,19 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-23: Searching "eggs" did not find "milk/eggs"
+**As a user:** I write tasks as "milk/eggs", paste web addresses and note e-mail addresses. I search for any word I can see in them.
+**Problem:** Postgres's parser knows paths, hosts, e-mail addresses, versions and HTML tags, and stores each as one word, or drops it. A search
+finds the beginnings of words, so only "milk" found that task.
+**Options:** map those kinds of words to other dictionaries, but a dictionary gets the whole word and cannot split it; index the text twice, as it is and
+split; use trigrams (`pg_trgm`), with a larger index and no order of title before notes; or turn punctuation into spaces first.
+**Decision:** the last, with `translate` in the generated column and the same characters in `toTsQuery`. `translate` never depends on settings, so
+Postgres allows it there. Words that were joined in the search must be next to each other, so "anna@exa" does not find every "anna".
+**Result:** each acceptance case was tried on Postgres before writing code, then kept as a test. Rebuilding the column and its index takes 1.5 s
+for 10,000 tasks. drizzle-kit dropped the index with the column and did not make it again, which only reading the migration showed.
+**What I'd do at scale:** 1.5 s of a locked table is fine for one user. With millions of rows I would add a second column, fill it in batches, build
+its index with `CONCURRENTLY`, and drop the old one in a later deploy.
+
 ## 2026-12-23: A board where most cards do not exist, and a drag library that lost them
 **As a user:** I move a card to another column by mouse, finger or keyboard, also on a phone and far down a long column.
 **Problem:** a board of 5,000 tasks may have at most 200 cards in the page, so columns and cards out of view are not there. The drag library

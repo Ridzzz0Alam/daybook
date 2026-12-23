@@ -150,7 +150,8 @@ No public API, so `contracts/` does not change. Internal only:
   clean-up of long keys is built.
 - **Deadlocks:** a move between two lists locks both, always in id order.
 - **A move and a page load at once:** the client's store is keyed by task id, so a task that comes twice shows once.
-- **Search input** is split on spaces, and each word is quoted before Postgres parses it. Tried with quotes, backslashes,
+- **Search input** is split on spaces, ASCII punctuation in a word becomes spaces (T11a), and each word is quoted before
+  Postgres parses it. Tried with quotes, backslashes,
   `:*`, `&`, `<->` and brackets: no errors. A search with no words left returns nothing. Titles and notes refuse the NUL
   character, which Postgres cannot store.
 - **Search finds word beginnings, not middles:** "voice" does not find "invoice".

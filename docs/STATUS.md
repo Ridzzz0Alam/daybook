@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active task:** 003-T11a (Claude Code), then 003-T11b and 003-T12.
+- **Active task:** 003-T11b (Claude Code), then 003-T12.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,36 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T11a, approved for merge
+- Gemini Neon reviewed `ddf57d7`: approved, no findings. The human read `0004_search_joined_words.sql` (rule 4) and approved the merge. CI passed on
+  that commit, e2e included. T11a ticked.
+- Decided by the human: one deploy, an exception to expand and contract (ADR 0005). For one user, some minutes in which a search like "milk/eggs" can
+  find nothing, without errors, are not worth a second column and a second migration. The migration runs in one transaction, so the column is never
+  missing. After a rollback to older code the same gap is back until the new code is live again.
+- Tests added: none (docs only).
+- Next step: after the merge, migrate `dev`, check CI on `main` and that production's `/api/health` answers 200. Then T11b.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T11a, ready for review
+- T11 is merged (`86c0a0c`): CI on `main` passed with all 134 e2e, production is deployed, and `/api/health` answers 200.
+- Done: every part of words joined by punctuation is found: "eggs" finds "milk/eggs", and "anna@exa" finds "anna@example.com". ASCII punctuation
+  becomes spaces in the generated `search` column and in the search. Migration `0004`; no new dependency; no change to the API or `contracts/`.
+- Tests added: integration tests for the acceptance cases, file names, dates, HTML tags and title before notes; unit tests for the search text, with every
+  ASCII character. The e2e "Enter searches at once" now searches "eggs". The new tests failed before the change.
+- Checks: lint, typecheck, 434 unit and 352 integration tests pass locally. The e2e tests were not run locally; CI runs them.
+- Measured on a temporary table on `test`: rebuilding the column and its index takes 1.5 s for 10,000 tasks. Searches use the index.
+- **Please check, the human too (rule 4: `drizzle/0004_search_joined_words.sql`):**
+  - The last statement, which makes the index again, is written by hand: drizzle-kit left it out.
+  - The column is replaced in one deploy. ADR 0005 asks for expand and contract. The old code gives no errors with the new column, but until the new
+    code is live, or after a rollback, a search with punctuation that joins words ("well-known", "milk/eggs") can find nothing. The strict way is a second
+    column now, and dropping the old one in a later deploy.
+- Known limits: "1.2" does not find "v1.2". A joined search finds its parts only next to each other and in that order.
+- `test` has migration `0004` already, so a CI run of a commit without this branch fails on "well-kn" until this is merged. `dev` is migrated after the merge;
+  until then, joined words are not found on previews and in local e2e.
+- Next step: Gemini Neon's review, the human reads the migration, CI. Then the merge, `dev`, and a search on production. Then T11b.
+- Decisions made: DEVLOG, "Searching \"eggs\" did not find \"milk/eggs\""; ADR 0011.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T11, approved for merge
 - CI passed on `bff00ef` with all 134 e2e; the three jobs took 11.2, 9.7 and 6.4 minutes (limit 15). Gemini Neon's review and the human's approval

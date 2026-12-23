@@ -190,7 +190,7 @@ migrates. Because a migration runs while the old code still serves, every migrat
 
 Key `tasks` columns: `list_id`, `parent_id` (set on a subtask), `column_id`, `title`, `notes`, `priority` (0 to 3),
 `position` (fractional index, `collate "C"`), `completed_at` (there is no `status`), `deleted_at`, `deletion_id` and the
-generated `search` column (ADR 0011). Phase 3 adds `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA) and
+generated `search` column (ADR 0011; its words must be split as `toTsQuery` splits a search). Phase 3 adds `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA) and
 `rrule text`. Indexes start with `(user_id, ...)`, except the search index and `task_tags (task_id)`.
 
 The database keeps these rules itself, whatever the code does:

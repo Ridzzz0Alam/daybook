@@ -29,6 +29,13 @@
       "when": 1797962203968,
       "tag": "0003_lists_tasks_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798058371915,
+      "tag": "0004_search_joined_words",
+      "breakpoints": true
     }
   ]
 }

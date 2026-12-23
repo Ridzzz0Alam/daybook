@@ -105,7 +105,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests for column and position saved together, and for deleting a column; e2e by mouse and keyboard.
   - Depends on: T8.
 
-- [ ] **T11a: Search for words joined by punctuation** (found in T10, agreed by the human)
+- [x] **T11a: Search for words joined by punctuation** (found in T10, agreed by the human)
   - Reviewers: also the human reads the diff (rule 4: migration)
   - Do: a migration that rebuilds `tasks.search`, so that words joined by punctuation count one by one.
   - Acceptance: "eggs" finds "buy milk/eggs"; "example" and "anna@exa" find "anna@example.com"; a part of a web address finds it.
