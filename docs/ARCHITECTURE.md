@@ -198,7 +198,7 @@ The database keeps these rules itself, whatever the code does:
 The trash is `src/modules/trash`, without tables: `service/trash.ts` deletes, restores, deletes for good and empties, and
 `service/trash-page.ts` reads pages of 50 over lists and tasks together. It opens the transaction, locks the list and the Inbox (all lists
 to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `tasks` (ADR 0012). Rows deleted together share a
-`deletion_id`, the id of the item the user deleted. In a group, tasks are written before their subtasks, as `completeTask` does.
+`deletion_id`, the id of the item the user deleted. Deleting writes tasks before their subtasks, as `completeTask` does, which takes no lock on the list.
 
 ## 4. Request paths
 
