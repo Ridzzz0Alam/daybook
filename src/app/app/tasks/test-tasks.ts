@@ -14,6 +14,7 @@ export function row(id: string, extra: Partial<StoredTask> = {}): StoredTask {
     priority: 0,
     position: `a${id}`,
     completedAt: null,
+  tagIds: [],
     subtaskCount: 0,
     completedSubtaskCount: 0,
     ...extra,

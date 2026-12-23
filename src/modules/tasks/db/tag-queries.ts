@@ -1,0 +1,46 @@
+import { and, desc, eq, isNull, lt } from "drizzle-orm";
+import type { Db } from "@/lib/db/client";
+import type { ListedTask } from "../domain/tasks";
+import { liveTask, selectListed } from "./queries";
+import { tasks, taskTags } from "./schema";
+
+/** Finds a task outside the trash and keeps its row from being deleted until the transaction ends. */
+export async function holdLiveTask(tx: Db, userId: string, id: string): Promise<boolean> {
+  const rows = await tx.select({ id: tasks.id }).from(tasks).where(liveTask(userId, id)).for("key share");
+  return rows.length > 0;
+}
+
+export async function insertTaskTag(tx: Db, userId: string, taskId: string, tagId: string): Promise<void> {
+  await tx.insert(taskTags).values({ userId, taskId, tagId }).onConflictDoNothing();
+}
+
+export async function deleteTaskTag(db: Db, userId: string, taskId: string, tagId: string): Promise<void> {
+  await db
+    .delete(taskTags)
+    .where(and(eq(taskTags.userId, userId), eq(taskTags.taskId, taskId), eq(taskTags.tagId, tagId)));
+}
+
+/**
+ * Tasks and subtasks with a tag, newest first. A UUIDv7 starts with the time it was made, so the order of the ids is
+ * that order, and the primary key of `task_tags` has it.
+ */
+export async function findTaggedTasks(
+  db: Db,
+  userId: string,
+  tagId: string,
+  after: { id: string } | undefined,
+  limit: number,
+): Promise<ListedTask[]> {
+  return selectListed(db, userId)
+    .innerJoin(taskTags, and(eq(taskTags.taskId, tasks.id), eq(taskTags.userId, userId)))
+    .where(
+      and(
+        eq(taskTags.tagId, tagId),
+        eq(tasks.userId, userId),
+        isNull(tasks.deletedAt),
+        after && lt(taskTags.taskId, after.id),
+      ),
+    )
+    .orderBy(desc(taskTags.taskId))
+    .limit(limit);
+}

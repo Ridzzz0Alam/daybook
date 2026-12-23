@@ -102,7 +102,14 @@ function firstPosition(state: TaskState, listId: string): string {
 
 type NewTask = { id: string; title: string };
 
-const blank = { priority: 0, completedAt: null, subtaskCount: 0, completedSubtaskCount: 0, notes: "" } as const;
+const blank = {
+  priority: 0,
+  completedAt: null,
+  tagIds: [] as string[],
+  subtaskCount: 0,
+  completedSubtaskCount: 0,
+  notes: "",
+} as const;
 
 export const addingTask = (listId: string, task: NewTask): Change => ({
   id: task.id,

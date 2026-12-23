@@ -4,12 +4,23 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { ServiceResult } from "@/lib/service-result";
-import { describeIsolation } from "@/test/tenancy";
+import { describeIsolation, type IsolationCase } from "@/test/tenancy";
 import type { Task } from "../domain/tasks";
 import { tasks } from "../db/schema";
 import * as pages from "./task-pages";
 import { completeTask, createTask, moveTask } from "./tasks";
-import { db, deleteUsers, invalid, missing, newUser, rowsOf, seedList, seedTasks } from "./test-data";
+import {
+  db,
+  deleteUsers,
+  invalid,
+  missing,
+  newUser,
+  rowsOf,
+  seedList,
+  seedTag,
+  seedTasks,
+  taskTagsOf,
+} from "./test-data";
 
 vi.mock("@/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/client")>()),
@@ -242,10 +253,25 @@ function pageCase<Fn>(
   };
 }
 
+const taggedCase: IsolationCase<typeof pages.getTaggedTasks> = (() => {
+  let tagId = "";
+  return {
+    async seed(userId) {
+      const listId = await seedList(userId);
+      const { Secret } = await seedTasks(userId, listId, ["Secret"]);
+      tagId = await seedTag(userId, "private", Secret);
+      return { markers: [Secret, tagId] };
+    },
+    call: (fn, otherUserId) => fn(otherUserId, { tagId }),
+    snapshot: async (userId) => ({ rows: await rowsOf(userId), tags: await taskTagsOf(userId) }),
+  };
+})();
+
 describeIsolation(pages, {
   getOpenTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId })),
   getCompletedTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId }), { completedAt: new Date() }),
   getOpenTaskCounts: pageCase((fn, userId) => fn(userId)),
   getCompletedTaskCount: pageCase((fn, userId, { listId }) => fn(userId, { listId }), { completedAt: new Date() }),
   getTask: pageCase((fn, userId, { taskId }) => fn(userId, { id: taskId })),
+  getTaggedTasks: taggedCase,
 });

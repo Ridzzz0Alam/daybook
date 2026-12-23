@@ -139,6 +139,7 @@ describe.concurrent("deleting, restoring and deleting for good", () => {
         priority: 0,
         position: expect.any(String),
         completedAt: null,
+        tagIds: [],
         subtaskCount: 1,
         completedSubtaskCount: 0,
       },
