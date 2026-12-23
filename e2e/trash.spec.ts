@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { createDb } from "@/lib/db/client";
 import { parseEnv } from "@/lib/env";
 import { tasks } from "@/modules/tasks/db/schema";
-import { expect, test } from "./fixtures/auth";
+import { expect as baseExpect, test } from "./fixtures/auth";
 import {
   addTasks,
   allowSaves,
@@ -17,6 +17,11 @@ import {
   titlesOf,
   waitForSaves,
 } from "./fixtures/tasks";
+
+// Changes are saved one at a time, and what the trash or an undo shows comes after all of them. In CI, far from the
+// database, each takes over a second.
+const expect = baseExpect.configure({ timeout: 20_000 });
+test.describe.configure({ timeout: 90_000 });
 
 const undoButton = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
 const items = (page: Page) => page.getByRole("list", { name: "Deleted items" }).getByRole("listitem");
@@ -47,7 +52,7 @@ async function addList(page: Page, name: string) {
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByRole("textbox", { name: "List name" }).fill(name);
   await page.keyboard.press("Enter");
-  await expect(heading(page, name)).toBeVisible({ timeout: 15_000 });
+  await expect(heading(page, name)).toBeVisible();
 }
 
 test.beforeEach(async ({ page, signedInUser }) => {
@@ -136,8 +141,7 @@ for (const screen of SCREENS) {
       const work = page.getByRole("link", { name: "Work", exact: true });
 
       await choose(page, "Actions for this list, Work", "Delete list");
-      // The page and the sidebar are both read again, after the delete itself.
-      await expect(heading(page, "Inbox")).toBeVisible({ timeout: 15_000 });
+      await expect(heading(page, "Inbox")).toBeVisible();
       await expect(page).toHaveURL("/app");
       await expect(page.locator("#main-content")).toBeFocused();
       await expect(page.getByRole("status").getByText("Moved list “Work” to Trash.")).toBeVisible();
