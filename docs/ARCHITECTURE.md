@@ -146,10 +146,19 @@ start" or "at the end" into a position key (ADR 0010).
 
 Tasks and subtasks live in `src/modules/tasks`: `service/tasks.ts` changes them (`createTask`, `createSubtask`, `editTask`,
 `completeTask`, `reopenTask`, `moveTask`, `moveTaskToList`) and `service/task-pages.ts` reads them (`getOpenTasks`,
-`getCompletedTasks`, `getTask`). New tasks, and tasks from another list, go to the top of a list. A list's own tasks share one
+`getCompletedTasks`, `getTask`, `getOpenTaskCounts`, `getCompletedTaskCount`). New tasks, and tasks from another list, go to the top of a list. A list's own tasks share one
 order, and the subtasks of each task have theirs. Every change to an order first locks the list row with `lockLists` from the
 `lists` module's `service/in-transaction.ts` (ADR 0012), in id order when there are two. Pages hold 100 tasks without notes and
-continue after the last row seen, never by offset.
+continue after the last row seen, never by offset. Each row on a page comes with the number of its subtasks.
+
+In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`task-store.ts`), which lives in the layout, so
+lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes
+that are still being saved. The screen shows the second applied to the first, so undoing a change that failed means leaving it out.
+Changes are pure functions (`task-state.ts`) and are sent one at a time through the server actions in `tasks/actions.ts`, which do not
+refresh the page. Further pages and task details come from `GET /api/web/lists/[listId]/tasks` and `GET /api/web/tasks/[taskId]`
+(401 when signed out); the store reads them only while nothing is being saved, and reads again if something changed meanwhile.
+`receive.ts` merges them. Only the rows in view are in the page (`@tanstack/react-virtual`). The open task is in the address, as
+`?task=<id>`.
 
 The signed-in frame is `src/app/app/layout.tsx` with `shell/`: one sidebar, beside the page from 1024px and a drawer over it
 below. `/app` is the Inbox and `/app/lists/[listId]` any other list. The sidebar and the page both read `loadLists()`, which React's

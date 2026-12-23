@@ -28,8 +28,9 @@ completed and deleted tasks, so reopening or restoring a task never causes a cla
 
 **Lists on screen.** The server renders the first page of a list. The client keeps the loaded tasks in one store, renders
 only the visible rows, and gets further pages from a `GET` route handler. Changes go through server actions. The client
-applies a change at once and rolls it back with a message if the action fails. Next.js runs server actions one at a time
-per client, which keeps quick moves in order, and is also why pages are not loaded through actions.
+applies a change at once and rolls it back with a message if the action fails. The store sends
+changes one at a time, which keeps quick moves in order (Next.js alone does not when the address changes meanwhile, found in T6).
+Next.js also queues server actions, which is why pages are not loaded through them.
 
 **Trash.** Deleting sets `deleted_at` and `deletion_id`, the id of the item the user deleted. A deleted list and the tasks
 that went with it share one `deletion_id`. So restoring means "everything with this `deletion_id`", the trash page
