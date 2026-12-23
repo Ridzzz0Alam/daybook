@@ -1,6 +1,7 @@
 import type { DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { ActionMenu } from "../shell/action-menu";
 import { insetFocusRing } from "../shell/styles";
+import { TagPills, tagsOn } from "../tags/tag-pills";
 import { DragHandle } from "../tasks/reorder";
 import { CompleteCheckbox, PriorityPill, SubtaskProgress } from "../tasks/task-parts";
 import type { RowActions } from "../tasks/task-row";
@@ -14,6 +15,7 @@ export const boardCard =
 export function BoardCardContent({
   task,
   handle,
+  tags,
   openId,
   actionsFor,
   onToggle,
@@ -38,6 +40,7 @@ export function BoardCardContent({
       <div className="col-start-2 row-start-2 flex min-w-0 items-center gap-1 overflow-hidden">
         <SubtaskProgress completed={task.completedSubtaskCount} total={task.subtaskCount} />
         <PriorityPill priority={task.priority} />
+        <TagPills tags={tagsOn(task, tags)} isNarrow />
       </div>
       <div className="col-start-3 row-start-2">
         <ActionMenu id={`task-actions-${task.id}`} label={`Actions for ${task.title}`} actions={actionsFor(task)} />

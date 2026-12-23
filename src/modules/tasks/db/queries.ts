@@ -3,9 +3,9 @@ import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/lib/db/client";
 import { findPosition, type MoveTarget } from "@/lib/db/ordering";
 import type { ListedTask, Priority, Task, TaskDetail } from "../domain/tasks";
-import { tasks } from "./schema";
+import { tasks, taskTags } from "./schema";
 
-const taskFields = {
+const taskFields = (userId: string) => ({
   id: tasks.id,
   listId: tasks.listId,
   parentId: tasks.parentId,
@@ -14,12 +14,13 @@ const taskFields = {
   priority: tasks.priority,
   position: tasks.position,
   completedAt: tasks.completedAt,
-};
+  tagIds: sql<string[]>`array(select ${taskTags.tagId} from ${taskTags} where ${taskTags.taskId} = ${tasks.id} and ${taskTags.userId} = ${userId} order by ${taskTags.tagId})`,
+});
 
 /** The tasks that share one order: a list's own tasks, or the subtasks of one task. */
 export type TaskGroup = { listId: string; parentId: string | null };
 
-function liveTask(userId: string, id: string) {
+export function liveTask(userId: string, id: string) {
   return and(eq(tasks.userId, userId), eq(tasks.id, id), isNull(tasks.deletedAt));
 }
 
@@ -45,14 +46,14 @@ export function selectListed(db: Db, userId: string) {
     .where(and(eq(subtasks.userId, userId), eq(subtasks.parentId, tasks.id), isNull(subtasks.deletedAt)))
     .as("progress");
   return db
-    .select({ ...taskFields, subtaskCount: progress.total, completedSubtaskCount: progress.completed })
+    .select({ ...taskFields(userId), subtaskCount: progress.total, completedSubtaskCount: progress.completed })
     .from(tasks)
     .crossJoinLateral(progress);
 }
 
 /** One task or subtask that is not in the trash. */
 export async function findTask(db: Db, userId: string, id: string): Promise<Task | undefined> {
-  const [row] = await db.select(taskFields).from(tasks).where(liveTask(userId, id));
+  const [row] = await db.select(taskFields(userId)).from(tasks).where(liveTask(userId, id));
   return row;
 }
 
@@ -65,7 +66,7 @@ export async function findListedTask(db: Db, userId: string, id: string): Promis
 export async function findTaskDetail(db: Db, userId: string, id: string): Promise<TaskDetail | undefined> {
   const parents = alias(tasks, "parents");
   const [row] = await db
-    .select({ ...taskFields, notes: tasks.notes, parentTitle: parents.title })
+    .select({ ...taskFields(userId), notes: tasks.notes, parentTitle: parents.title })
     .from(tasks)
     .leftJoin(parents, and(eq(parents.id, tasks.parentId), eq(parents.userId, userId), isNull(parents.deletedAt)))
     .where(liveTask(userId, id));
@@ -75,7 +76,7 @@ export async function findTaskDetail(db: Db, userId: string, id: string): Promis
 /** Open and completed subtasks, in order. */
 export async function findSubtasks(db: Db, userId: string, parentId: string): Promise<Task[]> {
   return db
-    .select(taskFields)
+    .select(taskFields(userId))
     .from(tasks)
     .where(and(eq(tasks.userId, userId), eq(tasks.parentId, parentId), isNull(tasks.deletedAt)))
     .orderBy(asc(tasks.position), asc(tasks.id));
@@ -147,7 +148,7 @@ export async function insertTask(
     .insert(tasks)
     .values({ ...task, userId })
     .onConflictDoNothing({ target: tasks.id })
-    .returning(taskFields);
+    .returning(taskFields(userId));
   return row;
 }
 

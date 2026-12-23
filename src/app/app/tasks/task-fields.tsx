@@ -2,10 +2,12 @@
 
 import { type RefObject, useEffect, useId } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
+import type { Tag } from "@/modules/tags/domain/tags";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { isNotes, isTitle } from "@/modules/tasks/domain/text-rules";
 import { ColumnOptions, columnFrom, columnValue } from "../board/move-to-column-dialog";
 import { focusRing, secondaryButton } from "../shell/styles";
+import { TagPicker } from "../tags/tag-picker";
 import { Failures } from "./failures";
 import { QuickAdd, TITLE_ERROR_MESSAGE } from "./quick-add";
 import { Subtasks } from "./subtasks";
@@ -44,6 +46,7 @@ export function TaskFields({
   task,
   view,
   overview,
+  tags,
   listScope,
   flushRef,
   onOpen,
@@ -52,6 +55,7 @@ export function TaskFields({
   task: StoredTask;
   view: TaskView;
   overview: ListOverview;
+  tags: Tag[];
   listScope: string;
   flushRef: RefObject<() => Promise<boolean>>;
   onOpen: OpenTask;
@@ -190,6 +194,12 @@ export function TaskFields({
             </select>
           </div>
         )}
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className={`${rowLabel} pt-3 lg:pt-2.5`}>
+            Tags
+          </span>
+          <TagPicker task={task} tags={tags} onChange={(tag, isOn) => void changes.setTag(task, tag, isOn)} />
+        </div>
       </div>
       {task.notes === undefined ? null : (
         <>

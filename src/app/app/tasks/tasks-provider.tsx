@@ -57,10 +57,16 @@ export function useTasks(): Tasks {
   return tasks;
 }
 
-/** What the browser knows about tasks, with what the server sent along for this part of the page. */
+/** What the browser knows about tasks. */
+export function useKnownTasks(): TaskView {
+  const { store } = useTasks();
+  return useSyncExternalStore(store.subscribe, store.getView, store.getServerView);
+}
+
+/** The same, with what the server sent along for this part of the page. */
 export function useTaskView(snapshot: Snapshot): TaskView {
   const { store } = useTasks();
-  const view = useSyncExternalStore(store.subscribe, store.getView, store.getServerView);
+  const view = useKnownTasks();
   useLayoutEffect(() => store.receive(snapshot), [store, snapshot]);
   return store.withSnapshot(view, snapshot);
 }

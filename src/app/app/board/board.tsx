@@ -41,7 +41,7 @@ export function Board({
   const track = useRef<HTMLDivElement>(null);
   const isShown = useShownColumns(track);
   const addId = `add-column-${listId}`;
-  const { editing, error, busy, open, close, run } = useChanges(addId);
+  const { editing, error, busy, open, close, run } = useChanges("lists", addId);
   const menuIdOf = (id: string) => `column-actions-${id}`;
   const columnIds = columns.map(({ id }) => id);
   const deleting = editing?.kind === "delete-column" ? columns.find(({ id }) => id === editing.id) : undefined;

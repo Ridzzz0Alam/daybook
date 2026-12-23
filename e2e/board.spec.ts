@@ -160,6 +160,31 @@ for (const screen of SCREENS) {
   });
 }
 
+test("shows the tags of a card, and keeps them in another column", async ({ page, signedInUser }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openBoard(page, signedInUser.id, { "No column": 1, Doing: 1 });
+  await cardTitles(page, "No column").click();
+  const addTag = detail(page).getByRole("combobox", { name: "Add tag" });
+  for (const name of ["home", "a-very-long-tag-name-that-does-not-fit", "garden"]) {
+    await addTag.fill(name);
+    await addTag.press("Enter");
+    await expect(detail(page).getByRole("list", { name: "Tags of this task" })).toContainText(name, SLOW);
+  }
+  await detail(page).getByRole("button", { name: "Close task details" }).click();
+  await expect(cardsOf(page, "No column")).toContainText("Tags: #a-very-long-tag-name-that-does-not-fit, #garden, #home");
+  await expect(cardsOf(page, "No column")).toContainText("+2");
+
+  await chooseAction(page, "No column 1", "Move to column…");
+  await page.getByRole("dialog").getByLabel("Column").selectOption("Doing");
+  await page.getByRole("dialog").getByRole("button", { name: "Move" }).click();
+  const moved = cardsOf(page, "Doing").filter({ hasText: "No column 1" });
+  await expect(moved).toContainText("#garden");
+  await waitForSaves(page);
+  await page.reload();
+  await expect(moved).toContainText("#garden", SLOW);
+  await noPageOverflow(page);
+});
+
 test("completing a card takes it off the board, and it comes back to its column", async ({ page, signedInUser }) => {
   await openBoard(page, signedInUser.id, { "No column": 0, Doing: 2 });
   await page.getByRole("checkbox", { name: "Complete Doing 1", exact: true }).click();

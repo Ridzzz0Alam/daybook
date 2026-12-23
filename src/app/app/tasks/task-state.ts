@@ -1,6 +1,6 @@
 import { generateKeyBetween } from "fractional-indexing";
 import type { ListedTask, Priority } from "@/modules/tasks/domain/tasks";
-import type { CompletedCursor, OpenCursor } from "@/modules/tasks/service/task-pages";
+import type { CompletedCursor, OpenCursor, TaggedCursor } from "@/modules/tasks/service/task-pages";
 import type { NeighbourTarget } from "../shell/neighbours";
 
 /** `notes` is there once the task's details were loaded. Subtasks are tasks too, with a `parentId`. */
@@ -19,9 +19,13 @@ export type ListState = {
   columns?: ReadonlyMap<string | null, ColumnState>;
 };
 
+/** The same for the tasks of a tag. A tag is only here once its page was opened. */
+export type TagState = { count: number; next: TaggedCursor | null };
+
 export type TaskState = {
   tasks: ReadonlyMap<string, StoredTask>;
   lists: ReadonlyMap<string, ListState>;
+  tags: ReadonlyMap<string, TagState>;
 };
 
 /**
@@ -38,6 +42,9 @@ export const compareOpen = (a: OpenCursor, b: OpenCursor) => compare(a.position,
 /** The order of completed tasks: the latest first, then id. */
 export const compareCompleted = (a: CompletedCursor, b: CompletedCursor) =>
   compare(b.completedAt.getTime(), a.completedAt.getTime()) || compare(a.id, b.id);
+
+/** The order of a tag's tasks: the newest first. A UUIDv7 starts with the time it was made. */
+export const compareTagged = (a: TaggedCursor, b: TaggedCursor) => compare(b.id, a.id);
 
 export type CompletedTask = StoredTask & { completedAt: Date };
 export const isCompleted = (task: StoredTask): task is CompletedTask => task.completedAt !== null;
@@ -75,17 +82,33 @@ export function completedTasks(state: TaskState, listId: string): CompletedTask[
     .sort(compareCompleted);
 }
 
+/** The tasks and subtasks with a tag, from every list, as far as the browser knows them. */
+export function taggedTasks(state: TaskState, tagId: string): StoredTask[] {
+  const next = state.tags.get(tagId)?.next;
+  return [...state.tasks.values()]
+    .filter((task) => task.tagIds.includes(tagId) && isKnown(next, task, compareTagged))
+    .sort(compareTagged);
+}
+
 /** Open and completed subtasks in order. */
 export const subtasksOf = (state: TaskState, parentId: string): StoredTask[] =>
   [...state.tasks.values()].filter((task) => task.parentId === parentId).sort(compareOpen);
 
-/** Puts a task in place of what was there, or takes it away, and keeps the counts of its list, column or parent right. */
+/**
+ * Puts a task in place of what was there, or takes it away, and keeps the counts of its tags and its list, column or
+ * parent right.
+ */
 function put(state: TaskState, id: string, after: StoredTask | undefined): TaskState {
   const before = state.tasks.get(id);
   const tasks = new Map(state.tasks);
   const lists = new Map(state.lists);
+  const tags = new Map(state.tags);
   const count = (task: StoredTask | undefined, step: 1 | -1) => {
     if (!task) return;
+    for (const tagId of task.tagIds) {
+      const tag = tags.get(tagId);
+      if (tag) tags.set(tagId, { ...tag, count: tag.count + step });
+    }
     if (task.parentId) {
       const parent = tasks.get(task.parentId);
       if (!parent) return;
@@ -109,7 +132,7 @@ function put(state: TaskState, id: string, after: StoredTask | undefined): TaskS
   else tasks.delete(id);
   count(before, -1);
   count(after, 1);
-  return { tasks, lists };
+  return { tasks, lists, tags };
 }
 
 /** A place before every task of a list. The server chooses the real one; it also knows the tasks not loaded here. */
@@ -126,7 +149,15 @@ function lastPosition(state: TaskState, listId: string): string {
 
 type NewTask = { id: string; title: string };
 
-const blank = { columnId: null, priority: 0, completedAt: null, subtaskCount: 0, completedSubtaskCount: 0, notes: "" } as const;
+const blank = {
+  columnId: null,
+  priority: 0,
+  completedAt: null,
+  tagIds: [] as string[],
+  subtaskCount: 0,
+  completedSubtaskCount: 0,
+  notes: "",
+} as const;
 
 /** Adds a task at the top of a list or, with `columnId`, at the end of a column of its board (`null` is "No column"). */
 export const addingTask = (listId: string, task: NewTask, columnId?: string | null): Change => ({
@@ -168,6 +199,21 @@ export const editing = (id: string, change: { title?: string; notes?: string; pr
     const task = state.tasks.get(id);
     return task ? put(state, id, { ...task, ...change }) : state;
   },
+});
+
+/** Puts a tag on a task, or takes it off. */
+export const tagging = (id: string, tagId: string, isOn: boolean): Change => ({
+  id,
+  apply: (state) => {
+    const task = state.tasks.get(id);
+    if (!task || task.tagIds.includes(tagId) === isOn) return state;
+    return put(state, id, isOn ? { ...task, tagIds: [...task.tagIds, tagId] } : withoutTag(task, tagId));
+  },
+});
+
+export const withoutTag = (task: StoredTask, tagId: string): StoredTask => ({
+  ...task,
+  tagIds: task.tagIds.filter((other) => other !== tagId),
 });
 
 /** Completing a task completes its open subtasks. Reopening it does not reopen them. */

@@ -1,53 +1,39 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useState } from "react";
 import type { List, ListOverview } from "@/modules/lists/domain/lists";
+import type { Tag } from "@/modules/tags/domain/tags";
 import { Board } from "../board/board";
 import { MoveToColumnDialog } from "../board/move-to-column-dialog";
 import { useListView } from "../board/use-list-view";
 import { ViewToggle } from "../board/view-toggle";
-import { useCover } from "../shell/app-shell";
 import { ChevronIcon } from "../shell/icons";
 import { insetFocusRing } from "../shell/styles";
-import { useDelete } from "../trash/use-delete";
 import { Failures } from "./failures";
 import { ListHeader } from "./list-header";
 import { MoveTaskDialog } from "./move-task-dialog";
 import { OpenTaskRows } from "./open-task-rows";
 import { QuickAdd } from "./quick-add";
 import type { BoardSnapshot, ListSnapshot } from "./receive";
-import { type OpenTask, TaskDetail } from "./task-detail";
+import { TaskDetail } from "./task-detail";
 import { TaskRows } from "./task-rows";
 import { columnTasks, completedTasks, openTasks, type StoredTask } from "./task-state";
 import { useTaskView } from "./tasks-provider";
+import { useOpenTask } from "./use-open-task";
 import { usePages } from "./use-pages";
 import { useStepActions } from "./use-step-actions";
 import { useTaskChanges } from "./use-task-changes";
-
-const TASK_PARAM = "task";
-
-/** The parts of a row that can take the focus. */
-const CONTROLS = { checkbox: "input", title: ":scope > button" };
-type Control = keyof typeof CONTROLS;
-
-/** The open task is in the address, so that Back closes it and a reload keeps it. The page itself does not load again. */
-function showTask(id: string | null, how: "pushState" | "replaceState") {
-  const query = new URLSearchParams(window.location.search);
-  if (id) query.set(TASK_PARAM, id);
-  else query.delete(TASK_PARAM);
-  window.history[how](null, "", query.size > 0 ? `?${query}` : window.location.pathname);
-}
 
 /** The page of a list: its tasks, and the open task beside them (over them on small screens). */
 export function ListTasks({
   list,
   overview,
+  tags,
   snapshot,
 }: {
   list: List;
   overview: ListOverview;
+  tags: Tag[];
   snapshot: ListSnapshot | BoardSnapshot;
 }) {
   const view = useTaskView(snapshot);
@@ -59,16 +45,7 @@ export function ListTasks({
   const [listView, setListView] = useListView(list, scope);
   const isBoard = listView === "board";
   const columns = overview.columns.filter(({ listId }) => listId === list.id);
-  const { deleteTask } = useDelete();
-  // The address follows a moment later. Until then the detail must not say that the task is gone.
-  const [closedId, setClosedId] = useState<string | null>(null);
-  const taskParam = useSearchParams().get(TASK_PARAM);
-  const openId = taskParam === closedId ? null : taskParam;
-  const isCovered = useCover(openId !== null);
-
-  const root = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const lastOpenId = useRef(openId);
+  const { root, heading, openId, isCovered, openTask, openRow, closeTask, leaveRow, remove } = useOpenTask(view, scope);
 
   const open = openTasks(view, list.id);
   const completed = completedTasks(view, list.id);
@@ -84,48 +61,8 @@ export function ListTasks({
     return isBoard ? columnTasks(view, list.id, task.columnId) : open;
   };
 
-  function focusRow(id: string | undefined, control: Control) {
-    const row = id ? root.current?.querySelector(`[data-task="${CSS.escape(id)}"]`) : null;
-    (row?.querySelector<HTMLElement>(CONTROLS[control]) ?? heading.current)?.focus();
-  }
-
-  // Closing the task detail takes the focus with it. It goes back to the row of the task.
-  useEffect(() => {
-    const lastId = lastOpenId.current;
-    lastOpenId.current = openId;
-    if (openId || !lastId || document.activeElement !== document.body) return;
-    focusRow(view.tasks.get(lastId)?.parentId ?? lastId, "title");
-  }, [openId, view.tasks]);
-
-  const openTask: OpenTask = (id, how) => {
-    setClosedId(null);
-    showTask(id, how);
-  };
-
-  /** Deletes a task from its row or from its detail, which closes if it shows the task or a subtask of it. */
-  function remove(task: StoredTask) {
-    const closes = openId !== null && (openId === task.id || view.tasks.get(openId)?.parentId === task.id);
-    const change = () => {
-      if (closes) setClosedId(openId);
-      void deleteTask(task, scope);
-    };
-    if (task.parentId) {
-      flushSync(change);
-      focusRow(task.parentId, "title");
-    } else leaveRow(task, "title", change);
-    if (closes) showTask(null, "replaceState");
-  }
-
-  /** Makes a change that takes a row away, and moves the focus to the one next to it. */
-  function leaveRow(task: StoredTask, control: Control, change: () => void) {
-    const rows = rowsWith(task);
-    const index = rows.findIndex(({ id }) => id === task.id);
-    const neighbour = rows[index + 1] ?? rows[index - 1];
-    flushSync(change);
-    focusRow(neighbour?.id, control);
-  }
-
   const rowProps = {
+    tags,
     openId,
     actionsFor: (task: StoredTask) => [
       // A board adds these itself: there they are about the column.
@@ -134,10 +71,11 @@ export function ListTasks({
         ? []
         : [{ label: "Move to column…", onSelect: () => setMoving({ task, to: "column" }) }]),
       { label: "Move to list…", onSelect: () => setMoving({ task, to: "list" }) },
-      { label: "Delete", onSelect: () => remove(task) },
+      { label: "Delete", onSelect: () => remove(task, rowsWith(task)) },
     ],
-    onToggle: (task: StoredTask, done: boolean) => leaveRow(task, "checkbox", () => changes.setCompleted(task, done)),
-    onOpen: (task: StoredTask) => openTask(task.id, openId ? "replaceState" : "pushState"),
+    onToggle: (task: StoredTask, done: boolean) =>
+      leaveRow(task, rowsWith(task), "checkbox", () => changes.setCompleted(task, done)),
+    onOpen: openRow,
   };
 
   return (
@@ -219,11 +157,12 @@ export function ListTasks({
           taskId={openId}
           view={view}
           overview={overview}
+          tags={tags}
           listScope={scope}
           isCovering={isCovered}
           onOpen={openTask}
-          onDelete={remove}
-          onClose={() => showTask(null, "replaceState")}
+          onDelete={(task) => remove(task, rowsWith(task))}
+          onClose={closeTask}
         />
       ) : null}
       {moving?.to === "column" ? (
@@ -235,7 +174,7 @@ export function ListTasks({
               setMoving(null);
               void changes.moveToColumn(moving.task, column);
             };
-            if (isBoard) leaveRow(moving.task, "title", change);
+            if (isBoard) leaveRow(moving.task, rowsWith(moving.task), "title", change);
             else change();
           }}
           onClose={() => setMoving(null)}
@@ -246,7 +185,7 @@ export function ListTasks({
           task={moving.task}
           overview={overview}
           onMove={(target) =>
-            leaveRow(moving.task, "title", () => {
+            leaveRow(moving.task, rowsWith(moving.task), "title", () => {
               setMoving(null);
               void changes.moveToList(moving.task, target);
             })

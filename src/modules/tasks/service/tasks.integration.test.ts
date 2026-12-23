@@ -49,6 +49,7 @@ describe("createTask", () => {
         priority: 0,
         position: expect.any(String),
         completedAt: null,
+        tagIds: [],
       },
     });
     expect(await orderOf(userId)).toBe("BA");

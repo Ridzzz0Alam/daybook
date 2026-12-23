@@ -1,24 +1,24 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { fetchCompletedPage, fetchOpenPage } from "./api";
-import { receiveColumnPage, receiveCompletedPage, receiveOpenPage } from "./receive";
+import { fetchCompletedPage, fetchOpenPage, fetchTaggedPage } from "./api";
+import { receiveColumnPage, receiveCompletedPage, receiveOpenPage, receiveTaggedPage } from "./receive";
 import type { TaskView } from "./task-store";
 import { useTasks } from "./tasks-provider";
 
 /** `ready` means that there is a next page and nothing is asking for it. */
 export type MorePages = { status: "ready" | "loading" | "failed" | "end"; load: () => void };
 
-/** Gets the next page of a list's open or completed tasks, or of a column of its board, one at a time. */
+/** Gets the next page of a list's open or completed tasks, of a column of its board, or of a tag's tasks, one at a time. */
 export function usePages(
   view: TaskView,
-  listId: string,
-  kind: "open" | "completed" | { columnId: string | null },
+  id: string,
+  kind: "open" | "completed" | "tagged" | { columnId: string | null },
 ): MorePages {
   const { store } = useTasks();
   const [status, setStatus] = useState<"ready" | "loading" | "failed">("ready");
   const loading = useRef(false);
-  const list = view.lists.get(listId);
+  const list = view.lists.get(id);
 
   async function load() {
     if (loading.current) return;
@@ -29,25 +29,31 @@ export function usePages(
         await store.read(
           async (saved) => {
             // Not from `view`: a move that is being saved can change where the next page starts.
-            const after = saved.lists.get(listId)?.openNext ?? undefined;
-            return { after, page: await fetchOpenPage(listId, after) };
+            const after = saved.lists.get(id)?.openNext ?? undefined;
+            return { after, page: await fetchOpenPage(id, after) };
           },
-          (state, { after, page }) => receiveOpenPage(state, listId, after, page),
+          (state, { after, page }) => receiveOpenPage(state, id, after, page),
+        );
+      } else if (kind === "tagged") {
+        const after = view.tags.get(id)?.next ?? undefined;
+        await store.read(
+          () => fetchTaggedPage(id, after),
+          (state, page) => receiveTaggedPage(state, id, after, page),
         );
       } else if (kind !== "completed") {
         const { columnId } = kind;
         await store.read(
           async (saved) => {
-            const after = saved.lists.get(listId)?.columns?.get(columnId)?.next ?? undefined;
-            return { after, page: await fetchOpenPage(listId, after, columnId) };
+            const after = saved.lists.get(id)?.columns?.get(columnId)?.next ?? undefined;
+            return { after, page: await fetchOpenPage(id, after, columnId) };
           },
-          (state, { after, page }) => receiveColumnPage(state, listId, columnId, after, page),
+          (state, { after, page }) => receiveColumnPage(state, id, columnId, after, page),
         );
       } else {
         const after = list?.completedNext ?? undefined;
         await store.read(
-          () => fetchCompletedPage(listId, after),
-          (state, page) => receiveCompletedPage(state, listId, after, page),
+          () => fetchCompletedPage(id, after),
+          (state, page) => receiveCompletedPage(state, id, after, page),
         );
       }
       setStatus("ready");
@@ -61,6 +67,6 @@ export function usePages(
   const next =
     typeof kind === "object"
       ? list?.columns?.get(kind.columnId)?.next
-      : { open: list?.openNext, completed: list?.completedNext }[kind];
+      : { open: list?.openNext, completed: list?.completedNext, tagged: view.tags.get(id)?.next }[kind];
   return { status: next === null ? "end" : status, load: () => void load() };
 }

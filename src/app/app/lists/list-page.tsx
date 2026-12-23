@@ -3,6 +3,7 @@ import { requireSession } from "@/modules/auth/service/session";
 import type { List, ListOverview } from "@/modules/lists/domain/lists";
 import { getBoard } from "@/modules/tasks/service/board";
 import { getCompletedTaskCount, getOpenTasks } from "@/modules/tasks/service/task-pages";
+import { loadTags } from "../tags/load-tags";
 import { ListTasks } from "../tasks/list-tasks";
 import type { BoardSnapshot, ListSnapshot } from "../tasks/receive";
 import { loadOpenCounts } from "./load-lists";
@@ -33,12 +34,14 @@ async function loadSnapshot(
 /** The page of a list, the Inbox included, with its first tasks. */
 export async function ListPage({ list, overview }: { list: List; overview: ListOverview }) {
   const { userId } = await requireSession();
+  const [snapshot, tags] = await Promise.all([loadSnapshot(userId, list, overview), loadTags()]);
   return (
     <ListTasks
       key={list.id}
       list={list}
       overview={overview}
-      snapshot={await loadSnapshot(userId, list, overview)}
+      tags={tags}
+      snapshot={snapshot}
     />
   );
 }

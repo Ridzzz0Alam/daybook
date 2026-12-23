@@ -17,6 +17,8 @@ export type Task = {
   /** Sorts by byte, then by `id`. Clients read it to merge pages and never send one for a move (ADR 0010). */
   position: string;
   completedAt: Date | null;
+  /** In no order that means something. The names are in the `tags` module. */
+  tagIds: string[];
 };
 
 /** A task on a page of a list. Subtasks in the trash do not count. */

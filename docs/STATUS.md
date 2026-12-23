@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T9, 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
+- **Active task:** 003-T11 (Claude Code, in its own worktree), then 003-T11a and 003-T12. Rules in the
   handoff "003-T8, approved for merge".
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -33,6 +33,21 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-23, Claude Opus 5.6, task 003-T11, `main` with T9 and T10 merged in, ready for review
+- Done, asked for by the human: `main` at `acb0c77` is merged into the branch. More than keeping both sides, so please look at the merge commit too
+  (review rule 6). The entry below describes T11 itself, which has not been reviewed yet.
+  - `list-tasks.tsx` uses T9's `use-open-task.ts`. On a board, the focus goes to the next card in the same column when a card leaves.
+  - Cards show the tags of a task. A card is narrow, so it shows one tag and "+N" on every screen (`isNarrow` in `tag-pills.tsx`).
+  - `use-changes.ts`: `useChanges(kind, fallbackId)`, for tags and for the board. `use-pages.ts`: pages of a tag and of a column.
+  - The "Column" field also shows in the task detail on the search and tag pages, for tasks in a list with columns.
+- Tests added: a unit test and an e2e for the tags of a card that changes column.
+- Checks: lint, typecheck, 428 unit and 350 integration tests, and all 134 e2e against a production build pass locally.
+- Measured again with 5,000 tasks: the board's first query still takes 30 ms with the tags. Longest frame while dragging 16.8 ms at 360px and
+  33.3 ms at 1280px. At 2560px it was 33 to 67 ms in three runs, and more while other programs were busy (limit 50). T12 should measure that on a quiet machine.
+- CI: the slower e2e half took 12.4 minutes before this merge added 19 tests, and the job stops at 15. It may need a third part.
+- Next step: Gemini Neon's review, the human reads the new queries (rule 4, files in the entry below), CI. Then the merge into `main`, T11a and T12.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-23, Claude Opus 5.6, task 003-T11, ready for review
 - Done: a list can be shown as a board, and that is remembered. Columns can be added, renamed, moved and deleted, and their tasks are kept. Cards move
   within and between columns by mouse, touch, keyboard, the `…` menu and the task detail. No migration, no new dependency.
@@ -55,6 +70,78 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   `src/modules/lists/db/column-queries.ts`. It merges after T10; T9 is already in. It then takes in `main`, with T9's tag pills added to the cards, and
   Gemini Neon looks at that again (rule 6).
 - Decisions made: DEVLOG, "A board where most cards do not exist, and a drag library that lost them".
+
+### 2026-12-23, Claude Opus 5.6, task 003-T10, approved for merge
+- Gemini Neon looked at the merge commit `b937d1f`: approved, no findings. The human approved the new queries before (rule 4) and asked for
+  the merge. CI passed on `b937d1f`, with all 115 e2e. T10 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. T11 takes `main` in with a merge. The entry
+  below says what changed in `use-open-task.ts` and `task-row.tsx`; `task-rows.tsx` now has two row heights. Then T11a, before T12.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T10, `main` with T9 merged in, ready for a second look
+- Gemini Neon reviewed `d67e803`: approved, no findings. The human read `src/modules/tasks/db/search-queries.ts` and approved it (rule 4).
+  CI passed on that commit.
+- Done: `main` with T9 is merged into the branch. More than keeping both sides, so please look at the merge commit again (review rule 6):
+  - `use-open-task.ts`: T9's version stays. The address is now changed by `changeAddress` in `address.ts`, which search uses for `?q=` too.
+  - `task-row.tsx`: T9's tag pills, "Subtask" label and list name, and T10's second line. A row with a second line has no "Subtask" label,
+    because that line says "Subtask of <title>".
+  - `search/page.tsx` and `search-view.tsx`: tags are on the results, and the task detail there has the tag picker.
+- Tests added: e2e for putting a tag on a found task and seeing it on its row, also after a reload.
+- Checks: lint, typecheck, 389 unit and 323 integration tests, and all 115 e2e against a production build pass locally.
+- Next step: Gemini Neon's look at the merge commit, and CI. Then the merge into `main`, which the human has asked for. T11 comes last.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T10, ready for review
+- Done: the search service, `GET /api/web/search`, and `/app/search` with a link in the sidebar and an icon in the bar on small screens.
+  Tasks can be completed, opened, moved and deleted from the results. No migration and no new dependency.
+- The first commit, `d41fe91`, only moves the open-task logic out of `list-tasks.tsx` into `use-open-task.ts`. T9's tag page can use it, and
+  the second line in a row (`contextOf` in `task-row.tsx`). T9 and T11 may meet small conflicts there and in `layout.tsx`.
+- Tests added: unit tests for the input, the route and the store; 46 integration tests for words, accents, punctuation, order, subtasks,
+  trash and pages, with `describeIsolation`; 8 e2e, the main one at 360px dark and 1280px light.
+- Checks: lint, typecheck, 342 unit and 300 integration tests, and all 105 e2e against a production build pass locally.
+- Decided by the human: the address changes with `history.replaceState` (`ui.md` said `router.replace`); the message for more than 500
+  characters; the gap below waits for its own task.
+- **Known gap:** Postgres reads words joined by some punctuation as one, so "eggs" does not find "milk/eggs", and "example" does not
+  find "anna@example.com". The beginning is found. The fix needs a migration: new task T11a, before T12 (ADR 0011).
+- Not spelled out in the design, please check: every word must match, in the title or the notes; a task counts as a title match only when
+  all words are in its title; a task that is completed, renamed or moved stays in the results until the next search; a subtask shows
+  "Subtask of <title>"; "Showing results for…" is visible, not only for screen readers; the error has a "Try again" button.
+- Known limits: query plans with 10,000 tasks are not measured yet (T12). No screen reader was used by hand.
+- Next step: Gemini Neon's review, and the human reads the diff (rule 4: new `userId`-scoped queries in
+  `src/modules/tasks/db/search-queries.ts`). Then the merge, by the rules in the entry below.
+- Decisions made: DEVLOG, "Search results that are not copies, and what Postgres calls a word".
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T9, approved for merge
+- Gemini Neon reviewed `ce4dab3`: approved, no findings. The human read the new `userId`-scoped queries (rule 4) and approved the merge.
+  CI passed on `ce4dab3`. T9 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. T10 and T11 take `main` in with a merge;
+  the entry below says what they need to change for tags.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T9, ready for review
+- Done: tags. Create, rename and delete them in the sidebar and on the tag's page; add and remove them in the task detail, a new one too;
+  pills on rows; `/app/tags/[tagId]` with tasks and subtasks from every list, newest first. No migration and no new dependency.
+- Tests added: integration tests for the `tags` service, tags on tasks, the pages and the count, with `describeIsolation` for every new export;
+  unit tests for the store, the pages, actions, the route and what the picker offers; 9 e2e in `e2e/tags.spec.ts`, the main ones at 360px dark
+  and 1280px light.
+- Checks: lint, typecheck, 370 unit and 277 integration tests pass locally, and all 106 e2e tests against a production build.
+- For T10 and T11, when they take `main` in: `TaskRowContent`, `TaskRows` and `TaskDetail` now need `tags` (from `loadTags()`), and `TaskState` has
+  `tags`; TypeScript points at each place. `tasks/use-open-task.ts` is new: the open task and the focus, taken out of `list-tasks.tsx`. A row
+  shows the name of its list with `listNameOf`, which a search page can use too.
+- Not spelled out in the design, please check:
+  - A tag added in the sidebar does not open its page; the focus goes back to "+ Tag", as for a folder.
+  - "Add tag" is always a field, not a button. Enter takes the first match, and the last choice makes a new tag. Without a text Enter does nothing.
+  - On small screens a row shows one tag and "+N". Names of tags and lists get shorter before the title does.
+  - On a tag page the tag itself is not on the rows. Completing a task leaves it where it is.
+  - On the open row, the pill of a tag has the colour of the row behind it, as the subtask count already had.
+- Known limits: the number of tasks that a screen reader hears for a tag with over 100 tasks can be off after deleting a task whose subtasks
+  have the tag too, until all are loaded or the page is opened again. No screen reader was used by hand. The tag queries are not measured with
+  10,000 tasks: that is T12.
+- Next step: Gemini Neon's review of this branch against `main`, then the human's approval and the merge.
+- Decisions made: none that need an ADR. Tag names are not in the task store (ARCHITECTURE.md, section 3).
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T8, approved for merge

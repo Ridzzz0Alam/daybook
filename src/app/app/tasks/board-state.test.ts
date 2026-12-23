@@ -7,6 +7,7 @@ import {
   deleting,
   moving,
   movingToList,
+  tagging,
   openTasks,
   placeTask,
   type TaskState,
@@ -29,7 +30,7 @@ const board = (extra: Partial<BoardSnapshot> = {}): BoardSnapshot => ({
   completedCount: 0,
   ...extra,
 });
-const EMPTY: TaskState = { tasks: new Map(), lists: new Map() };
+const EMPTY: TaskState = { tasks: new Map(), lists: new Map(), tags: new Map() };
 const start = () => receiveSnapshot(EMPTY, board());
 
 /** The cards of each column with its count, such as "AC2 BD2 0". */
@@ -43,6 +44,14 @@ const partly = () =>
   receiveSnapshot(EMPTY, board({ columns: [{ columnId: "x", count: 5, tasks: [card("b", "x"), card("d", "x")], next: at("d") }] }));
 
 describe("changes on a board", () => {
+  it("keeps the tags of a card that changes column, and the counts of those tags", () => {
+    const tagged = tagging("a", "t", true).apply({ ...start(), tags: new Map([["t", { count: 0, next: null }]]) });
+    const moved = moving("a", { place: "after", id: "b" }, "x").apply(tagged);
+    expect(moved.tasks.get("a")).toMatchObject({ columnId: "x", tagIds: ["t"] });
+    expect(moved.tags.get("t")?.count).toBe(1);
+    expect(shown(moved)).toBe("C1 BAD3 0");
+  });
+
   it.each([
     ["moves a card to another column, next to another card", moving("a", { place: "after", id: "b" }, "x"), "C1 BAD3 0"],
     ["moves a card to an empty column, at its place in the list", moving("b", undefined, "y"), "AC2 D1 B1"],
