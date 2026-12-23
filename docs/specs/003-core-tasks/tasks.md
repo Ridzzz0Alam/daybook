@@ -63,7 +63,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: e2e for each action; existing settings and auth e2e pass.
   - Depends on: T3, T0 part A.
 
-- [ ] **T6: List view and task detail**
+- [x] **T6: List view and task detail**
   - Do: quick add, complete and reopen, "Completed" section, task detail with notes, priority and subtasks, moving to
     another list, paging and virtualised rows, optimistic changes with rollback. The counts from `ui.md`: open and
     completed tasks of a list, and subtask progress.

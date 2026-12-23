@@ -1,0 +1,69 @@
+"use client";
+
+import { uuidv7 } from "@/lib/ids/uuidv7";
+import type { List } from "@/modules/lists/domain/lists";
+import type { Priority } from "@/modules/tasks/domain/tasks";
+import { CHANGE_ERROR_MESSAGE, GONE_ERROR_MESSAGE } from "../lists/change-result";
+import { useAnnounce } from "../shell/app-shell";
+import * as actions from "./actions";
+import type { SaveResult } from "./save-result";
+import { addingSubtask, addingTask, type Change, completing, editing, movingToList } from "./task-state";
+import { useTasks } from "./tasks-provider";
+
+type Titled = { id: string; title: string };
+
+/** The changes a user can make to tasks. If one is not saved, the part of the page called `scope` says so. */
+export function useTaskChanges(scope: string) {
+  const { store, save } = useTasks();
+  const announce = useAnnounce();
+
+  function add(task: Titled, change: Change, send: () => Promise<SaveResult>) {
+    // Trying again sends the same id, so a task whose answer was lost is not added twice.
+    const attempt = async () => {
+      if ((await save(change, send)) === "saved") return;
+      store.fail({ scope, message: `Could not add “${task.title}”.`, retry: () => void attempt() });
+    };
+    void attempt();
+  }
+
+  async function change(task: Titled, message: string, make: Change, send: () => Promise<SaveResult>) {
+    const outcome = await save(make, send);
+    if (outcome === "saved") return;
+    if (outcome === "not_found") store.remove(task.id);
+    store.fail({ scope, message: outcome === "not_found" ? GONE_ERROR_MESSAGE : message });
+  }
+
+  return {
+    addTask(listId: string, title: string) {
+      const task = { id: uuidv7(), title };
+      add(task, addingTask(listId, task), () => actions.addTask({ ...task, listId }));
+    },
+    addSubtask(parentId: string, title: string) {
+      const task = { id: uuidv7(), title };
+      add(task, addingSubtask(parentId, task), () => actions.addSubtask({ ...task, parentId }));
+    },
+    setCompleted(task: Titled, completed: boolean) {
+      const { id, title } = task;
+      announce(`${completed ? "Completed" : "Reopened"} “${title}”.`);
+      void change(
+        task,
+        `Could not ${completed ? "complete" : "reopen"} “${title}”. Please try again.`,
+        completing(id, completed ? new Date() : null),
+        () => (completed ? actions.markCompleted({ id }) : actions.markOpen({ id })),
+      );
+    },
+    setPriority(task: Titled, priority: Priority) {
+      const { id } = task;
+      void change(task, CHANGE_ERROR_MESSAGE, editing(id, { priority }), () => actions.changeTask({ id, priority }));
+    },
+    async moveToList(task: Titled, list: List) {
+      const { id, title } = task;
+      announce(`Moved “${title}” to ${list.name}.`);
+      const outcome = await save(movingToList(id, list.id), () => actions.changeTaskList({ id, listId: list.id }));
+      // Either the task or the list may be gone, so the task stays until the page loads again.
+      if (outcome !== "saved") store.fail({ scope, message: `Could not move “${title}” to ${list.name}.` });
+    },
+  };
+}
+
+export type TaskChanges = ReturnType<typeof useTaskChanges>;

@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T6 (Claude Code).
+- **Active tasks:** 003-T7 (Claude Code).
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,35 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T6, approved for merge
+- Gemini Neon's follow-up review covered `d4f02c0` and `5faa911`, the commits since `768739b`: no findings, so nothing to apply.
+  The human said the task has been reviewed, read the diff and approved the merge (rule 4). CI passed on the reviewed head `5faa911`. T6 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. The human then uses the list view on
+  production, the last open part of T6's acceptance. Then T7.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T6, ready for review
+- Done: quick add, complete and reopen, the "Completed" section, "Move to list…", the "…" menu in a list page's header, task detail
+  (title, notes, priority, list, subtasks), further pages, and the counts. No migration.
+- Tests added: unit tests for the store, the actions and the `GET` routes; integration tests and `describeIsolation` for the counts;
+  e2e for every action, refused values, failed saves and lost answers, at 360px dark and 1280px light, and for 5,000 open tasks: each
+  shows once, with at most 200 rows in the page.
+- Checks: lint, typecheck, 264 unit and 187 integration tests, and all 73 e2e against a production build pass locally.
+- Found by the tests: Next.js does not always send server actions one at a time (`plan.md` corrected, DEVLOG). The store now does.
+- Found by CI, which is far from the database: "Completed" stayed empty until every save was done. Tasks completed just now show at once.
+- Dependency: `@tanstack/react-virtual` 3.14.34, as planned. Not the newest, because of pnpm's release-age rule.
+- T5's nit is done: the shell has one status region outside the drawer, so "List added." is still there when the drawer closes.
+- Not spelled out in the design, please check: one "Saving…" / "Saved." message for title and notes together, at the bottom of the
+  detail; if another task is opened while a text cannot be saved, the list says so and the text is there again when the task is opened;
+  a task that is moved to another list stays open in the detail; from 768px to 1023px the list behind the detail is dimmed.
+- Known limits: after going to another page, a change from another tab within the last 10 seconds of an own change may show only
+  after the next load. Frame times are not measured yet (T7, T12), and no screen reader was used by hand.
+- Next step: Gemini Neon's review, and the human reads the diff (rule 4: new `userId`-scoped queries in
+  `src/modules/tasks/db/queries.ts`). After the merge the human uses it on production (T6's acceptance).
+- Decisions made: DEVLOG, "Undoing one failed change without losing the others".
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-22, Claude Opus 5.6, task 003-T5, approved for merge
 - Gemini Neon reviewed `7c80988`, `10d534a`, `01322c1` and `7738c92`: no bugs, one nit, may merge. CI passed on the branch head with

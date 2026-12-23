@@ -43,6 +43,12 @@ export const CloseIcon = () => (
   </Icon>
 );
 
+export const CheckIcon = () => (
+  <Icon>
+    <path d="m4 8.5 2.5 2.5L12 5.5" />
+  </Icon>
+);
+
 export const ChevronIcon = ({ open }: { open: boolean }) => (
   <Icon className={`transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
     <path d="m6 3 5 5-5 5" />

@@ -14,6 +14,22 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-23: Undoing one failed change without losing the others
+**As a user:** I tick off three tasks quickly. If the second cannot be saved, only that one should come back.
+**Problem:** the obvious way is to remember the old state and put it back on a failure. That also throws away every change made
+after it. Pages that arrive while something is being saved have the same trouble: they may be older than what is on the screen.
+**Options:** store an undo step for each change (each needs its own, and they depend on the order); React's `useOptimistic` (drops its
+changes when an action ends, so the server must send the whole list again each time); a data library such as TanStack Query (a
+dependency, and its usual rollback is the old-state one); or keep the server's state and a queue of changes apart.
+**Decision:** the last one. A change is a pure function that does nothing if it was already applied. The screen shows the server's state
+with every waiting change applied to it. Saved: apply it to the server's state. Failed: drop it. Reads wait until nothing is being
+saved and start again if something changed meanwhile, so an old answer never gets in.
+**Result:** the e2e tests found what I had wrong. The plan relied on Next.js sending server actions one at a time. Its source shows
+an exception: a navigation starts the next waiting action while the last still runs, and opening a task changes the address. So
+completing a task could overtake adding its subtask, which then stayed open. The store now does the queueing, with a unit test
+that failed before. A list of 5,000 tasks scrolls to its end with every task shown once and never more than 200 rows in the page.
+**What I'd do at scale:** this queue is the first half of the sync in Phase 4: there it is kept in IndexedDB and survives a reload.
+
 ## 2026-12-22: Menus, dialogs and a drawer without a component library
 **As a user:** I want to reach every action with the keyboard, on a phone or a laptop, and never lose my place.
 **Problem:** a menu inside a scrolling sidebar gets cut off, a dialog must keep the focus inside, and a row that turns into a form

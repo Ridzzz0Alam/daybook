@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isNotes, isTitle } from "./text-rules";
 
 /** 0 none, 1 low, 2 medium, 3 high. */
 export type Priority = 0 | 1 | 2 | 3;
@@ -16,15 +17,16 @@ export type Task = {
   completedAt: Date | null;
 };
 
-export type TaskDetail = Task & { notes: string };
+/** A task on a page of a list. Subtasks in the trash do not count. */
+export type ListedTask = Task & { subtaskCount: number; completedSubtaskCount: number };
 
-// Postgres cannot store the NUL character.
-const withoutNul = (value: string) => !value.includes("\0");
+/** `parentTitle` is for the way back from a subtask to its task. */
+export type TaskDetail = Task & { notes: string; parentTitle: string | null };
 
 /** 1 to 500 characters after trimming. */
-export const titleSchema = z.string().trim().min(1).max(500).refine(withoutNul);
+export const titleSchema = z.string().trim().refine(isTitle);
 
 /** Plain text, kept exactly as typed. */
-export const notesSchema = z.string().max(20_000).refine(withoutNul);
+export const notesSchema = z.string().refine(isNotes);
 
 export const prioritySchema = z.literal([0, 1, 2, 3]);

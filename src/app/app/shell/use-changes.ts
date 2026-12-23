@@ -8,7 +8,7 @@ import {
   GONE_ERROR_MESSAGE,
   NAME_ERROR_MESSAGE,
 } from "../lists/change-result";
-import { MAIN_CONTENT, useCloseDrawer } from "./app-shell";
+import { MAIN_CONTENT, useAnnounce, useCloseDrawer } from "./app-shell";
 
 /**
  * What is open in the sidebar: a form in place of a row, or a dialog. Only one at a time. The id of something new is made
@@ -35,11 +35,11 @@ export const NEW_LIST = "new-list";
 export function useChanges() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState("");
   const [busy, startTransition] = useTransition();
   const focusNext = useRef<string | null>(null);
   const router = useRouter();
   const closeDrawer = useCloseDrawer();
+  const announce = useAnnounce();
 
   // Rows and forms replace each other, which would drop the focus. It moves once the new rows are on the page.
   useEffect(() => {
@@ -67,7 +67,7 @@ export function useChanges() {
   ) {
     if (busy) return;
     setError(null);
-    setAnnouncement("");
+    announce("");
     // The refreshed lists and this state show together, when the transition ends.
     startTransition(async () => {
       let result: ChangeResult | "failed";
@@ -85,7 +85,7 @@ export function useChanges() {
         focusNext.current = done.focusId;
         setEditing(null);
         if (result !== "saved") return;
-        setAnnouncement(done.announce);
+        announce(done.announce);
         if (!done.goTo) return;
         focusNext.current = MAIN_CONTENT;
         closeDrawer();
@@ -94,5 +94,5 @@ export function useChanges() {
     });
   }
 
-  return { editing, error, announcement, busy, open, close, run };
+  return { editing, error, busy, open, close, run };
 }

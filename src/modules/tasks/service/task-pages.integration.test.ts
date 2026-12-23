@@ -16,7 +16,7 @@ vi.mock("@/lib/db/client", async (importOriginal) => ({
   getDb: vi.fn(),
 }));
 
-const { getCompletedTasks, getOpenTasks, getTask, PAGE_SIZE } = pages;
+const { getCompletedTaskCount, getCompletedTasks, getOpenTaskCounts, getOpenTasks, getTask, PAGE_SIZE } = pages;
 
 beforeEach(() => {
   vi.mocked(getDb).mockReturnValue(db);
@@ -151,6 +151,52 @@ describe("getCompletedTasks", () => {
   });
 });
 
+describe("counts", () => {
+  /** An open and a completed task, each with subtasks, and one of everything that must not count. */
+  async function seedCounts() {
+    const userId = await newUser();
+    const [listId, emptyId, otherListId] = await Promise.all(["a0", "a1", "a2"].map((key) => seedList(userId, key)));
+    if (!listId || !emptyId || !otherListId) throw new Error("expected three lists");
+    const done = { completedAt: new Date() };
+    const deleted = { deletedAt: new Date(), deletionId: uuidv7() };
+    const { Open } = await seedTasks(userId, listId, ["Open"]);
+    const { Done } = await seedTasks(userId, listId, ["Done"], done);
+    await seedTasks(userId, listId, ["deleted"], deleted);
+    await seedTasks(userId, listId, ["deleted, done"], { ...done, ...deleted });
+    await seedTasks(userId, otherListId, ["x", "y"]);
+    await seedTasks(userId, listId, ["a", "b"], { parentId: Open });
+    await seedTasks(userId, listId, ["c"], { parentId: Open, ...done });
+    await seedTasks(userId, listId, ["d"], { parentId: Open, ...done, ...deleted });
+    return { userId, listId, emptyId, otherListId, Open, Done };
+  }
+
+  it("counts open and completed tasks of a list, without subtasks and without the trash", async () => {
+    const { userId, listId, emptyId, otherListId } = await seedCounts();
+
+    expect(await getOpenTaskCounts(userId)).toEqual({ [listId]: 1, [otherListId]: 2 });
+    expect(await getCompletedTaskCount(userId, { listId })).toEqual({ ok: true, count: 1 });
+    expect(await getCompletedTaskCount(userId, { listId: emptyId })).toEqual({ ok: true, count: 0 });
+  });
+
+  it("gives every task on a page its subtask progress, without the trash", async () => {
+    const { userId, listId, Open, Done } = await seedCounts();
+
+    expect(await getOpenTasks(userId, { listId })).toMatchObject({
+      tasks: [{ id: Open, subtaskCount: 3, completedSubtaskCount: 1 }],
+    });
+    expect(await getCompletedTasks(userId, { listId })).toMatchObject({
+      tasks: [{ id: Done, subtaskCount: 0, completedSubtaskCount: 0 }],
+    });
+  });
+
+  it("refuses a list that is wrong", async () => {
+    const [userId, otherId] = await Promise.all([newUser(), newUser()]);
+
+    expect(await getCompletedTaskCount(userId, { listId: await seedList(otherId) })).toEqual(missing);
+    expect(await getCompletedTaskCount(userId, { listId: "1" })).toEqual(invalid("listId"));
+  });
+});
+
 describe("getTask", () => {
   it("gives a task with its notes and its subtasks in order, without those in the trash", async () => {
     const userId = await newUser();
@@ -162,9 +208,16 @@ describe("getTask", () => {
 
     const result = await getTask(userId, { id: A });
 
-    expect(result).toMatchObject({ ok: true, task: { id: A, title: "A", notes: "Some notes", priority: 2 } });
+    expect(result).toMatchObject({
+      ok: true,
+      task: { id: A, title: "A", notes: "Some notes", priority: 2, parentTitle: null },
+    });
     expect(result.ok && result.subtasks.map((task) => task.title)).toEqual(["c", "a"]);
-    expect(await getTask(userId, { id: subs.a })).toMatchObject({ ok: true, task: { parentId: A }, subtasks: [] });
+    expect(await getTask(userId, { id: subs.a })).toMatchObject({
+      ok: true,
+      task: { parentId: A, parentTitle: "A" },
+      subtasks: [],
+    });
     expect(await getTask(userId, { id: subs.b })).toEqual(missing);
     expect(await getTask(userId, { id: "1" })).toEqual(invalid("id"));
   });
@@ -182,7 +235,7 @@ function pageCase<Fn>(
       const { Secret } = await seedTasks(userId, listId, ["Secret"], extra);
       await seedTasks(userId, listId, ["Hidden"], { ...extra, parentId: Secret });
       ids = { taskId: Secret, listId };
-      return { markers: ["Secret", "Hidden", Secret] };
+      return { markers: ["Secret", "Hidden", Secret, listId] };
     },
     call: (fn: Fn, otherUserId: string) => call(fn, otherUserId, ids),
     snapshot: rowsOf,
@@ -192,5 +245,7 @@ function pageCase<Fn>(
 describeIsolation(pages, {
   getOpenTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId })),
   getCompletedTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId }), { completedAt: new Date() }),
+  getOpenTaskCounts: pageCase((fn, userId) => fn(userId)),
+  getCompletedTaskCount: pageCase((fn, userId, { listId }) => fn(userId, { listId }), { completedAt: new Date() }),
   getTask: pageCase((fn, userId, { taskId }) => fn(userId, { id: taskId })),
 });

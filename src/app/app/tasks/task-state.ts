@@ -1,0 +1,180 @@
+import { generateKeyBetween } from "fractional-indexing";
+import type { ListedTask, Priority } from "@/modules/tasks/domain/tasks";
+import type { CompletedCursor, OpenCursor } from "@/modules/tasks/service/task-pages";
+
+/** `notes` is there once the task's details were loaded. Subtasks are tasks too, with a `parentId`. */
+export type StoredTask = ListedTask & { notes?: string; parentTitle?: string | null };
+
+/** The cursors say up to where the browser knows a list: `undefined` nothing yet, `null` all of it. */
+export type ListState = {
+  openCount: number;
+  completedCount: number;
+  openNext?: OpenCursor | null;
+  completedNext?: CompletedCursor | null;
+};
+
+export type TaskState = {
+  tasks: ReadonlyMap<string, StoredTask>;
+  lists: ReadonlyMap<string, ListState>;
+};
+
+/**
+ * One change to a task. It is applied again on top of every newer state, so it must do nothing when the task is gone or
+ * already has the change.
+ */
+export type Change = { id: string; apply: (state: TaskState) => TaskState };
+
+const compare = <Value>(a: Value, b: Value) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The order of open tasks, as the server has it: position by byte, then id. */
+export const compareOpen = (a: OpenCursor, b: OpenCursor) => compare(a.position, b.position) || compare(a.id, b.id);
+
+/** The order of completed tasks: the latest first, then id. */
+export const compareCompleted = (a: CompletedCursor, b: CompletedCursor) =>
+  compare(b.completedAt.getTime(), a.completedAt.getTime()) || compare(a.id, b.id);
+
+export type CompletedTask = StoredTask & { completedAt: Date };
+export const isCompleted = (task: StoredTask): task is CompletedTask => task.completedAt !== null;
+
+/** Tasks past the cursor are left out: there may be others before them that the browser does not know yet. */
+const isKnown = <Cursor>(cursor: Cursor | null | undefined, task: Cursor, order: (a: Cursor, b: Cursor) => number) =>
+  cursor === null || (cursor !== undefined && order(task, cursor) <= 0);
+
+const ownTasks = (state: TaskState, listId: string) =>
+  [...state.tasks.values()].filter((task) => task.listId === listId && task.parentId === null);
+
+/** A list's open tasks in order, as far as the browser knows them. */
+export function openTasks(state: TaskState, listId: string): StoredTask[] {
+  const next = state.lists.get(listId)?.openNext;
+  return ownTasks(state, listId)
+    .filter((task) => !isCompleted(task) && isKnown(next, task, compareOpen))
+    .sort(compareOpen);
+}
+
+/** Before the first page is there, these are the ones completed just now: they need not wait for the server. */
+export function completedTasks(state: TaskState, listId: string): CompletedTask[] {
+  const next = state.lists.get(listId)?.completedNext;
+  return ownTasks(state, listId)
+    .filter(isCompleted)
+    .filter((task) => next === undefined || isKnown(next, task, compareCompleted))
+    .sort(compareCompleted);
+}
+
+/** Open and completed subtasks in order. */
+export const subtasksOf = (state: TaskState, parentId: string): StoredTask[] =>
+  [...state.tasks.values()].filter((task) => task.parentId === parentId).sort(compareOpen);
+
+/** Puts a task in place of what was there, or takes it away, and keeps the counts of its list or parent right. */
+function put(state: TaskState, id: string, after: StoredTask | undefined): TaskState {
+  const before = state.tasks.get(id);
+  const tasks = new Map(state.tasks);
+  const lists = new Map(state.lists);
+  const count = (task: StoredTask | undefined, step: 1 | -1) => {
+    if (!task) return;
+    if (task.parentId) {
+      const parent = tasks.get(task.parentId);
+      if (!parent) return;
+      tasks.set(parent.id, {
+        ...parent,
+        subtaskCount: parent.subtaskCount + step,
+        completedSubtaskCount: parent.completedSubtaskCount + (isCompleted(task) ? step : 0),
+      });
+      return;
+    }
+    const list = lists.get(task.listId);
+    if (!list) return;
+    const field = isCompleted(task) ? "completedCount" : "openCount";
+    lists.set(task.listId, { ...list, [field]: list[field] + step });
+  };
+  if (after) tasks.set(id, after);
+  else tasks.delete(id);
+  count(before, -1);
+  count(after, 1);
+  return { tasks, lists };
+}
+
+/** A place before every task of a list. The server chooses the real one; it also knows the tasks not loaded here. */
+function firstPosition(state: TaskState, listId: string): string {
+  const [first] = ownTasks(state, listId).sort(compareOpen);
+  return generateKeyBetween(null, first?.position ?? null);
+}
+
+type NewTask = { id: string; title: string };
+
+const blank = { priority: 0, completedAt: null, subtaskCount: 0, completedSubtaskCount: 0, notes: "" } as const;
+
+export const addingTask = (listId: string, task: NewTask): Change => ({
+  id: task.id,
+  apply: (state) =>
+    state.tasks.has(task.id)
+      ? state
+      : put(state, task.id, {
+          ...blank,
+          ...task,
+          listId,
+          parentId: null,
+          parentTitle: null,
+          position: firstPosition(state, listId),
+        }),
+});
+
+export const addingSubtask = (parentId: string, task: NewTask): Change => ({
+  id: task.id,
+  apply: (state) => {
+    const parent = state.tasks.get(parentId);
+    if (!parent || state.tasks.has(task.id)) return state;
+    const last = subtasksOf(state, parentId).at(-1);
+    return put(state, task.id, {
+      ...blank,
+      ...task,
+      listId: parent.listId,
+      parentId,
+      parentTitle: parent.title,
+      position: generateKeyBetween(last?.position ?? null, null),
+    });
+  },
+});
+
+export const editing = (id: string, change: { title?: string; notes?: string; priority?: Priority }): Change => ({
+  id,
+  apply: (state) => {
+    const task = state.tasks.get(id);
+    return task ? put(state, id, { ...task, ...change }) : state;
+  },
+});
+
+/** Completing a task completes its open subtasks. Reopening it does not reopen them. */
+export const completing = (id: string, completedAt: Date | null): Change => ({
+  id,
+  apply: (state) => {
+    const task = state.tasks.get(id);
+    if (!task || isCompleted(task) === (completedAt !== null)) return state;
+    if (!completedAt) return put(state, id, { ...task, completedAt });
+    const open = subtasksOf(state, id).filter((subtask) => !isCompleted(subtask));
+    const next = open.reduce((current, subtask) => put(current, subtask.id, { ...subtask, completedAt }), state);
+    return put(next, id, { ...task, completedAt, completedSubtaskCount: task.subtaskCount });
+  },
+});
+
+/** Moves a task to the top of another list, and its subtasks with it. */
+export const movingToList = (id: string, listId: string): Change => ({
+  id,
+  apply: (state) => {
+    const task = state.tasks.get(id);
+    if (!task || task.listId === listId) return state;
+    const moved = put(state, id, { ...task, listId, position: firstPosition(state, listId) });
+    return subtasksOf(state, id).reduce((next, subtask) => put(next, subtask.id, { ...subtask, listId }), moved);
+  },
+});
+
+/** Gives a task the place that the server chose. */
+export function placeTask(state: TaskState, id: string, position: string): TaskState {
+  const task = state.tasks.get(id);
+  return task ? put(state, id, { ...task, position }) : state;
+}
+
+/** For a task that turns out to be gone. */
+export function removeTask(state: TaskState, id: string): TaskState {
+  const without = put(state, id, undefined);
+  return subtasksOf(state, id).reduce((next, subtask) => put(next, subtask.id, undefined), without);
+}
