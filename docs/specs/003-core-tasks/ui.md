@@ -349,7 +349,8 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 ### Layout & interaction
 
 - **Header:** `<h1>Search</h1>` + prominent search `<form role="search">` with `<label htmlFor="search-input" className="sr-only">Search tasks and notes</label>`, `<input id="search-input" type="search" name="q" placeholder="Search tasks and notes…" autoFocus />`, clear button `×` when non-empty, and `"Search"` submit button.
-- Submitting updates the URL (`/app/search?q=<encoded>`) so searches are bookmarkable and work with Back/Forward. Results also update `250ms` after typing stops, with `router.replace`, so that typing does not fill the Back history; `Enter` or `"Search"` searches at once.
+- Submitting updates the URL (`/app/search?q=<encoded>`) so searches are bookmarkable and work with Back/Forward. Results also update `250ms` after typing stops, with `history.replaceState` (as for `?task=`: no extra request for the page), so that typing does not fill the Back history; `Enter` or `"Search"` searches at once.
+- **Validation error** (> 500 chars after trim): do not search; show inline `role="alert"` `"Search must be at most 500 characters."` and keep what the user typed.
 - **Results list:** keyset-paginated, showing open tasks, completed tasks, and subtasks across every non-trashed list, **title matches before notes matches**, then newest first.
 - Each result row displays:
   - Completion checkbox (completed tasks styled with struck-through `--ink-secondary` title).
@@ -420,6 +421,7 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 | Validation | List / folder / column name | `Name must be between 1 and 100 characters.` |
 | Validation | Task / subtask title | `Title must be between 1 and 500 characters.` |
 | Validation | Task notes | `Notes must be at most 20,000 characters.` |
+| Validation | Search | `Search must be at most 500 characters.` |
 | Validation | Tag name length / duplicate | `Tag name must be between 1 and 50 characters.` / `A tag with that name already exists.` |
 | List view | Quick add placeholder | `Add a task… Press Enter to save` |
 | List view | Empty states | `No tasks yet.` / `All caught up.` |

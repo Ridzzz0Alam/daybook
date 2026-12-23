@@ -30,6 +30,9 @@ newest tasks.
 - Postgres keeps the search column in step with the text; no code can forget to.
 - Changing the configuration later means rebuilding the column.
 - The middle of a word is not found, and typos are not forgiven.
+- Postgres reads some words joined by punctuation as one: a path (`milk/eggs`), an e-mail address, a web address. Only the
+  beginning of the whole is found, so "eggs" does not find "milk/eggs" (found in 003-T10). Splitting them needs a migration
+  that rebuilds the column; planned before 003-T12.
 - A search that matches most tasks reads the table instead of the index. With 9,800 matches this took 8 ms.
 
 ## What would change our mind

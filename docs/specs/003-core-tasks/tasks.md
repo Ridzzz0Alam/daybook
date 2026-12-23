@@ -2,7 +2,7 @@
 
 Each task is finishable in one agent session. Tick when merged.
 
-Order of work: (T0, T1 in parallel) → T2 → T3 → T4 → T5 → T6 → T7 → T8 → (T9, T10, T11 in parallel) → T12.
+Order of work: (T0, T1 in parallel) → T2 → T3 → T4 → T5 → T6 → T7 → T8 → (T9, T10, T11 in parallel) → T11a → T12.
 T0 part A must be merged before T5, and part B before T8.
 
 Unless a task says otherwise: **Owner** is Claude Code, **Reviewers** are Claude Code (self-check), then Gemini Neon.
@@ -105,10 +105,18 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests for column and position saved together, and for deleting a column; e2e by mouse and keyboard.
   - Depends on: T8.
 
+- [ ] **T11a: Search for words joined by punctuation** (found in T10, agreed by the human)
+  - Reviewers: also the human reads the diff (rule 4: migration)
+  - Do: a migration that rebuilds `tasks.search`, so that words joined by punctuation count one by one.
+  - Acceptance: "eggs" finds "buy milk/eggs"; "example" and "anna@exa" find "anna@example.com"; a part of a web address finds it.
+    T10's tests still pass.
+  - Test: integration tests for these cases.
+  - Depends on: T9, T10, T11 merged.
+
 - [ ] **T12: Proof with 10,000 tasks**
   - Do: the seed script; `EXPLAIN ANALYZE` for every query the spec names, saved in `docs/specs/003-core-tasks/speed.md`;
     frame times while dragging in the 5,000-task list. Fix what misses its target.
   - Acceptance: the spec's "Speed with 10,000 tasks" criteria. Then check every criterion and close the spec.
   - Test: an integration test that the named queries use their index; a unit test that the seed script refuses any
     database but `test`; frame times recorded by hand.
-  - Depends on: T9, T10, T11.
+  - Depends on: T9, T10, T11, T11a.
