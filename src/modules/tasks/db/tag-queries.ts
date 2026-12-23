@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lt } from "drizzle-orm";
+import { and, count, desc, eq, isNull, lt } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import type { ListedTask } from "../domain/tasks";
 import { liveTask, selectListed } from "./queries";
@@ -18,6 +18,16 @@ export async function deleteTaskTag(db: Db, userId: string, taskId: string, tagI
   await db
     .delete(taskTags)
     .where(and(eq(taskTags.userId, userId), eq(taskTags.taskId, taskId), eq(taskTags.tagId, tagId)));
+}
+
+/** How many tasks and subtasks `findTaggedTasks` finds in all. */
+export async function countTagged(db: Db, userId: string, tagId: string): Promise<number> {
+  const [row] = await db
+    .select({ count: count() })
+    .from(taskTags)
+    .innerJoin(tasks, and(eq(tasks.id, taskTags.taskId), eq(tasks.userId, userId)))
+    .where(and(eq(taskTags.userId, userId), eq(taskTags.tagId, tagId), isNull(tasks.deletedAt)));
+  return row?.count ?? 0;
 }
 
 /**

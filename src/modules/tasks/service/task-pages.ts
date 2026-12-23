@@ -11,7 +11,7 @@ import {
   findSubtasks,
   findTaskDetail,
 } from "../db/queries";
-import { findTaggedTasks } from "../db/tag-queries";
+import { countTagged, findTaggedTasks } from "../db/tag-queries";
 import type { ListedTask, Task, TaskDetail } from "../domain/tasks";
 
 export const PAGE_SIZE = 100;
@@ -37,6 +37,7 @@ const openPageSchema = z.object({ listId: z.uuidv7(), after: openCursorSchema.op
 const completedPageSchema = z.object({ listId: z.uuidv7(), after: completedCursorSchema.optional() });
 const taggedPageSchema = z.object({ tagId: z.uuidv7(), after: taggedCursorSchema.optional() });
 const listSchema = z.object({ listId: z.uuidv7() });
+const tagSchema = z.object({ tagId: z.uuidv7() });
 const idSchema = z.object({ id: z.uuidv7() });
 
 /** `rows` has one more than fits, if there is a next page. */
@@ -97,6 +98,17 @@ export async function getTaggedTasks(userId: string, input: unknown): Promise<Se
     findTaggedTasks(db, userId, tagId, after, PAGE_SIZE + 1),
   ]);
   return tagExists ? { ok: true, ...toPage(rows, ({ id }) => ({ id })) } : notFound;
+}
+
+/** How many tasks and subtasks have a tag, open and completed. */
+export async function getTaggedTaskCount(userId: string, input: unknown): Promise<ServiceResult<{ count: number }>> {
+  const parsed = tagSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { tagId } = parsed.data;
+
+  const db = getDb();
+  const [tagExists, count] = await Promise.all([hasTag(db, userId, tagId), countTagged(db, userId, tagId)]);
+  return tagExists ? { ok: true, count } : notFound;
 }
 
 /** How many open tasks each list has, by list id and without subtasks. Lists without any are left out. */

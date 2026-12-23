@@ -6,7 +6,7 @@ import { deleteTag } from "@/modules/tags/service/tags";
 import { deleteTask, restoreTask } from "@/modules/trash/service/trash";
 import { describeIsolation, type IsolationCase } from "@/test/tenancy";
 import { tasks, taskTags } from "../db/schema";
-import { getOpenTasks, getTaggedTasks, getTask, PAGE_SIZE } from "./task-pages";
+import { getOpenTasks, getTaggedTaskCount, getTaggedTasks, getTask, PAGE_SIZE } from "./task-pages";
 import * as taskTagsService from "./task-tags";
 import {
   db,
@@ -75,6 +75,7 @@ describe("tags on tasks", () => {
     for (const tagId of [theirs, uuidv7()]) {
       expect(await addTagToTask(userId, { id: Mine, tagId })).toEqual(missing);
       expect(await getTaggedTasks(userId, { tagId })).toEqual(missing);
+      expect(await getTaggedTaskCount(userId, { tagId })).toEqual(missing);
     }
     expect(await taskTagsOf(userId)).toEqual([]);
     expect(await taskTagsOf(otherId)).toHaveLength(1);
@@ -89,6 +90,7 @@ describe("tags on tasks", () => {
 
     await deleteTask(userId, { id: B });
     expect(await titlesWith(userId, tagId)).toEqual(["Sub", "A"]);
+    expect(await getTaggedTaskCount(userId, { tagId })).toEqual({ ok: true, count: 2 });
     expect(await addTagToTask(userId, { id: B, tagId })).toEqual(missing);
     expect(await restoreTask(userId, { id: B })).toMatchObject({ ok: true, task: { tagIds: [tagId] } });
     expect(await titlesWith(userId, tagId)).toEqual(["Sub", "B", "A"]);
@@ -128,6 +130,7 @@ describe("getTaggedTasks", () => {
 
     const first = await getTaggedTasks(userId, { tagId });
     if (!first.ok || !first.next) throw new Error("expected a first page and a next one");
+    expect(await getTaggedTaskCount(userId, { tagId })).toEqual({ ok: true, count: count + 1 });
     // Something newer and something deleted between two pages move nothing.
     const { New } = await seedTasks(userId, listIds[1] ?? "", ["New"]);
     await addTagToTask(userId, { id: New, tagId });
@@ -143,6 +146,7 @@ describe("getTaggedTasks", () => {
   it("rejects invalid input", async () => {
     const userId = await newUser();
     expect(await getTaggedTasks(userId, { tagId: "x" })).toEqual(invalid("tagId"));
+    expect(await getTaggedTaskCount(userId, { tagId: "x" })).toEqual(invalid("tagId"));
     expect(await getTaggedTasks(userId, { tagId: uuidv7(), after: { id: "x" } })).toEqual(invalid("after"));
   });
 });

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getSession } from "@/modules/auth/service/session";
-import { getCompletedTasks, getOpenTasks, getTask } from "@/modules/tasks/service/task-pages";
+import { getCompletedTasks, getOpenTasks, getTaggedTasks, getTask } from "@/modules/tasks/service/task-pages";
 import { getTrash } from "@/modules/trash/service/trash-page";
 import { GET as getListTasks } from "./lists/[listId]/tasks/route";
+import { GET as getTagTasks } from "./tags/[tagId]/tasks/route";
 import { GET as getTrashPage } from "./trash/route";
 import { GET as getTaskDetail } from "./tasks/[taskId]/route";
 
@@ -19,6 +20,8 @@ const listTasks = (query = "") =>
   getListTasks(new Request(`http://localhost/api/web/lists/l/tasks${query}`), {
     params: Promise.resolve({ listId: "l" }),
   });
+const tagTasks = (query = "") =>
+  getTagTasks(new Request(`http://localhost/api/web/tags/t/tasks${query}`), { params: Promise.resolve({ tagId: "t" }) });
 const taskDetail = () =>
   getTaskDetail(new Request("http://localhost/api/web/tasks/t"), { params: Promise.resolve({ taskId: "t" }) });
 const trash = (query = "") => getTrashPage(new Request(`http://localhost/api/web/trash${query}`));
@@ -51,6 +54,20 @@ describe("GET /api/web/lists/[listId]/tasks", () => {
   });
 });
 
+describe("GET /api/web/tags/[tagId]/tasks", () => {
+  it("gives the first page, or the one after a task", async () => {
+    vi.mocked(getTaggedTasks).mockResolvedValue(page);
+
+    expect(await (await tagTasks()).json()).toEqual(page);
+    await tagTasks("?id=a");
+
+    expect(vi.mocked(getTaggedTasks).mock.calls).toEqual([
+      ["user-1", { tagId: "t", after: undefined }],
+      ["user-1", { tagId: "t", after: { id: "a" } }],
+    ]);
+  });
+});
+
 describe("GET /api/web/trash", () => {
   it("gives the first page, or the one after an item", async () => {
     vi.mocked(getTrash).mockResolvedValue({ ok: true, items: [], next: null });
@@ -67,6 +84,7 @@ describe("GET /api/web/trash", () => {
 
 describe.each([
   ["a page of a list", listTasks, getOpenTasks],
+  ["a page of a tag", tagTasks, getTaggedTasks],
   ["a task", taskDetail, getTask],
   ["a page of the trash", trash, getTrash],
 ])("%s", (_name, get, service) => {

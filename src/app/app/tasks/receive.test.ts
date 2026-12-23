@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { receiveCompletedPage, receiveDetail, receiveOpenPage, receiveSnapshot } from "./receive";
-import { completedTasks, completing, editing, openTasks, subtasksOf } from "./task-state";
+import { receiveCompletedPage, receiveDetail, receiveOpenPage, receiveSnapshot, receiveTaggedPage } from "./receive";
+import { completedTasks, completing, editing, openTasks, subtasksOf, taggedTasks } from "./task-state";
 import { LIST, row, snapshot, stateWith, titles } from "./test-tasks";
 
 const at = (id: string) => ({ position: `a${id}`, id });
 const firstPage = { ...snapshot([row("a"), row("b")], { openCount: 5 }), open: { tasks: [row("a"), row("b")], next: at("b") } };
-const empty = { tasks: new Map(), lists: new Map() };
+const empty = { tasks: new Map(), lists: new Map(), tags: new Map() };
 
 describe("pages of open tasks", () => {
   it("shows every task once and in order when pages overlap", () => {
@@ -61,6 +61,35 @@ it("merges pages of completed tasks, the latest first", () => {
 
   expect(titles(completedTasks(one, LIST))).toBe("AB");
   expect(titles(completedTasks(two, LIST))).toBe("ABCD");
+});
+
+describe("pages of a tag", () => {
+  const tagged = (id: string) => row(id, { tagIds: ["t"] });
+  const first = { kind: "tag" as const, tagId: "t", page: { tasks: [tagged("d"), tagged("c")], next: { id: "c" } }, count: 4 };
+
+  it("merges them, the newest first, and shows none past the loaded pages", () => {
+    const one = receiveSnapshot(stateWith([tagged("a")]), first);
+    expect(titles(taggedTasks(one, "t"))).toBe("DC");
+
+    const two = receiveTaggedPage(one, "t", { id: "c" }, { tasks: [tagged("b"), tagged("a")], next: null });
+    expect(titles(taggedTasks(two, "t"))).toBe("DCBA");
+    expect(two.tags.get("t")).toEqual({ count: 4, next: null });
+  });
+
+  it("takes the tag off a task that is not on the page, and leaves the task in its list", () => {
+    const state = receiveSnapshot(stateWith([tagged("e"), tagged("d")]), first);
+    expect(titles(taggedTasks(state, "t"))).toBe("DC");
+    expect(state.tasks.get("e")).toMatchObject({ tagIds: [] });
+    expect(titles(openTasks(state, LIST))).toContain("E");
+  });
+
+  it("keeps a tag that was added just now, and the count with it", () => {
+    const known = receiveSnapshot(stateWith([]), { ...first, count: 5 });
+    const state = { ...known, tasks: new Map(known.tasks).set("e", tagged("e")) };
+    const next = receiveSnapshot(state, first, ({ id }) => id === "e");
+    expect(titles(taggedTasks(next, "t"))).toBe("EDC");
+    expect(next.tags.get("t")?.count).toBe(5);
+  });
 });
 
 it("takes the counts of the sidebar, unless newer ones are known", () => {

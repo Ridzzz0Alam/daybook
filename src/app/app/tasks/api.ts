@@ -1,5 +1,5 @@
 import type { Task, TaskDetail } from "@/modules/tasks/domain/tasks";
-import type { CompletedCursor, OpenCursor, TaskPage } from "@/modules/tasks/service/task-pages";
+import type { CompletedCursor, OpenCursor, TaggedCursor, TaskPage } from "@/modules/tasks/service/task-pages";
 import type { TrashPage } from "@/modules/trash/domain/trash";
 
 export class NotFoundError extends Error {}
@@ -35,6 +35,9 @@ export const fetchCompletedPage = (listId: string, after?: CompletedCursor) =>
       ...(after && { completedAt: after.completedAt.toISOString(), id: after.id }),
     }),
   );
+
+export const fetchTaggedPage = (tagId: string, after?: TaggedCursor) =>
+  get<TaskPage<TaggedCursor>>(`/api/web/tags/${tagId}/tasks?${new URLSearchParams({ ...after })}`);
 
 export const fetchTask = (id: string, signal: AbortSignal) =>
   get<{ task: TaskDetail; subtasks: Task[] }>(`/api/web/tasks/${encodeURIComponent(id)}`, signal);

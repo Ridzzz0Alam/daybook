@@ -14,7 +14,7 @@ export function row(id: string, extra: Partial<StoredTask> = {}): StoredTask {
     priority: 0,
     position: `a${id}`,
     completedAt: null,
-  tagIds: [],
+    tagIds: [],
     subtaskCount: 0,
     completedSubtaskCount: 0,
     ...extra,
@@ -29,7 +29,7 @@ export const snapshot = (tasks: ListedTask[], counts: { openCount?: number; comp
   completedCount: counts.completedCount ?? 0,
 });
 
-const EMPTY: TaskState = { tasks: new Map(), lists: new Map() };
+const EMPTY: TaskState = { tasks: new Map(), lists: new Map(), tags: new Map() };
 
 export const stateWith = (tasks: ListedTask[]): TaskState => receiveSnapshot(EMPTY, snapshot(tasks));
 

@@ -253,7 +253,8 @@ function pageCase<Fn>(
   };
 }
 
-const taggedCase: IsolationCase<typeof pages.getTaggedTasks> = (() => {
+/** The owner has a task with a tag, and `fn` aims at the tag. */
+function taggedCase<Fn extends (userId: string, input: unknown) => Promise<unknown>>(): IsolationCase<Fn> {
   let tagId = "";
   return {
     async seed(userId) {
@@ -265,7 +266,7 @@ const taggedCase: IsolationCase<typeof pages.getTaggedTasks> = (() => {
     call: (fn, otherUserId) => fn(otherUserId, { tagId }),
     snapshot: async (userId) => ({ rows: await rowsOf(userId), tags: await taskTagsOf(userId) }),
   };
-})();
+}
 
 describeIsolation(pages, {
   getOpenTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId })),
@@ -273,5 +274,6 @@ describeIsolation(pages, {
   getOpenTaskCounts: pageCase((fn, userId) => fn(userId)),
   getCompletedTaskCount: pageCase((fn, userId, { listId }) => fn(userId, { listId }), { completedAt: new Date() }),
   getTask: pageCase((fn, userId, { taskId }) => fn(userId, { id: taskId })),
-  getTaggedTasks: taggedCase,
+  getTaggedTasks: taggedCase(),
+  getTaggedTaskCount: taggedCase(),
 });

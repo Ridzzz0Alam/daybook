@@ -1,12 +1,14 @@
 import type { ListedTask, Task, TaskDetail } from "@/modules/tasks/domain/tasks";
-import type { CompletedCursor, OpenCursor, TaskPage } from "@/modules/tasks/service/task-pages";
+import type { CompletedCursor, OpenCursor, TaggedCursor, TaskPage } from "@/modules/tasks/service/task-pages";
 import {
   compareCompleted,
   compareOpen,
+  compareTagged,
   isCompleted,
   type ListState,
   type StoredTask,
   type TaskState,
+  withoutTag,
 } from "./task-state";
 
 /** What the server sends along with the page of a list. */
@@ -18,10 +20,13 @@ export type ListSnapshot = {
   completedCount: number;
 };
 
+/** What the server sends along with the page of a tag. */
+export type TagSnapshot = { kind: "tag"; tagId: string; page: TaskPage<TaggedCursor>; count: number };
+
 /** The open tasks of every list, for the sidebar. */
 export type CountsSnapshot = { kind: "counts"; open: Record<string, number> };
 
-export type Snapshot = ListSnapshot | CountsSnapshot;
+export type Snapshot = ListSnapshot | TagSnapshot | CountsSnapshot;
 
 /** Whether what the browser has of this task is newer than what is coming in. */
 type IsNewer = (task: { id: string; parentId: string | null }) => boolean;
@@ -37,19 +42,22 @@ function furthest<Cursor>(
 }
 
 /**
- * A page is all there is between its two ends, so a task that the browser has there and the page does not, is gone.
- * Tasks outside those ends stay as they are.
+ * A page is all there is between its two ends, so a task that the browser has there and the page does not, is gone,
+ * or what `leave` makes of it. Tasks outside those ends stay as they are.
  */
 function mergePage(
   state: TaskState,
   page: ListedTask[],
   isInRange: (task: StoredTask) => boolean,
   isNewer: IsNewer,
+  leave?: (task: StoredTask) => StoredTask,
 ): Map<string, StoredTask> {
   const tasks = new Map(state.tasks);
   const ids = new Set(page.map((task) => task.id));
   for (const task of state.tasks.values()) {
-    if (!ids.has(task.id) && isInRange(task) && !isNewer(task)) tasks.delete(task.id);
+    if (ids.has(task.id) || !isInRange(task) || isNewer(task)) continue;
+    if (leave) tasks.set(task.id, leave(task));
+    else tasks.delete(task.id);
   }
   for (const task of page) {
     if (!isNewer(task)) tasks.set(task.id, { ...tasks.get(task.id), ...task });
@@ -78,7 +86,11 @@ export function receiveOpenPage(
     (!after || compareOpen(task, after) > 0) &&
     (!next || compareOpen(task, next) <= 0);
   const openNext = furthest(state.lists.get(listId)?.openNext, next, compareOpen);
-  return { tasks: mergePage(state, tasks, isInRange, isNewer), lists: withList(state, listId, { openNext }) };
+  return {
+    ...state,
+    tasks: mergePage(state, tasks, isInRange, isNewer),
+    lists: withList(state, listId, { openNext }),
+  };
 }
 
 export function receiveCompletedPage(
@@ -95,8 +107,29 @@ export function receiveCompletedPage(
     (!next || compareCompleted(task, next) <= 0);
   const completedNext = furthest(state.lists.get(listId)?.completedNext, next, compareCompleted);
   return {
+    ...state,
     tasks: mergePage(state, tasks, isInRange, NOTHING_NEWER),
     lists: withList(state, listId, { completedNext }),
+  };
+}
+
+/** A task that the page does not have lost the tag. It may well be in its list still. */
+export function receiveTaggedPage(
+  state: TaskState,
+  tagId: string,
+  after: TaggedCursor | undefined,
+  { tasks, next }: TaskPage<TaggedCursor>,
+  isNewer = NOTHING_NEWER,
+): TaskState {
+  const isInRange = (task: StoredTask) =>
+    task.tagIds.includes(tagId) &&
+    (!after || compareTagged(task, after) > 0) &&
+    (!next || compareTagged(task, next) <= 0);
+  const tag = state.tags.get(tagId);
+  return {
+    ...state,
+    tasks: mergePage(state, tasks, isInRange, isNewer, (task) => withoutTag(task, tagId)),
+    tags: new Map(state.tags).set(tagId, { count: tag?.count ?? 0, next: furthest(tag?.next, next, compareTagged) }),
   };
 }
 
@@ -108,6 +141,13 @@ export function receiveSnapshot(state: TaskState, snapshot: Snapshot, isNewer?: 
       if (!isNewer || !lists.has(listId)) lists = withList({ ...state, lists }, listId, { openCount });
     }
     return { ...state, lists };
+  }
+  if (snapshot.kind === "tag") {
+    const { tagId, page, count } = snapshot;
+    const next = receiveTaggedPage(state, tagId, undefined, page, isNewer);
+    const tag = next.tags.get(tagId);
+    if (!tag || (isNewer && state.tags.has(tagId))) return next;
+    return { ...next, tags: new Map(next.tags).set(tagId, { ...tag, count }) };
   }
   const { listId, open, openCount, completedCount } = snapshot;
   const next = receiveOpenPage(state, listId, undefined, open, isNewer);

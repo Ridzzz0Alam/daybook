@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
+import * as taskTags from "@/modules/tasks/service/task-tags";
 import * as tasks from "@/modules/tasks/service/tasks";
 import * as actions from "./actions";
 
 vi.mock("@/modules/auth/service/session", () => ({ requireSession: vi.fn() }));
 vi.mock("@/modules/tasks/service/tasks");
+vi.mock("@/modules/tasks/service/task-tags");
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -23,6 +25,8 @@ describe.each([
   ["markOpen", actions.markOpen, tasks.reopenTask, { id }, { ok: true }, undefined],
   ["changeTaskPlace", actions.changeTaskPlace, tasks.moveTask, { id, target: { place: "after", id: "n" } }, { ok: true, position: "a2" }, "a2"],
   ["changeTaskList", actions.changeTaskList, tasks.moveTaskToList, { id, listId: "l" }, { ok: true, position: "a2" }, "a2"],
+  ["putTagOnTask", actions.putTagOnTask, taskTags.addTagToTask, { id, tagId: "t" }, { ok: true }, undefined],
+  ["takeTagOffTask", actions.takeTagOffTask, taskTags.removeTagFromTask, { id, tagId: "t" }, { ok: true }, undefined],
 ])("%s", (_name, action, serviceFunction, input, answer, position) => {
   const call = () => (action as (input: unknown) => Promise<unknown>)(input);
   const service = vi.mocked(serviceFunction as (userId: string, input: unknown) => Promise<ServiceResult>);

@@ -12,6 +12,8 @@ import {
   placeTask,
   removeTask,
   subtasksOf,
+  tagging,
+  taggedTasks,
   type TaskState,
 } from "./task-state";
 import { LIST, row, snapshot, stateWith, titles } from "./test-tasks";
@@ -131,7 +133,7 @@ describe("moving within its order", () => {
   describe("when the list has more tasks than the browser knows", () => {
     const cursorOf = (state: TaskState) => state.lists.get(LIST)?.openNext;
     const partly = () =>
-      receiveSnapshot({ tasks: new Map(), lists: new Map() }, {
+      receiveSnapshot({ tasks: new Map(), lists: new Map(), tags: new Map() }, {
         ...snapshot([], { openCount: 9 }),
         open: { tasks: [row("a"), row("b"), row("c")], next: { position: "ac", id: "c" } },
       });
@@ -153,6 +155,29 @@ describe("moving within its order", () => {
   });
 });
 
+describe("tagging", () => {
+  const withTag = (state: TaskState) =>
+    receiveSnapshot(state, { kind: "tag", tagId: "t", page: { tasks: [], next: null }, count: 0 });
+  const countOf = (state: TaskState) => state.tags.get("t")?.count;
+
+  it("shows tasks and subtasks of every list, the newest first, and counts them", () => {
+    const state = ["a", "s1", "b"].reduce(
+      (current, id) => tagging(id, "t", true).apply(current),
+      withTag(movingToList("b", OTHER).apply(family())),
+    );
+    expect(taggedTasks(state, "t").map(({ id }) => id)).toEqual(["s1", "b", "a"]);
+    expect(countOf(state)).toBe(3);
+
+    const less = tagging("b", "t", false).apply(completing("a", now).apply(state));
+    expect(taggedTasks(less, "t").map(({ id }) => id)).toEqual(["s1", "a"]);
+    expect(countOf(less)).toBe(2);
+
+    const removed = removeTask(less, "a");
+    expect(taggedTasks(removed, "t")).toEqual([]);
+    expect(countOf(removed)).toBe(0);
+  });
+});
+
 it("edits what is given, takes the server's place, and removes a task with its subtasks", () => {
   const edited = editing("a", { title: "New", priority: 2 }).apply(family());
   expect(edited.tasks.get("a")).toMatchObject({ title: "New", priority: 2, position: "aa" });
@@ -171,6 +196,7 @@ it.each([
   ["completing", completing("a", now)],
   ["moving within the list", moving("a", { place: "after", id: "b" })],
   ["moving to another list", movingToList("a", OTHER)],
+  ["adding a tag", tagging("a", "t", true)],
 ])("%s twice changes nothing more", (_name, change) => {
   const once = change.apply(family());
   expect(change.apply(once)).toBe(once);
@@ -181,6 +207,7 @@ it.each([
   ["completing", completing("gone", now)],
   ["moving", moving("gone", { place: "after", id: "a" })],
   ["moving to another list", movingToList("gone", OTHER)],
+  ["adding a tag to", tagging("gone", "t", true)],
   ["adding a subtask to", addingSubtask("gone", { id: "x", title: "X" })],
 ])("%s a task that is gone does nothing", (_name, change) => {
   const state = family();
