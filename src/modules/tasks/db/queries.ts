@@ -27,7 +27,7 @@ function listTasks(userId: string, listId: string) {
 }
 
 /** Each task on a page with the counts of its subtasks, which Postgres looks up for the rows of that page only. */
-function selectListed(db: Db, userId: string) {
+export function selectListed(db: Db, userId: string) {
   const subtasks = alias(tasks, "subtasks");
   const progress = db
     .select({
