@@ -195,6 +195,11 @@ The database keeps these rules itself, whatever the code does:
 - A folder, list, column or parent task that is still in use cannot be deleted: the service must move or delete what is
   in it first. Deleting a user still deletes everything they own.
 
+The trash is `src/modules/trash`, without tables: `service/trash.ts` deletes, restores, deletes for good and empties, and
+`service/trash-page.ts` reads pages of 50 over lists and tasks together. It opens the transaction, locks the list and the Inbox (all lists
+to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `tasks` (ADR 0012). Rows deleted together share a
+`deletion_id`, the id of the item the user deleted. In a group, tasks are written before their subtasks, as `completeTask` does.
+
 ## 4. Request paths
 
 - **Reads in the UI:** Server Components query through module services for the first load; the client then

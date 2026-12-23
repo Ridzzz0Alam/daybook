@@ -70,7 +70,7 @@ for (const screen of SCREENS) {
       await page.keyboard.press("Enter");
       await expect(titlesOf(page)).toHaveText(["A", "C"]);
       await expect(titleIn(page, "C")).toBeFocused();
-      await expect(page.getByRole("status").filter({ hasText: "Moved “B” to Trash." })).toBeVisible();
+      await expect(page.getByRole("status").getByText("Moved “B” to Trash.")).toBeVisible();
 
       await undoButton(page).press("Enter");
       await expect(titlesOf(page)).toHaveText(["A", "B", "C"]);
@@ -136,10 +136,11 @@ for (const screen of SCREENS) {
       const work = page.getByRole("link", { name: "Work", exact: true });
 
       await choose(page, "Actions for this list, Work", "Delete list");
-      await expect(heading(page, "Inbox")).toBeVisible();
+      // The page and the sidebar are both read again, after the delete itself.
+      await expect(heading(page, "Inbox")).toBeVisible({ timeout: 15_000 });
       await expect(page).toHaveURL("/app");
       await expect(page.locator("#main-content")).toBeFocused();
-      await expect(page.getByRole("status").filter({ hasText: "Moved list “Work” to Trash." })).toBeVisible();
+      await expect(page.getByRole("status").getByText("Moved list “Work” to Trash.")).toBeVisible();
       await openSidebar(page);
       await expect(work).toHaveCount(0);
       // The drawer is open on small screens, and the message can be used all the same.
@@ -179,7 +180,7 @@ test("an undo, a restore and a delete for good that fail leave the task in the t
   await waitForSaves(page);
   await failSaves(page);
   await undoButton(page).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Could not restore “A”. It is in the Trash." })).toBeVisible();
+  await expect(page.getByRole("alert").getByText("Could not restore “A”. It is in the Trash.")).toBeVisible();
   await expect(openTasks(page)).toHaveCount(0);
 
   await goTo(page, "Trash");

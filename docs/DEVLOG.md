@@ -14,6 +14,20 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-23: A trash that is always up to date, and a delete that took 8 seconds
+**As a user:** I delete a task and open the trash at once. It must be there, and coming back from the trash the task must be in its list.
+**Problem:** the browser shows a delete before the server has it, so a trash page rendered on the server can be too old. And for 10
+seconds after a change the store ignores what a page says about that task, so a task restored in that time stayed away from its list.
+**Options:** wait for the save before every link; refresh the page after each change; or send everything about the trash through the
+task store, which already sends changes one at a time and makes reads wait for them.
+**Decision:** the store. The trash page is read by the browser after all waiting changes. Restoring answers with the task as the server
+has it now, and the store adds that. So "Undo" and "Restore" are the same code, and neither guesses the list or the place. The cost: the trash
+page shows its skeleton first, and "Undo" waits for one round trip.
+**Result:** e2e deletes, opens the trash without waiting, restores and finds the task in its list. Timing the service with 5,000 tasks
+found something the small tests could not: deleting a list for good took 8.5 s. A `not exists` on the parent task became a nested loop,
+because Postgres expected one row and got thousands. The rows are now read once and compared in a `Set`: 0.5 s.
+**What I'd do at scale:** delete for good in batches from a queue, and only mark the list in the request.
+
 ## 2026-12-23: Dragging in a list where most rows do not exist
 **As a user:** I want to drag a task anywhere in a list of thousands, by mouse, finger or keyboard, without stutter.
 **Problem:** only about 30 of 5,000 rows are in the page. The dragged row scrolls out of view and is removed, in the middle of its drag.
