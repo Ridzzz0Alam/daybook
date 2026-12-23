@@ -83,6 +83,11 @@ export function useSavedText({ taskId, name, clean, isValid, invalidMessage, aut
   async function flush(): Promise<boolean> {
     const text = store.drafts.get(field);
     if (text === undefined) return true;
+    // The task was deleted. What could be saved was sent before that, when the field lost the focus.
+    if (!store.getView().tasks.has(taskId)) {
+      drop();
+      return true;
+    }
     const value = clean(text);
     if (saving.current?.value === value) return saving.current.done;
     if (!isValid(value)) return refuse(invalidMessage);

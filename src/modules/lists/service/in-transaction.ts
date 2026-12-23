@@ -1,5 +1,16 @@
 import type { Db } from "@/lib/db/client";
-import { findLiveListIds, lockLiveLists } from "../db/queries";
+import type { DeletionCursor } from "@/lib/db/deletion";
+import { findLiveListIds, insertInbox, lockListOrder, lockLiveLists } from "../db/queries";
+import {
+  type AnyList,
+  deleteTrashedListRow,
+  deleteTrashedListRows,
+  findListNames,
+  findTrashedLists,
+  lockAllLists,
+  lockAnyListAndInbox,
+  setListDeleted,
+} from "../db/trash-queries";
 
 /** Whether the user has this list, outside the trash. The Inbox counts. */
 export async function hasList(db: Db, userId: string, listId: string): Promise<boolean> {
@@ -13,4 +24,72 @@ export async function hasList(db: Db, userId: string, listId: string): Promise<b
 export async function lockLists(tx: Db, userId: string, listIds: string[]): Promise<boolean> {
   const ids = [...new Set(listIds)];
   return (await lockLiveLists(tx, userId, ids)).length === ids.length;
+}
+
+export type ListAndInbox = { list: AnyList; inboxId: string };
+
+/**
+ * Like `lockLists`, for one list that may be in the trash, and the Inbox: the trash moves tasks there. Nothing if the
+ * list is not there.
+ */
+export async function lockListAndInbox(tx: Db, userId: string, listId: string): Promise<ListAndInbox | undefined> {
+  let rows = await lockAnyListAndInbox(tx, userId, listId);
+  const list = rows.find((row) => row.id === listId);
+  if (!list) return undefined;
+  if (!rows.some((row) => row.isInbox)) {
+    await insertInbox(tx, userId);
+    rows = await lockAnyListAndInbox(tx, userId, listId);
+  }
+  const inbox = rows.find((row) => row.isInbox);
+  if (!inbox) throw new Error("The Inbox is missing right after creating it");
+  return { list, inboxId: inbox.id };
+}
+
+/**
+ * Locks every list of the user. The lock on their order comes first: deleting a folder takes that one, and then changes
+ * several lists in no particular order.
+ */
+export async function lockEveryList(tx: Db, userId: string): Promise<void> {
+  await lockListOrder(tx, userId);
+  await lockAllLists(tx, userId);
+}
+
+/** The caller holds the list's lock, for this and the next two, and takes care of its tasks. */
+export async function moveListToTrash(tx: Db, userId: string, listId: string, deletedAt: Date): Promise<void> {
+  await setListDeleted(tx, userId, listId, deletedAt);
+}
+
+export async function takeListOutOfTrash(tx: Db, userId: string, listId: string): Promise<void> {
+  await setListDeleted(tx, userId, listId, null);
+}
+
+export async function deleteTrashedList(tx: Db, userId: string, listId: string): Promise<void> {
+  await deleteTrashedListRow(tx, userId, listId);
+}
+
+export async function deleteTrashedLists(tx: Db, userId: string): Promise<void> {
+  await deleteTrashedListRows(tx, userId);
+}
+
+export type TrashedList = { id: string; name: string; deletedAt: Date };
+
+/** Lists in the trash, most recently deleted first. */
+export async function getTrashedLists(
+  db: Db,
+  userId: string,
+  after: DeletionCursor | undefined,
+  limit: number,
+): Promise<TrashedList[]> {
+  const rows = await findTrashedLists(db, userId, after, limit);
+  return rows.flatMap(({ deletedAt, ...list }) => (deletedAt ? [{ ...list, deletedAt }] : []));
+}
+
+/** The names of these lists by id, and whether each is in the trash. */
+export async function getListNames(
+  db: Db,
+  userId: string,
+  ids: string[],
+): Promise<Map<string, { name: string; isDeleted: boolean }>> {
+  const rows = ids.length > 0 ? await findListNames(db, userId, ids) : [];
+  return new Map(rows.map(({ id, name, deletionId }) => [id, { name, isDeleted: deletionId !== null }]));
 }

@@ -2,7 +2,7 @@
 
 Each task is finishable in one agent session. Tick when merged.
 
-Order of work: (T0, T1 in parallel) → T2 → T3 → T4 → T5 → T6 → T7 → T8 → T9 → T10 → T11 → T12.
+Order of work: (T0, T1 in parallel) → T2 → T3 → T4 → T5 → T6 → T7 → T8 → (T9, T10, T11 in parallel) → T12.
 T0 part A must be merged before T5, and part B before T8.
 
 Unless a task says otherwise: **Owner** is Claude Code, **Reviewers** are Claude Code (self-check), then Gemini Neon.
@@ -79,7 +79,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: e2e by mouse and by keyboard, order after a reload, a failed move that returns to its place.
   - Depends on: T6.
 
-- [ ] **T8: Trash**
+- [x] **T8: Trash**
   - Do: `trash` module and page: delete a task or list, undo, restore, delete for good, empty the trash.
   - Acceptance: the spec's "Trash" criteria, and "Deleting a list" under "Lists and folders".
   - Test: a table of cases for every restore rule; deleting a list for good while a separately deleted task, one with a

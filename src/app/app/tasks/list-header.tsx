@@ -7,6 +7,7 @@ import { ActionMenu } from "../shell/action-menu";
 import { MoveToFolderDialog } from "../shell/move-to-folder-dialog";
 import { NameForm } from "../shell/name-form";
 import { useChanges } from "../shell/use-changes";
+import { useDelete } from "../trash/use-delete";
 
 /** The name of the open list. For every list but the Inbox there is a menu to rename it or put it in a folder. */
 export function ListHeader({
@@ -19,6 +20,7 @@ export function ListHeader({
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { editing, error, busy, open, close, run } = useChanges();
+  const { deleteList } = useDelete();
   const menuId = `list-actions-${list.id}`;
   const { id } = list;
 
@@ -43,8 +45,8 @@ export function ListHeader({
   }
 
   return (
-    <div className="flex min-h-11 items-center justify-between gap-2">
-      <h1 ref={headingRef} tabIndex={-1} className="truncate text-xl font-semibold tracking-tight outline-none">
+    <div className="flex min-h-11 flex-wrap items-center gap-2">
+      <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight outline-none">
         {list.name}
       </h1>
       {list.isInbox ? null : (
@@ -54,9 +56,19 @@ export function ListHeader({
           actions={[
             { label: "Rename", onSelect: () => open({ kind: "rename", id }) },
             { label: "Move to folder…", onSelect: () => open({ kind: "move-list", id }) },
+            {
+              label: "Delete list",
+              onSelect: () =>
+                run(() => deleteList(list), { announce: "", focusId: menuId, goTo: "/app", refresh: true }),
+            },
           ]}
         />
       )}
+      {error && !editing ? (
+        <p role="alert" className="order-last basis-full rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-ink">
+          {error}
+        </p>
+      ) : null}
       {editing?.kind === "move-list" ? (
         <MoveToFolderDialog
           list={list}

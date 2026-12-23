@@ -6,8 +6,9 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { Folder, List } from "@/modules/lists/domain/lists";
 import * as actions from "../lists/actions";
 import type { CountsSnapshot } from "../tasks/receive";
+import { useDelete } from "../trash/use-delete";
 import { ActionMenu } from "./action-menu";
-import { Dialog } from "./dialog";
+import { DeleteFolderDialog } from "./delete-folder-dialog";
 import { ChevronIcon, PlusIcon } from "./icons";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
 import { NameForm } from "./name-form";
@@ -25,6 +26,7 @@ const addButton = `inline-flex h-11 items-center gap-1 rounded-lg px-2 text-xs f
 /** Folders first, each with its lists, then the lists in no folder. */
 export function ListsSection({ folders, lists, counts }: { folders: Folder[]; lists: List[]; counts: CountsSnapshot }) {
   const { editing, error, busy, open, close, run } = useChanges();
+  const { deleteList } = useDelete();
   const [closedFolders, setClosedFolders] = useState<ReadonlySet<string>>(new Set());
   const listsIn = (folderId: string | null) => lists.filter((list) => list.folderId === folderId);
 
@@ -112,6 +114,12 @@ export function ListsSection({ folders, lists, counts }: { folders: Folder[]; li
     );
   }
 
+  /** The message with "Undo" says that it is done. The page of the list has to be left before the lists refresh. */
+  function removeList(list: List) {
+    const goTo = pathname === listPath(list.id) ? "/app" : undefined;
+    run(() => deleteList(list), { announce: "", focusId: NEW_LIST, goTo, refresh: true });
+  }
+
   function listRow(list: List, siblings: List[]) {
     if (editing?.kind === "rename" && editing.id === list.id) return <li key={list.id}>{renameForm("list", list)}</li>;
     const { rename, moves } = commonActions("list", list, siblings);
@@ -127,6 +135,7 @@ export function ListsSection({ folders, lists, counts }: { folders: Folder[]; li
             rename,
             ...moves,
             { label: "Move to folder…", onSelect: () => open({ kind: "move-list", id: list.id }) },
+            { label: "Delete list", onSelect: () => removeList(list) },
           ]}
         />
       </li>
@@ -255,10 +264,8 @@ export function ListsSection({ folders, lists, counts }: { folders: Folder[]; li
         />
       ) : null}
       {folderToDelete ? (
-        <Dialog
-          title={`Delete folder “${folderToDelete.name}”?`}
-          action="Delete folder"
-          danger
+        <DeleteFolderDialog
+          folder={folderToDelete}
           busy={busy}
           error={error}
           onConfirm={() =>
@@ -268,9 +275,7 @@ export function ListsSection({ folders, lists, counts }: { folders: Folder[]; li
             })
           }
           onClose={() => close(menuId(folderToDelete.id))}
-        >
-          Its lists will be kept, outside the folder.
-        </Dialog>
+        />
       ) : null}
     </nav>
   );

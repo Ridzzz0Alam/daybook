@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T8 (Claude Code).
+- **Active tasks:** 003-T9, 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
+  handoff "003-T8, approved for merge".
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +32,58 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T8, approved for merge
+- Gemini Neon reviewed `247b496..cc43c72`: approved, no findings. The human read the delete queries (rule 4) and approved the merge.
+  CI passed on `cc43c72`. T8 ticked.
+- Decided by the human: T9, T10 and T11 are made at the same time. They need only T8, change no tables, and do not need each other.
+- Rules for that:
+  - One Claude Code session, one worktree and one branch for each task: `feat/003-t9-tags`, `feat/003-t10-search`, `feat/003-t11-board`. A session
+    works on its own task only.
+  - Only one e2e run or server on the laptop at a time. All use port 3000, and Playwright takes a server that already runs there, so it
+    would test another task's build. The memory of the laptop does not allow for more either.
+  - They merge one by one. A later branch takes `main` in with a merge, never a rebase, because it is pushed. If that changes code, or needs
+    more than keeping both sides, Gemini Neon looks at the result again (review rule 6). CI must pass on the branch after it.
+- Decided by the human for T9: a leading `#` in the name of a tag is dropped, so `#home` is saved as `home`, and `#` alone counts as empty.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T8, test fix after the approval, ready for a second look
+- Gemini Neon approved `247b496` with no findings, and the human read the delete queries and approved the merge once CI is green. CI then
+  failed on that commit: five tests in `e2e/trash.spec.ts`, in all three attempts. So it is not merged.
+- Cause: the tests, not the app. In CI, far from the database, a save takes 1.0 to 1.5 seconds. The app sends them one at a time, and these
+  tests look at a result that comes after 4 to 7 requests, with a limit of 5 seconds. The page showed the right result just after it.
+- Done: that file waits up to 20 seconds, and `waitForSaves` up to 30. No app code changed.
+- Tests added: none. With CI's delay added to each request on the laptop, the old file fails in the same five tests, and the new one passes 11 of 11.
+- Next step: CI on this commit. Gemini Neon looks at the fix (review rule 6: it came after the second review), or the human says that it may
+  merge without that. Then T8 is ticked and merged, and T9 starts.
+- The human also confirmed that Gemini Neon reviewed T6 up to `768739b` and its later commits.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T8, ready for review
+- T7 and the CI split are merged: CI passed on `53a4852` (e2e halves 9.7 and 5.1 minutes, limit 15), and `/api/health` answers 200.
+- Done: delete a task, subtask or list, with "Undo"; the trash page with restore, delete for good and empty. No migration and no new
+  dependency. The `trash` module coordinates; `tasks` and `lists` run their own queries (ADR 0012).
+- Decided by the human: what has to change its place goes to the top. That is a task restored to the Inbox, a subtask that becomes a task,
+  and what loses its list or its task for good (`plan.md` said "end of the Inbox").
+- Tests added: a table of 19 cases for the restore rules; retries, failures halfway, changes at the same time, pages over both tables, and
+  `describeIsolation` for every new export; unit tests for the store, actions, route and labels; 11 e2e, the main ones at 360px dark and 1280px light.
+- Checks: lint, typecheck, 323 unit and 254 integration tests pass locally. In the full e2e run against a production build 96 of 97 passed.
+  The one that failed ("deletes the open list") waited 5 seconds for the Inbox while the integration tests ran too. It now waits 15, and
+  passed 16 times in a row under the same load. The full e2e run was not repeated after that; CI does it.
+- Measured on `test`: a list with 5,000 tasks is deleted or restored in 0.2 s. Deleting it for good, with 3,000 tasks deleted before
+  it, took 8.5 s at first and takes 0.5 s now (DEVLOG).
+- Not spelled out in the design, please check: "Undo" shows the task when the server has answered, not before; a failed undo says so in the
+  same place, until it is dismissed; opening the trash takes the "Undo" message away; dates are "today", "yesterday" or a date;
+  a long title cuts off the end of the message on the screen; the trash page is read by the browser, so it shows its skeleton first.
+- Known limits: the trash page keeps all loaded rows in the page. No screen reader was used by hand.
+- Next step: Gemini Neon's review, and the human reads the diff (rule 4: new `userId`-scoped queries that delete data, in
+  `src/modules/tasks/db/trash-queries.ts` and `src/modules/lists/db/trash-queries.ts`). Then the merge, and T9.
+- Still open for the human, from before: whether Gemini Neon reviewed T6 up to `768739b`; trying T6 and T7 on production, T7 on a real phone;
+  one moderate Dependabot alert on `main`, not looked into.
+- Decisions made: DEVLOG, "A trash that is always up to date, and a delete that took 8 seconds".
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, chore: split the e2e job in CI, approved for merge
 - Gemini Neon reviewed `1c918af`: approved, no findings. CI passed on that head: 37 tests in 7.3 minutes and 36 in 3.9, builds included.

@@ -7,6 +7,7 @@ import { focusRing, secondaryButton } from "../shell/styles";
 import { fetchTask, NotFoundError } from "./api";
 import { receiveDetail } from "./receive";
 import { TaskFields } from "./task-fields";
+import type { StoredTask } from "./task-state";
 import type { TaskView } from "./task-store";
 import { useTasks } from "./tasks-provider";
 
@@ -52,6 +53,7 @@ export function TaskDetail({
   listScope,
   isCovering,
   onOpen,
+  onDelete,
   onClose,
 }: {
   taskId: string;
@@ -60,6 +62,7 @@ export function TaskDetail({
   listScope: string;
   isCovering: boolean;
   onOpen: OpenTask;
+  onDelete: (task: StoredTask) => void;
   onClose: () => void;
 }) {
   const { status, retry } = useTaskDetail(taskId);
@@ -119,7 +122,15 @@ export function TaskDetail({
           </div>
         ) : null}
         {task ? (
-          <TaskFields task={task} view={view} overview={overview} listScope={listScope} flushRef={flushRef} onOpen={onOpen} />
+          <TaskFields
+            task={task}
+            view={view}
+            overview={overview}
+            listScope={listScope}
+            flushRef={flushRef}
+            onOpen={onOpen}
+            onDelete={() => onDelete(task)}
+          />
         ) : null}
         {status === "failed" ? (
           <div role="alert" className="space-y-3 py-4 text-sm text-danger-ink">

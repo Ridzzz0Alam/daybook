@@ -1,6 +1,6 @@
 import { receiveSnapshot, type Snapshot } from "./receive";
 import type { SaveResult } from "./save-result";
-import { type Change, placeTask, removeTask, type TaskState } from "./task-state";
+import { type Change, placeTask, receiveRestored, removeTask, type TaskState } from "./task-state";
 
 /** A change that was not saved, with what the user can do about it. `scope` says which part of the page shows it. */
 export type Failure = { key: number; scope: string; message: string; retry?: () => void };
@@ -66,7 +66,8 @@ export class TaskStore {
     this.#pending = this.#pending.filter((other) => other !== change);
     if (result.status === "saved") {
       const next = change.apply(this.#saved);
-      this.#saved = result.position ? placeTask(next, change.id, result.position) : next;
+      const placed = result.position ? placeTask(next, change.id, result.position) : next;
+      this.#saved = result.task ? receiveRestored(placed, result.task) : placed;
       this.#savedAt.set(change.id, performance.now());
     }
     this.#emit();

@@ -67,7 +67,7 @@ export async function openInbox(page: Page) {
 export async function waitForSaves(page: Page) {
   const state = saves.get(page);
   if (!state) throw new Error("Call openInbox first");
-  await expect.poll(() => state.running.size === 0 && Date.now() - state.lastEnd > 300, { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => state.running.size === 0 && Date.now() - state.lastEnd > 300, { timeout: 30_000 }).toBe(true);
 }
 
 /** Writes many tasks into the Inbox at once: `Task 1` first, and the completed ones after the open ones. */

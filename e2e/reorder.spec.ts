@@ -210,7 +210,7 @@ test("completed tasks have no handle, and only the menu items that fit them", as
   await expect(completedTasks(page).getByRole("listitem")).toHaveCount(1);
   await expect(handle(page, "Done")).toHaveCount(0);
   await page.getByRole("button", { name: "Actions for Done" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Move to list…"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Move to list…", "Delete"]);
 });
 
 test("a task moved after the last loaded one stays there, and the rest of the list still loads", async ({

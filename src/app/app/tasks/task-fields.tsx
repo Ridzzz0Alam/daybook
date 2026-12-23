@@ -46,6 +46,7 @@ export function TaskFields({
   listScope,
   flushRef,
   onOpen,
+  onDelete,
 }: {
   task: StoredTask;
   view: TaskView;
@@ -53,6 +54,7 @@ export function TaskFields({
   listScope: string;
   flushRef: RefObject<() => Promise<boolean>>;
   onOpen: OpenTask;
+  onDelete: () => void;
 }) {
   const { store } = useTasks();
   // Not fixed names: the page of another list may still be in the document, hidden, with a task open.
@@ -196,7 +198,7 @@ export function TaskFields({
             />
           </div>
           {parentId ? null : (
-            <Subtasks task={task} view={view} changes={changes} onOpen={(id) => onOpen(id, "pushState")}>
+            <Subtasks task={task} view={view} changes={changes} scope={scope} onOpen={(id) => onOpen(id, "pushState")}>
               <QuickAdd
                 label="Add a subtask"
                 placeholder="Add a subtask…"
@@ -206,9 +208,14 @@ export function TaskFields({
           )}
         </>
       )}
-      <p role="status" className="min-h-5 text-sm text-ink-secondary">
-        {status}
-      </p>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <p role="status" className="text-sm text-ink-secondary">
+          {status}
+        </p>
+        <button type="button" onClick={onDelete} className={`${secondaryButton} shrink-0 text-danger-ink`}>
+          Delete task
+        </button>
+      </div>
     </div>
   );
 }

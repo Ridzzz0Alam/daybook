@@ -219,7 +219,19 @@ export function placeTask(state: TaskState, id: string, position: string): TaskS
   return cursor?.id === id && cursor.position === task.position ? withOpenNext(next, placed) : next;
 }
 
-/** For a task that turns out to be gone. */
+/** Moves a task and its subtasks to the trash. */
+export const deleting = (id: string): Change => ({ id, apply: (state) => removeTask(state, id) });
+
+/** For a change that shows only once the server has answered, because only the server knows what it leads to. */
+export const waitingFor = (id: string): Change => ({ id, apply: (state) => state });
+
+/** Adds a task that came out of the trash. Its subtasks are only counted: the task detail loads them. */
+export function receiveRestored(state: TaskState, task: ListedTask): TaskState {
+  const parentTitle = task.parentId ? state.tasks.get(task.parentId)?.title : null;
+  return put(state, task.id, { ...state.tasks.get(task.id), ...task, parentTitle });
+}
+
+/** For a task that is not there any more. */
 export function removeTask(state: TaskState, id: string): TaskState {
   const without = put(state, id, undefined);
   return subtasksOf(state, id).reduce((next, subtask) => put(next, subtask.id, undefined), without);
