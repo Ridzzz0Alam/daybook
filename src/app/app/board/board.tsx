@@ -102,7 +102,7 @@ export function Board({
                 const own = columns.find(({ id }) => id === column.id);
                 return (
                   <BoardColumn
-                    key={column.id}
+                    key={column.id ?? "none"}
                     {...rowActions}
                     column={column}
                     view={view}
