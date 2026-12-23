@@ -8,13 +8,13 @@ export const tagsOn = (task: { tagIds: string[] }, tags: Tag[]) => tags.filter((
 export function TagPills({ tags }: { tags: Tag[] }) {
   if (tags.length === 0) return null;
   return (
-    <span className="flex min-w-0 items-center gap-1">
+    <span className="flex min-w-0 shrink-[4] items-center gap-1">
       <span className="sr-only">Tags: {tags.map(({ name }) => `#${name}`).join(", ")}</span>
       {tags.slice(0, 2).map(({ id, name }, index) => (
         <span
           key={id}
           aria-hidden="true"
-          className={`max-w-24 min-w-0 truncate ${pill} bg-surface-active text-ink-secondary ${index > 0 ? "max-sm:hidden" : ""}`}
+          className={`max-w-24 min-w-0 truncate max-sm:max-w-16 ${pill} bg-surface-active text-ink-secondary ${index > 0 ? "max-sm:hidden" : ""}`}
         >
           #{name}
         </span>

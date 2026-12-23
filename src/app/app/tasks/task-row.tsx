@@ -21,7 +21,10 @@ export type RowActions = {
 /** The class of the row around `TaskRowContent`. */
 export const taskRow = "group/row flex items-center gap-1 border-b border-border-hairline";
 
-/** What is in the row of a task. `handle` is left out where tasks have no order of their own. */
+/**
+ * What is in the row of a task. Where it is too narrow, the names of the list and the tags give way before the title.
+ * `handle` is left out where tasks have no order of their own.
+ */
 export function TaskRowContent({
   task,
   handle,
@@ -41,7 +44,7 @@ export function TaskRowContent({
         type="button"
         aria-current={task.id === openId ? "true" : undefined}
         onClick={() => onOpen(task)}
-        className={`h-full min-w-16 flex-1 truncate rounded-lg text-left text-sm ${insetFocusRing} ${
+        className={`h-full min-w-16 flex-[1_1_7rem] truncate rounded-lg text-left text-sm ${insetFocusRing} ${
           task.completedAt ? "text-ink-secondary line-through" : ""
         }`}
       >
@@ -50,7 +53,7 @@ export function TaskRowContent({
       {task.parentId ? <span className={`shrink-0 ${pill} bg-surface-active text-ink-secondary`}>Subtask</span> : null}
       <SubtaskProgress completed={task.completedSubtaskCount} total={task.subtaskCount} />
       {listName ? (
-        <span className={`max-w-32 min-w-0 truncate border border-border-hairline ${pill} text-ink-secondary`}>
+        <span className={`max-w-32 min-w-0 shrink-[4] truncate border max-sm:max-w-16 border-border-hairline ${pill} text-ink-secondary`}>
           <span className="sr-only">List: </span>
           {listName}
         </span>
