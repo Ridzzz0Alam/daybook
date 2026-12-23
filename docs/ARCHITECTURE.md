@@ -155,10 +155,16 @@ In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore
 lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes
 that are still being saved. The screen shows the second applied to the first, so undoing a change that failed means leaving it out.
 Changes are pure functions (`task-state.ts`) and are sent one at a time through the server actions in `tasks/actions.ts`, which do not
-refresh the page. Further pages and task details come from `GET /api/web/lists/[listId]/tasks` and `GET /api/web/tasks/[taskId]`
+refresh the page. Further pages and task details come from `GET /api/web/lists/[listId]/tasks`, `GET /api/web/tags/[tagId]/tasks` and
+`GET /api/web/tasks/[taskId]`
 (401 when signed out); the store reads them only while nothing is being saved, and reads again if something changed meanwhile.
 `receive.ts` merges them. Only the rows in view are in the page (`@tanstack/react-virtual`). The open task is in the address, as
 `?task=<id>`.
+
+The page of a tag, `/app/tags/[tagId]`, shows the same store: `taggedTasks` picks the tasks with the tag, the newest first by UUIDv7. The store has
+only the ids of tags. Their names come from the server with each page and the sidebar (`tags/load-tags.ts`), and the actions in `tags/actions.ts`
+refresh both, so a renamed or deleted tag needs no change to the tasks. `use-open-task.ts` has what pages with rows share: the open task
+in the address, and where the focus goes when a row leaves.
 
 Dragging uses `@hello-pangea/dnd`. `reorder.tsx` has what the open tasks and the subtasks share: sensors, messages and the drop. In the virtual list
 a copy of the row is dragged, because the row itself leaves the page when the list scrolls. Two sensors are ours:

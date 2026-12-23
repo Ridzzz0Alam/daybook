@@ -6,4 +6,4 @@ import type { ListedTask } from "@/modules/tasks/domain/tasks";
  */
 export type SaveResult =
   | { status: "saved"; position?: string; task?: ListedTask }
-  | { status: "invalid" | "not_found" };
+  | { status: "invalid" | "not_found" | "duplicate" };

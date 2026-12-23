@@ -3,7 +3,8 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import { lists } from "@/modules/lists/db/schema";
 import { createTestUsers, deleteTestUsers } from "@/test/auth";
 import { createTestDb } from "@/test/test-database";
-import { tasks } from "../db/schema";
+import { tags } from "@/modules/tags/db/schema";
+import { tasks, taskTags } from "../db/schema";
 
 /** What the integration tests of this module share. It writes straight to the tables, without the service under test. */
 export const db = createTestDb();
@@ -41,6 +42,17 @@ export async function seedTasks<Title extends string>(
   await db.insert(tasks).values(rows);
   return Object.fromEntries(rows.map((row) => [row.title, row.id])) as Record<Title, string>;
 }
+
+/** Writes a tag, on these tasks, and returns its id. */
+export async function seedTag(userId: string, name: string, ...taskIds: string[]): Promise<string> {
+  const tagId = uuidv7();
+  await db.insert(tags).values({ id: tagId, userId, name });
+  if (taskIds.length > 0) await db.insert(taskTags).values(taskIds.map((taskId) => ({ userId, tagId, taskId })));
+  return tagId;
+}
+
+export const taskTagsOf = (userId: string) =>
+  db.select().from(taskTags).where(eq(taskTags.userId, userId)).orderBy(asc(taskTags.taskId), asc(taskTags.tagId));
 
 /** Every task row of a user, those in the trash too, in order of id. */
 export const rowsOf = (userId: string) =>

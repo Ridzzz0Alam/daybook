@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T9, 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
+- **Active tasks:** 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
   handoff "003-T8, approved for merge".
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -32,6 +32,37 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T9, approved for merge
+- Gemini Neon reviewed `ce4dab3`: approved, no findings. The human read the new `userId`-scoped queries (rule 4) and approved the merge.
+  CI passed on `ce4dab3`. T9 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. T10 and T11 take `main` in with a merge;
+  the entry below says what they need to change for tags.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T9, ready for review
+- Done: tags. Create, rename and delete them in the sidebar and on the tag's page; add and remove them in the task detail, a new one too;
+  pills on rows; `/app/tags/[tagId]` with tasks and subtasks from every list, newest first. No migration and no new dependency.
+- Tests added: integration tests for the `tags` service, tags on tasks, the pages and the count, with `describeIsolation` for every new export;
+  unit tests for the store, the pages, actions, the route and what the picker offers; 9 e2e in `e2e/tags.spec.ts`, the main ones at 360px dark
+  and 1280px light.
+- Checks: lint, typecheck, 370 unit and 277 integration tests pass locally, and all 106 e2e tests against a production build.
+- For T10 and T11, when they take `main` in: `TaskRowContent`, `TaskRows` and `TaskDetail` now need `tags` (from `loadTags()`), and `TaskState` has
+  `tags`; TypeScript points at each place. `tasks/use-open-task.ts` is new: the open task and the focus, taken out of `list-tasks.tsx`. A row
+  shows the name of its list with `listNameOf`, which a search page can use too.
+- Not spelled out in the design, please check:
+  - A tag added in the sidebar does not open its page; the focus goes back to "+ Tag", as for a folder.
+  - "Add tag" is always a field, not a button. Enter takes the first match, and the last choice makes a new tag. Without a text Enter does nothing.
+  - On small screens a row shows one tag and "+N". Names of tags and lists get shorter before the title does.
+  - On a tag page the tag itself is not on the rows. Completing a task leaves it where it is.
+  - On the open row, the pill of a tag has the colour of the row behind it, as the subtask count already had.
+- Known limits: the number of tasks that a screen reader hears for a tag with over 100 tasks can be off after deleting a task whose subtasks
+  have the tag too, until all are loaded or the page is opened again. No screen reader was used by hand. The tag queries are not measured with
+  10,000 tasks: that is T12.
+- Next step: Gemini Neon's review of this branch against `main`, then the human's approval and the merge.
+- Decisions made: none that need an ADR. Tag names are not in the task store (ARCHITECTURE.md, section 3).
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T8, approved for merge
 - Gemini Neon reviewed `247b496..cc43c72`: approved, no findings. The human read the delete queries (rule 4) and approved the merge.

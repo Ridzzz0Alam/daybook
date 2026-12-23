@@ -2,13 +2,14 @@
 
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { List } from "@/modules/lists/domain/lists";
+import type { Tag } from "@/modules/tags/domain/tags";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { CHANGE_ERROR_MESSAGE, GONE_ERROR_MESSAGE } from "../lists/change-result";
 import { useAnnounce } from "../shell/app-shell";
 import type { NeighbourTarget } from "../shell/neighbours";
 import * as actions from "./actions";
 import type { SaveResult } from "./save-result";
-import { addingSubtask, addingTask, type Change, completing, editing, moving, movingToList } from "./task-state";
+import { addingSubtask, addingTask, type Change, completing, editing, moving, movingToList, tagging } from "./task-state";
 import { useTasks } from "./tasks-provider";
 
 type Titled = { id: string; title: string };
@@ -56,6 +57,17 @@ export function useTaskChanges(scope: string) {
     setPriority(task: Titled, priority: Priority) {
       const { id } = task;
       void change(task, CHANGE_ERROR_MESSAGE, editing(id, { priority }), () => actions.changeTask({ id, priority }));
+    },
+    async setTag({ id, title }: Titled, tag: Tag, isOn: boolean) {
+      announce(isOn ? `Added #${tag.name} to “${title}”.` : `Removed #${tag.name} from “${title}”.`);
+      const input = { id, tagId: tag.id };
+      const outcome = await save(tagging(id, tag.id, isOn), () =>
+        isOn ? actions.putTagOnTask(input) : actions.takeTagOffTask(input),
+      );
+      // Either the task or the tag may be gone, so the task stays until the page loads again.
+      if (outcome === "saved") return;
+      const failed = `Could not ${isOn ? "add" : "remove"} #${tag.name}. Please try again.`;
+      store.fail({ scope, message: outcome === "not_found" ? GONE_ERROR_MESSAGE : failed });
     },
     async moveTask({ id, title }: Titled, target: NeighbourTarget) {
       const outcome = await save(moving(id, target), () => actions.changeTaskPlace({ id, target }));

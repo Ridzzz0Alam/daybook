@@ -4,6 +4,7 @@ import type { MoveTarget } from "@/lib/db/ordering";
 import type { ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
 import type { Priority } from "@/modules/tasks/domain/tasks";
+import { addTagToTask, removeTagFromTask } from "@/modules/tasks/service/task-tags";
 import {
   completeTask,
   createSubtask,
@@ -60,4 +61,12 @@ export async function changeTaskPlace(input: { id: string; target: MoveTarget })
 
 export async function changeTaskList(input: { id: string; listId: string }): Promise<SaveResult> {
   return save((userId) => moveTaskToList(userId, input));
+}
+
+export async function putTagOnTask(input: { id: string; tagId: string }): Promise<SaveResult> {
+  return save((userId) => addTagToTask(userId, input));
+}
+
+export async function takeTagOffTask(input: { id: string; tagId: string }): Promise<SaveResult> {
+  return save((userId) => removeTagFromTask(userId, input));
 }
