@@ -160,6 +160,11 @@ refresh the page. Further pages and task details come from `GET /api/web/lists/[
 `receive.ts` merges them. Only the rows in view are in the page (`@tanstack/react-virtual`). The open task is in the address, as
 `?task=<id>`.
 
+Dragging uses `@hello-pangea/dnd`. `reorder.tsx` has what the open tasks and the subtasks share: sensors, messages and the drop. In the virtual list
+a copy of the row is dragged, because the row itself leaves the page when the list scrolls. Two sensors are ours:
+`use-key-sensor.ts` (Enter drops too) and `use-detached-touches.ts` (touches keep going to the row that left the page). A drop or
+"Move up" becomes "before" or "after" a neighbour. The browser guesses the position key until the server's answer brings the real one.
+
 The signed-in frame is `src/app/app/layout.tsx` with `shell/`: one sidebar, beside the page from 1024px and a drawer over it
 below. `/app` is the Inbox and `/app/lists/[listId]` any other list. The sidebar and the page both read `loadLists()`, which React's
 `cache` runs once for each request. Changes go through the server actions in `lists/actions.ts`: each checks the session, calls one

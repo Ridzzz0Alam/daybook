@@ -32,6 +32,26 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-23, Claude Opus 5.6, task 003-T7, ready for review
+- T6 is merged (`2723d1b`): CI and the production deploy passed, and `/api/health` answers 200.
+- Done: open tasks and subtasks can be dragged by mouse, touch and keyboard, with a message for each step; "Move up" and "Move down" in
+  their menus; a move that cannot be saved goes back, with a message. The server part is T4's `moveTask`. No migration.
+- Trial of the drag library on 5,000 tasks, production build, headless Chromium on the laptop: no frame longer than 16.8 ms, at most 34
+  rows in the page. It stays (DEVLOG). T12 measures again by hand.
+- Tests added: unit tests for the move in the store, the page cursor, drop targets and the action; e2e by mouse, keyboard and menu at 360px
+  dark and 1280px light, by touch, for subtasks, a failed move, quick moves in a row, and a drop after the last loaded task.
+- Checks: lint, typecheck, 284 unit and 187 integration tests, and all 86 e2e against a production build pass locally.
+- Fixed on the way: the library lost touches in a virtual list, so a drag on a phone hung; and a task dropped after the last loaded one
+  would have been hidden.
+- Dependency: `@hello-pangea/dnd` 18.0.1, as planned. Its last release is from February 2025.
+- Not spelled out in the design, please check: the line shows at the top of the gap that opens for the task; a touch drag starts after a
+  short press on the handle; over a place outside the list the message is "<title> is outside the list."; completed subtasks can be
+  ordered too, completed tasks of a list cannot; the handle is a `<span role="button">`, because the library does not drag a `<button>`.
+- Known limits: touch was tested in emulated Chromium only, not on a real phone or in Safari. No screen reader was used by hand.
+- Next step: Gemini Neon's review. No rule 4 change: no new queries. Then the merge, and T8.
+- Decisions made: DEVLOG, "Dragging in a list where most rows do not exist".
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-23, Claude Opus 5.6, task 003-T6, approved for merge
 - Gemini Neon's follow-up review covered `d4f02c0` and `5faa911`, the commits since `768739b`: no findings, so nothing to apply.
   The human said the task has been reviewed, read the diff and approved the merge (rule 4). CI passed on the reviewed head `5faa911`. T6 ticked.

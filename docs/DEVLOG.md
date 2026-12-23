@@ -14,6 +14,20 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-23: Dragging in a list where most rows do not exist
+**As a user:** I want to drag a task anywhere in a list of thousands, by mouse, finger or keyboard, without stutter.
+**Problem:** only about 30 of 5,000 rows are in the page. The dragged row scrolls out of view and is removed, in the middle of its drag.
+**Options:** `@hello-pangea/dnd` (made for lists, with virtual lists, keyboard and screen reader messages; last release February
+2025); `@dnd-kit/react` (active, but not at 1.0); or our own pointer code.
+**Decision:** a trial of the first on 5,000 tasks, production build, on the laptop in headless Chromium. By mouse over 220 places
+with automatic scrolling, and by keyboard over 59: no frame longer than 16.8 ms (the limit is 50), and at most 34 rows in the page.
+It stays.
+**Result:** two things the trial did not show. On a touch screen a task was picked up and then hung: the library drags a copy and
+removes the row, the browser keeps sending the touches to the removed row, and the library listens on `window`, which they never
+reach. We pass them on. And a task dropped after the last loaded row would vanish, because the store hides everything past its page
+cursor. The cursor now moves along, since nothing can be between that row and the task. Both have a test.
+**What I'd do at scale:** the library is quiet, so only the rows and the files around them know it. Changing it would not touch the store or the server.
+
 ## 2026-12-23: Undoing one failed change without losing the others
 **As a user:** I tick off three tasks quickly. If the second cannot be saved, only that one should come back.
 **Problem:** the obvious way is to remember the old state and put it back on a failure. That also throws away every change made
