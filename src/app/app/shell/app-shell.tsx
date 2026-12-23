@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { CloseIcon, MenuIcon } from "./icons";
 import { focusRing } from "./styles";
 
@@ -14,6 +23,38 @@ const CloseDrawer = createContext(() => {});
 /** For what is in the sidebar and goes to a page without a link. Links close the drawer by themselves. */
 export const useCloseDrawer = () => useContext(CloseDrawer);
 
+const Announce = createContext<(message: string) => void>(() => {});
+
+/** Tells a screen reader what happened. The message is outside the drawer and the page, so either may close or change. */
+export const useAnnounce = () => useContext(Announce);
+
+const SetCovered = createContext<(isCovered: boolean) => void>(() => {});
+
+function subscribeToWide(listener: () => void) {
+  const wide = window.matchMedia(WIDE);
+  wide.addEventListener("change", listener);
+  return () => wide.removeEventListener("change", listener);
+}
+
+/**
+ * For something in the page that covers everything else on small screens. While `isOpen` is true there, this makes the
+ * bar at the top `inert`, and returns true so that the page can do the same with the rest of itself.
+ */
+export function useCover(isOpen: boolean): boolean {
+  const isWide = useSyncExternalStore(
+    subscribeToWide,
+    () => window.matchMedia(WIDE).matches,
+    () => true,
+  );
+  const setCovered = useContext(SetCovered);
+  const isCovered = isOpen && !isWide;
+  useLayoutEffect(() => {
+    setCovered(isCovered);
+    return () => setCovered(false);
+  }, [isCovered, setCovered]);
+  return isCovered;
+}
+
 const iconButton = `flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface-hover ${focusRing}`;
 
 /**
@@ -22,6 +63,8 @@ const iconButton = `flex size-11 shrink-0 items-center justify-center rounded-lg
  */
 export function AppShell({ title, sidebar, children }: { title: ReactNode; sidebar: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [covered, setCovered] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
   const openButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -44,13 +87,13 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:flex-row">
       <a
         href={`#${MAIN_CONTENT}`}
-        inert={open}
+        inert={open || covered}
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-surface-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:outline-2 focus:outline-offset-2 focus:outline-focus-ring"
       >
         Skip to main content
       </a>
       <header
-        inert={open}
+        inert={open || covered}
         className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border-hairline bg-surface-card px-2 lg:hidden"
       >
         <button
@@ -99,7 +142,9 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
             <CloseIcon />
           </button>
         </div>
-        <CloseDrawer value={() => setOpen(false)}>{sidebar}</CloseDrawer>
+        <CloseDrawer value={() => setOpen(false)}>
+          <Announce value={setAnnouncement}>{sidebar}</Announce>
+        </CloseDrawer>
       </aside>
 
       <main
@@ -108,8 +153,13 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
         inert={open}
         className="min-w-0 flex-1 bg-surface-card outline-none lg:overflow-y-auto"
       >
-        {children}
+        <Announce value={setAnnouncement}>
+          <SetCovered value={setCovered}>{children}</SetCovered>
+        </Announce>
       </main>
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
     </div>
   );
 }

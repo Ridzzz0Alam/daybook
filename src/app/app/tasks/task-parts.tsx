@@ -1,0 +1,98 @@
+import type { ListOverview } from "@/modules/lists/domain/lists";
+import type { Priority } from "@/modules/tasks/domain/tasks";
+import { CheckIcon } from "../shell/icons";
+import { focusRing } from "../shell/styles";
+
+export const PRIORITY_NAMES = ["None", "Low", "Medium", "High"] as const;
+
+const pillColours = {
+  1: "bg-priority-low-bg text-priority-low-ink",
+  2: "bg-priority-med-bg text-priority-med-ink",
+  3: "bg-priority-high-bg text-priority-high-ink",
+};
+
+const boxColours = {
+  0: "border-border-control",
+  1: "border-priority-low-ink",
+  2: "border-priority-med-ink",
+  3: "border-priority-high-ink",
+};
+
+const pill = "shrink-0 rounded-full px-2 py-0.5 text-xs";
+
+export function PriorityPill({ priority }: { priority: Priority }) {
+  if (priority === 0) return null;
+  return (
+    <span className={`${pill} font-medium ${pillColours[priority]}`}>
+      <span className="sr-only">Priority: </span>
+      {PRIORITY_NAMES[priority]}
+    </span>
+  );
+}
+
+export function SubtaskProgress({ completed, total }: { completed: number; total: number }) {
+  if (total === 0) return null;
+  return (
+    <span className={`${pill} bg-surface-active text-ink-secondary tabular-nums`}>
+      <span aria-hidden="true">
+        {completed}/{total}
+      </span>
+      <span className="sr-only">
+        {completed} of {total} subtasks completed
+      </span>
+    </span>
+  );
+}
+
+/** The box is small and its label is what a finger hits. */
+export function CompleteCheckbox({
+  task,
+  onChange,
+}: {
+  task: { title: string; priority: Priority; completedAt: Date | null };
+  onChange: (completed: boolean) => void;
+}) {
+  const completed = task.completedAt !== null;
+  return (
+    <label className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center">
+      <input
+        type="checkbox"
+        checked={completed}
+        onChange={() => onChange(!completed)}
+        aria-label={`${completed ? "Reopen" : "Complete"} ${task.title}`}
+        className={`size-[18px] cursor-pointer appearance-none rounded border-2 checked:border-accent-primary checked:bg-accent-primary ${boxColours[task.priority]} ${focusRing}`}
+      />
+      {completed ? (
+        <span className="pointer-events-none absolute text-accent-primary-ink">
+          <CheckIcon />
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
+/** Every list as options of a select, those in a folder under its name. */
+export function ListOptions({ inbox, folders, lists }: ListOverview) {
+  const options = (folderId: string | null) =>
+    lists
+      .filter((list) => list.folderId === folderId)
+      .map((list) => (
+        <option key={list.id} value={list.id}>
+          {list.name}
+        </option>
+      ));
+  return (
+    <>
+      <option value={inbox.id}>{inbox.name}</option>
+      {folders.map((folder) => (
+        <optgroup key={folder.id} label={folder.name}>
+          {options(folder.id)}
+        </optgroup>
+      ))}
+      {options(null)}
+    </>
+  );
+}
+
+export const findListIn = ({ inbox, lists }: ListOverview, id: string) =>
+  [inbox, ...lists].find((list) => list.id === id);

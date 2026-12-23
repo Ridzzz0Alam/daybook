@@ -1,17 +1,20 @@
 import { Suspense } from "react";
 import { requireSession } from "@/modules/auth/service/session";
 import { getSettings } from "@/modules/settings/service/settings";
-import { loadLists } from "./lists/load-lists";
+import { loadLists, loadOpenCounts } from "./lists/load-lists";
 import { AppShell } from "./shell/app-shell";
+import { ListNavItem } from "./shell/list-nav-item";
 import { ListsSection } from "./shell/lists-section";
 import { NavItem } from "./shell/nav-item";
 import { SignOutButton } from "./shell/sign-out-button";
 import { ViewTitle } from "./shell/view-title";
+import type { CountsSnapshot } from "./tasks/receive";
+import { TasksProvider } from "./tasks/tasks-provider";
 import { TimeZoneDetector } from "./time-zone-detector";
 
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
-    <>
+    <TasksProvider>
       <Suspense fallback={null}>
         <SessionGate />
       </Suspense>
@@ -24,7 +27,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         sidebar={
           <>
             <nav aria-label="Primary">
-              <NavItem href="/app">Inbox</NavItem>
+              <Suspense fallback={<NavItem href="/app">Inbox</NavItem>}>
+                <Inbox />
+              </Suspense>
             </nav>
             <Suspense fallback={<ListsSkeleton />}>
               <Lists />
@@ -38,7 +43,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       >
         {children}
       </AppShell>
-    </>
+    </TasksProvider>
   );
 }
 
@@ -52,9 +57,24 @@ async function CurrentTitle() {
   return <ViewTitle lists={(await loadLists()).lists} />;
 }
 
+/** Every list is in it, those without open tasks too, so that the browser knows their count is 0. */
+async function loadCounts(): Promise<CountsSnapshot> {
+  const [{ inbox, lists }, counts] = await Promise.all([loadLists(), loadOpenCounts()]);
+  return { kind: "counts", open: Object.fromEntries([inbox, ...lists].map(({ id }) => [id, counts[id] ?? 0])) };
+}
+
+async function Inbox() {
+  const [{ inbox }, counts] = await Promise.all([loadLists(), loadCounts()]);
+  return (
+    <ListNavItem href="/app" listId={inbox.id} counts={counts}>
+      {inbox.name}
+    </ListNavItem>
+  );
+}
+
 async function Lists() {
-  const { folders, lists } = await loadLists();
-  return <ListsSection folders={folders} lists={lists} />;
+  const [{ folders, lists }, counts] = await Promise.all([loadLists(), loadCounts()]);
+  return <ListsSection folders={folders} lists={lists} counts={counts} />;
 }
 
 function ListsSkeleton() {

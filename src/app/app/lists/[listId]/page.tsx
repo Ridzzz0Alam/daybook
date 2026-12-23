@@ -23,9 +23,10 @@ export default function Page({ params }: Props) {
 
 async function UserList({ params }: Pick<Props, "params">) {
   const { listId } = await params;
-  const { inbox, lists } = await loadLists();
+  const overview = await loadLists();
+  const { inbox, lists } = overview;
   if (listId === inbox.id) redirect("/app");
   const list = lists.find(({ id }) => id === listId);
   if (!list) notFound();
-  return <ListPage title={list.name} />;
+  return <ListPage list={list} overview={overview} />;
 }

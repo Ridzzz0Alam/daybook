@@ -16,6 +16,6 @@ export default function InboxPage() {
 }
 
 async function Inbox() {
-  const { inbox } = await loadLists();
-  return <ListPage title={inbox.name} />;
+  const overview = await loadLists();
+  return <ListPage list={overview.inbox} overview={overview} />;
 }

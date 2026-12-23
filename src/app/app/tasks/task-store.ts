@@ -30,6 +30,7 @@ export class TaskStore {
   #received = new WeakSet<Snapshot>();
   #listeners = new Set<() => void>();
   #waiting: (() => void)[] = [];
+  #lastSent: Promise<unknown> = Promise.resolve();
 
   /** Text that could not be saved and whose field is closed, by field. It is there again when the field opens. */
   readonly drafts = new Map<string, string>();
@@ -50,17 +51,18 @@ export class TaskStore {
     for (const listener of this.#listeners) listener();
   }
 
-  /** Shows a change at once, sends it, and leaves it out again if it was not saved. */
+  /**
+   * Shows a change at once, sends it, and leaves it out again if it was not saved. Changes are sent one at a time, so
+   * that a subtask is there before its task is completed. Next.js does the same for server actions, but not when the
+   * address changes meanwhile, as it does when a task is opened.
+   */
   async save(change: Change, send: () => Promise<SaveResult>): Promise<Outcome> {
     this.#pending = [...this.#pending, change];
     this.#version += 1;
     this.#emit();
-    let result: SaveResult | { status: "failed" };
-    try {
-      result = await send();
-    } catch {
-      result = { status: "failed" };
-    }
+    const sent = this.#lastSent.then(send).catch(() => ({ status: "failed" as const }));
+    this.#lastSent = sent;
+    const result = await sent;
     this.#pending = this.#pending.filter((other) => other !== change);
     if (result.status === "saved") {
       const next = change.apply(this.#saved);

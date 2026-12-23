@@ -5,12 +5,13 @@ import { useState } from "react";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { Folder, List } from "@/modules/lists/domain/lists";
 import * as actions from "../lists/actions";
+import type { CountsSnapshot } from "../tasks/receive";
 import { ActionMenu } from "./action-menu";
 import { Dialog } from "./dialog";
 import { ChevronIcon, PlusIcon } from "./icons";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
 import { NameForm } from "./name-form";
-import { NavItem } from "./nav-item";
+import { ListNavItem } from "./list-nav-item";
 import { type Direction, stepTarget } from "./neighbours";
 import { insetFocusRing, sidebarRow } from "./styles";
 import { NEW_LIST, useChanges } from "./use-changes";
@@ -22,8 +23,8 @@ const listPath = (id: string) => `/app/lists/${id}`;
 const addButton = `inline-flex h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary lg:h-10 ${insetFocusRing}`;
 
 /** Folders first, each with its lists, then the lists in no folder. */
-export function ListsSection({ folders, lists }: { folders: Folder[]; lists: List[] }) {
-  const { editing, error, announcement, busy, open, close, run } = useChanges();
+export function ListsSection({ folders, lists, counts }: { folders: Folder[]; lists: List[]; counts: CountsSnapshot }) {
+  const { editing, error, busy, open, close, run } = useChanges();
   const [closedFolders, setClosedFolders] = useState<ReadonlySet<string>>(new Set());
   const listsIn = (folderId: string | null) => lists.filter((list) => list.folderId === folderId);
 
@@ -116,7 +117,9 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
     const { rename, moves } = commonActions("list", list, siblings);
     return (
       <li key={list.id} className="flex items-center">
-        <NavItem href={listPath(list.id)}>{list.name}</NavItem>
+        <ListNavItem href={listPath(list.id)} listId={list.id} counts={counts}>
+          {list.name}
+        </ListNavItem>
         <ActionMenu
           id={menuId(list.id)}
           label={`Actions for list ${list.name}`}
@@ -215,9 +218,6 @@ export function ListsSection({ folders, lists }: { folders: Folder[]; lists: Lis
           </button>
         </div>
       </div>
-      <p role="status" className="sr-only">
-        {announcement}
-      </p>
       {error && !editing ? (
         <p role="alert" className="my-2 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-ink">
           {error}

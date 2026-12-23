@@ -1,35 +1,49 @@
-import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { requireSession } from "@/modules/auth/service/session";
+import type { List, ListOverview } from "@/modules/lists/domain/lists";
+import { getCompletedTaskCount, getOpenTasks } from "@/modules/tasks/service/task-pages";
+import { ListTasks } from "../tasks/list-tasks";
+import { loadOpenCounts } from "./load-lists";
 
-/** The page of a list, the Inbox included. Tasks come with 003-T6. */
-export function ListPage({ title }: { title: string }) {
+/** The page of a list, the Inbox included, with its first tasks. */
+export async function ListPage({ list, overview }: { list: List; overview: ListOverview }) {
+  const { userId } = await requireSession();
+  const [open, completed, openCounts] = await Promise.all([
+    getOpenTasks(userId, { listId: list.id }),
+    getCompletedTaskCount(userId, { listId: list.id }),
+    loadOpenCounts(),
+  ]);
+  // The list was there a moment ago, so it was deleted since.
+  if (!open.ok || !completed.ok) notFound();
   return (
-    <ListFrame heading={<h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>}>
-      <p className="py-16 text-center text-sm text-ink-secondary">No tasks yet.</p>
-    </ListFrame>
+    <ListTasks
+      key={list.id}
+      list={list}
+      overview={overview}
+      snapshot={{
+        kind: "list",
+        listId: list.id,
+        open: { tasks: open.tasks, next: open.next },
+        openCount: openCounts[list.id] ?? 0,
+        completedCount: completed.count,
+      }}
+    />
   );
 }
 
 export function ListPageSkeleton() {
   return (
-    <ListFrame
-      heading={
-        <>
-          <p className="sr-only">Loading list…</p>
-          <div
-            aria-hidden="true"
-            className="h-7 w-40 animate-pulse rounded-lg bg-surface-active motion-reduce:animate-none"
-          />
-        </>
-      }
-    />
-  );
-}
-
-function ListFrame({ heading, children }: { heading: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      {heading}
-      {children}
+    <div className="mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6">
+      <p className="sr-only">Loading list…</p>
+      <div aria-hidden="true" className="animate-pulse space-y-3 motion-reduce:animate-none">
+        <div className="flex h-11 items-center">
+          <div className="h-7 w-40 rounded-lg bg-surface-active" />
+        </div>
+        <div className="h-11 rounded-lg bg-surface-active" />
+        {[1, 2, 3].map((row) => (
+          <div key={row} className="h-9 rounded-lg bg-surface-active" />
+        ))}
+      </div>
     </div>
   );
 }

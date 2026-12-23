@@ -41,22 +41,46 @@ describe("save", () => {
     expect(store.getView().tasks.get("x")?.position).toBe("Zz");
   });
 
-  it("undoes only the change that failed, also when an earlier one is still being saved", async () => {
+  it("sends one change at a time, in order, and goes on after one that failed", async () => {
+    const [first, second] = [deferred<SaveResult>(), deferred<SaveResult>()];
+    const sendSecond = vi.fn(() => second.promise);
+    const sendThird = vi.fn(async () => saved);
+    const outcomes = [
+      store.save(addingTask(LIST, { id: "x", title: "X" }), () => first.promise),
+      store.save(completing("a", new Date()), sendSecond),
+      store.save(completing("b", new Date()), sendThird),
+    ];
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(sendSecond).not.toHaveBeenCalled();
+
+    first.resolve(saved);
+    await outcomes[0];
+    await vi.waitFor(() => expect(sendSecond).toHaveBeenCalledOnce());
+    expect(sendThird).not.toHaveBeenCalled();
+
+    second.reject(new Error("offline"));
+    expect(await Promise.all(outcomes)).toEqual(["saved", "failed", "saved"]);
+    expect(sendThird).toHaveBeenCalledOnce();
+  });
+
+  it("undoes only the change that failed, while later ones wait to be saved", async () => {
     const [first, second, third] = [deferred<SaveResult>(), deferred<SaveResult>(), deferred<SaveResult>()];
     const adding = store.save(addingTask(LIST, { id: "x", title: "X" }), () => first.promise);
     const completingA = store.save(completing("a", new Date()), () => second.promise);
     const renaming = store.save(editing("a", { title: "New" }), () => third.promise);
     expect(shown()).toBe("XBC");
 
-    second.reject(new Error("offline"));
-    expect(await completingA).toBe("failed");
-    expect(shown()).toBe("XNewBC");
-    expect(store.getView().lists.get(LIST)).toMatchObject({ openCount: 4, completedCount: 0 });
-
     first.resolve({ status: "not_found" });
     expect(await adding).toBe("not_found");
+    expect(shown()).toBe("BC");
+
+    second.reject(new Error("offline"));
+    expect(await completingA).toBe("failed");
+    expect(shown()).toBe("NewBC");
+    expect(store.getView().lists.get(LIST)).toMatchObject({ openCount: 3, completedCount: 0 });
+
     third.resolve(saved);
-    await renaming;
+    expect(await renaming).toBe("saved");
     expect(shown()).toBe("NewBC");
   });
 });
