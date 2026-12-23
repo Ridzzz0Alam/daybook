@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useCover } from "../shell/app-shell";
 import { useDelete } from "../trash/use-delete";
+import { changeAddress } from "./address";
 import type { OpenTask } from "./task-detail";
 import type { StoredTask } from "./task-state";
 import type { TaskView } from "./task-store";
@@ -15,13 +16,8 @@ const TASK_PARAM = "task";
 const CONTROLS = { checkbox: "input", title: ":scope > button" };
 type Control = keyof typeof CONTROLS;
 
-/** The open task is in the address, so that Back closes it and a reload keeps it. The page itself does not load again. */
-function showTask(id: string | null, how: "pushState" | "replaceState") {
-  const query = new URLSearchParams(window.location.search);
-  if (id) query.set(TASK_PARAM, id);
-  else query.delete(TASK_PARAM);
-  window.history[how](null, "", query.size > 0 ? `?${query}` : window.location.pathname);
-}
+/** The open task is in the address, so that Back closes it and a reload keeps it. */
+const showTask = (id: string | null, how: "pushState" | "replaceState") => changeAddress(TASK_PARAM, id, how);
 
 /**
  * What every page with rows of tasks does: it has one task open beside them, and moves the focus when a row leaves.

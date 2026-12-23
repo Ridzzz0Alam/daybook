@@ -1,4 +1,5 @@
 import type { DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
+import type { ReactNode } from "react";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { ActionMenu, type MenuAction } from "../shell/action-menu";
 import { insetFocusRing } from "../shell/styles";
@@ -12,6 +13,8 @@ export type RowActions = {
   tags: Tag[];
   /** For a page with tasks from more than one list. */
   listNameOf?: (task: StoredTask) => string | undefined;
+  /** A second line in every row. It also says what is a subtask, so there is no label for that. */
+  contextOf?: (task: StoredTask) => ReactNode;
   openId: string | null;
   actionsFor: (task: StoredTask) => MenuAction[];
   onToggle: (task: StoredTask, completed: boolean) => void;
@@ -30,12 +33,16 @@ export function TaskRowContent({
   handle,
   tags,
   listNameOf,
+  contextOf,
   openId,
   actionsFor,
   onToggle,
   onOpen,
 }: RowActions & { task: StoredTask; handle?: DraggableProvidedDragHandleProps | null }) {
   const listName = listNameOf?.(task);
+  const titleId = `task-title-${task.id}`;
+  const contextId = `task-context-${task.id}`;
+  const titleStyle = task.completedAt ? "text-ink-secondary line-through" : "";
   return (
     <>
       {handle === undefined ? null : <DragHandle title={task.title} handleProps={handle} />}
@@ -43,14 +50,29 @@ export function TaskRowContent({
       <button
         type="button"
         aria-current={task.id === openId ? "true" : undefined}
+        aria-labelledby={contextOf ? titleId : undefined}
+        aria-describedby={contextOf ? contextId : undefined}
         onClick={() => onOpen(task)}
         className={`h-full min-w-16 flex-[1_1_7rem] truncate rounded-lg text-left text-sm ${insetFocusRing} ${
-          task.completedAt ? "text-ink-secondary line-through" : ""
+          contextOf ? "" : titleStyle
         }`}
       >
-        {task.title}
+        {contextOf ? (
+          <>
+            <span id={titleId} className={`block truncate ${titleStyle}`}>
+              {task.title}
+            </span>
+            <span id={contextId} className="mt-0.5 block truncate text-xs text-ink-secondary">
+              {contextOf(task)}
+            </span>
+          </>
+        ) : (
+          task.title
+        )}
       </button>
-      {task.parentId ? <span className={`shrink-0 ${pill} bg-surface-active text-ink-secondary`}>Subtask</span> : null}
+      {task.parentId && !contextOf ? (
+        <span className={`shrink-0 ${pill} bg-surface-active text-ink-secondary`}>Subtask</span>
+      ) : null}
       <SubtaskProgress completed={task.completedSubtaskCount} total={task.subtaskCount} />
       {listName ? (
         <span className={`max-w-32 min-w-0 shrink-[4] truncate border max-sm:max-w-16 border-border-hairline ${pill} text-ink-secondary`}>

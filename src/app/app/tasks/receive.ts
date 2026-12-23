@@ -157,6 +157,13 @@ export function receiveSnapshot(state: TaskState, snapshot: Snapshot, isNewer?: 
   return { ...next, lists: withList(next, listId, { openCount, completedCount }) };
 }
 
+/** Tasks from any list, in no order. What the browser knows of a list stays as it is: there may be others between them. */
+export function receiveTasks(state: TaskState, found: StoredTask[]): TaskState {
+  const tasks = new Map(state.tasks);
+  for (const task of found) tasks.set(task.id, { ...tasks.get(task.id), ...task });
+  return { ...state, tasks };
+}
+
 export function receiveDetail(state: TaskState, task: TaskDetail, subtasks: Task[]): TaskState {
   const tasks = new Map(state.tasks);
   for (const known of state.tasks.values()) if (known.parentId === task.id) tasks.delete(known.id);

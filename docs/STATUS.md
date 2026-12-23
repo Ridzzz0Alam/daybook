@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
+- **Active task:** 003-T11 (Claude Code, in its own worktree), then 003-T11a and 003-T12. Rules in the
   handoff "003-T8, approved for merge".
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -32,6 +32,48 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T10, approved for merge
+- Gemini Neon looked at the merge commit `b937d1f`: approved, no findings. The human approved the new queries before (rule 4) and asked for
+  the merge. CI passed on `b937d1f`, with all 115 e2e. T10 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. T11 takes `main` in with a merge. The entry
+  below says what changed in `use-open-task.ts` and `task-row.tsx`; `task-rows.tsx` now has two row heights. Then T11a, before T12.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T10, `main` with T9 merged in, ready for a second look
+- Gemini Neon reviewed `d67e803`: approved, no findings. The human read `src/modules/tasks/db/search-queries.ts` and approved it (rule 4).
+  CI passed on that commit.
+- Done: `main` with T9 is merged into the branch. More than keeping both sides, so please look at the merge commit again (review rule 6):
+  - `use-open-task.ts`: T9's version stays. The address is now changed by `changeAddress` in `address.ts`, which search uses for `?q=` too.
+  - `task-row.tsx`: T9's tag pills, "Subtask" label and list name, and T10's second line. A row with a second line has no "Subtask" label,
+    because that line says "Subtask of <title>".
+  - `search/page.tsx` and `search-view.tsx`: tags are on the results, and the task detail there has the tag picker.
+- Tests added: e2e for putting a tag on a found task and seeing it on its row, also after a reload.
+- Checks: lint, typecheck, 389 unit and 323 integration tests, and all 115 e2e against a production build pass locally.
+- Next step: Gemini Neon's look at the merge commit, and CI. Then the merge into `main`, which the human has asked for. T11 comes last.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T10, ready for review
+- Done: the search service, `GET /api/web/search`, and `/app/search` with a link in the sidebar and an icon in the bar on small screens.
+  Tasks can be completed, opened, moved and deleted from the results. No migration and no new dependency.
+- The first commit, `d41fe91`, only moves the open-task logic out of `list-tasks.tsx` into `use-open-task.ts`. T9's tag page can use it, and
+  the second line in a row (`contextOf` in `task-row.tsx`). T9 and T11 may meet small conflicts there and in `layout.tsx`.
+- Tests added: unit tests for the input, the route and the store; 46 integration tests for words, accents, punctuation, order, subtasks,
+  trash and pages, with `describeIsolation`; 8 e2e, the main one at 360px dark and 1280px light.
+- Checks: lint, typecheck, 342 unit and 300 integration tests, and all 105 e2e against a production build pass locally.
+- Decided by the human: the address changes with `history.replaceState` (`ui.md` said `router.replace`); the message for more than 500
+  characters; the gap below waits for its own task.
+- **Known gap:** Postgres reads words joined by some punctuation as one, so "eggs" does not find "milk/eggs", and "example" does not
+  find "anna@example.com". The beginning is found. The fix needs a migration: new task T11a, before T12 (ADR 0011).
+- Not spelled out in the design, please check: every word must match, in the title or the notes; a task counts as a title match only when
+  all words are in its title; a task that is completed, renamed or moved stays in the results until the next search; a subtask shows
+  "Subtask of <title>"; "Showing results for…" is visible, not only for screen readers; the error has a "Try again" button.
+- Known limits: query plans with 10,000 tasks are not measured yet (T12). No screen reader was used by hand.
+- Next step: Gemini Neon's review, and the human reads the diff (rule 4: new `userId`-scoped queries in
+  `src/modules/tasks/db/search-queries.ts`). Then the merge, by the rules in the entry below.
+- Decisions made: DEVLOG, "Search results that are not copies, and what Postgres calls a word".
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T9, approved for merge
 - Gemini Neon reviewed `ce4dab3`: approved, no findings. The human read the new `userId`-scoped queries (rule 4) and approved the merge.

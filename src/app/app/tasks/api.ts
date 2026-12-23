@@ -1,3 +1,4 @@
+import type { SearchCursor, SearchPage } from "@/modules/tasks/domain/search";
 import type { Task, TaskDetail } from "@/modules/tasks/domain/tasks";
 import type { CompletedCursor, OpenCursor, TaggedCursor, TaskPage } from "@/modules/tasks/service/task-pages";
 import type { TrashPage } from "@/modules/trash/domain/trash";
@@ -41,6 +42,9 @@ export const fetchTaggedPage = (tagId: string, after?: TaggedCursor) =>
 
 export const fetchTask = (id: string, signal: AbortSignal) =>
   get<{ task: TaskDetail; subtasks: Task[] }>(`/api/web/tasks/${encodeURIComponent(id)}`, signal);
+
+export const fetchSearch = (query: string, after: SearchCursor | null, signal: AbortSignal) =>
+  get<SearchPage>(`/api/web/search?${new URLSearchParams({ q: query, ...after })}`, signal);
 
 export const fetchTrash = (after: TrashPage["next"]) =>
   get<TrashPage>(

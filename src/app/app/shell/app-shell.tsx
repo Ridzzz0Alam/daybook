@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   createContext,
   type ReactNode,
@@ -10,7 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { CloseIcon, MenuIcon } from "./icons";
+import { CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { focusRing } from "./styles";
 
 /** Tailwind's `lg`: from here on the sidebar is always on the page. */
@@ -108,6 +109,9 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
           <MenuIcon />
         </button>
         <p className="truncate text-sm font-medium">{title}</p>
+        <Link href="/app/search" aria-label="Search" className={`${iconButton} ml-auto`}>
+          <SearchIcon />
+        </Link>
       </header>
 
       {open ? <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-black/40" /> : null}

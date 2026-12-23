@@ -14,6 +14,22 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-23: Search results that are not copies, and what Postgres calls a word
+**As a user:** I search, tick a task off, rename it or delete it in the results, and search again before anything was saved. What I see must be right.
+**Problem:** a results page that keeps its own copy of the tasks shows old titles after a change, and a search sent while a change is on its way
+misses it. Answers can also arrive in another order than the searches were sent.
+**Options:** render results on the server for each address; keep the results in the page and patch them after each change; or keep only
+the ids and the kind of match, and read the tasks from the task store.
+**Decision:** the last. A renamed task shows its new title, a deleted one is gone and comes back in its place after "Undo", without code for
+either. Searches go through the store's `read`, which waits for changes that are being saved. A new search aborts the one before it. The
+cost: a task that no longer matches stays until the next search, which is also calmer to work in. The address changes with
+`history.replaceState`, so typing does not ask the server for the page again.
+**Result:** e2e for each of these, with a held-back answer for the order. Trying the words on Postgres before writing code showed a gap:
+its parser reads `milk/eggs` and `anna@example.com` as one word each, so "eggs" finds nothing. That needs a migration, which waits
+until the tasks made in parallel are merged (T11a, ADR 0011).
+**What I'd do at scale:** the search index has no `user_id` in it, so with many users Postgres reads matches of all of them first. I would
+add the user to the index (`btree_gin`) or partition by user.
+
 ## 2026-12-23: A trash that is always up to date, and a delete that took 8 seconds
 **As a user:** I delete a task and open the trash at once. It must be there, and coming back from the trash the task must be in its list.
 **Problem:** the browser shows a delete before the server has it, so a trash page rendered on the server can be too old. And for 10
