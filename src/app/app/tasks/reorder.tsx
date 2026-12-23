@@ -15,13 +15,15 @@ import { GripIcon } from "../shell/icons";
 import { dropTarget, type NeighbourTarget } from "../shell/neighbours";
 import { insetFocusRing } from "../shell/styles";
 import type { StoredTask } from "./task-state";
+import { useDetachedTouches } from "./use-detached-touches";
 import { useKeySensor } from "./use-key-sensor";
 
-const SENSORS = [useMouseSensor, useTouchSensor, useKeySensor];
+const SENSORS = [useMouseSensor, useTouchSensor, useDetachedTouches, useKeySensor];
 
 /** For a row that can be dragged. The library writes its animations inline, so shortening them needs `!`. */
 export const draggableRow = "motion-reduce:duration-[1ms]!";
 
+/** Goes with `data-lifted` on the row, which keeps its handle visible. */
 export const liftedRow = "rounded-lg bg-surface-card opacity-95 shadow-md ring-2 ring-focus-ring";
 
 /**
@@ -88,6 +90,9 @@ export function Reorder({
   );
 }
 
+/** For the list while something is dragged: the rows below the pointer do not react to it. */
+export const draggingOver = "pointer-events-none";
+
 /** Not a `<button>`: the library does not start a drag from one, and pressing it does nothing else. */
 export function DragHandle({
   title,
@@ -101,7 +106,7 @@ export function DragHandle({
       {...handleProps}
       aria-label={`Reorder ${title}`}
       aria-roledescription="draggable"
-      className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-secondary opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-100 ${insetFocusRing}`}
+      className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-secondary opacity-0 group-hover/row:opacity-100 in-data-lifted:opacity-100 focus-visible:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-100 ${insetFocusRing}`}
     >
       <GripIcon />
     </span>

@@ -4,7 +4,7 @@ import { Draggable, type DraggableProvided, type DroppableProvided } from "@hell
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { secondaryButton } from "../shell/styles";
-import { draggableRow, DropLine } from "./reorder";
+import { draggableRow, draggingOver, DropLine } from "./reorder";
 import { type RowActions, TaskRowContent, taskRow } from "./task-row";
 import type { StoredTask } from "./task-state";
 import type { MorePages } from "./use-pages";
@@ -77,7 +77,11 @@ export function TaskRows({ label, tasks, total, more, className, drag, ...action
       {...drag?.droppable.droppableProps}
       className={`min-h-0 flex-1 overflow-y-auto ${className}`}
     >
-      <ul aria-label={label} className="relative" style={{ height: virtualizer.getTotalSize() }}>
+      <ul
+        aria-label={label}
+        className={`relative ${drag && drag.dropIndex !== null ? draggingOver : ""}`}
+        style={{ height: virtualizer.getTotalSize() }}
+      >
         {items.map(({ index }) => {
           const task = tasks[index];
           if (!task) return null;

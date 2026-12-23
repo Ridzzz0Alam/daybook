@@ -23,7 +23,12 @@ export function OpenTaskRows({
           renderClone={({ innerRef, draggableProps, dragHandleProps }, _snapshot, { source }) => {
             const task = tasks[source.index];
             return (
-              <div ref={innerRef} {...draggableProps} className={`${taskRow} ${draggableRow} ${liftedRow}`}>
+              <div
+                ref={innerRef}
+                {...draggableProps}
+                data-lifted
+                className={`${taskRow} ${draggableRow} ${liftedRow}`}
+              >
                 {task ? <TaskRowContent {...props} task={task} handle={dragHandleProps} /> : null}
               </div>
             );

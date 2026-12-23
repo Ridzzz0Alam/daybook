@@ -4,7 +4,7 @@ import { Draggable, Droppable } from "@hello-pangea/dnd";
 import { type ReactNode, useId } from "react";
 import { ActionMenu } from "../shell/action-menu";
 import { insetFocusRing } from "../shell/styles";
-import { DragHandle, draggableRow, DropLine, liftedRow, Reorder } from "./reorder";
+import { DragHandle, draggableRow, draggingOver, DropLine, liftedRow, Reorder } from "./reorder";
 import { CompleteCheckbox, PriorityPill } from "./task-parts";
 import { type StoredTask, subtasksOf } from "./task-state";
 import type { TaskView } from "./task-store";
@@ -47,13 +47,19 @@ export function Subtasks({
           {(dropIndex) => (
             <Droppable droppableId="subtasks">
               {({ innerRef, droppableProps, placeholder }) => (
-                <ul ref={innerRef} {...droppableProps} aria-label="Subtasks" className="relative mt-1">
+                <ul
+                  ref={innerRef}
+                  {...droppableProps}
+                  aria-label="Subtasks"
+                  className={`relative mt-1 ${dropIndex === null ? "" : draggingOver}`}
+                >
                   {subtasks.map((subtask, index) => (
                     <Draggable key={subtask.id} draggableId={subtask.id} index={index}>
                       {(draggable, { isDragging }) => (
                         <li
                           ref={draggable.innerRef}
                           {...draggable.draggableProps}
+                          data-lifted={isDragging ? "" : undefined}
                           className={`group/row flex h-11 items-center gap-1 border-b border-border-hairline ${draggableRow} ${isDragging ? liftedRow : ""}`}
                         >
                           <DragHandle title={subtask.title} handleProps={draggable.dragHandleProps} />
