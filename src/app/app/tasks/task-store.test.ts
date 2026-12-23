@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { receiveOpenPage } from "./receive";
 import type { SaveResult } from "./save-result";
-import { addingTask, completing, editing, openTasks } from "./task-state";
+import { addingTask, completing, editing, moving, openTasks } from "./task-state";
 import { TaskStore } from "./task-store";
 import { LIST, row, snapshot, titles } from "./test-tasks";
 
@@ -39,6 +39,19 @@ describe("save", () => {
     expect(await outcome).toBe("saved");
     expect(shown()).toBe("XABC");
     expect(store.getView().tasks.get("x")?.position).toBe("Zz");
+  });
+
+  it("puts a task back when its move fails, and keeps a move made after it", async () => {
+    const failing = deferred<SaveResult>();
+    const outcomes = [
+      store.save(moving("a", { place: "after", id: "c" }), () => failing.promise),
+      store.save(moving("c", { place: "before", id: "b" }), async () => ({ status: "saved", position: "aaV" })),
+    ];
+    expect(shown()).toBe("CBA");
+
+    failing.reject(new Error("offline"));
+    expect(await Promise.all(outcomes)).toEqual(["failed", "saved"]);
+    expect(shown()).toBe("ACB");
   });
 
   it("sends one change at a time, in order, and goes on after one that failed", async () => {
@@ -113,6 +126,19 @@ describe("read", () => {
 
     expect(fetchPage).toHaveBeenCalledTimes(2);
     expect(shown()).toBe("BCD");
+  });
+
+  it("gives the read what the server confirmed, after the changes it waited for", async () => {
+    const answer = deferred<SaveResult>();
+    void store.save(moving("a", { place: "after", id: "c" }), () => answer.promise);
+    const positions: (string | undefined)[] = [];
+    const reading = store.read(
+      async (state) => positions.push(state.tasks.get("a")?.position),
+      (state) => state,
+    );
+    answer.resolve({ status: "saved", position: "az" });
+    await reading;
+    expect(positions).toEqual(["az"]);
   });
 
   it("passes on an error, and changes nothing", async () => {

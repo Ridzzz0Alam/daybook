@@ -5,9 +5,10 @@ import type { List } from "@/modules/lists/domain/lists";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { CHANGE_ERROR_MESSAGE, GONE_ERROR_MESSAGE } from "../lists/change-result";
 import { useAnnounce } from "../shell/app-shell";
+import type { NeighbourTarget } from "../shell/neighbours";
 import * as actions from "./actions";
 import type { SaveResult } from "./save-result";
-import { addingSubtask, addingTask, type Change, completing, editing, movingToList } from "./task-state";
+import { addingSubtask, addingTask, type Change, completing, editing, moving, movingToList } from "./task-state";
 import { useTasks } from "./tasks-provider";
 
 type Titled = { id: string; title: string };
@@ -55,6 +56,12 @@ export function useTaskChanges(scope: string) {
     setPriority(task: Titled, priority: Priority) {
       const { id } = task;
       void change(task, CHANGE_ERROR_MESSAGE, editing(id, { priority }), () => actions.changeTask({ id, priority }));
+    },
+    async moveTask({ id, title }: Titled, target: NeighbourTarget) {
+      const outcome = await save(moving(id, target), () => actions.changeTaskPlace({ id, target }));
+      // Either of the two tasks may be gone, so both stay until the page loads again.
+      if (outcome === "saved") return;
+      store.fail({ scope, message: `Could not move ${title}. Returned to its previous position.` });
     },
     async moveToList(task: Titled, list: List) {
       const { id, title } = task;

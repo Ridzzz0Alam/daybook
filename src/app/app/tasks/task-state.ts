@@ -1,6 +1,7 @@
 import { generateKeyBetween } from "fractional-indexing";
 import type { ListedTask, Priority } from "@/modules/tasks/domain/tasks";
 import type { CompletedCursor, OpenCursor } from "@/modules/tasks/service/task-pages";
+import type { NeighbourTarget } from "../shell/neighbours";
 
 /** `notes` is there once the task's details were loaded. Subtasks are tasks too, with a `parentId`. */
 export type StoredTask = ListedTask & { notes?: string; parentTitle?: string | null };
@@ -156,6 +157,47 @@ export const completing = (id: string, completedAt: Date | null): Change => ({
   },
 });
 
+/** The key right next to `target`, or `undefined` if there is nothing to do. */
+function positionNextTo(state: TaskState, task: StoredTask, target: NeighbourTarget): string | undefined {
+  let neighbour: string | undefined;
+  const others: string[] = [];
+  for (const other of state.tasks.values()) {
+    if (other.id === task.id || other.listId !== task.listId || other.parentId !== task.parentId) continue;
+    others.push(other.position);
+    if (other.id === target.id) neighbour = other.position;
+  }
+  if (neighbour === undefined) return undefined;
+  const key = neighbour;
+  const isAfter = target.place === "after";
+  const beyond = others
+    .filter((position) => (isAfter ? position > key : position < key))
+    .reduce<string | null>((a, b) => (a === null || (isAfter ? b < a : b > a) ? b : a), null);
+  const [low, high] = isAfter ? [key, beyond] : [beyond, key];
+  const isThere = (low === null || task.position > low) && (high === null || task.position < high);
+  return isThere ? undefined : generateKeyBetween(low, high);
+}
+
+/** Moves a task next to another one with the same list and parent. */
+export const moving = (id: string, target: NeighbourTarget): Change => ({
+  id,
+  apply: (state) => {
+    const task = state.tasks.get(id);
+    const position = task && positionNextTo(state, task, target);
+    if (!task || position === undefined) return state;
+    const moved = { ...task, position };
+    const next = put(state, id, moved);
+    const cursor = task.parentId ? null : state.lists.get(task.listId)?.openNext;
+    // Moved after the last task that the browser knows. Nothing is between the two, so it knows the list up to here.
+    return cursor && compareOpen(moved, cursor) > 0 ? withOpenNext(next, moved) : next;
+  },
+});
+
+function withOpenNext(state: TaskState, { id, listId, position }: StoredTask): TaskState {
+  const list = state.lists.get(listId);
+  if (!list) return state;
+  return { ...state, lists: new Map(state.lists).set(listId, { ...list, openNext: { position, id } }) };
+}
+
 /** Moves a task to the top of another list, and its subtasks with it. */
 export const movingToList = (id: string, listId: string): Change => ({
   id,
@@ -170,7 +212,11 @@ export const movingToList = (id: string, listId: string): Change => ({
 /** Gives a task the place that the server chose. */
 export function placeTask(state: TaskState, id: string, position: string): TaskState {
   const task = state.tasks.get(id);
-  return task ? put(state, id, { ...task, position }) : state;
+  if (!task) return state;
+  const placed = { ...task, position };
+  const next = put(state, id, placed);
+  const cursor = state.lists.get(task.listId)?.openNext;
+  return cursor?.id === id && cursor.position === task.position ? withOpenNext(next, placed) : next;
 }
 
 /** For a task that turns out to be gone. */

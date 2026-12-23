@@ -17,6 +17,7 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@hello-pangea/dnd": "18.0.1",
     "@sentry/nextjs": "11.28.0",
     "@tanstack/react-virtual": "3.14.34",
     "@vercel/functions": "4.0.5",

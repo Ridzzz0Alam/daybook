@@ -10,6 +10,7 @@ import { insetFocusRing } from "../shell/styles";
 import { Failures } from "./failures";
 import { ListHeader } from "./list-header";
 import { MoveTaskDialog } from "./move-task-dialog";
+import { OpenTaskRows } from "./open-task-rows";
 import { QuickAdd } from "./quick-add";
 import type { ListSnapshot } from "./receive";
 import { TaskDetail } from "./task-detail";
@@ -17,6 +18,7 @@ import { TaskRows } from "./task-rows";
 import { completedTasks, openTasks, type StoredTask } from "./task-state";
 import { useTaskView } from "./tasks-provider";
 import { usePages } from "./use-pages";
+import { useStepActions } from "./use-step-actions";
 import { useTaskChanges } from "./use-task-changes";
 
 const TASK_PARAM = "task";
@@ -62,6 +64,8 @@ export function ListTasks({
   const openCount = morePages.open.status === "end" ? open.length : (counts?.openCount ?? 0);
   const completedCount = morePages.completed.status === "end" ? completed.length : (counts?.completedCount ?? 0);
 
+  const stepActions = useStepActions(open, openCount, changes.moveTask);
+
   function focusRow(id: string | undefined, control: Control) {
     const row = id ? root.current?.querySelector(`[data-task="${CSS.escape(id)}"]`) : null;
     (row?.querySelector<HTMLElement>(CONTROLS[control]) ?? heading.current)?.focus();
@@ -86,7 +90,10 @@ export function ListTasks({
 
   const rowProps = {
     openId,
-    actionsFor: (task: StoredTask) => [{ label: "Move to list…", onSelect: () => setMoving(task) }],
+    actionsFor: (task: StoredTask) => [
+      ...(task.completedAt ? [] : stepActions(task)),
+      { label: "Move to list…", onSelect: () => setMoving(task) },
+    ],
     onToggle: (task: StoredTask, done: boolean) => leaveRow(task, "checkbox", () => changes.setCompleted(task, done)),
     onOpen: (task: StoredTask) => showTask(task.id, openId ? "replaceState" : "pushState"),
   };
@@ -113,9 +120,9 @@ export function ListTasks({
             </p>
           </div>
         ) : (
-          <TaskRows
+          <OpenTaskRows
             {...rowProps}
-            label="Open tasks"
+            onMove={changes.moveTask}
             tasks={open}
             total={openCount}
             more={morePages.open}

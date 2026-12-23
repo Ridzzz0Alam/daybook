@@ -1,11 +1,18 @@
 "use client";
 
+import { Draggable, Droppable } from "@hello-pangea/dnd";
 import { type ReactNode, useId } from "react";
+import { ActionMenu } from "../shell/action-menu";
 import { insetFocusRing } from "../shell/styles";
+import { DragHandle, draggableRow, DropLine, liftedRow, Reorder } from "./reorder";
 import { CompleteCheckbox, PriorityPill } from "./task-parts";
 import { type StoredTask, subtasksOf } from "./task-state";
 import type { TaskView } from "./task-store";
+import { useStepActions } from "./use-step-actions";
 import type { TaskChanges } from "./use-task-changes";
+
+/** Tailwind's `h-11`. */
+const ROW_HEIGHT = "2.75rem";
 
 /** The subtasks of an open task, with the field to add one (`children`) below them. */
 export function Subtasks({
@@ -23,34 +30,63 @@ export function Subtasks({
 }) {
   const headingId = useId();
   const subtasks = subtasksOf(view, task.id);
+  const total = subtasks.length;
+  const stepActions = useStepActions(subtasks, total, changes.moveTask);
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId} className="text-sm font-medium">
         Subtasks
-        {subtasks.length > 0 ? (
+        {total > 0 ? (
           <span className="ml-1 font-normal text-ink-secondary tabular-nums">
             ({task.completedSubtaskCount}/{task.subtaskCount})
           </span>
         ) : null}
       </h2>
-      {subtasks.length > 0 ? (
-        <ul aria-label="Subtasks" className="mt-1">
-          {subtasks.map((subtask) => (
-            <li key={subtask.id} className="flex min-h-11 items-center gap-1 border-b border-border-hairline">
-              <CompleteCheckbox task={subtask} onChange={(completed) => changes.setCompleted(subtask, completed)} />
-              <button
-                type="button"
-                onClick={() => onOpen(subtask.id)}
-                className={`min-h-11 min-w-0 flex-1 truncate rounded-lg text-left text-sm ${insetFocusRing} ${
-                  subtask.completedAt ? "text-ink-secondary line-through" : ""
-                }`}
-              >
-                {subtask.title}
-              </button>
-              <PriorityPill priority={subtask.priority} />
-            </li>
-          ))}
-        </ul>
+      {total > 0 ? (
+        <Reorder tasks={subtasks} total={total} onMove={changes.moveTask}>
+          {(dropIndex) => (
+            <Droppable droppableId="subtasks">
+              {({ innerRef, droppableProps, placeholder }) => (
+                <ul ref={innerRef} {...droppableProps} aria-label="Subtasks" className="relative mt-1">
+                  {subtasks.map((subtask, index) => (
+                    <Draggable key={subtask.id} draggableId={subtask.id} index={index}>
+                      {(draggable, { isDragging }) => (
+                        <li
+                          ref={draggable.innerRef}
+                          {...draggable.draggableProps}
+                          className={`group/row flex h-11 items-center gap-1 border-b border-border-hairline ${draggableRow} ${isDragging ? liftedRow : ""}`}
+                        >
+                          <DragHandle title={subtask.title} handleProps={draggable.dragHandleProps} />
+                          <CompleteCheckbox
+                            task={subtask}
+                            onChange={(completed) => changes.setCompleted(subtask, completed)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => onOpen(subtask.id)}
+                            className={`h-full min-w-0 flex-1 truncate rounded-lg text-left text-sm ${insetFocusRing} ${
+                              subtask.completedAt ? "text-ink-secondary line-through" : ""
+                            }`}
+                          >
+                            {subtask.title}
+                          </button>
+                          <PriorityPill priority={subtask.priority} />
+                          <ActionMenu
+                            id={`subtask-actions-${subtask.id}`}
+                            label={`Actions for ${subtask.title}`}
+                            actions={stepActions(subtask)}
+                          />
+                        </li>
+                      )}
+                    </Draggable>
+                  ))}
+                  {placeholder}
+                  <DropLine index={dropIndex} rowHeight={ROW_HEIGHT} />
+                </ul>
+              )}
+            </Droppable>
+          )}
+        </Reorder>
       ) : null}
       <div className="mt-2">{children}</div>
     </section>

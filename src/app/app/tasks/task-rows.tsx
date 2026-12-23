@@ -1,10 +1,11 @@
 "use client";
 
+import { Draggable, type DraggableProvided, type DroppableProvided } from "@hello-pangea/dnd";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { ActionMenu, type MenuAction } from "../shell/action-menu";
-import { insetFocusRing, secondaryButton } from "../shell/styles";
-import { CompleteCheckbox, PriorityPill, SubtaskProgress } from "./task-parts";
+import { secondaryButton } from "../shell/styles";
+import { draggableRow, DropLine } from "./reorder";
+import { type RowActions, TaskRowContent, taskRow } from "./task-row";
 import type { StoredTask } from "./task-state";
 import type { MorePages } from "./use-pages";
 
@@ -16,28 +17,18 @@ const OVERSCAN = 10;
 /** For the HTML from the server, which cannot know the height of the window. */
 const SERVER_RECT = { width: 0, height: 720 };
 
-/** The scrolling rows of one list. Only those in view are in the page, however many tasks there are. */
-export function TaskRows({
-  label,
-  tasks,
-  total,
-  openId,
-  more,
-  actionsFor,
-  onToggle,
-  onOpen,
-  className,
-}: {
+export type TaskRowsProps = RowActions & {
   label: string;
   tasks: StoredTask[];
   total: number;
-  openId: string | null;
   more: MorePages;
-  actionsFor: (task: StoredTask) => MenuAction[];
-  onToggle: (task: StoredTask, completed: boolean) => void;
-  onOpen: (task: StoredTask) => void;
   className: string;
-}) {
+  /** For rows that can be dragged. */
+  drag?: { droppable: DroppableProvided; dropIndex: number | null };
+};
+
+/** The scrolling rows of one list. Only those in view are in the page, however many tasks there are. */
+export function TaskRows({ label, tasks, total, more, className, drag, ...actions }: TaskRowsProps) {
   const scroller = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line react-hooks/incompatible-library -- only says that the React Compiler, not used here, skips this
   const virtualizer = useVirtualizer({
@@ -57,40 +48,47 @@ export function TaskRows({
     if (isAtEnd && status === "ready") loadMore();
   }, [isAtEnd, status, tasks.length]);
 
+  function renderRow(task: StoredTask, index: number, draggable?: DraggableProvided) {
+    return (
+      <li
+        key={task.id}
+        ref={draggable?.innerRef}
+        {...draggable?.draggableProps}
+        data-task={task.id}
+        aria-setsize={total}
+        aria-posinset={index + 1}
+        // Placed with `top`: dragging uses `transform`.
+        style={{ height: ROW_HEIGHT, top: index * ROW_HEIGHT, ...draggable?.draggableProps.style }}
+        className={`absolute inset-x-0 ${taskRow} ${draggable ? draggableRow : ""} ${
+          task.id === actions.openId ? "bg-surface-active" : "hover:bg-surface-hover"
+        }`}
+      >
+        <TaskRowContent {...actions} task={task} handle={draggable?.dragHandleProps} />
+      </li>
+    );
+  }
+
   return (
-    <div ref={scroller} className={`min-h-0 flex-1 overflow-y-auto ${className}`}>
+    <div
+      ref={(element) => {
+        scroller.current = element;
+        drag?.droppable.innerRef(element);
+      }}
+      {...drag?.droppable.droppableProps}
+      className={`min-h-0 flex-1 overflow-y-auto ${className}`}
+    >
       <ul aria-label={label} className="relative" style={{ height: virtualizer.getTotalSize() }}>
-        {items.map(({ index, key, start }) => {
+        {items.map(({ index }) => {
           const task = tasks[index];
           if (!task) return null;
+          if (!drag) return renderRow(task, index);
           return (
-            <li
-              key={key}
-              data-task={task.id}
-              aria-setsize={total}
-              aria-posinset={index + 1}
-              style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
-              className={`absolute inset-x-0 top-0 flex items-center gap-1 border-b border-border-hairline ${
-                task.id === openId ? "bg-surface-active" : "hover:bg-surface-hover"
-              }`}
-            >
-              <CompleteCheckbox task={task} onChange={(completed) => onToggle(task, completed)} />
-              <button
-                type="button"
-                aria-current={task.id === openId ? "true" : undefined}
-                onClick={() => onOpen(task)}
-                className={`h-full min-w-0 flex-1 truncate rounded-lg text-left text-sm ${insetFocusRing} ${
-                  task.completedAt ? "text-ink-secondary line-through" : ""
-                }`}
-              >
-                {task.title}
-              </button>
-              <SubtaskProgress completed={task.completedSubtaskCount} total={task.subtaskCount} />
-              <PriorityPill priority={task.priority} />
-              <ActionMenu id={`task-actions-${task.id}`} label={`Actions for ${task.title}`} actions={actionsFor(task)} />
-            </li>
+            <Draggable key={task.id} draggableId={task.id} index={index}>
+              {(draggable) => renderRow(task, index, draggable)}
+            </Draggable>
           );
         })}
+        {drag ? <DropLine index={drag.dropIndex} rowHeight={`${ROW_HEIGHT}px`} /> : null}
       </ul>
       {status === "loading" ? (
         <p role="status" className="py-3 text-center text-sm text-ink-secondary">
