@@ -32,6 +32,18 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-23, Claude Opus 5.6, task 003-T8, test fix after the approval, ready for a second look
+- Gemini Neon approved `247b496` with no findings, and the human read the delete queries and approved the merge once CI is green. CI then
+  failed on that commit: five tests in `e2e/trash.spec.ts`, in all three attempts. So it is not merged.
+- Cause: the tests, not the app. In CI, far from the database, a save takes 1.0 to 1.5 seconds. The app sends them one at a time, and these
+  tests look at a result that comes after 4 to 7 requests, with a limit of 5 seconds. The page showed the right result just after it.
+- Done: that file waits up to 20 seconds, and `waitForSaves` up to 30. No app code changed.
+- Tests added: none. With CI's delay added to each request on the laptop, the old file fails in the same five tests, and the new one passes 11 of 11.
+- Next step: CI on this commit. Gemini Neon looks at the fix (review rule 6: it came after the second review), or the human says that it may
+  merge without that. Then T8 is ticked and merged, and T9 starts.
+- The human also confirmed that Gemini Neon reviewed T6 up to `768739b` and its later commits.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-23, Claude Opus 5.6, task 003-T8, ready for review
 - T7 and the CI split are merged: CI passed on `53a4852` (e2e halves 9.7 and 5.1 minutes, limit 15), and `/api/health` answers 200.
 - Done: delete a task, subtask or list, with "Undo"; the trash page with restore, delete for good and empty. No migration and no new
