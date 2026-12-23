@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useId } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { isNotes, isTitle } from "@/modules/tasks/domain/text-rules";
@@ -55,6 +55,8 @@ export function TaskFields({
   onOpen: OpenTask;
 }) {
   const { store } = useTasks();
+  // Not fixed names: the page of another list may still be in the document, hidden, with a task open.
+  const id = useId();
   const scope = `task:${task.id}`;
   const changes = useTaskChanges(scope);
   const { parentId } = task;
@@ -107,11 +109,11 @@ export function TaskFields({
       <div className="flex items-start gap-1">
         <CompleteCheckbox task={task} onChange={(completed) => changes.setCompleted(task, completed)} />
         <div className="min-w-0 flex-1">
-          <label htmlFor="detail-title" className="sr-only">
+          <label htmlFor={`${id}-title`} className="sr-only">
             Task title
           </label>
           <textarea
-            id="detail-title"
+            id={`${id}-title`}
             rows={1}
             value={title.draft ?? task.title}
             // A title is one line, also when several are pasted.
@@ -123,11 +125,11 @@ export function TaskFields({
               void title.flush();
             }}
             aria-invalid={title.error ? "true" : undefined}
-            aria-describedby={title.error ? "detail-title-error" : undefined}
+            aria-describedby={title.error ? `${id}-title-error` : undefined}
             className={`field-sizing-content resize-none font-medium ${textBox(title.error)}`}
           />
           <FieldError
-            id="detail-title-error"
+            id={`${id}-title-error`}
             message={title.error}
             onRetry={canRetry(title.draft?.trim(), isTitle) ? () => void title.flush() : undefined}
           />
@@ -135,11 +137,11 @@ export function TaskFields({
       </div>
       <div className="space-y-2">
         <div className={row}>
-          <label htmlFor="detail-priority" className={rowLabel}>
+          <label htmlFor={`${id}-priority`} className={rowLabel}>
             Priority
           </label>
           <select
-            id="detail-priority"
+            id={`${id}-priority`}
             value={task.priority}
             onChange={(event) => changes.setPriority(task, Number(event.target.value) as Priority)}
             className={select}
@@ -153,11 +155,11 @@ export function TaskFields({
         </div>
         {parentId ? null : (
           <div className={row}>
-            <label htmlFor="detail-list" className={rowLabel}>
+            <label htmlFor={`${id}-list`} className={rowLabel}>
               List
             </label>
             <select
-              id="detail-list"
+              id={`${id}-list`}
               value={task.listId}
               onChange={(event) => {
                 const list = findListIn(overview, event.target.value);
@@ -173,22 +175,22 @@ export function TaskFields({
       {task.notes === undefined ? null : (
         <>
           <div>
-            <label htmlFor="detail-notes" className="mb-1 block text-sm font-medium">
+            <label htmlFor={`${id}-notes`} className="mb-1 block text-sm font-medium">
               Notes
             </label>
             <textarea
-              id="detail-notes"
+              id={`${id}-notes`}
               rows={6}
               placeholder="Add notes…"
               value={notes.draft ?? task.notes}
               onChange={(event) => notes.change(event.target.value)}
               onBlur={() => void notes.flush()}
               aria-invalid={notes.error ? "true" : undefined}
-              aria-describedby={notes.error ? "detail-notes-error" : undefined}
+              aria-describedby={notes.error ? `${id}-notes-error` : undefined}
               className={`resize-y lg:text-sm ${textBox(notes.error)}`}
             />
             <FieldError
-              id="detail-notes-error"
+              id={`${id}-notes-error`}
               message={notes.error}
               onRetry={canRetry(notes.draft, isNotes) ? () => void notes.flush() : undefined}
             />

@@ -115,6 +115,13 @@ test("moves a task to another list with its subtasks", async ({ page }) => {
   await titleIn(page, "Goes").click();
   await field(page, "Add a subtask").fill("Too");
   await page.keyboard.press("Enter");
+  // Next.js keeps the page of a list in the document for a while after leaving it, with the task that is open there.
+  await page.getByRole("link", { name: "Inbox", exact: true }).click();
+  await titleIn(page, "Other").click();
+  await detail(page).getByText("Notes", { exact: true }).filter({ visible: true }).click();
+  await expect(field(page, "Notes")).toBeFocused();
+  await page.getByRole("link", { name: "Work", exact: true }).click();
+  await titleIn(page, "Goes").click();
   await detail(page).getByRole("combobox", { name: "List" }).selectOption("Inbox");
   await expect(openTasks(page)).toHaveCount(0);
   await waitForSaves(page);

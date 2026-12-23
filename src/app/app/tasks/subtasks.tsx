@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { insetFocusRing } from "../shell/styles";
 import { CompleteCheckbox, PriorityPill } from "./task-parts";
 import { type StoredTask, subtasksOf } from "./task-state";
@@ -21,10 +21,11 @@ export function Subtasks({
   onOpen: (id: string) => void;
   children: ReactNode;
 }) {
+  const headingId = useId();
   const subtasks = subtasksOf(view, task.id);
   return (
-    <section aria-labelledby="subtasks-heading">
-      <h2 id="subtasks-heading" className="text-sm font-medium">
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId} className="text-sm font-medium">
         Subtasks
         {subtasks.length > 0 ? (
           <span className="ml-1 font-normal text-ink-secondary tabular-nums">

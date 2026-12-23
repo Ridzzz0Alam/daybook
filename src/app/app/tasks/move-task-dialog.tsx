@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { List, ListOverview } from "@/modules/lists/domain/lists";
 import { Dialog } from "../shell/dialog";
 import { focusRing } from "../shell/styles";
@@ -18,6 +18,7 @@ export function MoveTaskDialog({
   onMove: (list: List) => void;
   onClose: () => void;
 }) {
+  const selectId = useId();
   const [listId, setListId] = useState(task.listId);
 
   return (
@@ -33,11 +34,11 @@ export function MoveTaskDialog({
       }}
       onClose={onClose}
     >
-      <label htmlFor="move-to-list" className="block font-medium text-ink-primary">
+      <label htmlFor={selectId} className="block font-medium text-ink-primary">
         List
       </label>
       <select
-        id="move-to-list"
+        id={selectId}
         value={listId}
         onChange={(event) => setListId(event.target.value)}
         className={`mt-2 h-11 w-full rounded-lg border border-border-control bg-surface-card px-3 text-ink-primary ${focusRing}`}
