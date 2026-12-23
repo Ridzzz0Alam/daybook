@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { receiveCompletedPage, receiveDetail, receiveOpenPage, receiveSnapshot } from "./receive";
+import { receiveCompletedPage, receiveDetail, receiveOpenPage, receiveSnapshot, receiveTasks } from "./receive";
 import { completedTasks, completing, editing, openTasks, subtasksOf } from "./task-state";
 import { LIST, row, snapshot, stateWith, titles } from "./test-tasks";
 
 const at = (id: string) => ({ position: `a${id}`, id });
 const firstPage = { ...snapshot([row("a"), row("b")], { openCount: 5 }), open: { tasks: [row("a"), row("b")], next: at("b") } };
 const empty = { tasks: new Map(), lists: new Map() };
+
+describe("tasks from any list", () => {
+  it("keeps the notes it had, and shows none in a list before the tasks above them are there", () => {
+    const one = editing("a", { notes: "Kept" }).apply(receiveSnapshot(empty, firstPage));
+    const two = receiveTasks(one, [row("a", { title: "New" }), row("d")]);
+
+    expect(two.tasks.get("a")).toMatchObject({ title: "New", notes: "Kept" });
+    expect(two.tasks.has("d")).toBe(true);
+    expect(titles(openTasks(two, LIST))).toBe("NewB");
+    expect(two.lists).toEqual(one.lists);
+  });
+});
 
 describe("pages of open tasks", () => {
   it("shows every task once and in order when pages overlap", () => {

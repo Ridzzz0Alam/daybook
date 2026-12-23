@@ -10,6 +10,7 @@ import type { StoredTask } from "./task-state";
 import type { MorePages } from "./use-pages";
 
 const ROW_HEIGHT = 48;
+const ROW_HEIGHT_WITH_CONTEXT = 64;
 
 /** Rows kept ready above and below the visible ones. The next page is asked for when the last of these is reached. */
 const OVERSCAN = 10;
@@ -20,6 +21,7 @@ const SERVER_RECT = { width: 0, height: 720 };
 export type TaskRowsProps = RowActions & {
   label: string;
   tasks: StoredTask[];
+  /** -1 if it is not known. */
   total: number;
   more: MorePages;
   className: string;
@@ -29,12 +31,13 @@ export type TaskRowsProps = RowActions & {
 
 /** The scrolling rows of one list. Only those in view are in the page, however many tasks there are. */
 export function TaskRows({ label, tasks, total, more, className, drag, ...actions }: TaskRowsProps) {
+  const rowHeight = actions.contextOf ? ROW_HEIGHT_WITH_CONTEXT : ROW_HEIGHT;
   const scroller = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line react-hooks/incompatible-library -- only says that the React Compiler, not used here, skips this
   const virtualizer = useVirtualizer({
     count: tasks.length,
     getScrollElement: () => scroller.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     getItemKey: (index) => tasks[index]?.id ?? index,
     overscan: OVERSCAN,
     initialRect: SERVER_RECT,
@@ -58,7 +61,7 @@ export function TaskRows({ label, tasks, total, more, className, drag, ...action
         aria-setsize={total}
         aria-posinset={index + 1}
         // Placed with `top`: dragging uses `transform`.
-        style={{ height: ROW_HEIGHT, top: index * ROW_HEIGHT, ...draggable?.draggableProps.style }}
+        style={{ height: rowHeight, top: index * rowHeight, ...draggable?.draggableProps.style }}
         className={`absolute inset-x-0 ${taskRow} ${draggable ? draggableRow : ""} ${
           task.id === actions.openId ? "bg-surface-active" : "hover:bg-surface-hover"
         }`}
@@ -92,7 +95,7 @@ export function TaskRows({ label, tasks, total, more, className, drag, ...action
             </Draggable>
           );
         })}
-        {drag ? <DropLine index={drag.dropIndex} rowHeight={`${ROW_HEIGHT}px`} /> : null}
+        {drag ? <DropLine index={drag.dropIndex} rowHeight={`${rowHeight}px`} /> : null}
       </ul>
       {status === "loading" ? (
         <p role="status" className="py-3 text-center text-sm text-ink-secondary">
