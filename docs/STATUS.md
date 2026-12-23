@@ -38,8 +38,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Tests added: unit tests for the store, the actions and the `GET` routes; integration tests and `describeIsolation` for the counts;
   e2e for every action, refused values, failed saves and lost answers, at 360px dark and 1280px light, and for 5,000 open tasks: each
   shows once, with at most 200 rows in the page.
-- Checks: lint, typecheck, 263 unit and 187 integration tests, and all 72 e2e against a production build pass locally.
+- Checks: lint, typecheck, 264 unit and 187 integration tests, and all 73 e2e against a production build pass locally.
 - Found by the tests: Next.js does not always send server actions one at a time (`plan.md` corrected, DEVLOG). The store now does.
+- Found by CI, which is far from the database: "Completed" stayed empty until every save was done. Tasks completed just now show at once.
 - Dependency: `@tanstack/react-virtual` 3.14.34, as planned. Not the newest, because of pnpm's release-age rule.
 - T5's nit is done: the shell has one status region outside the drawer, so "List added." is still there when the drawer closes.
 - Not spelled out in the design, please check: one "Saving…" / "Saved." message for title and notes together, at the bottom of the
