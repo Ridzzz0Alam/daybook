@@ -60,3 +60,15 @@ export const ChevronIcon = ({ open }: { open: boolean }) => (
     <path d="m6 3 5 5-5 5" />
   </Icon>
 );
+
+export const ListIcon = () => (
+  <Icon>
+    <path d="M6 4h7M6 8h7M6 12h7M3 4h.01M3 8h.01M3 12h.01" />
+  </Icon>
+);
+
+export const TaskIcon = () => (
+  <Icon>
+    <path d="M4 2.5h8A1.5 1.5 0 0 1 13.5 4v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12V4A1.5 1.5 0 0 1 4 2.5ZM5.5 8.2l1.8 1.8 3.2-3.6" />
+  </Icon>
+);

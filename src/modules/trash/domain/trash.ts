@@ -8,9 +8,11 @@ export type TrashItem =
       id: string;
       name: string;
       deletedAt: Date;
-      isSubtask: boolean;
+      /** The task this is a subtask of, or `null`. */
+      parentId: string | null;
       subtaskCount: number;
       /** Where it was. If that list is in the trash too, the task is restored to the Inbox. */
+      listId: string;
       listName: string;
       isListDeleted: boolean;
     };

@@ -1,9 +1,11 @@
 "use client";
 
 import { Draggable, Droppable } from "@hello-pangea/dnd";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
+import { flushSync } from "react-dom";
 import { ActionMenu } from "../shell/action-menu";
 import { insetFocusRing } from "../shell/styles";
+import { useDelete } from "../trash/use-delete";
 import { DragHandle, draggableRow, draggingOver, DropLine, liftedRow, Reorder } from "./reorder";
 import { CompleteCheckbox, PriorityPill } from "./task-parts";
 import { type StoredTask, subtasksOf } from "./task-state";
@@ -19,12 +21,15 @@ export function Subtasks({
   task,
   view,
   changes,
+  scope,
   onOpen,
   children,
 }: {
   task: StoredTask;
   view: TaskView;
   changes: TaskChanges;
+  /** The part of the page that says so if one could not be deleted. */
+  scope: string;
   onOpen: (id: string) => void;
   children: ReactNode;
 }) {
@@ -32,8 +37,19 @@ export function Subtasks({
   const subtasks = subtasksOf(view, task.id);
   const total = subtasks.length;
   const stepActions = useStepActions(subtasks, total, changes.moveTask);
+  const { deleteTask } = useDelete();
+  const section = useRef<HTMLElement>(null);
+
+  /** The focus goes to the next subtask, or to the field to add one. */
+  function remove(subtask: StoredTask, index: number) {
+    const neighbour = subtasks[index + 1] ?? subtasks[index - 1];
+    flushSync(() => void deleteTask(subtask, scope));
+    const next = neighbour ? `[data-subtask="${neighbour.id}"] > button` : "input";
+    section.current?.querySelector<HTMLElement>(next)?.focus();
+  }
+
   return (
-    <section aria-labelledby={headingId}>
+    <section ref={section} aria-labelledby={headingId}>
       <h2 id={headingId} className="text-sm font-medium">
         Subtasks
         {total > 0 ? (
@@ -59,6 +75,7 @@ export function Subtasks({
                         <li
                           ref={draggable.innerRef}
                           {...draggable.draggableProps}
+                          data-subtask={subtask.id}
                           data-lifted={isDragging ? "" : undefined}
                           className={`group/row flex h-11 items-center gap-1 border-b border-border-hairline ${draggableRow} ${isDragging ? liftedRow : ""}`}
                         >
@@ -80,7 +97,10 @@ export function Subtasks({
                           <ActionMenu
                             id={`subtask-actions-${subtask.id}`}
                             label={`Actions for ${subtask.title}`}
-                            actions={stepActions(subtask)}
+                            actions={[
+                              ...stepActions(subtask),
+                              { label: "Delete", onSelect: () => remove(subtask, index) },
+                            ]}
                           />
                         </li>
                       )}

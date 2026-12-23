@@ -8,5 +8,6 @@ export function ViewTitle({ lists }: { lists: List[] }) {
   const pathname = usePathname();
   if (pathname === "/app") return "Inbox";
   if (pathname === "/app/settings") return "Settings";
+  if (pathname === "/app/trash") return "Trash";
   return lists.find((list) => pathname === `/app/lists/${list.id}`)?.name ?? "Daybook";
 }

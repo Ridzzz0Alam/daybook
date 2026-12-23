@@ -7,6 +7,7 @@ import { ListNavItem } from "./shell/list-nav-item";
 import { ListsSection } from "./shell/lists-section";
 import { NavItem } from "./shell/nav-item";
 import { SignOutButton } from "./shell/sign-out-button";
+import { UndoProvider } from "./shell/undo";
 import { ViewTitle } from "./shell/view-title";
 import type { CountsSnapshot } from "./tasks/receive";
 import { TasksProvider } from "./tasks/tasks-provider";
@@ -18,31 +19,34 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       <Suspense fallback={null}>
         <SessionGate />
       </Suspense>
-      <AppShell
-        title={
-          <Suspense fallback="Daybook">
-            <CurrentTitle />
-          </Suspense>
-        }
-        sidebar={
-          <>
-            <nav aria-label="Primary">
-              <Suspense fallback={<NavItem href="/app">Inbox</NavItem>}>
-                <Inbox />
-              </Suspense>
-            </nav>
-            <Suspense fallback={<ListsSkeleton />}>
-              <Lists />
+      <UndoProvider>
+        <AppShell
+          title={
+            <Suspense fallback="Daybook">
+              <CurrentTitle />
             </Suspense>
-            <nav aria-label="Account" className="mt-auto border-t border-border-hairline pt-2">
-              <NavItem href="/app/settings">Settings</NavItem>
-              <SignOutButton />
-            </nav>
-          </>
-        }
-      >
-        {children}
-      </AppShell>
+          }
+          sidebar={
+            <>
+              <nav aria-label="Primary">
+                <Suspense fallback={<NavItem href="/app">Inbox</NavItem>}>
+                  <Inbox />
+                </Suspense>
+              </nav>
+              <Suspense fallback={<ListsSkeleton />}>
+                <Lists />
+              </Suspense>
+              <nav aria-label="Account" className="mt-auto border-t border-border-hairline pt-2">
+                <NavItem href="/app/trash">Trash</NavItem>
+                <NavItem href="/app/settings">Settings</NavItem>
+                <SignOutButton />
+              </nav>
+            </>
+          }
+        >
+          {children}
+        </AppShell>
+      </UndoProvider>
     </TasksProvider>
   );
 }

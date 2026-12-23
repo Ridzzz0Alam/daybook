@@ -51,14 +51,14 @@ export async function getTrash(userId: string, input: unknown): Promise<ServiceR
     if (row.kind === "list") return { kind: row.kind, id, deletedAt, name: row.name, taskCount: all - subtasks };
     // A list that was deleted for good just now has left its tasks to the Inbox.
     const list = names.get(row.listId) ?? { name: INBOX_NAME, isDeleted: false };
-    const isSubtask = row.parentId !== null;
     return {
       kind: row.kind,
       id,
       deletedAt,
       name: row.title,
-      isSubtask,
-      subtaskCount: isSubtask ? 0 : subtasks,
+      parentId: row.parentId,
+      subtaskCount: row.parentId ? 0 : subtasks,
+      listId: row.listId,
       listName: list.name,
       isListDeleted: list.isDeleted,
     };

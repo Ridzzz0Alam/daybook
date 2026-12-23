@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getSession } from "@/modules/auth/service/session";
 import { getCompletedTasks, getOpenTasks, getTask } from "@/modules/tasks/service/task-pages";
+import { getTrash } from "@/modules/trash/service/trash-page";
 import { GET as getListTasks } from "./lists/[listId]/tasks/route";
+import { GET as getTrashPage } from "./trash/route";
 import { GET as getTaskDetail } from "./tasks/[taskId]/route";
 
 vi.mock("@/modules/auth/service/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/modules/tasks/service/task-pages");
+vi.mock("@/modules/trash/service/trash-page");
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -18,6 +21,7 @@ const listTasks = (query = "") =>
   });
 const taskDetail = () =>
   getTaskDetail(new Request("http://localhost/api/web/tasks/t"), { params: Promise.resolve({ taskId: "t" }) });
+const trash = (query = "") => getTrashPage(new Request(`http://localhost/api/web/trash${query}`));
 
 const page = { ok: true as const, tasks: [], next: null };
 
@@ -47,9 +51,24 @@ describe("GET /api/web/lists/[listId]/tasks", () => {
   });
 });
 
+describe("GET /api/web/trash", () => {
+  it("gives the first page, or the one after an item", async () => {
+    vi.mocked(getTrash).mockResolvedValue({ ok: true, items: [], next: null });
+
+    expect(await (await trash()).json()).toEqual({ ok: true, items: [], next: null });
+    await trash("?deletedAt=2026-01-01T00:00:00.000Z&id=t");
+
+    expect(vi.mocked(getTrash).mock.calls).toEqual([
+      ["user-1", { after: undefined }],
+      ["user-1", { after: { deletedAt: "2026-01-01T00:00:00.000Z", id: "t" } }],
+    ]);
+  });
+});
+
 describe.each([
   ["a page of a list", listTasks, getOpenTasks],
   ["a task", taskDetail, getTask],
+  ["a page of the trash", trash, getTrash],
 ])("%s", (_name, get, service) => {
   it("answers 401 without a session, and reads nothing", async () => {
     vi.mocked(getSession).mockResolvedValue(null);

@@ -60,10 +60,13 @@ export function useChanges() {
     setEditing(null);
   }
 
-  /** With `goTo`, a saved change opens that page and the focus goes there. `focusId` is then for when it was not saved. */
+  /**
+   * With `goTo`, a saved change opens that page and the focus goes there. `focusId` is then for when it was not saved.
+   * With `refresh`, the lists are read again after that: for an action that does not do so itself.
+   */
   function run(
     change: () => Promise<ChangeResult>,
-    done: { announce: string; focusId: string; goTo?: string },
+    done: { announce: string; focusId: string; goTo?: string; refresh?: boolean },
   ) {
     if (busy) return;
     setError(null);
@@ -84,12 +87,17 @@ export function useChanges() {
         if (result === "invalid" || result === "failed") return;
         focusNext.current = done.focusId;
         setEditing(null);
-        if (result !== "saved") return;
-        announce(done.announce);
-        if (!done.goTo) return;
-        focusNext.current = MAIN_CONTENT;
-        closeDrawer();
-        router.push(done.goTo);
+        if (result === "saved") {
+          announce(done.announce);
+          if (done.goTo) {
+            focusNext.current = MAIN_CONTENT;
+            // For a change made on a page that is left now. In the drawer this does nothing yet, and the effect does it.
+            document.getElementById(MAIN_CONTENT)?.focus();
+            closeDrawer();
+            router.push(done.goTo);
+          }
+        }
+        if (done.refresh) router.refresh();
       });
     });
   }

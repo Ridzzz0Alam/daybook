@@ -1,11 +1,13 @@
 import type { Task, TaskDetail } from "@/modules/tasks/domain/tasks";
 import type { CompletedCursor, OpenCursor, TaskPage } from "@/modules/tasks/service/task-pages";
+import type { TrashPage } from "@/modules/trash/domain/trash";
 
 export class NotFoundError extends Error {}
 
-/** JSON has no dates. `completedAt` is the only one in these answers. */
+/** JSON has no dates. These are the only ones in these answers. */
+const DATES = new Set(["completedAt", "deletedAt"]);
 const revive = (key: string, value: unknown) =>
-  key === "completedAt" && typeof value === "string" ? new Date(value) : value;
+  DATES.has(key) && typeof value === "string" ? new Date(value) : value;
 
 async function get<Data>(path: string, signal?: AbortSignal): Promise<Data> {
   const response = await fetch(path, { signal, cache: "no-store" });
@@ -36,3 +38,8 @@ export const fetchCompletedPage = (listId: string, after?: CompletedCursor) =>
 
 export const fetchTask = (id: string, signal: AbortSignal) =>
   get<{ task: TaskDetail; subtasks: Task[] }>(`/api/web/tasks/${encodeURIComponent(id)}`, signal);
+
+export const fetchTrash = (after: TrashPage["next"]) =>
+  get<TrashPage>(
+    `/api/web/trash?${new URLSearchParams(after ? { deletedAt: after.deletedAt.toISOString(), id: after.id } : {})}`,
+  );

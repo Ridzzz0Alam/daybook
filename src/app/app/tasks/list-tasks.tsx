@@ -7,13 +7,14 @@ import type { List, ListOverview } from "@/modules/lists/domain/lists";
 import { useCover } from "../shell/app-shell";
 import { ChevronIcon } from "../shell/icons";
 import { insetFocusRing } from "../shell/styles";
+import { useDelete } from "../trash/use-delete";
 import { Failures } from "./failures";
 import { ListHeader } from "./list-header";
 import { MoveTaskDialog } from "./move-task-dialog";
 import { OpenTaskRows } from "./open-task-rows";
 import { QuickAdd } from "./quick-add";
 import type { ListSnapshot } from "./receive";
-import { TaskDetail } from "./task-detail";
+import { type OpenTask, TaskDetail } from "./task-detail";
 import { TaskRows } from "./task-rows";
 import { completedTasks, openTasks, type StoredTask } from "./task-state";
 import { useTaskView } from "./tasks-provider";
@@ -51,7 +52,11 @@ export function ListTasks({
   const morePages = { open: usePages(view, list.id, "open"), completed: usePages(view, list.id, "completed") };
   const [showCompleted, setShowCompleted] = useState(false);
   const [moving, setMoving] = useState<StoredTask | null>(null);
-  const openId = useSearchParams().get(TASK_PARAM);
+  const { deleteTask } = useDelete();
+  // The address follows a moment later. Until then the detail must not say that the task is gone.
+  const [closedId, setClosedId] = useState<string | null>(null);
+  const taskParam = useSearchParams().get(TASK_PARAM);
+  const openId = taskParam === closedId ? null : taskParam;
   const isCovered = useCover(openId !== null);
 
   const root = useRef<HTMLDivElement>(null);
@@ -73,11 +78,30 @@ export function ListTasks({
 
   // Closing the task detail takes the focus with it. It goes back to the row of the task.
   useEffect(() => {
-    const closedId = lastOpenId.current;
+    const lastId = lastOpenId.current;
     lastOpenId.current = openId;
-    if (openId || !closedId || document.activeElement !== document.body) return;
-    focusRow(view.tasks.get(closedId)?.parentId ?? closedId, "title");
+    if (openId || !lastId || document.activeElement !== document.body) return;
+    focusRow(view.tasks.get(lastId)?.parentId ?? lastId, "title");
   }, [openId, view.tasks]);
+
+  const openTask: OpenTask = (id, how) => {
+    setClosedId(null);
+    showTask(id, how);
+  };
+
+  /** Deletes a task from its row or from its detail, which closes if it shows the task or a subtask of it. */
+  function remove(task: StoredTask) {
+    const closes = openId !== null && (openId === task.id || view.tasks.get(openId)?.parentId === task.id);
+    const change = () => {
+      if (closes) setClosedId(openId);
+      void deleteTask(task, scope);
+    };
+    if (task.parentId) {
+      flushSync(change);
+      focusRow(task.parentId, "title");
+    } else leaveRow(task, "title", change);
+    if (closes) showTask(null, "replaceState");
+  }
 
   /** Makes a change that takes a row away, and moves the focus to the one next to it. */
   function leaveRow(task: StoredTask, control: Control, change: () => void) {
@@ -93,9 +117,10 @@ export function ListTasks({
     actionsFor: (task: StoredTask) => [
       ...(task.completedAt ? [] : stepActions(task)),
       { label: "Move to list…", onSelect: () => setMoving(task) },
+      { label: "Delete", onSelect: () => remove(task) },
     ],
     onToggle: (task: StoredTask, done: boolean) => leaveRow(task, "checkbox", () => changes.setCompleted(task, done)),
-    onOpen: (task: StoredTask) => showTask(task.id, openId ? "replaceState" : "pushState"),
+    onOpen: (task: StoredTask) => openTask(task.id, openId ? "replaceState" : "pushState"),
   };
 
   return (
@@ -166,7 +191,8 @@ export function ListTasks({
           overview={overview}
           listScope={scope}
           isCovering={isCovered}
-          onOpen={showTask}
+          onOpen={openTask}
+          onDelete={remove}
           onClose={() => showTask(null, "replaceState")}
         />
       ) : null}

@@ -31,7 +31,7 @@ async function pageOf(userId: string, after?: unknown) {
 
 describe("getTrash", () => {
   it("shows what was deleted, the latest first, and counts what went with it", async () => {
-    const { userId, workId, ids } = await seedWork();
+    const { userId, inboxId, workId, ids } = await seedWork();
     expect(await pageOf(userId)).toEqual({ ok: true, items: [], next: null });
 
     await deleteTask(userId, { id: ids.I });
@@ -40,18 +40,19 @@ describe("getTrash", () => {
     await deleteList(userId, { id: workId });
 
     const deletedAt = expect.any(Date);
-    const inWork = { kind: "task", deletedAt, listName: "Work", isListDeleted: true };
+    const inWork = { kind: "task", deletedAt, listId: workId, listName: "Work", isListDeleted: true };
     expect((await pageOf(userId)).items).toEqual([
       { kind: "list", id: workId, name: "Work", deletedAt, taskCount: 2 },
-      { ...inWork, id: ids.A, name: "A", isSubtask: false, subtaskCount: 1 },
-      { ...inWork, id: ids.s, name: "s", isSubtask: true, subtaskCount: 0 },
+      { ...inWork, id: ids.A, name: "A", parentId: null, subtaskCount: 1 },
+      { ...inWork, id: ids.s, name: "s", parentId: ids.A, subtaskCount: 0 },
       {
         kind: "task",
         id: ids.I,
         name: "I",
         deletedAt,
-        isSubtask: false,
+        parentId: null,
         subtaskCount: 0,
+        listId: inboxId,
         listName: "Inbox",
         isListDeleted: false,
       },
