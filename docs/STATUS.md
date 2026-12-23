@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active task:** 003-T11 (Claude Code, in its own worktree), then 003-T11a, 003-T11b and 003-T12. Rules in the
-  handoff "003-T8, approved for merge".
+- **Active task:** 003-T11a (Claude Code), then 003-T11b and 003-T12.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -32,6 +31,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T11, approved for merge
+- CI passed on `bff00ef` with all 134 e2e; the three jobs took 11.2, 9.7 and 6.4 minutes (limit 15). Gemini Neon's review and the human's approval
+  (rule 4) are in the entry below. T11 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. Then T11a, which has a migration (rule 4).
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T11, reviewed, `main` with three e2e jobs merged in, waiting for CI
 - Gemini Neon reviewed `7ead6d6`: approved, with two optional nits. Both applied, one commit each: `2ddff6c` (a key for the column without an id)

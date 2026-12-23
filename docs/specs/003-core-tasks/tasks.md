@@ -99,7 +99,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
     notes, subtasks and trash; e2e for one search.
   - Depends on: T8.
 
-- [ ] **T11: Board view**
+- [x] **T11: Board view**
   - Do: columns (add, rename, reorder, delete), the board, dragging between columns, and remembering the view.
   - Acceptance: the spec's "List view and board view" criteria.
   - Test: integration tests for column and position saved together, and for deleting a column; e2e by mouse and keyboard.
