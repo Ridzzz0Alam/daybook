@@ -32,6 +32,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-23, Claude Opus 5.6, chore: split the e2e job in CI, ready for review
+- Done, asked for by the human: CI runs the e2e tests in two parallel jobs, each with half of the tests. One job took 11.7 minutes on
+  003-T7's branch and is stopped at 15, and T8 adds more tests. Branch `chore/split-e2e-ci`, from `main`, so without T7.
+- Each half builds the app itself. That costs a second build, but needs no build passed between jobs. A failing half does not stop
+  the other, and each uploads its own report.
+- Tests added: none. `playwright test --list` gives 37 and 36 of the 73 tests.
+- Next step: Gemini Neon's review, then the merge. No rule 4 change: the secrets and permissions of the job are the same.
+- Commands to verify: the CI run of the branch
+
 ### 2026-12-23, Claude Opus 5.6, task 003-T6, approved for merge
 - Gemini Neon's follow-up review covered `d4f02c0` and `5faa911`, the commits since `768739b`: no findings, so nothing to apply.
   The human said the task has been reviewed, read the diff and approved the merge (rule 4). CI passed on the reviewed head `5faa911`. T6 ticked.
