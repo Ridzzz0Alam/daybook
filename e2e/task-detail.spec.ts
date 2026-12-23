@@ -16,7 +16,9 @@ import {
 
 const field = (page: Page, name: string) => detail(page).getByRole("textbox", { name, exact: true });
 const closeButton = (page: Page) => detail(page).getByRole("button", { name: "Close task details" });
-const subtasks = (page: Page) => detail(page).getByRole("list", { name: "Subtasks" }).getByRole("listitem");
+/** The buttons with the titles of the subtasks. */
+const subtasks = (page: Page) =>
+  detail(page).getByRole("list", { name: "Subtasks" }).locator("li > button:first-of-type");
 
 test.beforeEach(async ({ page, signedInUser }) => {
   expect(signedInUser.id).toBeTruthy();
@@ -84,7 +86,7 @@ for (const screen of SCREENS) {
       await detail(page).getByRole("checkbox", { name: "Complete Book" }).click();
       await expect(detail(page).getByRole("heading", { name: "Subtasks" })).toHaveText("Subtasks(1/3)");
 
-      await detail(page).getByRole("button", { name: "Pack" }).click();
+      await detail(page).getByRole("button", { name: "Pack", exact: true }).click();
       await expect(field(page, "Task title")).toHaveValue("Pack");
       await expect(add).toHaveCount(0);
       await expect(detail(page).getByRole("combobox", { name: "List" })).toHaveCount(0);
