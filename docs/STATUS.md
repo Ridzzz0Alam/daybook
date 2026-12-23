@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T6 (Claude Code).
+- **Active tasks:** 003-T7 (Claude Code).
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T6, approved for merge
+- Gemini Neon's follow-up review covered `d4f02c0` and `5faa911`, the commits since `768739b`: no findings, so nothing to apply.
+  The human said the task has been reviewed, read the diff and approved the merge (rule 4). CI passed on the reviewed head `5faa911`. T6 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. The human then uses the list view on
+  production, the last open part of T6's acceptance. Then T7.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T6, ready for review
 - Done: quick add, complete and reopen, the "Completed" section, "Move to list…", the "…" menu in a list page's header, task detail

@@ -4,8 +4,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress. Last task: 003-T6 (branch feat/003-t6-list-view), waiting for Gemini Neon's review and the human's
-reading of the diff. The handoff is in STATUS.md.
+Idle: no task in progress. Last task: 003-T6 (branch feat/003-t6-list-view).
 
 ### Commands on this machine
 - `cd /c/Users/ridz/Desktop/Projects/daybook` with a capital P: from `projects`, every Vitest suite fails with "failed to
