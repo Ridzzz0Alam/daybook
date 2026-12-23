@@ -2,8 +2,15 @@ import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
 import { hasList } from "@/modules/lists/service/in-transaction";
-import { findCompletedTasks, findOpenTasks, findSubtasks, findTaskDetail } from "../db/queries";
-import type { Task, TaskDetail } from "../domain/tasks";
+import {
+  countCompleted,
+  countOpenByList,
+  findCompletedTasks,
+  findOpenTasks,
+  findSubtasks,
+  findTaskDetail,
+} from "../db/queries";
+import type { ListedTask, Task, TaskDetail } from "../domain/tasks";
 
 export const PAGE_SIZE = 100;
 
@@ -19,14 +26,15 @@ export type OpenCursor = z.infer<typeof openCursorSchema>;
 export type CompletedCursor = z.infer<typeof completedCursorSchema>;
 
 /** `next` is `null` on the last page. */
-export type TaskPage<Cursor> = { tasks: Task[]; next: Cursor | null };
+export type TaskPage<Cursor> = { tasks: ListedTask[]; next: Cursor | null };
 
 const openPageSchema = z.object({ listId: z.uuidv7(), after: openCursorSchema.optional() });
 const completedPageSchema = z.object({ listId: z.uuidv7(), after: completedCursorSchema.optional() });
+const listSchema = z.object({ listId: z.uuidv7() });
 const idSchema = z.object({ id: z.uuidv7() });
 
 /** `rows` has one more than fits, if there is a next page. */
-function toPage<Cursor>(rows: Task[], cursorOf: (last: Task) => Cursor): TaskPage<Cursor> {
+function toPage<Cursor>(rows: ListedTask[], cursorOf: (last: ListedTask) => Cursor): TaskPage<Cursor> {
   const tasks = rows.slice(0, PAGE_SIZE);
   const last = tasks.at(-1);
   return { tasks, next: rows.length > PAGE_SIZE && last ? cursorOf(last) : null };
@@ -69,6 +77,26 @@ export async function getCompletedTasks(
       return { completedAt, id };
     }),
   };
+}
+
+/** How many open tasks each list has, by list id and without subtasks. Lists without any are left out. */
+export async function getOpenTaskCounts(userId: string): Promise<Record<string, number>> {
+  const rows = await countOpenByList(getDb(), userId);
+  return Object.fromEntries(rows.map(({ listId, count }) => [listId, count]));
+}
+
+/** How many completed tasks a list has, without subtasks. */
+export async function getCompletedTaskCount(
+  userId: string,
+  input: unknown,
+): Promise<ServiceResult<{ count: number }>> {
+  const parsed = listSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { listId } = parsed.data;
+
+  const db = getDb();
+  const [listExists, count] = await Promise.all([hasList(db, userId, listId), countCompleted(db, userId, listId)]);
+  return listExists ? { ok: true, count } : notFound;
 }
 
 /** One task or subtask with its notes and all its subtasks, open and completed. */

@@ -16,7 +16,11 @@ export type Task = {
   completedAt: Date | null;
 };
 
-export type TaskDetail = Task & { notes: string };
+/** A task on a page of a list. Subtasks in the trash do not count. */
+export type ListedTask = Task & { subtaskCount: number; completedSubtaskCount: number };
+
+/** `parentTitle` is for the way back from a subtask to its task. */
+export type TaskDetail = Task & { notes: string; parentTitle: string | null };
 
 // Postgres cannot store the NUL character.
 const withoutNul = (value: string) => !value.includes("\0");

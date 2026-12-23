@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, gt, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/lib/db/client";
 import { findPosition, type MoveTarget } from "@/lib/db/ordering";
-import type { Priority, Task, TaskDetail } from "../domain/tasks";
+import type { ListedTask, Priority, Task, TaskDetail } from "../domain/tasks";
 import { tasks } from "./schema";
 
 const taskFields = {
@@ -25,6 +26,23 @@ function listTasks(userId: string, listId: string) {
   return and(eq(tasks.userId, userId), eq(tasks.listId, listId), isNull(tasks.deletedAt), isNull(tasks.parentId));
 }
 
+/** Each task on a page with the counts of its subtasks, which Postgres looks up for the rows of that page only. */
+function selectListed(db: Db, userId: string) {
+  const subtasks = alias(tasks, "subtasks");
+  const progress = db
+    .select({
+      total: count().as("total"),
+      completed: count(subtasks.completedAt).as("completed"),
+    })
+    .from(subtasks)
+    .where(and(eq(subtasks.userId, userId), eq(subtasks.parentId, tasks.id), isNull(subtasks.deletedAt)))
+    .as("progress");
+  return db
+    .select({ ...taskFields, subtaskCount: progress.total, completedSubtaskCount: progress.completed })
+    .from(tasks)
+    .crossJoinLateral(progress);
+}
+
 /** One task or subtask that is not in the trash. */
 export async function findTask(db: Db, userId: string, id: string): Promise<Task | undefined> {
   const [row] = await db.select(taskFields).from(tasks).where(liveTask(userId, id));
@@ -32,9 +50,11 @@ export async function findTask(db: Db, userId: string, id: string): Promise<Task
 }
 
 export async function findTaskDetail(db: Db, userId: string, id: string): Promise<TaskDetail | undefined> {
+  const parents = alias(tasks, "parents");
   const [row] = await db
-    .select({ ...taskFields, notes: tasks.notes })
+    .select({ ...taskFields, notes: tasks.notes, parentTitle: parents.title })
     .from(tasks)
+    .leftJoin(parents, and(eq(parents.id, tasks.parentId), eq(parents.userId, userId), isNull(parents.deletedAt)))
     .where(liveTask(userId, id));
   return row;
 }
@@ -54,11 +74,9 @@ export async function findOpenTasks(
   listId: string,
   after: { position: string; id: string } | undefined,
   limit: number,
-): Promise<Task[]> {
+): Promise<ListedTask[]> {
   const rest = after && sql`(${tasks.position}, ${tasks.id}) > (${after.position}, ${after.id})`;
-  return db
-    .select(taskFields)
-    .from(tasks)
+  return selectListed(db, userId)
     .where(and(listTasks(userId, listId), isNull(tasks.completedAt), rest))
     .orderBy(asc(tasks.position), asc(tasks.id))
     .limit(limit);
@@ -71,7 +89,7 @@ export async function findCompletedTasks(
   listId: string,
   after: { completedAt: Date; id: string } | undefined,
   limit: number,
-): Promise<Task[]> {
+): Promise<ListedTask[]> {
   // `completed_at` goes down and `id` goes up, so one row comparison cannot say this. The first condition is implied by
   // the second, and is there because Postgres can use it to start in the middle of the index.
   const rest =
@@ -80,12 +98,29 @@ export async function findCompletedTasks(
       lte(tasks.completedAt, after.completedAt),
       or(lt(tasks.completedAt, after.completedAt), gt(tasks.id, after.id)),
     );
-  return db
-    .select(taskFields)
-    .from(tasks)
+  return selectListed(db, userId)
     .where(and(listTasks(userId, listId), isNotNull(tasks.completedAt), rest))
     .orderBy(desc(tasks.completedAt), asc(tasks.id))
     .limit(limit);
+}
+
+/** Open tasks of every list, without subtasks. A list without any is left out. */
+export async function countOpenByList(db: Db, userId: string): Promise<{ listId: string; count: number }[]> {
+  return db
+    .select({ listId: tasks.listId, count: count() })
+    .from(tasks)
+    .where(
+      and(eq(tasks.userId, userId), isNull(tasks.completedAt), isNull(tasks.deletedAt), isNull(tasks.parentId)),
+    )
+    .groupBy(tasks.listId);
+}
+
+export async function countCompleted(db: Db, userId: string, listId: string): Promise<number> {
+  const [row] = await db
+    .select({ count: count() })
+    .from(tasks)
+    .where(and(listTasks(userId, listId), isNotNull(tasks.completedAt)));
+  return row?.count ?? 0;
 }
 
 /** Returns nothing if the id is taken, by this user or another. */
