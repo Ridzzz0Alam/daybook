@@ -12,15 +12,15 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ### Done so far
 - The human approved the plan on 2026-12-23: server, client store, list screen, task detail, proof, in that order.
 - Server: counts and subtask progress in `src/modules/tasks/service/task-pages.ts`, actions in `src/app/app/tasks/actions.ts`, `GET` routes in `src/app/api/web/`, all with tests.
-- Client store in `src/app/app/tasks/`: `task-state.ts` (pure changes), `receive.ts` (merging pages), `task-store.ts` (queue and undo), with unit tests.
+- Client store, list screen and task detail in `src/app/app/tasks/`, with unit tests and e2e (`e2e/tasks.spec.ts`, `task-detail.spec.ts`, `long-list.spec.ts`). All e2e pass against a production build.
 
 ### In progress
 - Nothing uncommitted.
 
 ### Next step
-1. The list screen, then the task detail, in `src/app/app/tasks/`. `ui.md`, sections 4 and 5. No migration.
-2. Then e2e tests in `e2e/tasks.spec.ts`, 5,000 tasks included, at 360px and 1280px.
-3. Before the merge: Gemini Neon reviews, and the human reads the diff (rule 4: new `userId`-scoped queries).
+1. Self-check of the whole diff against `main`, then the full checks.
+2. Docs: DEVLOG, ARCHITECTURE.md if it changed, STATUS handoff. Reset this file.
+3. Gemini Neon reviews, and the human reads the diff (rule 4: new `userId`-scoped queries), before the merge.
 
 ### Open questions / blockers
 - One moderate Dependabot alert on `main`, not looked into: https://github.com/Ridzzz0Alam/daybook/security/dependabot/1
