@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active task:** 003-T11a (Claude Code), then 003-T11b and 003-T12.
+- **Active task:** 003-T11b (Claude Code), then 003-T12.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +31,16 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T11a, approved for merge
+- Gemini Neon reviewed `ddf57d7`: approved, no findings. The human read `0004_search_joined_words.sql` (rule 4) and approved the merge. CI passed on
+  that commit, e2e included. T11a ticked.
+- Decided by the human: one deploy, an exception to expand and contract (ADR 0005). For one user, some minutes in which a search like "milk/eggs" can
+  find nothing, without errors, are not worth a second column and a second migration. The migration runs in one transaction, so the column is never
+  missing. After a rollback to older code the same gap is back until the new code is live again.
+- Tests added: none (docs only).
+- Next step: after the merge, migrate `dev`, check CI on `main` and that production's `/api/health` answers 200. Then T11b.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T11a, ready for review
 - T11 is merged (`86c0a0c`): CI on `main` passed with all 134 e2e, production is deployed, and `/api/health` answers 200.
