@@ -184,6 +184,24 @@ test("a task that could not be completed or moved comes back to its place, with 
   await expect(alert).toHaveCount(0);
 });
 
+test("a task just completed shows under Completed while it is still being saved", async ({ page }) => {
+  await addTasks(page, "Slow");
+  await waitForSaves(page);
+  const answer = Promise.withResolvers<void>();
+  await page.route(/\/app/, async (route) => {
+    if (route.request().method() === "POST") await answer.promise;
+    await route.continue();
+  });
+  await page.getByRole("checkbox", { name: "Complete Slow" }).click();
+  await page.getByRole("button", { name: "Completed (1)" }).click();
+  await expect(page.getByRole("checkbox", { name: "Reopen Slow" })).toBeVisible();
+
+  answer.resolve();
+  await waitForSaves(page);
+  await expect(page.getByText("Loading more tasks…")).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Reopen Slow" })).toBeVisible();
+});
+
 test("a list page can rename its list and put it in a folder", async ({ page }) => {
   for (const [kind, name] of [["folder", "Projects"], ["list", "Work"]] as const) {
     await page.getByRole("button", { name: `New ${kind}` }).click();

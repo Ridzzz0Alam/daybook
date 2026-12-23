@@ -67,6 +67,11 @@ describe("completing", () => {
     expect(countsOf(reopened)).toEqual([2, 1]);
   });
 
+  it("shows tasks completed here before the first page of completed tasks is loaded", () => {
+    const state = completing("a", now).apply(stateWith([row("a"), row("b")]));
+    expect(titles(completedTasks(state, LIST))).toBe("A");
+  });
+
   it("completes the open subtasks with their task, and does not reopen them", () => {
     const done = completing("a", now).apply(family());
     expect(subtasksOf(done, "a").every((task) => task.completedAt)).toBe(true);

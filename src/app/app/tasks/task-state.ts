@@ -51,11 +51,12 @@ export function openTasks(state: TaskState, listId: string): StoredTask[] {
     .sort(compareOpen);
 }
 
+/** Before the first page is there, these are the ones completed just now: they need not wait for the server. */
 export function completedTasks(state: TaskState, listId: string): CompletedTask[] {
   const next = state.lists.get(listId)?.completedNext;
   return ownTasks(state, listId)
     .filter(isCompleted)
-    .filter((task) => isKnown(next, task, compareCompleted))
+    .filter((task) => next === undefined || isKnown(next, task, compareCompleted))
     .sort(compareCompleted);
 }
 
