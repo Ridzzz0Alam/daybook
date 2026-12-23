@@ -10,7 +10,8 @@ function openTasksOf(userId: string, listId: string) {
 
 /**
  * The first `limit` open tasks of every column at once, in the list's order. It reads the list's open tasks one time,
- * where a query for each column would do that again and again.
+ * where a query for each column would do that again and again. The ids go in an array: with a join, Postgres expects one row
+ * and compares every task with every other, which takes over a second with 5,000 tasks.
  */
 export async function findFirstOfColumns(
   db: Db,
@@ -26,9 +27,9 @@ export async function findFirstOfColumns(
     .from(tasks)
     .where(openTasksOf(userId, listId))
     .as("ranked");
+  const firstIds = db.select({ id: ranked.id }).from(ranked).where(lte(ranked.place, limit));
   return selectListed(db, userId)
-    .innerJoin(ranked, eq(ranked.id, tasks.id))
-    .where(and(openTasksOf(userId, listId), lte(ranked.place, limit)))
+    .where(and(openTasksOf(userId, listId), sql`${tasks.id} = any(array(${firstIds}))`))
     .orderBy(asc(tasks.position), asc(tasks.id));
 }
 
