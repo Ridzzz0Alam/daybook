@@ -395,6 +395,7 @@ Used for: deleting a folder (T5), deleting a tag (T9), deleting a board column (
 ```
 
 - **Horizontal scroll track:** `flex gap-4 overflow-x-auto pb-4 flex-1 items-start`. On mobile (`< 640px`), add `snap-x snap-mandatory` with each column `w-[min(85vw,300px)] shrink-0 snap-start`; on desktop, fixed `w-72 shrink-0` (`288px`).
+- **As built (T11):** all columns share one scrolling area, in both directions, because the drag library does not support one inside another. The column's name and `"+ Add task"` stay in view. Cards have one height, and a title shows at most 2 lines.
 - **First column — `"No column"`:** always present first, holds tasks with `column_id === null`. Cannot be renamed, reordered, or deleted (no `…` menu).
 - **User columns:** each shows column name (`<h2>`), open task count, and `…` menu (`Rename column`, `Move left`, `Move right`, `Delete column`).
   - **Delete column confirmation dialog:** `"Delete column “<name>”? Its tasks will be kept and moved to No column."`

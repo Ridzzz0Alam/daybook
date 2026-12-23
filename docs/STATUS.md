@@ -33,6 +33,30 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-23, Claude Opus 5.6, task 003-T11, ready for review
+- Done: a list can be shown as a board, and that is remembered. Columns can be added, renamed, moved and deleted, and their tasks are kept. Cards move
+  within and between columns by mouse, touch, keyboard, the `…` menu and the task detail. No migration, no new dependency.
+- Decided by the human: all columns share one scrolling area; "Move to column…" and the detail's "Column" keep the task's place in the list; cards
+  have one height, with titles of at most 2 lines.
+- Changed from the plan: the drag library does mouse and touch only. By keyboard it cannot move a card to a column that is out of view, so the board
+  does that itself, with the same keys and messages (DEVLOG).
+- Tests added: integration tests for column and place saved together, deleting a column, changes at the same time, and `describeIsolation` for every new
+  export; unit tests for the store, the keyboard moves, the actions and the route; 18 e2e, the main ones at 360px dark and 1280px light.
+- Checks: lint, typecheck, 361 unit, 281 integration and all 115 e2e tests against a production build pass locally.
+- Measured with 5,000 tasks, headless Chromium on the laptop: longest frame while dragging 16.8 ms at 360px, 33.2 ms at 1280px, 50.1 ms at 2560px
+  (limit 50, so a very wide window is just at it). The board's queries take 30 ms and 23 ms, 20 of them network.
+- Not spelled out in the design, please check: list and board share one order, so moving a card also moves it in the list; a card dropped in an empty
+  column keeps its place there, and one added in a column goes to the end of the list; the quick add at the top is hidden on a board; "Completed" is below the
+  board; moving by keyboard shows the card at its new place at once, without the line that a mouse drag has.
+- Known limits: a window much larger than 2560px could show over 200 cards. Touch was tested in emulated Chromium only. No screen reader was used by hand.
+- Problems noticed outside this task: scrolling a long list before the page's scripts have started makes it jump back to the top. "a page that
+  cannot be loaded can be tried again" in `e2e/long-list.spec.ts` can fail by it: once in three full runs here, and 0 of 18 when repeated. That list's code is as on `main`.
+- Next step: Gemini Neon's review, and the human reads the new `userId`-scoped queries (rule 4): `src/modules/tasks/db/board-queries.ts` and
+  `src/modules/lists/db/column-queries.ts`. It merges after T10; T9 is already in. It then takes in `main`, with T9's tag pills added to the cards, and
+  Gemini Neon looks at that again (rule 6).
+- Decisions made: DEVLOG, "A board where most cards do not exist, and a drag library that lost them".
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-23, Claude Opus 5.6, task 003-T8, approved for merge
 - Gemini Neon reviewed `247b496..cc43c72`: approved, no findings. The human read the delete queries (rule 4) and approved the merge.
   CI passed on `cc43c72`. T8 ticked.

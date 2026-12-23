@@ -195,6 +195,10 @@ The database keeps these rules itself, whatever the code does:
 - A folder, list, column or parent task that is still in use cannot be deleted: the service must move or delete what is
   in it first. Deleting a user still deletes everything they own.
 
+A board is read by `src/modules/tasks/service/board.ts`: the first 50 open tasks and the count of every column in one go, and later pages one column
+at a time. `deleteColumn` is there too, not in `lists`: it locks the list, takes the tasks out of the column and deletes the column, in one transaction (ADR 0012).
+A list and its board share one order, so a card's place in a column is its place in the list.
+
 The trash is `src/modules/trash`, without tables: `service/trash.ts` deletes, restores, deletes for good and empties, and
 `service/trash-page.ts` reads pages of 50 over lists and tasks together. It opens the transaction, locks the list and the Inbox (all lists
 to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `tasks` (ADR 0012). Rows deleted together share a
