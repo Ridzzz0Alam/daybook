@@ -83,7 +83,7 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 
 ## CI and deploys
 
-- **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to every branch, `main` included: `check` runs lint, typecheck and tests against the Neon `test` branch (via the `TEST_DATABASE_URL` secret), then `e2e` runs Playwright, split over two parallel jobs, against a production build with `DATABASE_URL` set to the same test branch.
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to every branch, `main` included: `check` runs lint, typecheck and tests against the Neon `test` branch (via the `TEST_DATABASE_URL` secret), then `e2e` runs Playwright, split over three parallel jobs, against a production build with `DATABASE_URL` set to the same test branch.
 - **Deploys:** Vercel builds a preview for every pushed branch; `main` deploys to production. Vercel env vars (Preview and Production) hold `DATABASE_URL`, `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`.
 - **Migrations:** generated into `drizzle/` with `pnpm db:generate` and applied with `pnpm db:migrate` to the branch in `DATABASE_URL`; never edit an applied migration. Production builds on Vercel run `pnpm vercel-build`, which applies pending migrations to Neon `main` before `next build` (a failed migration fails the deploy); preview, CI and local builds never migrate. Migrations must be expand/contract, since they run while the previous deployment still serves ([ADR 0005](docs/adr/0005-production-migrations.md)).
 

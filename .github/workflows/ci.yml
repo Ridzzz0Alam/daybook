@@ -39,18 +39,18 @@ jobs:
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
 
   e2e:
-    name: End-to-end (production build, ${{ matrix.shard }}/2)
+    name: End-to-end (production build, ${{ matrix.shard }}/3)
     # After `check`: its integration setup migrates the `test` branch that e2e reads, and a failing lint or
     # unit test skips the slower e2e run.
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Each half runs on its own machine with its own build. Every test makes its own user, so they do not meet in the
-    # database. If one half fails, the other still finishes and shows its own failures.
+    # Each part runs on its own machine with its own build. Every test makes its own user, so they do not meet in the
+    # database. If one part fails, the others still finish and show their own failures.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,7 +73,7 @@ jobs:
           echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
       # Playwright builds and starts the app (playwright.config.ts). The app talks to the Neon `test` branch,
       # never `dev` or production. Google is never called, so its values are placeholders.
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/2
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/3
         env:
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
           BETTER_AUTH_URL: http://localhost:3000
