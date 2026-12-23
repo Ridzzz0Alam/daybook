@@ -104,7 +104,7 @@ export function useKeyMoves({
 
 /** After scrolling far, the card comes into the page some frames later. */
 function focusHandle(track: HTMLElement, id: string, framesLeft = 20): void {
-  const handle = track.querySelector<HTMLElement>(`[${HANDLE_ID}="${id}"]`);
+  const handle = track.querySelector<HTMLElement>(`[${HANDLE_ID}="${CSS.escape(id)}"]`);
   if (handle) handle.focus({ preventScroll: true });
   else if (framesLeft > 0) requestAnimationFrame(() => focusHandle(track, id, framesLeft - 1));
 }
