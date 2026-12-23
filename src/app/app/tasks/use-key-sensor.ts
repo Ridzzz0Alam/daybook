@@ -2,14 +2,14 @@ import type { SensorAPI, SnapDragActions } from "@hello-pangea/dnd";
 import { useEffect } from "react";
 
 /** Would scroll the page or leave the handle in the middle of a drag. */
-const BLOCKED_KEYS = new Set(["Tab", "PageUp", "PageDown", "Home", "End"]);
+export const BLOCKED_KEYS = new Set(["Tab", "PageUp", "PageDown", "Home", "End", "ArrowLeft", "ArrowRight"]);
 
 /** Any of these ends a drag by keyboard. */
-const CANCELLING_EVENTS = ["mousedown", "touchstart", "click", "wheel", "resize"] as const;
+export const CANCELLING_EVENTS = ["mousedown", "touchstart", "click", "wheel", "resize"] as const;
 
 /**
- * Dragging by keyboard: Space picks up, the arrow keys move, Space or Enter drops, Escape cancels. Left and right
- * go to another column, and do nothing in a list. The library's own sensor does not drop on Enter.
+ * Dragging by keyboard: Space picks up, the arrow keys move, Space or Enter drops, Escape cancels. The library's own
+ * sensor does not drop on Enter.
  */
 export function useKeySensor(api: SensorAPI): void {
   useEffect(() => {
@@ -37,8 +37,6 @@ export function useKeySensor(api: SensorAPI): void {
       if (!drag) return lift(event);
       if (event.key === "ArrowUp") drag.moveUp();
       else if (event.key === "ArrowDown") drag.moveDown();
-      else if (event.key === "ArrowLeft") drag.moveLeft();
-      else if (event.key === "ArrowRight") drag.moveRight();
       else if (event.key === "Escape") end("cancel");
       else if (event.key === " " || event.key === "Enter") {
         // Holding Space down must not drop at once what it picked up.

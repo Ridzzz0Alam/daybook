@@ -1,7 +1,5 @@
 import { type RefObject, useEffect, useState } from "react";
-import { COLUMN_GAP, COLUMN_WIDTH } from "./geometry";
-
-const STEP = COLUMN_WIDTH + COLUMN_GAP;
+import { columnStep } from "./geometry";
 
 /**
  * Which columns are in view, and one more on each side. Only those have cards in the page, which keeps a board with many
@@ -15,16 +13,23 @@ export function useShownColumns(track: RefObject<HTMLElement | null>): (index: n
   useEffect(() => {
     const element = track.current;
     if (!element) return;
-    const measure = () => {
-      setFirst(Math.floor(element.scrollLeft / STEP) - 1);
-      setLast(Math.floor((element.scrollLeft + element.clientWidth) / STEP) + 1);
+    // Read only when the size changes: reading them on each scroll would make the browser lay out the page again.
+    let step = 1;
+    let width = 0;
+    const update = () => {
+      setFirst(Math.floor(element.scrollLeft / step) - 1);
+      setLast(Math.floor((element.scrollLeft + width) / step) + 1);
     };
-    const resizing = new ResizeObserver(measure);
+    const resizing = new ResizeObserver(() => {
+      step = columnStep(element);
+      width = element.clientWidth;
+      update();
+    });
     resizing.observe(element);
-    element.addEventListener("scroll", measure, { passive: true });
+    element.addEventListener("scroll", update, { passive: true });
     return () => {
       resizing.disconnect();
-      element.removeEventListener("scroll", measure);
+      element.removeEventListener("scroll", update);
     };
   }, [track]);
 

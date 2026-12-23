@@ -9,7 +9,7 @@ import { focusRing } from "../shell/styles";
 import { QuickAdd } from "../tasks/quick-add";
 import { draggableRow, liftedRow } from "../tasks/reorder";
 import type { RowActions } from "../tasks/task-row";
-import { type ColumnState, compareOpen, type StoredTask } from "../tasks/task-state";
+import type { StoredTask } from "../tasks/task-state";
 import type { TaskView } from "../tasks/task-store";
 import { usePages } from "../tasks/use-pages";
 import { useStepActions } from "../tasks/use-step-actions";
@@ -29,6 +29,7 @@ export function BoardColumn({
   isShown,
   dropIndex,
   isDragging,
+  liftedId,
   menu,
   form,
   onMove,
@@ -42,6 +43,7 @@ export function BoardColumn({
   isShown: boolean;
   dropIndex: number | null;
   isDragging: boolean;
+  liftedId: string | null;
   /** For a column of the user. "No column" has none. */
   menu?: { id: string; actions: MenuAction[] };
   /** Takes the place of the name while the user changes it. */
@@ -49,7 +51,7 @@ export function BoardColumn({
   onMove: (task: StoredTask, target: NeighbourTarget) => void;
   onAdd: (title: string) => void;
 }) {
-  const { id, name, tasks, total, state } = column;
+  const { id, name, tasks, total, knownCount, state } = column;
   const more = usePages(view, listId, { columnId: id });
   const stepActions = useStepActions(tasks, total, onMove);
   const actions = {
@@ -101,7 +103,7 @@ export function BoardColumn({
               label={`Open tasks in ${name}`}
               tasks={tasks}
               total={total}
-              knownCount={knownCount(tasks, state)}
+              knownCount={knownCount}
               more={more}
               track={track}
               isShown={isShown}
@@ -109,6 +111,7 @@ export function BoardColumn({
               isMakingRoom={isUsingPlaceholder}
               dropIndex={dropIndex}
               isDragging={isDragging}
+              liftedId={liftedId}
             />
           )}
         </Droppable>
@@ -128,12 +131,6 @@ export function BoardColumn({
       />
     </section>
   );
-}
-
-/** Tasks past the loaded pages show too, but others that are not loaded may be between them. */
-function knownCount(tasks: StoredTask[], { next }: ColumnState): number {
-  const firstPast = next ? tasks.findIndex((task) => compareOpen(task, next) > 0) : -1;
-  return firstPast === -1 ? tasks.length : firstPast;
 }
 
 function AddToColumn({ name, onAdd }: { name: string; onAdd: (title: string) => void }) {

@@ -6,8 +6,12 @@ export const CARD = 96;
 export const HEADER = 48;
 export const FOOTER = 52;
 
-export const COLUMN_WIDTH = 288;
-export const COLUMN_GAP = 16;
+const COLUMN_GAP = 16;
+
+/** From the left side of a column to that of the next one. Columns are narrower on a very narrow screen. */
+export function columnStep(track: HTMLElement): number {
+  return (track.querySelector("section")?.offsetWidth ?? 288) + COLUMN_GAP;
+}
 
 /** Scrolls a board just far enough to show the card at `index` of a column. */
 export function showCard(track: HTMLElement, index: number): void {
@@ -16,9 +20,10 @@ export function showCard(track: HTMLElement, index: number): void {
   track.scrollTop = Math.max(Math.min(track.scrollTop, top), top + SLOT - visible);
 }
 
-/** Scrolls a board sideways to show a whole column, and a part of the next ones: a card can only be moved to those in view. */
+/** Scrolls a board just far enough to show a whole column. */
 export function showColumn(track: HTMLElement, index: number): void {
-  const left = index * (COLUMN_WIDTH + COLUMN_GAP);
-  const margin = Math.min(48, Math.max(COLUMN_GAP + 8, (track.clientWidth - COLUMN_WIDTH) / 2));
-  track.scrollLeft = Math.max(Math.min(track.scrollLeft, left - margin), left + COLUMN_WIDTH + margin - track.clientWidth);
+  const step = columnStep(track);
+  const left = index * step;
+  const right = left + step - COLUMN_GAP;
+  track.scrollLeft = Math.max(Math.min(track.scrollLeft, left), right - track.clientWidth);
 }

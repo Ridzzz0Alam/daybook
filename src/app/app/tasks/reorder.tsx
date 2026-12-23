@@ -18,8 +18,9 @@ import type { StoredTask } from "./task-state";
 import { useDetachedTouches } from "./use-detached-touches";
 import { useKeySensor } from "./use-key-sensor";
 
-/** What the user can drag with: a mouse, a finger or the keyboard. */
-export const SENSORS = [useMouseSensor, useTouchSensor, useDetachedTouches, useKeySensor];
+/** For dragging by mouse and by finger. */
+export const POINTER_SENSORS = [useMouseSensor, useTouchSensor, useDetachedTouches];
+const SENSORS = [...POINTER_SENSORS, useKeySensor];
 
 export const HANDLE_INSTRUCTIONS =
   "Press Space to pick up. Then use the arrow keys to move, Space or Enter to drop, and Escape to cancel.";

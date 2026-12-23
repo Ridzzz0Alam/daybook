@@ -1,10 +1,10 @@
 "use client";
 
 import { Draggable, type DroppableProvided } from "@hello-pangea/dnd";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { observeElementOffset, useVirtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useEffectEvent } from "react";
 import { secondaryButton } from "../shell/styles";
-import { draggableRow, draggingOver, DropLine } from "../tasks/reorder";
+import { draggableRow, draggingOver, DropLine, liftedRow } from "../tasks/reorder";
 import type { RowActions } from "../tasks/task-row";
 import type { StoredTask } from "../tasks/task-state";
 import type { MorePages } from "../tasks/use-pages";
@@ -30,6 +30,7 @@ export function BoardCards({
   isMakingRoom,
   dropIndex,
   isDragging,
+  liftedId,
   ...actions
 }: RowActions & {
   label: string;
@@ -46,11 +47,17 @@ export function BoardCards({
   isMakingRoom: boolean;
   dropIndex: number | null;
   isDragging: boolean;
+  liftedId: string | null;
 }) {
   // eslint-disable-next-line react-hooks/incompatible-library -- only says that the React Compiler, not used here, skips this
   const virtualizer = useVirtualizer({
     count: tasks.length,
     getScrollElement: () => track.current,
+    // Without this, it does not know about scrolling from before React was ready, and shows no cards there.
+    observeElementOffset: (instance, onChange) => {
+      onChange(instance.scrollElement?.scrollTop ?? 0, false);
+      return observeElementOffset(instance, onChange);
+    },
     estimateSize: () => SLOT,
     getItemKey: (index) => tasks[index]?.id ?? index,
     overscan: OVERSCAN,
@@ -85,13 +92,14 @@ export function BoardCards({
                   ref={draggable.innerRef}
                   {...draggable.draggableProps}
                   data-task={task.id}
+                  data-lifted={task.id === liftedId || undefined}
                   aria-setsize={total}
                   aria-posinset={index + 1}
                   // Placed with `top`: dragging uses `transform`.
                   style={{ height: CARD, marginBottom: SLOT - CARD, top: index * SLOT, ...draggable.draggableProps.style }}
                   className={`absolute inset-x-0 ${boardCard} ${draggableRow} ${
                     task.id === actions.openId ? "border-border-control" : "border-border-hairline hover:border-border-control"
-                  }`}
+                  } ${task.id === liftedId ? liftedRow : ""}`}
                 >
                   <BoardCardContent {...actions} task={task} handle={draggable.dragHandleProps} />
                 </li>

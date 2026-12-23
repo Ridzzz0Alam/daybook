@@ -10,7 +10,7 @@ import { stepTarget } from "../shell/neighbours";
 import { focusRing } from "../shell/styles";
 import { useChanges } from "../shell/use-changes";
 import type { RowActions } from "../tasks/task-row";
-import { columnTasks } from "../tasks/task-state";
+import { type ColumnState, columnTasks, compareOpen, type StoredTask } from "../tasks/task-state";
 import type { TaskView } from "../tasks/task-store";
 import type { TaskChanges } from "../tasks/use-task-changes";
 import { BoardColumn } from "./board-column";
@@ -49,7 +49,14 @@ export function Board({
   const all = [NO_COLUMN, ...columns].map(({ id, name }): BoardColumnData => {
     const state = view.lists.get(listId)?.columns?.get(id);
     const tasks = state ? columnTasks(view, listId, id) : [];
-    return { id, name, tasks, total: state?.next === null ? tasks.length : (state?.count ?? 0), state };
+    return {
+      id,
+      name,
+      tasks,
+      total: state?.next === null ? tasks.length : (state?.count ?? 0),
+      knownCount: state ? knownCount(tasks, state) : 0,
+      state,
+    };
   });
 
   const menuFor = ({ id, name }: Column) => ({
@@ -83,15 +90,15 @@ export function Board({
         </p>
       ) : null}
       <BoardDrag columns={all} track={track} onMove={changes.moveTask}>
-        {(isDragging, place) => (
+        {(shownColumns, { isDragging, place, liftedId }) => (
           <div
             ref={track}
             data-board
             // Snapping to a column would work against a card that scrolls the board.
-            className={`min-h-0 flex-1 scroll-pt-12 scroll-pb-14 overflow-auto pb-2 ${isDragging ? "" : "max-sm:snap-x max-sm:snap-mandatory"} ${className}`}
+            className={`min-h-0 flex-1 scroll-pt-12 scroll-pb-14 overflow-auto ${isDragging ? "" : "max-sm:snap-x max-sm:snap-mandatory"} ${className}`}
           >
             <div className="flex min-h-full w-max gap-4">
-              {all.map((column, index) => {
+              {shownColumns.map((column, index) => {
                 const own = columns.find(({ id }) => id === column.id);
                 return (
                   <BoardColumn
@@ -103,6 +110,7 @@ export function Board({
                     track={track}
                     isShown={isShown(index)}
                     isDragging={isDragging}
+                    liftedId={liftedId}
                     dropIndex={place?.columnId === column.id ? place.index : null}
                     menu={own && menuFor(own)}
                     form={
@@ -176,4 +184,10 @@ export function Board({
       ) : null}
     </>
   );
+}
+
+/** Tasks past the loaded pages show too, but others that are not loaded may be between them. */
+function knownCount(tasks: StoredTask[], { next }: ColumnState): number {
+  const firstPast = next ? tasks.findIndex((task) => compareOpen(task, next) > 0) : -1;
+  return firstPast === -1 ? tasks.length : firstPast;
 }
