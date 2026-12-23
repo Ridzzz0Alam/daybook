@@ -33,6 +33,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-23, Claude Opus 5.6, chore: split the e2e tests in CI into three jobs, approved for merge
+- Gemini Neon reviewed `1fff987`: approved, no findings. The human asked for the merge. CI passed on that commit: the three jobs took 10.6, 5.9 and
+  7.8 minutes, with all 115 e2e. No rule 4 approval needed.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. T11 takes `main` in with a merge.
+- Commands to verify: the CI run of `main`
+
 ### 2026-12-23, Claude Opus 5.6, chore: split the e2e tests in CI into three jobs, ready for review
 - Done, asked for by the human: CI runs the e2e tests in three parallel jobs, not two. On 003-T11's branch (`7ead6d6`, 134 tests) both jobs
   were stopped at the limit of 15 minutes; on `main` the slower one took 13.7. Branch `chore/split-e2e-ci-three`, from `main`, so without T11.
