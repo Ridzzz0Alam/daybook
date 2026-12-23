@@ -6,6 +6,7 @@ import {
   completedTasks,
   completing,
   editing,
+  moving,
   movingToList,
   openTasks,
   placeTask,
@@ -101,6 +102,57 @@ describe("moving to another list", () => {
   });
 });
 
+describe("moving within its order", () => {
+  const abc = () => start(row("a"), row("b"), row("c"));
+
+  it.each([
+    ["a", "after", "b", "BAC"],
+    ["c", "before", "b", "ACB"],
+    ["c", "before", "a", "CAB"],
+    ["a", "after", "c", "BCA"],
+  ] as const)("puts %s %s %s", (id, place, neighbour, expected) => {
+    const state = moving(id, { place, id: neighbour }).apply(abc());
+    expect(titles(openTasks(state, LIST))).toBe(expected);
+    expect(countsOf(state)).toEqual([3, 0]);
+  });
+
+  it("does not take the place of a completed task, which is not on the screen", () => {
+    const state = moving("c", { place: "after", id: "a" }).apply(completing("b", now).apply(abc()));
+    expect(titles(openTasks(state, LIST))).toBe("AC");
+    expect(titles(openTasks(completing("b", null).apply(state), LIST))).toBe("ACB");
+  });
+
+  it("orders subtasks within their task, and does nothing with a neighbour from outside it", () => {
+    const state = moving("s2", { place: "before", id: "s1" }).apply(family());
+    expect(titles(subtasksOf(state, "a"))).toBe("21");
+    for (const id of ["a", "b"]) expect(moving("s2", { place: "after", id }).apply(state)).toBe(state);
+  });
+
+  describe("when the list has more tasks than the browser knows", () => {
+    const cursorOf = (state: TaskState) => state.lists.get(LIST)?.openNext;
+    const partly = () =>
+      receiveSnapshot({ tasks: new Map(), lists: new Map() }, {
+        ...snapshot([], { openCount: 9 }),
+        open: { tasks: [row("a"), row("b"), row("c")], next: { position: "ac", id: "c" } },
+      });
+
+    it("still shows a task moved after the last known one, wherever the server puts it", () => {
+      const moved = moving("a", { place: "after", id: "c" }).apply(partly());
+      expect(titles(openTasks(moved, LIST))).toBe("BCA");
+
+      const placed = placeTask(moved, "a", "acV");
+      expect(titles(openTasks(placed, LIST))).toBe("BCA");
+      expect(cursorOf(placed)).toEqual({ position: "acV", id: "a" });
+    });
+
+    it("knows as much as before when the last known task moves up", () => {
+      const moved = placeTask(moving("c", { place: "before", id: "a" }).apply(partly()), "c", "aZ");
+      expect(titles(openTasks(moved, LIST))).toBe("CAB");
+      expect(cursorOf(moved)).toEqual({ position: "ac", id: "c" });
+    });
+  });
+});
+
 it("edits what is given, takes the server's place, and removes a task with its subtasks", () => {
   const edited = editing("a", { title: "New", priority: 2 }).apply(family());
   expect(edited.tasks.get("a")).toMatchObject({ title: "New", priority: 2, position: "aa" });
@@ -117,7 +169,8 @@ it.each([
   ["adding a task", addingTask(LIST, { id: "x", title: "X" })],
   ["adding a subtask", addingSubtask("a", { id: "x", title: "X" })],
   ["completing", completing("a", now)],
-  ["moving", movingToList("a", OTHER)],
+  ["moving within the list", moving("a", { place: "after", id: "b" })],
+  ["moving to another list", movingToList("a", OTHER)],
 ])("%s twice changes nothing more", (_name, change) => {
   const once = change.apply(family());
   expect(change.apply(once)).toBe(once);
@@ -126,7 +179,8 @@ it.each([
 it.each([
   ["editing", editing("gone", { title: "X" })],
   ["completing", completing("gone", now)],
-  ["moving", movingToList("gone", OTHER)],
+  ["moving", moving("gone", { place: "after", id: "a" })],
+  ["moving to another list", movingToList("gone", OTHER)],
   ["adding a subtask to", addingSubtask("gone", { id: "x", title: "X" })],
 ])("%s a task that is gone does nothing", (_name, change) => {
   const state = family();

@@ -22,10 +22,13 @@ export function usePages(view: TaskView, listId: string, kind: "open" | "complet
     setStatus("loading");
     try {
       if (kind === "open") {
-        const after = list?.openNext ?? undefined;
         await store.read(
-          () => fetchOpenPage(listId, after),
-          (state, page) => receiveOpenPage(state, listId, after, page),
+          async (saved) => {
+            // Not from `view`: a move that is being saved can change where the next page starts.
+            const after = saved.lists.get(listId)?.openNext ?? undefined;
+            return { after, page: await fetchOpenPage(listId, after) };
+          },
+          (state, { after, page }) => receiveOpenPage(state, listId, after, page),
         );
       } else {
         const after = list?.completedNext ?? undefined;
