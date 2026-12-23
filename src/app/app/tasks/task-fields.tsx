@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useId } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { isNotes, isTitle } from "@/modules/tasks/domain/text-rules";
+import { ColumnOptions, columnFrom, columnValue } from "../board/move-to-column-dialog";
 import { focusRing, secondaryButton } from "../shell/styles";
 import { Failures } from "./failures";
 import { QuickAdd, TITLE_ERROR_MESSAGE } from "./quick-add";
@@ -62,6 +63,7 @@ export function TaskFields({
   const scope = `task:${task.id}`;
   const changes = useTaskChanges(scope);
   const { parentId } = task;
+  const columns = overview.columns.filter(({ listId }) => listId === task.listId);
 
   const shared = {
     taskId: task.id,
@@ -170,6 +172,21 @@ export function TaskFields({
               className={select}
             >
               <ListOptions {...overview} />
+            </select>
+          </div>
+        )}
+        {parentId || columns.length === 0 ? null : (
+          <div className={row}>
+            <label htmlFor={`${id}-column`} className={rowLabel}>
+              Column
+            </label>
+            <select
+              id={`${id}-column`}
+              value={columnValue(columns, task.columnId)}
+              onChange={(event) => void changes.moveToColumn(task, columnFrom(columns, event.target.value))}
+              className={select}
+            >
+              <ColumnOptions columns={columns} />
             </select>
           </div>
         )}

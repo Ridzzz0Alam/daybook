@@ -35,9 +35,11 @@ export function useTaskChanges(scope: string) {
   }
 
   return {
-    addTask(listId: string, title: string) {
+    /** At the top of the list or, with `columnId`, at the end of a column of its board. */
+    addTask(listId: string, title: string, columnId?: string | null) {
       const task = { id: uuidv7(), title };
-      add(task, addingTask(listId, task), () => actions.addTask({ ...task, listId }));
+      const place = columnId === undefined ? {} : { columnId, place: "end" as const };
+      add(task, addingTask(listId, task, columnId), () => actions.addTask({ ...task, listId, ...place }));
     },
     addSubtask(parentId: string, title: string) {
       const task = { id: uuidv7(), title };
@@ -57,11 +59,21 @@ export function useTaskChanges(scope: string) {
       const { id } = task;
       void change(task, CHANGE_ERROR_MESSAGE, editing(id, { priority }), () => actions.changeTask({ id, priority }));
     },
-    async moveTask({ id, title }: Titled, target: NeighbourTarget) {
-      const outcome = await save(moving(id, target), () => actions.changeTaskPlace({ id, target }));
+    /** With `columnId`, also to that column of the board, or to none for `null`. */
+    async moveTask({ id, title }: Titled, target: NeighbourTarget | undefined, columnId?: string | null) {
+      const outcome = await save(moving(id, target, columnId), () => actions.changeTaskPlace({ id, target, columnId }));
       // Either of the two tasks may be gone, so both stay until the page loads again.
       if (outcome === "saved") return;
       store.fail({ scope, message: `Could not move ${title}. Returned to its previous position.` });
+    },
+    /** The task keeps its place in the list, so in the list view nothing jumps. */
+    async moveToColumn(task: Titled, column: { id: string | null; name: string }) {
+      const { id, title } = task;
+      announce(`Moved “${title}” to ${column.name}.`);
+      const outcome = await save(moving(id, undefined, column.id), () =>
+        actions.changeTaskPlace({ id, columnId: column.id }),
+      );
+      if (outcome !== "saved") store.fail({ scope, message: `Could not move “${title}” to ${column.name}.` });
     },
     async moveToList(task: Titled, list: List) {
       const { id, title } = task;

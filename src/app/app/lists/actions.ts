@@ -4,8 +4,10 @@ import { refresh } from "next/cache";
 import type { MoveTarget } from "@/lib/db/ordering";
 import type { ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
+import { createColumn, moveColumn, renameColumn } from "@/modules/lists/service/columns";
 import { createFolder, deleteFolder, moveFolder, renameFolder } from "@/modules/lists/service/folders";
-import { createList, moveList, renameList } from "@/modules/lists/service/lists";
+import { createList, moveList, renameList, setListView } from "@/modules/lists/service/lists";
+import { deleteColumn } from "@/modules/tasks/service/board";
 import type { ChangeResult } from "./change-result";
 
 /**
@@ -34,6 +36,26 @@ export async function changeListPlace(input: {
   target: MoveTarget;
 }): Promise<ChangeResult> {
   return change((userId) => moveList(userId, input));
+}
+
+export async function changeListView(input: { id: string; view: "list" | "board" }): Promise<ChangeResult> {
+  return change((userId) => setListView(userId, input));
+}
+
+export async function addColumn(input: { id: string; listId: string; name: string }): Promise<ChangeResult> {
+  return change((userId) => createColumn(userId, input));
+}
+
+export async function changeColumnName(input: { id: string; name: string }): Promise<ChangeResult> {
+  return change((userId) => renameColumn(userId, input));
+}
+
+export async function changeColumnPlace(input: { id: string; target: MoveTarget }): Promise<ChangeResult> {
+  return change((userId) => moveColumn(userId, input));
+}
+
+export async function removeColumn(input: { id: string }): Promise<ChangeResult> {
+  return change((userId) => deleteColumn(userId, input));
 }
 
 export async function addFolder(input: { id: string; name: string }): Promise<ChangeResult> {

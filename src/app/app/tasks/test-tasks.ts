@@ -10,6 +10,7 @@ export function row(id: string, extra: Partial<StoredTask> = {}): StoredTask {
     id,
     listId: LIST,
     parentId: null,
+    columnId: null,
     title: id.toUpperCase(),
     priority: 0,
     position: `a${id}`,

@@ -19,7 +19,9 @@ export type Editing =
   | { kind: "new-folder"; id: string }
   | { kind: "rename"; id: string }
   | { kind: "move-list"; id: string }
-  | { kind: "delete-folder"; id: string };
+  | { kind: "delete-folder"; id: string }
+  | { kind: "new-column"; id: string }
+  | { kind: "delete-column"; id: string };
 
 const MESSAGES = {
   saved: null,
@@ -31,8 +33,11 @@ const MESSAGES = {
 /** The id of the "New list" button, which is always there to take the focus. */
 export const NEW_LIST = "new-list";
 
-/** Runs one change at a time, and keeps track of what is open, what went wrong and where the focus goes next. */
-export function useChanges() {
+/**
+ * Runs one change at a time, and keeps track of what is open, what went wrong and where the focus goes next. The button
+ * with the id `fallbackId` takes the focus when what should have it is gone.
+ */
+export function useChanges(fallbackId = NEW_LIST) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
@@ -44,9 +49,9 @@ export function useChanges() {
   // Rows and forms replace each other, which would drop the focus. It moves once the new rows are on the page.
   useEffect(() => {
     if (busy || !focusNext.current) return;
-    (document.getElementById(focusNext.current) ?? document.getElementById(NEW_LIST))?.focus();
+    (document.getElementById(focusNext.current) ?? document.getElementById(fallbackId))?.focus();
     focusNext.current = null;
-  }, [busy, editing]);
+  }, [busy, editing, fallbackId]);
 
   function open(next: Editing) {
     if (busy) return;

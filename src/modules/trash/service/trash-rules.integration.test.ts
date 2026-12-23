@@ -135,6 +135,7 @@ describe.concurrent("deleting, restoring and deleting for good", () => {
         id: work.ids.A,
         listId: work.inboxId,
         parentId: null,
+        columnId: null,
         title: "A",
         priority: 0,
         position: expect.any(String),

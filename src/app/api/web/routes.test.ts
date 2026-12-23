@@ -37,6 +37,12 @@ describe("GET /api/web/lists/[listId]/tasks", () => {
     expect(getOpenTasks).toHaveBeenCalledExactlyOnceWith("user-1", { listId: "l", after: undefined });
   });
 
+  it.each([["none", null], ["c", "c"]])("passes on the board column %s", async (column, columnId) => {
+    vi.mocked(getOpenTasks).mockResolvedValue(page);
+    await listTasks(`?column=${column}`);
+    expect(vi.mocked(getOpenTasks).mock.calls[0]?.[1]).toMatchObject({ listId: "l", columnId });
+  });
+
   it("passes on where the page starts", async () => {
     vi.mocked(getOpenTasks).mockResolvedValue(page);
     vi.mocked(getCompletedTasks).mockResolvedValue(page);

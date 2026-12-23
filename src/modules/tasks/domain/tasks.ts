@@ -10,6 +10,8 @@ export type Task = {
   listId: string;
   /** The task this is a subtask of, or `null`. */
   parentId: string | null;
+  /** The board column it is in, or `null` for "No column". Subtasks are never in one. */
+  columnId: string | null;
   title: string;
   priority: Priority;
   /** Sorts by byte, then by `id`. Clients read it to merge pages and never send one for a move (ADR 0010). */

@@ -25,8 +25,11 @@ async function get<Data>(path: string, signal?: AbortSignal): Promise<Data> {
 const listPath = (listId: string, query: Record<string, string>) =>
   `/api/web/lists/${listId}/tasks?${new URLSearchParams(query)}`;
 
-export const fetchOpenPage = (listId: string, after?: OpenCursor) =>
-  get<TaskPage<OpenCursor>>(listPath(listId, { ...after }));
+/** With `columnId`, only the tasks in that column of the board, or in none for `null`. */
+export const fetchOpenPage = (listId: string, after?: OpenCursor, columnId?: string | null) =>
+  get<TaskPage<OpenCursor>>(
+    listPath(listId, { ...(columnId !== undefined && { column: columnId ?? "none" }), ...after }),
+  );
 
 export const fetchCompletedPage = (listId: string, after?: CompletedCursor) =>
   get<TaskPage<CompletedCursor>>(

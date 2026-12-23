@@ -9,6 +9,7 @@ const taskFields = {
   id: tasks.id,
   listId: tasks.listId,
   parentId: tasks.parentId,
+  columnId: tasks.columnId,
   title: tasks.title,
   priority: tasks.priority,
   position: tasks.position,
@@ -22,12 +23,18 @@ function liveTask(userId: string, id: string) {
   return and(eq(tasks.userId, userId), eq(tasks.id, id), isNull(tasks.deletedAt));
 }
 
-function listTasks(userId: string, listId: string) {
+/** The tasks themselves, without subtasks and without the trash. */
+export function listTasks(userId: string, listId: string) {
   return and(eq(tasks.userId, userId), eq(tasks.listId, listId), isNull(tasks.deletedAt), isNull(tasks.parentId));
 }
 
+function inColumn(columnId: string | null | undefined) {
+  if (columnId === undefined) return undefined;
+  return columnId ? eq(tasks.columnId, columnId) : isNull(tasks.columnId);
+}
+
 /** Each task on a page with the counts of its subtasks, which Postgres looks up for the rows of that page only. */
-function selectListed(db: Db, userId: string) {
+export function selectListed(db: Db, userId: string) {
   const subtasks = alias(tasks, "subtasks");
   const progress = db
     .select({
@@ -74,16 +81,17 @@ export async function findSubtasks(db: Db, userId: string, parentId: string): Pr
     .orderBy(asc(tasks.position), asc(tasks.id));
 }
 
+/** With `columnId`, only those in that board column, or in none for `null`. */
 export async function findOpenTasks(
   db: Db,
   userId: string,
-  listId: string,
+  { listId, columnId }: { listId: string; columnId?: string | null },
   after: { position: string; id: string } | undefined,
   limit: number,
 ): Promise<ListedTask[]> {
   const rest = after && sql`(${tasks.position}, ${tasks.id}) > (${after.position}, ${after.id})`;
   return selectListed(db, userId)
-    .where(and(listTasks(userId, listId), isNull(tasks.completedAt), rest))
+    .where(and(listTasks(userId, listId), isNull(tasks.completedAt), inColumn(columnId), rest))
     .orderBy(asc(tasks.position), asc(tasks.id))
     .limit(limit);
 }
@@ -133,7 +141,7 @@ export async function countCompleted(db: Db, userId: string, listId: string): Pr
 export async function insertTask(
   tx: Db,
   userId: string,
-  task: TaskGroup & { id: string; title: string; position: string },
+  task: TaskGroup & { id: string; title: string; position: string; columnId?: string | null },
 ): Promise<Task | undefined> {
   const [row] = await tx
     .insert(tasks)
@@ -147,7 +155,7 @@ export async function updateTask(
   db: Db,
   userId: string,
   id: string,
-  change: { title?: string; notes?: string; priority?: Priority } | { position: string },
+  change: { title?: string; notes?: string; priority?: Priority } | { position: string; columnId?: string | null },
 ): Promise<boolean> {
   const rows = await db.update(tasks).set(change).where(liveTask(userId, id)).returning({ id: tasks.id });
   return rows.length > 0;

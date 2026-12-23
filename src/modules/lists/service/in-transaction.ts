@@ -1,5 +1,6 @@
 import type { Db } from "@/lib/db/client";
 import type { DeletionCursor } from "@/lib/db/deletion";
+import { deleteColumnRow, findColumn } from "../db/column-queries";
 import { findLiveListIds, insertInbox, lockListOrder, lockLiveLists } from "../db/queries";
 import {
   type AnyList,
@@ -24,6 +25,25 @@ export async function hasList(db: Db, userId: string, listId: string): Promise<b
 export async function lockLists(tx: Db, userId: string, listIds: string[]): Promise<boolean> {
   const ids = [...new Set(listIds)];
   return (await lockLiveLists(tx, userId, ids)).length === ids.length;
+}
+
+/** Whether this list of the user has this column. */
+export async function hasColumn(db: Db, userId: string, listId: string, columnId: string): Promise<boolean> {
+  return (await findColumn(db, userId, columnId))?.listId === listId;
+}
+
+/**
+ * Locks the list that a column belongs to, which never changes, and gives its id. Nothing if the column is not there or
+ * its list is in the trash.
+ */
+export async function lockColumnList(tx: Db, userId: string, columnId: string): Promise<string | undefined> {
+  const column = await findColumn(tx, userId, columnId);
+  return column && (await lockLists(tx, userId, [column.listId])) ? column.listId : undefined;
+}
+
+/** The caller holds the list's lock, and has taken every task out of the column. False if it is not there. */
+export async function deleteEmptyColumn(tx: Db, userId: string, columnId: string): Promise<boolean> {
+  return deleteColumnRow(tx, userId, columnId);
 }
 
 export type ListAndInbox = { list: AnyList; inboxId: string };

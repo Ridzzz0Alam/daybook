@@ -5,7 +5,7 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import { createTestUsers, deleteTestUsers } from "@/test/auth";
 import { describeIsolation } from "@/test/tenancy";
 import { createTestDb } from "@/test/test-database";
-import { lists } from "../db/schema";
+import { listColumns, lists } from "../db/schema";
 import * as inTransaction from "./in-transaction";
 
 const { hasList, lockLists } = inTransaction;
@@ -71,6 +71,22 @@ function trashCase<Fn>(isDeleted: boolean, call: (fn: Fn, tx: Db, otherUserId: s
   };
 }
 
+/** The owner has one list with one column. */
+function columnCase<Fn>(call: (fn: Fn, tx: Db, otherUserId: string, ids: { listId: string; id: string }) => Promise<unknown>) {
+  const ids = { listId: uuidv7(), id: uuidv7() };
+  return {
+    seed: async (userId: string) => {
+      await db.insert(lists).values({ id: ids.listId, userId, name: "List", position: "a0" });
+      await db.insert(listColumns).values({ ...ids, userId, name: "Secret", position: "a0" });
+      return { markers: [ids.listId, ids.id, "Secret"] };
+    },
+    call: async (fn: Fn, otherUserId: string) => {
+      expect(await db.transaction((tx) => call(fn, tx, otherUserId, ids))).toBeFalsy();
+    },
+    snapshot: (userId: string) => db.select().from(listColumns).where(eq(listColumns.userId, userId)),
+  };
+}
+
 const now = new Date();
 describeIsolation(inTransaction, {
   lockListAndInbox: trashCase(true, (fn, tx, userId, listId) => fn(tx, userId, listId)),
@@ -81,6 +97,9 @@ describeIsolation(inTransaction, {
   deleteTrashedLists: trashCase(true, (fn, tx, userId) => fn(tx, userId)),
   getTrashedLists: trashCase(true, (fn, tx, userId) => fn(tx, userId, undefined, 10)),
   getListNames: trashCase(true, async (fn, tx, userId, listId) => [...(await fn(tx, userId, [listId]))]),
+  hasColumn: columnCase((fn, tx, userId, { listId, id }) => fn(tx, userId, listId, id)),
+  lockColumnList: columnCase((fn, tx, userId, { id }) => fn(tx, userId, id)),
+  deleteEmptyColumn: columnCase((fn, tx, userId, { id }) => fn(tx, userId, id)),
   hasList: listCase((fn, userId, listId) => fn(db, userId, listId)),
   lockLists: listCase((fn, userId, listId) => db.transaction((tx) => fn(tx, userId, [listId]))),
 });

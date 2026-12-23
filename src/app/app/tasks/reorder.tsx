@@ -18,7 +18,11 @@ import type { StoredTask } from "./task-state";
 import { useDetachedTouches } from "./use-detached-touches";
 import { useKeySensor } from "./use-key-sensor";
 
-const SENSORS = [useMouseSensor, useTouchSensor, useDetachedTouches, useKeySensor];
+/** What the user can drag with: a mouse, a finger or the keyboard. */
+export const SENSORS = [useMouseSensor, useTouchSensor, useDetachedTouches, useKeySensor];
+
+export const HANDLE_INSTRUCTIONS =
+  "Press Space to pick up. Then use the arrow keys to move, Space or Enter to drop, and Escape to cancel.";
 
 /** For a row that can be dragged. The library writes its animations inline, so shortening them needs `!`. */
 export const draggableRow = "motion-reduce:duration-[1ms]!";
@@ -80,7 +84,7 @@ export function Reorder({
     <DragDropContext
       enableDefaultSensors={false}
       sensors={SENSORS}
-      dragHandleUsageInstructions="Press Space to pick up. Then use the arrow keys to move, Space or Enter to drop, and Escape to cancel."
+      dragHandleUsageInstructions={HANDLE_INSTRUCTIONS}
       onDragStart={handleStart}
       onDragUpdate={handleUpdate}
       onDragEnd={handleEnd}

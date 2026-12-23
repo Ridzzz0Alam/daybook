@@ -17,7 +17,7 @@ vi.mock("@/lib/db/client", async (importOriginal) => ({
   getDb: vi.fn(),
 }));
 
-const { createList, getListOverview, moveList, renameList } = listsService;
+const { createList, getListOverview, moveList, renameList, setListView } = listsService;
 const db = createTestDb();
 const userIds: string[] = [];
 
@@ -60,6 +60,7 @@ describe("getListOverview", () => {
       inbox: { id: expect.any(String), name: "Inbox", folderId: null, isInbox: true, view: "list" },
       folders: [],
       lists: [],
+      columns: [],
     });
     expect(second).toEqual(first);
     expect(await rowsOf(userId)).toHaveLength(1);
@@ -256,6 +257,22 @@ describe("moveList", () => {
   });
 });
 
+it("setListView remembers the view of a list and of the Inbox, and refuses others", async () => {
+  const [userId, otherId] = await Promise.all([newUser(), newUser()]);
+  const { inbox } = await getListOverview(userId);
+  const { Home, Gone } = await seedLists(userId, "Home", "Gone");
+  const { Theirs } = await seedLists(otherId, "Theirs");
+  await db.update(lists).set({ deletedAt: new Date(), deletionId: Gone }).where(eq(lists.id, Gone));
+
+  for (const id of [inbox.id, Home]) expect(await setListView(userId, { id, view: "board" })).toEqual({ ok: true });
+  for (const id of [Gone, Theirs, uuidv7()]) {
+    expect(await setListView(userId, { id, view: "board" })).toEqual({ ok: false, error: "not_found" });
+  }
+  expect(await setListView(userId, { id: Home, view: "table" })).toMatchObject({ error: "invalid", fields: ["view"] });
+  expect(await getListOverview(userId)).toMatchObject({ inbox: { view: "board" }, lists: [{ id: Home, view: "board" }] });
+  expect((await rowsOf(otherId)).map((row) => row.view)).toEqual(["list"]);
+});
+
 describe("the Inbox", () => {
   it("cannot be renamed, moved, put in a folder or used as a neighbour", async () => {
     const userId = await newUser();
@@ -292,5 +309,6 @@ describeIsolation(listsService, {
   getListOverview: listCase((fn, userId) => fn(userId)),
   createList: listCase((fn, userId, { listId }) => fn(userId, { id: listId, name: "Mine", folderId: null })),
   renameList: listCase((fn, userId, { listId }) => fn(userId, { id: listId, name: "Mine" })),
+  setListView: listCase((fn, userId, { listId }) => fn(userId, { id: listId, view: "board" })),
   moveList: listCase((fn, userId, { listId }) => fn(userId, { id: listId, folderId: null, target: { place: "end" } })),
 });
