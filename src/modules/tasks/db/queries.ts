@@ -49,6 +49,12 @@ export async function findTask(db: Db, userId: string, id: string): Promise<Task
   return row;
 }
 
+/** The same, with the counts of its subtasks. */
+export async function findListedTask(db: Db, userId: string, id: string): Promise<ListedTask | undefined> {
+  const [row] = await selectListed(db, userId).where(liveTask(userId, id));
+  return row;
+}
+
 export async function findTaskDetail(db: Db, userId: string, id: string): Promise<TaskDetail | undefined> {
   const parents = alias(tasks, "parents");
   const [row] = await db

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
+import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { createTestUsers, deleteTestUsers } from "@/test/auth";
 import { describeIsolation } from "@/test/tenancy";
@@ -55,7 +56,31 @@ function listCase<Fn>(call: (fn: Fn, otherUserId: string, listId: string) => Pro
   };
 }
 
+/** The owner has one list, in the trash or not. What the call answers and changes is checked by `describeIsolation`. */
+function trashCase<Fn>(isDeleted: boolean, call: (fn: Fn, tx: Db, otherUserId: string, listId: string) => Promise<unknown>) {
+  const id = uuidv7();
+  const name = `Secret ${id}`;
+  return {
+    seed: async (userId: string) => {
+      const deletion = isDeleted ? { deletedAt: new Date(), deletionId: id } : {};
+      await db.insert(lists).values({ id, userId, name, position: "a0", ...deletion });
+      return { markers: [id, name] };
+    },
+    call: (fn: Fn, otherUserId: string) => db.transaction((tx) => call(fn, tx, otherUserId, id)),
+    snapshot: rowsOf,
+  };
+}
+
+const now = new Date();
 describeIsolation(inTransaction, {
+  lockListAndInbox: trashCase(true, (fn, tx, userId, listId) => fn(tx, userId, listId)),
+  lockEveryList: trashCase(true, (fn, tx, userId) => fn(tx, userId)),
+  moveListToTrash: trashCase(false, (fn, tx, userId, listId) => fn(tx, userId, listId, now)),
+  takeListOutOfTrash: trashCase(true, (fn, tx, userId, listId) => fn(tx, userId, listId)),
+  deleteTrashedList: trashCase(true, (fn, tx, userId, listId) => fn(tx, userId, listId)),
+  deleteTrashedLists: trashCase(true, (fn, tx, userId) => fn(tx, userId)),
+  getTrashedLists: trashCase(true, (fn, tx, userId) => fn(tx, userId, undefined, 10)),
+  getListNames: trashCase(true, async (fn, tx, userId, listId) => [...(await fn(tx, userId, [listId]))]),
   hasList: listCase((fn, userId, listId) => fn(db, userId, listId)),
   lockLists: listCase((fn, userId, listId) => db.transaction((tx) => fn(tx, userId, [listId]))),
 });

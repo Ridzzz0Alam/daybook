@@ -37,7 +37,7 @@ that went with it share one `deletion_id`. So restoring means "everything with t
 shows rows whose `deletion_id` is their own id, and tasks deleted earlier keep theirs and are not touched.
 
 Deleting a list for good must not take those earlier tasks with it, although they still hold its `list_id`. In the same
-transaction, before the list row goes, they move to the end of the Inbox with `column_id` null, and stay in the trash.
+transaction, before the list row goes, they move to the top of the Inbox with `column_id` null, and stay in the trash.
 A subtask among them whose parent is being deleted for good also gets `parent_id` null.
 
 **Search (ADR 0011).** Postgres full-text search on a generated column, with title words weighted above notes.
