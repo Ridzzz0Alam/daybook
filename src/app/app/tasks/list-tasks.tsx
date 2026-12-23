@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { List, ListOverview } from "@/modules/lists/domain/lists";
+import type { Tag } from "@/modules/tags/domain/tags";
 import { ChevronIcon } from "../shell/icons";
 import { insetFocusRing } from "../shell/styles";
 import { Failures } from "./failures";
@@ -23,10 +24,12 @@ import { useTaskChanges } from "./use-task-changes";
 export function ListTasks({
   list,
   overview,
+  tags,
   snapshot,
 }: {
   list: List;
   overview: ListOverview;
+  tags: Tag[];
   snapshot: ListSnapshot;
 }) {
   const view = useTaskView(snapshot);
@@ -35,6 +38,7 @@ export function ListTasks({
   const morePages = { open: usePages(view, list.id, "open"), completed: usePages(view, list.id, "completed") };
   const [showCompleted, setShowCompleted] = useState(false);
   const [moving, setMoving] = useState<StoredTask | null>(null);
+  const { root, heading, openId, isCovered, openTask, openRow, closeTask, leaveRow, remove } = useOpenTask(view, scope);
 
   const open = openTasks(view, list.id);
   const completed = completedTasks(view, list.id);
@@ -42,21 +46,20 @@ export function ListTasks({
   const openCount = morePages.open.status === "end" ? open.length : (counts?.openCount ?? 0);
   const completedCount = morePages.completed.status === "end" ? completed.length : (counts?.completedCount ?? 0);
 
-  const { openId, isCovered, root, heading, openTask, openRow, closeTask, leaveRow, remove } = useOpenTask(
-    view,
-    scope,
-    (task) => (task.completedAt ? completed : open),
-  );
   const stepActions = useStepActions(open, openCount, changes.moveTask);
 
+  const rowsWith = (task: StoredTask) => (task.completedAt ? completed : open);
+
   const rowProps = {
+    tags,
     openId,
     actionsFor: (task: StoredTask) => [
       ...(task.completedAt ? [] : stepActions(task)),
       { label: "Move to list…", onSelect: () => setMoving(task) },
-      { label: "Delete", onSelect: () => remove(task) },
+      { label: "Delete", onSelect: () => remove(task, rowsWith(task)) },
     ],
-    onToggle: (task: StoredTask, done: boolean) => leaveRow(task, "checkbox", () => changes.setCompleted(task, done)),
+    onToggle: (task: StoredTask, done: boolean) =>
+      leaveRow(task, rowsWith(task), "checkbox", () => changes.setCompleted(task, done)),
     onOpen: openRow,
   };
 
@@ -126,10 +129,11 @@ export function ListTasks({
           taskId={openId}
           view={view}
           overview={overview}
+          tags={tags}
           listScope={scope}
           isCovering={isCovered}
           onOpen={openTask}
-          onDelete={remove}
+          onDelete={(task) => remove(task, rowsWith(task))}
           onClose={closeTask}
         />
       ) : null}
@@ -138,7 +142,7 @@ export function ListTasks({
           task={moving}
           overview={overview}
           onMove={(target) =>
-            leaveRow(moving, "title", () => {
+            leaveRow(moving, rowsWith(moving), "title", () => {
               setMoving(null);
               void changes.moveToList(moving, target);
             })

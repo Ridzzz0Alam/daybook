@@ -187,6 +187,20 @@ test("a late answer does not replace the results of a newer search", async ({ pa
   await expect(rows(page)).toHaveText([/^Team lunch/]);
 });
 
+test("shows tags on the results, and puts one on a task", async ({ page, signedInUser }) => {
+  await seedTasks(signedInUser.id);
+  await openSearch(page);
+  await field(page).fill("café");
+  await result(page, "Find a café").click();
+  await detail(page).getByRole("combobox", { name: "Add tag" }).fill("food");
+  await page.keyboard.press("Enter");
+  await expect(detail(page).getByRole("list", { name: "Tags of this task" }).getByRole("listitem")).toHaveCount(1);
+  await expect(rows(page).filter({ hasText: "Find a café" })).toHaveText(/^Find a caféSubtask of Trip · Inbox.*#food/);
+  await waitForSaves(page);
+  await page.reload();
+  await expect(rows(page).filter({ hasText: "#food" })).toHaveText([/^Find a café/]);
+});
+
 test("finds a task that was added just now", async ({ page }) => {
   await addTasks(page, "Fresh bread");
   await openSearch(page);

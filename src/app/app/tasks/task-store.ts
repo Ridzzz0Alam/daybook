@@ -9,7 +9,7 @@ export type TaskView = TaskState & { failures: readonly Failure[] };
 
 export type Outcome = SaveResult["status"] | "failed";
 
-const EMPTY: TaskView = { tasks: new Map(), lists: new Map(), failures: [] };
+const EMPTY: TaskView = { tasks: new Map(), lists: new Map(), tags: new Map(), failures: [] };
 
 /** A page that the server rendered does not say when it read the database. It may be this much older than a change. */
 const RECENT_MS = 10_000;

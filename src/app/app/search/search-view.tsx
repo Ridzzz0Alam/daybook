@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
+import type { Tag } from "@/modules/tags/domain/tags";
 import { secondaryButton } from "../shell/styles";
 import { changeAddress } from "../tasks/address";
 import { Failures } from "../tasks/failures";
@@ -21,7 +22,7 @@ import { useSearch } from "./use-search";
 const SCOPE = "search";
 
 /** The search page: the field, what it finds in every list, and the open task beside that (over it on small screens). */
-export function SearchView({ overview, version }: { overview: ListOverview; version: string }) {
+export function SearchView({ overview, tags, version }: { overview: ListOverview; tags: Tag[]; version: string }) {
   const view = useKnownTasks();
   const query = (useSearchParams().get("q") ?? "").trim();
   const { status, matches, more, again } = useSearch(query, version);
@@ -30,11 +31,7 @@ export function SearchView({ overview, version }: { overview: ListOverview; vers
 
   // A deleted task is not in the store, and is again after an undo. So it comes back to its place here by itself.
   const found = [...matches.keys()].flatMap((id) => view.tasks.get(id) ?? []);
-  const { openId, isCovered, root, heading, openTask, openRow, closeTask, remove } = useOpenTask(
-    view,
-    SCOPE,
-    () => found,
-  );
+  const { root, heading, openId, isCovered, openTask, openRow, closeTask, remove } = useOpenTask(view, SCOPE);
 
   const contextOf = (task: StoredTask) =>
     [
@@ -95,11 +92,12 @@ export function SearchView({ overview, version }: { overview: ListOverview; vers
             total={more.status === "end" ? found.length : -1}
             more={more}
             className=""
+            tags={tags}
             openId={openId}
             contextOf={contextOf}
             actionsFor={(task) => [
               ...(task.parentId ? [] : [{ label: "Move to list…", onSelect: () => setMoving(task) }]),
-              { label: "Delete", onSelect: () => remove(task) },
+              { label: "Delete", onSelect: () => remove(task, found) },
             ]}
             onToggle={changes.setCompleted}
             onOpen={openRow}
@@ -112,10 +110,11 @@ export function SearchView({ overview, version }: { overview: ListOverview; vers
           taskId={openId}
           view={view}
           overview={overview}
+          tags={tags}
           listScope={SCOPE}
           isCovering={isCovered}
           onOpen={openTask}
-          onDelete={remove}
+          onDelete={(task) => remove(task, found)}
           onClose={closeTask}
         />
       ) : null}

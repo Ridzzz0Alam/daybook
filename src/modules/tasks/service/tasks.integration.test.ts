@@ -40,7 +40,16 @@ describe("createTask", () => {
 
     expect(result).toEqual({
       ok: true,
-      task: { id, listId, parentId: null, title: "A", priority: 0, position: expect.any(String), completedAt: null },
+      task: {
+        id,
+        listId,
+        parentId: null,
+        title: "A",
+        priority: 0,
+        position: expect.any(String),
+        completedAt: null,
+        tagIds: [],
+      },
     });
     expect(await orderOf(userId)).toBe("BA");
   });

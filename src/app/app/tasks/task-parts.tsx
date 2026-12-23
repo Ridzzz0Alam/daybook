@@ -18,12 +18,12 @@ const boxColours = {
   3: "border-priority-high-ink",
 };
 
-const pill = "shrink-0 rounded-full px-2 py-0.5 text-xs";
+export const pill = "rounded-full px-2 py-0.5 text-xs";
 
 export function PriorityPill({ priority }: { priority: Priority }) {
   if (priority === 0) return null;
   return (
-    <span className={`${pill} font-medium ${pillColours[priority]}`}>
+    <span className={`shrink-0 ${pill} font-medium ${pillColours[priority]}`}>
       <span className="sr-only">Priority: </span>
       {PRIORITY_NAMES[priority]}
     </span>
@@ -33,7 +33,7 @@ export function PriorityPill({ priority }: { priority: Priority }) {
 export function SubtaskProgress({ completed, total }: { completed: number; total: number }) {
   if (total === 0) return null;
   return (
-    <span className={`${pill} bg-surface-active text-ink-secondary tabular-nums`}>
+    <span className={`shrink-0 ${pill} bg-surface-active text-ink-secondary tabular-nums`}>
       <span aria-hidden="true">
         {completed}/{total}
       </span>
