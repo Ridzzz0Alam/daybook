@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T10 and 003-T11, in parallel (Claude Code, one session and one worktree for each). Rules in the
+- **Active task:** 003-T11 (Claude Code, in its own worktree), then 003-T11a and 003-T12. Rules in the
   handoff "003-T8, approved for merge".
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
@@ -32,6 +32,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-23, Claude Opus 5.6, task 003-T10, approved for merge
+- Gemini Neon looked at the merge commit `b937d1f`: approved, no findings. The human approved the new queries before (rule 4) and asked for
+  the merge. CI passed on `b937d1f`, with all 115 e2e. T10 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. T11 takes `main` in with a merge. The entry
+  below says what changed in `use-open-task.ts` and `task-row.tsx`; `task-rows.tsx` now has two row heights. Then T11a, before T12.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T10, `main` with T9 merged in, ready for a second look
 - Gemini Neon reviewed `d67e803`: approved, no findings. The human read `src/modules/tasks/db/search-queries.ts` and approved it (rule 4).

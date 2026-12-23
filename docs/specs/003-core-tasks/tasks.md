@@ -92,7 +92,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests, with names that differ only in case; e2e for adding, opening and deleting a tag.
   - Depends on: T8.
 
-- [ ] **T10: Search**
+- [x] **T10: Search**
   - Do: turning input into a query, the search service, and the search page.
   - Acceptance: the spec's "Search" criteria.
   - Test: unit tests for the input cases in plan.md, "Risks"; integration tests for accents, prefixes, title before
