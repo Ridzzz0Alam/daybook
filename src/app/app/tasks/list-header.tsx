@@ -1,6 +1,6 @@
 "use client";
 
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { Folder, List } from "@/modules/lists/domain/lists";
 import * as actions from "../lists/actions";
 import { ActionMenu } from "../shell/action-menu";
@@ -14,10 +14,13 @@ export function ListHeader({
   list,
   folders,
   headingRef,
+  children,
 }: {
   list: List;
   folders: Folder[];
   headingRef: Ref<HTMLHeadingElement>;
+  /** Goes between the name and the menu. */
+  children: ReactNode;
 }) {
   const { editing, error, busy, open, close, run } = useChanges();
   const { deleteList } = useDelete();
@@ -49,6 +52,7 @@ export function ListHeader({
       <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight outline-none">
         {list.name}
       </h1>
+      {children}
       {list.isInbox ? null : (
         <ActionMenu
           id={menuId}

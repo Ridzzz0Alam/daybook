@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
-import { hasList } from "@/modules/lists/service/in-transaction";
+import { hasColumn, hasList } from "@/modules/lists/service/in-transaction";
 import { hasTag } from "@/modules/tags/service/in-transaction";
 import {
   countCompleted,
@@ -33,7 +33,11 @@ export type TaggedCursor = z.infer<typeof taggedCursorSchema>;
 /** `next` is `null` on the last page. */
 export type TaskPage<Cursor> = { tasks: ListedTask[]; next: Cursor | null };
 
-const openPageSchema = z.object({ listId: z.uuidv7(), after: openCursorSchema.optional() });
+const openPageSchema = z.object({
+  listId: z.uuidv7(),
+  columnId: z.uuidv7().nullable().optional(),
+  after: openCursorSchema.optional(),
+});
 const completedPageSchema = z.object({ listId: z.uuidv7(), after: completedCursorSchema.optional() });
 const taggedPageSchema = z.object({ tagId: z.uuidv7(), after: taggedCursorSchema.optional() });
 const listSchema = z.object({ listId: z.uuidv7() });
@@ -47,18 +51,22 @@ function toPage<Cursor>(rows: ListedTask[], cursorOf: (last: ListedTask) => Curs
   return { tasks, next: rows.length > PAGE_SIZE && last ? cursorOf(last) : null };
 }
 
-/** Open tasks of a list, in the user's order, without subtasks. */
+/**
+ * Open tasks of a list, in the user's order, without subtasks. With `columnId`, only those in that column of its board,
+ * or in no column for `null`.
+ */
 export async function getOpenTasks(userId: string, input: unknown): Promise<ServiceResult<TaskPage<OpenCursor>>> {
   const parsed = openPageSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  const { listId, after } = parsed.data;
+  const { listId, columnId, after } = parsed.data;
 
   const db = getDb();
-  const [listExists, rows] = await Promise.all([
+  const [listExists, columnExists, rows] = await Promise.all([
     hasList(db, userId, listId),
-    findOpenTasks(db, userId, listId, after, PAGE_SIZE + 1),
+    columnId ? hasColumn(db, userId, listId, columnId) : true,
+    findOpenTasks(db, userId, { listId, columnId }, after, PAGE_SIZE + 1),
   ]);
-  if (!listExists) return notFound;
+  if (!listExists || !columnExists) return notFound;
   return { ok: true, ...toPage(rows, ({ position, id }) => ({ position, id })) };
 }
 

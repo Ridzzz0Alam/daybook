@@ -2,10 +2,10 @@ import type { SensorAPI, SnapDragActions } from "@hello-pangea/dnd";
 import { useEffect } from "react";
 
 /** Would scroll the page or leave the handle in the middle of a drag. */
-const BLOCKED_KEYS = new Set(["Tab", "PageUp", "PageDown", "Home", "End", "ArrowLeft", "ArrowRight"]);
+export const BLOCKED_KEYS = new Set(["Tab", "PageUp", "PageDown", "Home", "End", "ArrowLeft", "ArrowRight"]);
 
 /** Any of these ends a drag by keyboard. */
-const CANCELLING_EVENTS = ["mousedown", "touchstart", "click", "wheel", "resize"] as const;
+export const CANCELLING_EVENTS = ["mousedown", "touchstart", "click", "wheel", "resize"] as const;
 
 /**
  * Dragging by keyboard: Space picks up, the arrow keys move, Space or Enter drops, Escape cancels. The library's own

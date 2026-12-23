@@ -24,6 +24,7 @@ describe.each([
   ["markCompleted", actions.markCompleted, tasks.completeTask, { id }, { ok: true }, undefined],
   ["markOpen", actions.markOpen, tasks.reopenTask, { id }, { ok: true }, undefined],
   ["changeTaskPlace", actions.changeTaskPlace, tasks.moveTask, { id, target: { place: "after", id: "n" } }, { ok: true, position: "a2" }, "a2"],
+  ["changeTaskPlace to a column", actions.changeTaskPlace, tasks.moveTask, { id, columnId: "c" }, { ok: true, position: "a1" }, "a1"],
   ["changeTaskList", actions.changeTaskList, tasks.moveTaskToList, { id, listId: "l" }, { ok: true, position: "a2" }, "a2"],
   ["putTagOnTask", actions.putTagOnTask, taskTags.addTagToTask, { id, tagId: "t" }, { ok: true }, undefined],
   ["takeTagOffTask", actions.takeTagOffTask, taskTags.removeTagFromTask, { id, tagId: "t" }, { ok: true }, undefined],

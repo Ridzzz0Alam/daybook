@@ -18,9 +18,16 @@ export function stepTarget(ids: string[], id: string, direction: Direction): Nei
 export function dropTarget(ids: string[], id: string, index: number): NeighbourTarget | null {
   const from = ids.indexOf(id);
   if (from === -1 || from === index) return null;
-  const others = ids.filter((other) => other !== id);
-  const above = others[index - 1];
+  return insertTarget(
+    ids.filter((other) => other !== id),
+    index,
+  );
+}
+
+/** Where an item from elsewhere goes when it is dropped at `index` among `ids`, or `null` if there are none. */
+export function insertTarget(ids: string[], index: number): NeighbourTarget | null {
+  const above = ids[index - 1];
   if (above) return { place: "after", id: above };
-  const [first] = others;
+  const [first] = ids;
   return first ? { place: "before", id: first } : null;
 }

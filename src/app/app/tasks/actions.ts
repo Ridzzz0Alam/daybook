@@ -30,7 +30,13 @@ const positionOf = <Data extends { task: { position: string } }>(
   result: ServiceResult<Data>,
 ): ServiceResult<{ position: string }> => (result.ok ? { ok: true, position: result.task.position } : result);
 
-export async function addTask(input: { id: string; listId: string; title: string }): Promise<SaveResult> {
+export async function addTask(input: {
+  id: string;
+  listId: string;
+  title: string;
+  columnId?: string | null;
+  place?: "start" | "end";
+}): Promise<SaveResult> {
   return save(async (userId) => positionOf(await createTask(userId, input)));
 }
 
@@ -55,7 +61,11 @@ export async function markOpen(input: { id: string }): Promise<SaveResult> {
   return save((userId) => reopenTask(userId, input));
 }
 
-export async function changeTaskPlace(input: { id: string; target: MoveTarget }): Promise<SaveResult> {
+export async function changeTaskPlace(input: {
+  id: string;
+  target?: MoveTarget;
+  columnId?: string | null;
+}): Promise<SaveResult> {
   return save((userId) => moveTask(userId, input));
 }
 

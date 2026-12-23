@@ -1,6 +1,8 @@
 import type { ListedTask, Task, TaskDetail } from "@/modules/tasks/domain/tasks";
+import type { ColumnStart } from "@/modules/tasks/service/board";
 import type { CompletedCursor, OpenCursor, TaggedCursor, TaskPage } from "@/modules/tasks/service/task-pages";
 import {
+  type ColumnState,
   compareCompleted,
   compareOpen,
   compareTagged,
@@ -20,13 +22,24 @@ export type ListSnapshot = {
   completedCount: number;
 };
 
+/** What the server sends along with a list that shows as a board. `columns` leaves out those without open tasks. */
+export type BoardSnapshot = {
+  kind: "board";
+  listId: string;
+  /** Every column in order, starting with `null` for "No column". */
+  columnIds: (string | null)[];
+  columns: ColumnStart[];
+  openCount: number;
+  completedCount: number;
+};
+
 /** What the server sends along with the page of a tag. */
 export type TagSnapshot = { kind: "tag"; tagId: string; page: TaskPage<TaggedCursor>; count: number };
 
 /** The open tasks of every list, for the sidebar. */
 export type CountsSnapshot = { kind: "counts"; open: Record<string, number> };
 
-export type Snapshot = ListSnapshot | TagSnapshot | CountsSnapshot;
+export type Snapshot = ListSnapshot | BoardSnapshot | TagSnapshot | CountsSnapshot;
 
 /** Whether what the browser has of this task is newer than what is coming in. */
 type IsNewer = (task: { id: string; parentId: string | null }) => boolean;
@@ -93,6 +106,62 @@ export function receiveOpenPage(
   };
 }
 
+function withColumn(state: TaskState, listId: string, columnId: string | null, change: Partial<ColumnState>) {
+  const columns = state.lists.get(listId)?.columns;
+  const column = { count: 0, next: null, ...columns?.get(columnId), ...change };
+  return withList(state, listId, { columns: new Map(columns).set(columnId, column) });
+}
+
+/** A page of one column of a board. */
+export function receiveColumnPage(
+  state: TaskState,
+  listId: string,
+  columnId: string | null,
+  after: OpenCursor | undefined,
+  { tasks, next }: TaskPage<OpenCursor>,
+  isNewer = NOTHING_NEWER,
+): TaskState {
+  const isInRange = (task: StoredTask) =>
+    task.listId === listId &&
+    task.parentId === null &&
+    task.columnId === columnId &&
+    !isCompleted(task) &&
+    (!after || compareOpen(task, after) > 0) &&
+    (!next || compareOpen(task, next) <= 0);
+  const known = state.lists.get(listId)?.columns?.get(columnId)?.next;
+  return {
+    ...state,
+    tasks: mergePage(state, tasks, isInRange, isNewer),
+    lists: withColumn(state, listId, columnId, { next: furthest(known, next, compareOpen) }),
+  };
+}
+
+/** Takes in the start of every column. Tasks of a column that was deleted are in none. */
+function receiveBoard(state: TaskState, snapshot: BoardSnapshot, isNewer?: IsNewer): TaskState {
+  const { listId, columnIds, openCount, completedCount } = snapshot;
+  const known = state.lists.get(listId);
+  const tasks = new Map(state.tasks);
+  for (const task of state.tasks.values()) {
+    if (task.listId === listId && !columnIds.includes(task.columnId)) tasks.set(task.id, { ...task, columnId: null });
+  }
+  // Tasks change column when one is deleted, and only the server knows which. So then nothing is known about columns.
+  const hasSameColumns = known?.columns?.size === columnIds.length && columnIds.every((id) => known.columns?.has(id));
+  const start: TaskState = {
+    ...state,
+    tasks,
+    lists: withList(state, listId, {
+      columns: hasSameColumns ? known.columns : new Map(),
+      ...(isNewer && known?.columns ? {} : { openCount, completedCount }),
+    }),
+  };
+  return columnIds.reduce((current, columnId) => {
+    const column = snapshot.columns.find((other) => other.columnId === columnId) ?? { count: 0, tasks: [], next: null };
+    const next = receiveColumnPage(current, listId, columnId, undefined, column, isNewer);
+    if (isNewer && hasSameColumns) return next;
+    return { ...next, lists: withColumn(next, listId, columnId, { count: column.count }) };
+  }, start);
+}
+
 export function receiveCompletedPage(
   state: TaskState,
   listId: string,
@@ -142,6 +211,7 @@ export function receiveSnapshot(state: TaskState, snapshot: Snapshot, isNewer?: 
     }
     return { ...state, lists };
   }
+  if (snapshot.kind === "board") return receiveBoard(state, snapshot, isNewer);
   if (snapshot.kind === "tag") {
     const { tagId, page, count } = snapshot;
     const next = receiveTaggedPage(state, tagId, undefined, page, isNewer);

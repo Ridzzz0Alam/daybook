@@ -2,7 +2,7 @@
 
 Each task is finishable in one agent session. Tick when merged.
 
-Order of work: (T0, T1 in parallel) → T2 → T3 → T4 → T5 → T6 → T7 → T8 → (T9, T10, T11 in parallel) → T11a → T12.
+Order of work: (T0, T1 in parallel) → T2 → T3 → T4 → T5 → T6 → T7 → T8 → (T9, T10, T11 in parallel) → T11a → T11b → T12.
 T0 part A must be merged before T5, and part B before T8.
 
 Unless a task says otherwise: **Owner** is Claude Code, **Reviewers** are Claude Code (self-check), then Gemini Neon.
@@ -99,7 +99,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
     notes, subtasks and trash; e2e for one search.
   - Depends on: T8.
 
-- [ ] **T11: Board view**
+- [x] **T11: Board view**
   - Do: columns (add, rename, reorder, delete), the board, dragging between columns, and remembering the view.
   - Acceptance: the spec's "List view and board view" criteria.
   - Test: integration tests for column and position saved together, and for deleting a column; e2e by mouse and keyboard.
@@ -113,10 +113,20 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests for these cases.
   - Depends on: T9, T10, T11 merged.
 
+- [ ] **T11b: Fewer and faster browser tests** (asked for by the human: they take most of CI's time)
+  - Reviewers: also the human approves the list of tests to drop, before any is removed
+  - Do: record how long each e2e test takes in CI. List the tests to drop, to run at one size only, or to move to a unit or
+    integration test, each with the test that still covers it. Layout, dragging and the main path of each feature keep both sizes.
+    After the approval, make the changes. Measure two workers in each CI job, and keep them only if no test gets flaky.
+  - Acceptance: every criterion in spec.md that a test covers today is still covered; CI's e2e time before and after is in the handoff.
+    No unit or integration test is removed.
+  - Test: the full e2e run passes in CI three times in a row, without retries.
+  - Depends on: T11 merged.
+
 - [ ] **T12: Proof with 10,000 tasks**
   - Do: the seed script; `EXPLAIN ANALYZE` for every query the spec names, saved in `docs/specs/003-core-tasks/speed.md`;
     frame times while dragging in the 5,000-task list. Fix what misses its target.
   - Acceptance: the spec's "Speed with 10,000 tasks" criteria. Then check every criterion and close the spec.
   - Test: an integration test that the named queries use their index; a unit test that the seed script refuses any
     database but `test`; frame times recorded by hand.
-  - Depends on: T9, T10, T11, T11a.
+  - Depends on: T9, T10, T11, T11a, T11b.

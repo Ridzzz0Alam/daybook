@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type Db, getDb } from "@/lib/db/client";
 import { moveTargetSchema } from "@/lib/db/ordering";
 import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
-import { lockLists } from "@/modules/lists/service/in-transaction";
+import { hasColumn, lockLists } from "@/modules/lists/service/in-transaction";
 import {
   completeOpenSubtasks,
   completeOpenTask,
@@ -16,7 +16,14 @@ import {
 } from "../db/queries";
 import { notesSchema, prioritySchema, type Task, titleSchema } from "../domain/tasks";
 
-const createSchema = z.object({ id: z.uuidv7(), listId: z.uuidv7(), title: titleSchema });
+const columnSchema = z.uuidv7().nullable();
+const createSchema = z.object({
+  id: z.uuidv7(),
+  listId: z.uuidv7(),
+  title: titleSchema,
+  columnId: columnSchema.default(null),
+  place: z.enum(["start", "end"]).default("start"),
+});
 const createSubtaskSchema = z.object({ id: z.uuidv7(), parentId: z.uuidv7(), title: titleSchema });
 const editSchema = z
   .object({
@@ -27,7 +34,9 @@ const editSchema = z
   })
   .refine(({ title, notes, priority }) => title !== undefined || notes !== undefined || priority !== undefined);
 const idSchema = z.object({ id: z.uuidv7() });
-const moveSchema = z.object({ id: z.uuidv7(), target: moveTargetSchema });
+const moveSchema = z
+  .object({ id: z.uuidv7(), target: moveTargetSchema.optional(), columnId: columnSchema.optional() })
+  .refine(({ target, columnId }) => target !== undefined || columnId !== undefined);
 const moveToListSchema = z.object({ id: z.uuidv7(), listId: z.uuidv7() });
 
 /**
@@ -55,16 +64,17 @@ async function withLockedTask<Data extends object>(
   }
 }
 
-/** Adds a task at the top of a list. The id comes from the client, so sending the same request twice adds one task. */
+/** Adds a task at the top of a list or, as a board does, at its end and in a column. The id comes from the client, so sending the same request twice adds one task. */
 export async function createTask(userId: string, input: unknown): Promise<ServiceResult<{ task: Task }>> {
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  const { id, listId, title } = parsed.data;
+  const { id, listId, title, columnId, place } = parsed.data;
 
   return getDb().transaction(async (tx) => {
     if (!(await lockLists(tx, userId, [listId]))) return notFound;
-    const position = await findTaskPosition(tx, userId, { listId, parentId: null }, { place: "start" });
-    return position ? addTask(tx, userId, { id, listId, parentId: null, title, position }) : notFound;
+    if (columnId && !(await hasColumn(tx, userId, listId, columnId))) return notFound;
+    const position = await findTaskPosition(tx, userId, { listId, parentId: null }, { place });
+    return position ? addTask(tx, userId, { id, listId, parentId: null, columnId, title, position }) : notFound;
   });
 }
 
@@ -123,16 +133,22 @@ export async function reopenTask(userId: string, input: unknown): Promise<Servic
   return (await reopenTaskRow(getDb(), userId, parsed.data.id)) ? { ok: true } : notFound;
 }
 
-/** Moves a task within its list, or a subtask within its parent. Writes one row. */
+/**
+ * Moves a task within its list, or a subtask within its parent. With `columnId`, the task also goes to that column of its
+ * list's board, or to none for `null`; without a `target` it then keeps its place. Writes one row.
+ */
 export async function moveTask(userId: string, input: unknown): Promise<ServiceResult<{ position: string }>> {
   const parsed = moveSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  const { id, target } = parsed.data;
+  const { id, target, columnId } = parsed.data;
 
   return withLockedTask(userId, id, async (tx, task) => {
-    const position = await findTaskPosition(tx, userId, task, target, id);
+    if (columnId !== undefined && task.parentId) return notFound;
+    // The lock keeps the column from being deleted before the task is in it.
+    if (columnId && !(await hasColumn(tx, userId, task.listId, columnId))) return notFound;
+    const position = target ? await findTaskPosition(tx, userId, task, target, id) : task.position;
     if (!position) return notFound;
-    return (await updateTask(tx, userId, id, { position })) ? { ok: true, position } : notFound;
+    return (await updateTask(tx, userId, id, { position, columnId })) ? { ok: true, position } : notFound;
   });
 }
 

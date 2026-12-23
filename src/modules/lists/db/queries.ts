@@ -99,6 +99,12 @@ export async function updateList(
   return rows.length > 0;
 }
 
+/** Unlike other changes to a list, this one is for the Inbox too. */
+export async function updateListView(db: Db, userId: string, id: string, view: List["view"]): Promise<boolean> {
+  const rows = await db.update(lists).set({ view }).where(liveLists(userId, [id])).returning({ id: lists.id });
+  return rows.length > 0;
+}
+
 /** The key for a place among the user's lists. All folders share one order, so changing folder cannot cause a clash. */
 export function findListPosition(tx: Db, userId: string, target: MoveTarget, movingId?: string) {
   return findPosition(

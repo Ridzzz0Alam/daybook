@@ -6,12 +6,17 @@ import type { NeighbourTarget } from "../shell/neighbours";
 /** `notes` is there once the task's details were loaded. Subtasks are tasks too, with a `parentId`. */
 export type StoredTask = ListedTask & { notes?: string; parentTitle?: string | null };
 
+/** The same for one column of a list's board. */
+export type ColumnState = { count: number; next: OpenCursor | null };
+
 /** The cursors say up to where the browser knows a list: `undefined` nothing yet, `null` all of it. */
 export type ListState = {
   openCount: number;
   completedCount: number;
   openNext?: OpenCursor | null;
   completedNext?: CompletedCursor | null;
+  /** By column id, with `null` for the tasks in none. Only there once the list was shown as a board. */
+  columns?: ReadonlyMap<string | null, ColumnState>;
 };
 
 /** The same for the tasks of a tag. A tag is only here once its page was opened. */
@@ -59,6 +64,15 @@ export function openTasks(state: TaskState, listId: string): StoredTask[] {
     .sort(compareOpen);
 }
 
+/**
+ * The open tasks in a column, or in none for `null`. Unlike a list, it also shows what comes after the loaded pages, so
+ * that a task added at the end of a long column is there. The pages in between fill the gap when it comes into view.
+ */
+export const columnTasks = (state: TaskState, listId: string, columnId: string | null): StoredTask[] =>
+  ownTasks(state, listId)
+    .filter((task) => !isCompleted(task) && task.columnId === columnId)
+    .sort(compareOpen);
+
 /** Before the first page is there, these are the ones completed just now: they need not wait for the server. */
 export function completedTasks(state: TaskState, listId: string): CompletedTask[] {
   const next = state.lists.get(listId)?.completedNext;
@@ -80,7 +94,10 @@ export function taggedTasks(state: TaskState, tagId: string): StoredTask[] {
 export const subtasksOf = (state: TaskState, parentId: string): StoredTask[] =>
   [...state.tasks.values()].filter((task) => task.parentId === parentId).sort(compareOpen);
 
-/** Puts a task in place of what was there, or takes it away, and keeps the counts of its tags and its list or parent right. */
+/**
+ * Puts a task in place of what was there, or takes it away, and keeps the counts of its tags and its list, column or
+ * parent right.
+ */
 function put(state: TaskState, id: string, after: StoredTask | undefined): TaskState {
   const before = state.tasks.get(id);
   const tasks = new Map(state.tasks);
@@ -105,7 +122,11 @@ function put(state: TaskState, id: string, after: StoredTask | undefined): TaskS
     const list = lists.get(task.listId);
     if (!list) return;
     const field = isCompleted(task) ? "completedCount" : "openCount";
-    lists.set(task.listId, { ...list, [field]: list[field] + step });
+    const column = isCompleted(task) ? undefined : list.columns?.get(task.columnId);
+    const columns = column
+      ? new Map(list.columns).set(task.columnId, { ...column, count: column.count + step })
+      : list.columns;
+    lists.set(task.listId, { ...list, columns, [field]: list[field] + step });
   };
   if (after) tasks.set(id, after);
   else tasks.delete(id);
@@ -120,9 +141,16 @@ function firstPosition(state: TaskState, listId: string): string {
   return generateKeyBetween(null, first?.position ?? null);
 }
 
+/** A place after every task of a list that the browser knows. */
+function lastPosition(state: TaskState, listId: string): string {
+  const last = ownTasks(state, listId).sort(compareOpen).at(-1);
+  return generateKeyBetween(last?.position ?? null, null);
+}
+
 type NewTask = { id: string; title: string };
 
 const blank = {
+  columnId: null,
   priority: 0,
   completedAt: null,
   tagIds: [] as string[],
@@ -131,7 +159,8 @@ const blank = {
   notes: "",
 } as const;
 
-export const addingTask = (listId: string, task: NewTask): Change => ({
+/** Adds a task at the top of a list or, with `columnId`, at the end of a column of its board (`null` is "No column"). */
+export const addingTask = (listId: string, task: NewTask, columnId?: string | null): Change => ({
   id: task.id,
   apply: (state) =>
     state.tasks.has(task.id)
@@ -140,9 +169,10 @@ export const addingTask = (listId: string, task: NewTask): Change => ({
           ...blank,
           ...task,
           listId,
+          columnId: columnId ?? null,
           parentId: null,
           parentTitle: null,
-          position: firstPosition(state, listId),
+          position: columnId === undefined ? firstPosition(state, listId) : lastPosition(state, listId),
         }),
 });
 
@@ -219,18 +249,25 @@ function positionNextTo(state: TaskState, task: StoredTask, target: NeighbourTar
   return isThere ? undefined : generateKeyBetween(low, high);
 }
 
-/** Moves a task next to another one with the same list and parent. */
-export const moving = (id: string, target: NeighbourTarget): Change => ({
+/**
+ * Moves a task next to another one with the same list and parent. With `columnId`, also to that column of the board;
+ * without a `target` it keeps its place in the list.
+ */
+export const moving = (id: string, target: NeighbourTarget | undefined, columnId?: string | null): Change => ({
   id,
   apply: (state) => {
     const task = state.tasks.get(id);
-    const position = task && positionNextTo(state, task, target);
-    if (!task || position === undefined) return state;
-    const moved = { ...task, position };
+    if (!task) return state;
+    const position = (target && positionNextTo(state, task, target)) ?? task.position;
+    const moved = { ...task, position, columnId: columnId === undefined ? task.columnId : columnId };
+    if (moved.position === task.position && moved.columnId === task.columnId) return state;
     const next = put(state, id, moved);
     const cursor = task.parentId ? null : state.lists.get(task.listId)?.openNext;
-    // Moved after the last task that the browser knows. Nothing is between the two, so it knows the list up to here.
-    return cursor && compareOpen(moved, cursor) > 0 ? withOpenNext(next, moved) : next;
+    const neighbour = target && state.tasks.get(target.id);
+    // Moved after the last task that the browser knows. Nothing is between the two, so it knows the list up to here. A
+    // board also shows tasks further down, and next to one of those there may be others.
+    const isNextToKnown = cursor && neighbour && compareOpen(neighbour, cursor) <= 0;
+    return isNextToKnown && compareOpen(moved, cursor) > 0 ? withOpenNext(next, moved) : next;
   },
 });
 
@@ -246,7 +283,7 @@ export const movingToList = (id: string, listId: string): Change => ({
   apply: (state) => {
     const task = state.tasks.get(id);
     if (!task || task.listId === listId) return state;
-    const moved = put(state, id, { ...task, listId, position: firstPosition(state, listId) });
+    const moved = put(state, id, { ...task, listId, columnId: null, position: firstPosition(state, listId) });
     return subtasksOf(state, id).reduce((next, subtask) => put(next, subtask.id, { ...subtask, listId }), moved);
   },
 });

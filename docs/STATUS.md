@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active task:** 003-T11 (Claude Code, in its own worktree), then 003-T11a and 003-T12. Rules in the
-  handoff "003-T8, approved for merge".
+- **Active task:** 003-T11a (Claude Code), then 003-T11b and 003-T12.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -33,6 +32,23 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-23, Claude Opus 5.6, task 003-T11, approved for merge
+- CI passed on `bff00ef` with all 134 e2e; the three jobs took 11.2, 9.7 and 6.4 minutes (limit 15). Gemini Neon's review and the human's approval
+  (rule 4) are in the entry below. T11 ticked.
+- Tests added: none (docs only).
+- Next step: after the merge, check CI on `main` and that production's `/api/health` answers 200. Then T11a, which has a migration (rule 4).
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T11, reviewed, `main` with three e2e jobs merged in, waiting for CI
+- Gemini Neon reviewed `7ead6d6`: approved, with two optional nits. Both applied, one commit each: `2ddff6c` (a key for the column without an id)
+  and `83ec8e6` (`CSS.escape` in `use-key-moves.ts`). They only apply that review, so no new review is needed (rule 6).
+- The human read `board-queries.ts` and `column-queries.ts` (rule 4) and approved the merge once CI is green.
+- `main` at `eac4678` is merged in: CI, README and this log only, both sides kept. No app code changed by it.
+- New task T11b, asked for by the human: fewer and faster browser tests, after T11a and before T12.
+- Tests added: none. After the nits, lint, typecheck, 428 unit and 350 integration tests, and the 19 board e2e pass locally.
+- Next step: a full CI run on this commit, then tick T11 and merge it into `main`.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-23, Claude Opus 5.6, chore: split the e2e tests in CI into three jobs, approved for merge
 - Gemini Neon reviewed `1fff987`: approved, no findings. The human asked for the merge. CI passed on that commit: the three jobs took 10.6, 5.9 and
   7.8 minutes, with all 115 e2e. No rule 4 approval needed.
@@ -49,6 +65,44 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Next step: CI on this branch, Gemini Neon's review, then the merge. After it, T11 takes `main` in with a merge. No rule 4 change: the
   secrets and permissions of the job are the same.
 - Commands to verify: the CI run of the branch
+
+### 2026-12-23, Claude Opus 5.6, task 003-T11, `main` with T9 and T10 merged in, ready for review
+- Done, asked for by the human: `main` at `acb0c77` is merged into the branch. More than keeping both sides, so please look at the merge commit too
+  (review rule 6). The entry below describes T11 itself, which has not been reviewed yet.
+  - `list-tasks.tsx` uses T9's `use-open-task.ts`. On a board, the focus goes to the next card in the same column when a card leaves.
+  - Cards show the tags of a task. A card is narrow, so it shows one tag and "+N" on every screen (`isNarrow` in `tag-pills.tsx`).
+  - `use-changes.ts`: `useChanges(kind, fallbackId)`, for tags and for the board. `use-pages.ts`: pages of a tag and of a column.
+  - The "Column" field also shows in the task detail on the search and tag pages, for tasks in a list with columns.
+- Tests added: a unit test and an e2e for the tags of a card that changes column.
+- Checks: lint, typecheck, 428 unit and 350 integration tests, and all 134 e2e against a production build pass locally.
+- Measured again with 5,000 tasks: the board's first query still takes 30 ms with the tags. Longest frame while dragging 16.8 ms at 360px and
+  33.3 ms at 1280px. At 2560px it was 33 to 67 ms in three runs, and more while other programs were busy (limit 50). T12 should measure that on a quiet machine.
+- CI: the slower e2e half took 12.4 minutes before this merge added 19 tests, and the job stops at 15. It may need a third part.
+- Next step: Gemini Neon's review, the human reads the new queries (rule 4, files in the entry below), CI. Then the merge into `main`, T11a and T12.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-23, Claude Opus 5.6, task 003-T11, ready for review
+- Done: a list can be shown as a board, and that is remembered. Columns can be added, renamed, moved and deleted, and their tasks are kept. Cards move
+  within and between columns by mouse, touch, keyboard, the `…` menu and the task detail. No migration, no new dependency.
+- Decided by the human: all columns share one scrolling area; "Move to column…" and the detail's "Column" keep the task's place in the list; cards
+  have one height, with titles of at most 2 lines.
+- Changed from the plan: the drag library does mouse and touch only. By keyboard it cannot move a card to a column that is out of view, so the board
+  does that itself, with the same keys and messages (DEVLOG).
+- Tests added: integration tests for column and place saved together, deleting a column, changes at the same time, and `describeIsolation` for every new
+  export; unit tests for the store, the keyboard moves, the actions and the route; 18 e2e, the main ones at 360px dark and 1280px light.
+- Checks: lint, typecheck, 361 unit, 281 integration and all 115 e2e tests against a production build pass locally.
+- Measured with 5,000 tasks, headless Chromium on the laptop: longest frame while dragging 16.8 ms at 360px, 33.2 ms at 1280px, 50.1 ms at 2560px
+  (limit 50, so a very wide window is just at it). The board's queries take 30 ms and 23 ms, 20 of them network.
+- Not spelled out in the design, please check: list and board share one order, so moving a card also moves it in the list; a card dropped in an empty
+  column keeps its place there, and one added in a column goes to the end of the list; the quick add at the top is hidden on a board; "Completed" is below the
+  board; moving by keyboard shows the card at its new place at once, without the line that a mouse drag has.
+- Known limits: a window much larger than 2560px could show over 200 cards. Touch was tested in emulated Chromium only. No screen reader was used by hand.
+- Problems noticed outside this task: scrolling a long list before the page's scripts have started makes it jump back to the top. "a page that
+  cannot be loaded can be tried again" in `e2e/long-list.spec.ts` can fail by it: once in three full runs here, and 0 of 18 when repeated. That list's code is as on `main`.
+- Next step: Gemini Neon's review, and the human reads the new `userId`-scoped queries (rule 4): `src/modules/tasks/db/board-queries.ts` and
+  `src/modules/lists/db/column-queries.ts`. It merges after T10; T9 is already in. It then takes in `main`, with T9's tag pills added to the cards, and
+  Gemini Neon looks at that again (rule 6).
+- Decisions made: DEVLOG, "A board where most cards do not exist, and a drag library that lost them".
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T10, approved for merge
 - Gemini Neon looked at the merge commit `b937d1f`: approved, no findings. The human approved the new queries before (rule 4) and asked for

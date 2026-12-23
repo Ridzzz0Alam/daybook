@@ -14,6 +14,22 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-23: A board where most cards do not exist, and a drag library that lost them
+**As a user:** I move a card to another column by mouse, finger or keyboard, also on a phone and far down a long column.
+**Problem:** a board of 5,000 tasks may have at most 200 cards in the page, so columns and cards out of view are not there. The drag library
+does not support scrolling areas inside another one, so columns that scroll on their own were not possible. And by keyboard it
+refuses to move a card to a place that is out of view, which on a phone is every other column. Scrolling first did not help: each time
+new cards come into the page, it looks up the place of the card from the screen again, and the card ended up "outside the board".
+**Options:** another library; scroll and then wait some frames before each move, which depends on timing; or no library for the keyboard.
+**Decision:** all columns share one scrolling area, and the library does mouse and touch only. By keyboard the board shows its columns with
+the card already at the new place, and then scrolls to it. That is a pure function on data (`key-moves.ts`), so it does not matter what is in
+view. Every card has the same height, so the place of each is known without measuring. A list still uses the library for the keyboard.
+**Result:** with 5,000 tasks in 9 columns, production build, headless Chromium on the laptop, the longest frame of a mouse drag was 16.8 ms at 360px,
+33.2 ms at 1280px and 50.1 ms at 2560px, which is just at the limit of 50. At most 136 cards were in the page. E2e moves cards by keyboard at 320, 360 and
+1280px, and from card 28 of 40 to a column with one. Timing also found that the board's first query took 1.15 s: joined to the ranked rows,
+Postgres expected one row and compared every task with every other. With the ids in an array it takes 30 ms, 20 of them network, without a new index.
+**What I'd do at scale:** the same, but with the drag code written on pointer events, so that one model does all three ways of moving.
+
 ## 2026-12-23: Search results that are not copies, and what Postgres calls a word
 **As a user:** I search, tick a task off, rename it or delete it in the results, and search again before anything was saved. What I see must be right.
 **Problem:** a results page that keeps its own copy of the tasks shows old titles after a change, and a search sent while a change is on its way

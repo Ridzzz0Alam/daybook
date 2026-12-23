@@ -4,13 +4,16 @@ import { pill } from "../tasks/task-parts";
 /** The tags that a task has, by name. `tags` are all tags of the user, in that order. */
 export const tagsOn = (task: { tagIds: string[] }, tags: Tag[]) => tags.filter(({ id }) => task.tagIds.includes(id));
 
-/** The first tags of a task on its row: two, or one on small screens, and how many more there are. */
-export function TagPills({ tags }: { tags: Tag[] }) {
+/**
+ * The first tags of a task on its row: two, or one on small screens, and how many more there are. With `isNarrow`, as on
+ * a card, it is one on every screen.
+ */
+export function TagPills({ tags, isNarrow = false }: { tags: Tag[]; isNarrow?: boolean }) {
   if (tags.length === 0) return null;
   return (
     <span className="flex min-w-0 shrink-[4] items-center gap-1">
       <span className="sr-only">Tags: {tags.map(({ name }) => `#${name}`).join(", ")}</span>
-      {tags.slice(0, 2).map(({ id, name }, index) => (
+      {tags.slice(0, isNarrow ? 1 : 2).map(({ id, name }, index) => (
         <span
           key={id}
           aria-hidden="true"
@@ -19,8 +22,8 @@ export function TagPills({ tags }: { tags: Tag[] }) {
           #{name}
         </span>
       ))}
-      <MoreTags count={tags.length - 1} className="sm:hidden" />
-      <MoreTags count={tags.length - 2} className="max-sm:hidden" />
+      <MoreTags count={tags.length - 1} className={isNarrow ? "" : "sm:hidden"} />
+      {isNarrow ? null : <MoreTags count={tags.length - 2} className="max-sm:hidden" />}
     </span>
   );
 }

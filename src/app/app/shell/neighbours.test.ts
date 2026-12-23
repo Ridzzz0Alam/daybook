@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropTarget, stepTarget } from "./neighbours";
+import { dropTarget, insertTarget, stepTarget } from "./neighbours";
 
 describe("stepTarget", () => {
   const ids = ["a", "b", "c"];
@@ -14,6 +14,12 @@ describe("stepTarget", () => {
     expect(stepTarget(ids, "c", "down")).toBeNull();
     expect(stepTarget(ids, "x", "down")).toBeNull();
   });
+});
+
+it("insertTarget names the neighbour of something new, and nothing when there are no others", () => {
+  expect(insertTarget(["a", "b"], 0)).toEqual({ place: "before", id: "a" });
+  expect(insertTarget(["a", "b"], 2)).toEqual({ place: "after", id: "b" });
+  expect(insertTarget([], 0)).toBeNull();
 });
 
 describe("dropTarget", () => {

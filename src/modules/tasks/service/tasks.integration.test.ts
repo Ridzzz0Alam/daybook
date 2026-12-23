@@ -44,6 +44,7 @@ describe("createTask", () => {
         id,
         listId,
         parentId: null,
+        columnId: null,
         title: "A",
         priority: 0,
         position: expect.any(String),
