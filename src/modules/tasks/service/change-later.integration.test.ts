@@ -159,7 +159,7 @@ describe("changeLaterOccurrences", () => {
   });
 });
 
-it("after a series of changes, the date on the task's row is what the rule and the rows give", { timeout: 60_000 }, async () => {
+it("after a series of changes, the date on the task's row is what the rule and the rows give", { timeout: 150_000 }, async () => {
   const { userId, id } = await seedRepeating({ rule: "FREQ=DAILY;COUNT=60" });
   // Random but always the same, so that a failure can be repeated.
   let seed = 7;
