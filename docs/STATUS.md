@@ -7,7 +7,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
 - **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), 004-T10
-  (`feat/004-t10-repeats-on-screen`) and 004-T12 (`feat/004-t12-week`), all Claude Code.
+  (`feat/004-t10-repeats-on-screen`) and the bug with reload and Back in the calendar (`fix/calendar-back-after-reload`), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +34,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T12, approved for merge
+- The human approved the merge, and that the heads scroll away in a window lower than 480px. T12 ticked.
+- CI passed on `d230f60` (run `51660901057`): 168 e2e tests, no retries.
+- Tests added: none (docs only).
+- Next step: 004-T10 (reviewed; its tests are running). Then the bug with reload and Back in the calendar, which the human approved as a task of its own
+  (`fix/calendar-back-after-reload`).
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T12, ready for merge
 - Done: Week and Three days in the calendar: heads, all-day tasks over several days, overlaps, the line for now, days of 23 and 25 hours with their own hours.
