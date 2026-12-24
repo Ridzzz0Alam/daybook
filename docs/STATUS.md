@@ -6,9 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T9 (`feat/004-t9-change-occurrences`), both
-  Claude Code; the second half of 004-T6 (on screen) waits for 004-T3; 004-T3 (Claude Code,
-  `feat/004-t3-dates-on-screen`); 004-T0 part B (Gemini Neon, due before 004-T4).
+- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T3 (`feat/004-t3-dates-on-screen`), both
+  Claude Code; the second half of 004-T6 (on screen) waits for 004-T3; 004-T0 part B (Gemini Neon, due before 004-T4).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -35,6 +34,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T9, approved for merge
+- Gemini Neon reviewed `6bfcd7e`: approved, no findings. The human read `copy-queries.ts` (rule 4) and approved the merge. After that only `main` was
+  merged in, with conflicts in this file alone. CI passed on `75c74e1` without retries (run `51597385207`), e2e included. T9 ticked.
+- Tests added: none (docs only).
+- Next step: check CI on `main` and production. Then CI and the reviews of 004-T3.
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T9, ready for review
 - Done: `moveOccurrence` ("Only this one"), `changeLaterOccurrences` ("This and all later ones", with the split), `endBeforeOccurrence` with undo, and
