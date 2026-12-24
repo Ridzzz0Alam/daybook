@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`), the second half of 004-T6 (`feat/004-t6-typed-dates-on-screen`), 004-T4
-  (`feat/004-t4-calendar-agenda`) and the fix `fix/task-added-before-ready`, all Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
+- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`) and 004-T4 (`feat/004-t4-calendar-agenda`), both Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -35,6 +34,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T6, approved for merge
+- Gemini Neon approved the second half; both nits are applied. The human read `replaceTitle` (rule 4) and approved the merge. T6 ticked.
+- CI passed on `467a1a8` (run `51625138368`): 145 e2e tests, no retries. `task-detail.spec.ts:142`, which needed a second try in the runs of 004-T3, passed at once.
+- Tests added: none (docs only).
+- Next step: the integration and e2e tests of 004-T4, then its second review.
+- Commands to verify: `corepack pnpm check`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T6 (second half, on screen), ready for review
 - Done: "Add a task" in lists and on boards recognises a date while typing, quotes it with the full date, and × keeps the words as text. After saving, "Keep as text"
   puts back what was typed and removes the date. The date picker reads the same phrases. Subtasks and changed titles never get a date.
@@ -53,6 +59,23 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   `use-typed-date.ts` now asks the browser's clock in events. This small change was not in the second review.
 - Next step: CI, then the merge after 004-T3 and the fix.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, approved for merge
+- Gemini Neon reviewed it: approved, with nits that needed no change. The human approved the merge.
+- CI did not run on this branch alone. It passed on 004-T6 (`467a1a8`, run `51625138368`), which has this fix in it: 145 e2e tests, no retries.
+- Tests added: none (docs only).
+- Next step: 004-T6.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, ready for review
+- The human asked for this fix. It is on `fix/task-added-before-ready`, from `main`.
+- Problem: "Add a task" can be seen before React has taken over the page. Enter then made the browser send the form itself, which loaded the page again and lost
+  the task. Text that was only typed was lost too, as soon as the page was ready.
+- Done: the form in `tasks/quick-add.tsx` has an `action`. React then keeps an early submit and runs it when it is ready. All later ones go through `onSubmit`, as
+  before. An effect takes over text that was only typed.
+- Tests added: `e2e/early-input.spec.ts` holds the scripts back, so the early moment is certain. All 3 tests failed before the fix.
+- Checked: the search form (an early submit opens the address of the search) and the settings form (has an `action` already) do not lose anything.
+- For 004-T6, which changes the same file: an early task must look for a date too.
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T3, approved for merge
 - Gemini Neon reviewed the fixes at `3ed3f6c`: approved, no findings. The human approved the merge. T3 ticked.
@@ -91,16 +114,6 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   (`task-detail.spec.ts:142`). Both runs passed. It needs its own small task, with an e2e test that submits early.
 - Not done: a check by hand on a real phone and with a screen reader; dates in a language other than English on screen.
 - Next step: Gemini Neon's review and the second CI run. Then the merge, 004-T4 and the second half of 004-T6.
-
-### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, ready for review
-- The human asked for this fix. It is on `fix/task-added-before-ready`, from `main`.
-- Problem: "Add a task" can be seen before React has taken over the page. Enter then made the browser send the form itself, which loaded the page again and lost
-  the task. Text that was only typed was lost too, as soon as the page was ready.
-- Done: the form in `tasks/quick-add.tsx` has an `action`. React then keeps an early submit and runs it when it is ready. All later ones go through `onSubmit`, as
-  before. An effect takes over text that was only typed.
-- Tests added: `e2e/early-input.spec.ts` holds the scripts back, so the early moment is certain. All 3 tests failed before the fix.
-- Checked: the search form (an early submit opens the address of the search) and the settings form (has an `action` already) do not lose anything.
-- For 004-T6, which changes the same file: an early task must look for a date too.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T9, approved for merge

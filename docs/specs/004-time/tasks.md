@@ -62,7 +62,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 ### Typed dates
 
-- [ ] **T6: Typing dates**
+- [x] **T6: Typing dates**
   - Reviewers: also the human reads the diff (rule 4: `contracts/`)
   - Do: the parser (ADR 0015) without the "every" phrases; the shared cases from the spec's table; marking, dismissing and "Keep as text" in "Add a task"
     and the date field.
