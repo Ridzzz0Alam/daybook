@@ -4,16 +4,20 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-24 10:09 (UTC)
+- **Updated:** 2026-12-24 10:19 (UTC)
 - **Task:** 003-T11b, fewer and faster browser tests, from `docs/specs/003-core-tasks/tasks.md`
 - **Branch:** `chore/003-t11b-e2e-trim` (pushed)
-- **Why paused:** not paused; two workers are measured in CI
+- **Why paused:** not paused; clean runs 2 and 3 of 3 are going in CI, started by hand on this branch
 
 ### Done so far
 - `playwright.config.ts`: CI prints every browser test with its time (`list` reporter).
 - **Before:** CI run `51442098334` on `9a517eb`, one worker, passed without retries: 134 tests, 24.2 minutes of test time. The jobs took 11.2, 7.0
   and 12.0 minutes (1/3, 2/3, 3/3), with setup and build.
 - **Trim, one worker:** CI run `51559977181` on `e2669aa`, passed without retries: 119 tests, 18.1 minutes of test time; jobs 6.9, 9.0, 5.6 minutes.
+- **Two workers, kept so far:** CI run `51562554317` on `fb52b57`, passed without retries (clean run 1 of 3): jobs 5.1, 5.3, 3.6 minutes. The tests
+  themselves take a little longer (20.7 minutes together), because two share a machine.
+- **003-T12 code** is on `feat/003-t12-speed-proof` (worktree `daybook-t12`, not pushed, no database run yet); I read it, no findings. The
+  **Phase 3 spec** draft is on `docs/004-time-spec` (worktree `daybook-004`, not pushed) and waits for the human's answers.
 - The trim is done as in the list: 119 tests. The test names before and after were compared: only the approved runs are gone.
 
 ### The list, approved by the human on 2026-12-24 and done: 15 test runs fewer, about 4.4 minutes (18%) of test time
@@ -28,8 +32,8 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - `docs/specs/003-core-tasks/plan.md`, Testing, says "at 360px and desktop width": change it with the tests.
 
 ### Next step
-1. Read the times of the CI run with two workers, and look for retries.
-2. Decide on `workers: 2`. The tests mostly wait for the far database, so it may save more than the trim.
+1. Clean runs 2 and 3. If a test needs a retry, go back to one worker and count again.
+2. Then T12 can use the `test` database. The tests mostly wait for the far database, so it may save more than the trim.
    Keep it only if no test gets flaky.
 3. Three CI runs in a row without retries, a handoff in `STATUS.md` with the times before and after, Gemini Neon's review, the merge. Then T12.
 
