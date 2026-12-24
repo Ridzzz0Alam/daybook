@@ -39,10 +39,22 @@ export async function seedCalendar(userId: string, { inbox = {}, work = {} }: Re
 }
 
 export const rangeHeading = (page: Page) => page.getByRole("heading", { level: 1 });
-export const navigation = (page: Page, name: "Today" | `${"Previous" | "Next"} ${"period" | "month" | "day"}`) =>
+export const navigation = (page: Page, name: "Today" | `${"Previous" | "Next"} ${"period" | "month" | "week" | "three days" | "day"}`) =>
   page.getByRole("group", { name: "Date navigation" }).getByRole("button", { name, exact: true });
-export const viewButton = (page: Page, name: "Agenda" | "Month" | "Day") =>
+type ViewName = "Agenda" | "Month" | "Week" | "Three days" | "Day";
+export const viewButton = (page: Page, name: ViewName) =>
   page.getByRole("group", { name: "Calendar view" }).getByRole("button", { name, exact: true });
+/** What there is instead of the buttons where they do not fit: on small screens, and beside an open task. */
+export const viewSelect = (page: Page) => page.getByRole("combobox", { name: "Calendar view" });
+const hasViewButtons = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+export const chooseView = async (page: Page, name: ViewName) => {
+  if (hasViewButtons(page)) await viewButton(page, name).click();
+  else await viewSelect(page).selectOption(name);
+};
+export const expectView = (page: Page, name: ViewName) =>
+  hasViewButtons(page)
+    ? expect(viewButton(page, name)).toHaveAttribute("aria-pressed", "true")
+    : expect(viewSelect(page).getByRole("option", { selected: true })).toHaveText(name);
 /** The button in the bar above every view. */
 export const addButton = (page: Page) => page.getByRole("button", { name: "Add task", exact: true });
 export const addDialog = (page: Page) => page.getByRole("dialog", { name: "Add task", exact: true });

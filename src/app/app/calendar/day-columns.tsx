@@ -75,12 +75,14 @@ export function DayColumns({
         <div ref={root} className="flex pb-2">
           <div aria-hidden="true" className={gutter}>
             <div
-              style={{ height: sizes.head + sizes.allDay, paddingTop: sizes.head }}
+              style={{ paddingTop: sizes.head }}
               className="relative z-50 border-b border-border-hairline bg-surface-card [@media(min-height:30rem)]:sticky [@media(min-height:30rem)]:top-0"
             >
-              <p style={{ height: sizes.row }} className="flex items-center justify-end pr-2">
-                All day
-              </p>
+              <div style={{ height: sizes.allDay }}>
+                <p style={{ height: sizes.row }} className="flex items-center justify-end pr-2">
+                  All day
+                </p>
+              </div>
             </div>
             <div className="relative mt-2">
               <HourLabels hours={side} />

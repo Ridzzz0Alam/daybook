@@ -261,7 +261,7 @@ test.describe(PHONE.name, () => {
   }) => {
     await openInboxAt(page, signedInUser.id);
     await page.route(/\/api\/web\/calendar/, (route) => route.fulfill({ status: 500, body: "" }));
-    await page.goto("/app/calendar?view=week&date=2027-02-30");
+    await page.goto("/app/calendar?view=timeline&date=2027-02-30");
     await expect(page).toHaveURL("/app/calendar");
     await expect(rangeHeading(page)).toHaveText("4 Mar – 2 Apr");
     const alert = page.getByRole("alert").filter({ hasText: "Could not load calendar tasks. Please try again." });
