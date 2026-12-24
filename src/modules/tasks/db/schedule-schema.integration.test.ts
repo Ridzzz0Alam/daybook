@@ -38,6 +38,11 @@ const insertOccurrence = (extra: Partial<typeof taskOccurrences.$inferInsert>) =
     tx.insert(taskOccurrences).values({ taskId, userId, originalDate: "2027-03-05", state: "moved", ...extra }),
   );
 
+const insertRepeat = (extra: Partial<typeof taskRepeats.$inferInsert>) =>
+  db.transaction((tx) =>
+    tx.insert(taskRepeats).values({ taskId, userId, rule: "FREQ=DAILY", startsOn: "2027-03-05", repeatsFrom: "2027-03-05", ...extra }),
+  );
+
 const refusedBy = (constraint: string) => ({ cause: { constraint } });
 /** Postgres: "date/time field value out of range". */
 const IMPOSSIBLE_DATE = { cause: { code: "22008" } };
@@ -84,17 +89,26 @@ describe("the database refuses", () => {
     }
   });
 
+  const clock = { clockTime: "17:00", timeZone: "Europe/Budapest" };
+  it.each<[string, string, Partial<typeof taskRepeats.$inferInsert>]>([
+    ["a clock time without a zone", "time_zone_check", { clockTime: "17:00" }],
+    ["a zone without a clock time", "time_zone_check", { timeZone: "Europe/Budapest" }],
+    ["a start after the due date", "start_days_before_check", { startDaysBefore: -1 }],
+    ["a start time for an all-day task", "start_time_check", { startDaysBefore: 1, startTime: "09:00" }],
+    ["a start time without its day", "start_time_check", { ...clock, startTime: "09:00" }],
+    ["the day of a timed start without its time", "start_time_check", { ...clock, startDaysBefore: 1 }],
+  ])("%s, on a repeat", async (_what, name, extra) => {
+    await expect(insertRepeat(extra)).rejects.toMatchObject(refusedBy(`task_repeats_${name}`));
+  });
+
   it("a link to another user's task", async () => {
-    const repeat = { taskId: theirTaskId, userId, rule: "FREQ=DAILY", startsOn: "2027-03-05", repeatsFrom: "2027-03-05" };
     const undo = { taskId: theirTaskId, userId, changeId: uuidv7(), snapshot: {} };
 
     await expect(insertTask({ repeatOf: theirTaskId })).rejects.toMatchObject(refusedBy("tasks_repeat_of_fk"));
     await expect(insertOccurrence({ taskId: theirTaskId, state: "skipped" })).rejects.toMatchObject(
       refusedBy("task_occurrences_task_fk"),
     );
-    await expect(db.transaction((tx) => tx.insert(taskRepeats).values(repeat))).rejects.toMatchObject(
-      refusedBy("task_repeats_task_fk"),
-    );
+    await expect(insertRepeat({ taskId: theirTaskId })).rejects.toMatchObject(refusedBy("task_repeats_task_fk"));
     await expect(db.transaction((tx) => tx.insert(scheduleUndos).values(undo))).rejects.toMatchObject(
       refusedBy("schedule_undos_task_fk"),
     );
@@ -115,13 +129,25 @@ describe("the database accepts", () => {
     for (const key of Object.keys(added) as (keyof typeof added)[]) expect(row?.[key], key).toBeNull();
   });
 
+  it.each<[string, Partial<typeof taskRepeats.$inferInsert>]>([
+    ["an all-day task", {}],
+    ["an all-day task that starts on its due date", { startDaysBefore: 0 }],
+    ["a timed task", { clockTime: "17:00", timeZone: "UTC" }],
+    ["a timed task with a start", { clockTime: "17:00", timeZone: "UTC", startDaysBefore: 0, startTime: "09:00" }],
+  ])("the repeat of %s", async (_what, extra) => {
+    const { Repeats } = await seedTasks(userId, listId, ["Repeats"]);
+    await insertRepeat({ taskId: Repeats, ...extra });
+    expect(await db.select().from(taskRepeats).where(eq(taskRepeats.taskId, Repeats))).toHaveLength(1);
+  });
+
   it("a repeating task with everything that belongs to it, and takes it all away with the task or the user", async () => {
     const ownerId = await newUser();
     const ownListId = await seedList(ownerId);
     const seedRepeating = async () => {
       const { Water } = await seedTasks(ownerId, ownListId, ["Water"], { ...timed, occurrenceDate: "2027-03-05" });
       const own = { taskId: Water, userId: ownerId };
-      const rule = { rule: "FREQ=DAILY", startsOn: "2027-03-05", clockTime: "17:00", repeatsFrom: "2027-03-05" };
+      const clock = { clockTime: "17:00", timeZone: "Europe/Budapest" };
+      const rule = { rule: "FREQ=DAILY", startsOn: "2027-03-05", ...clock, repeatsFrom: "2027-03-05" };
       await db.insert(taskRepeats).values({ ...own, ...rule });
       await db.insert(taskOccurrences).values([
         { ...own, originalDate: "2027-03-06", state: "moved", ...timed, startAt: EARLIER },

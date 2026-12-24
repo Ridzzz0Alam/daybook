@@ -43,6 +43,13 @@
       "when": 1798112573225,
       "tag": "0005_task_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798114724419,
+      "tag": "0006_repeat_shape",
+      "breakpoints": true
     }
   ]
 }

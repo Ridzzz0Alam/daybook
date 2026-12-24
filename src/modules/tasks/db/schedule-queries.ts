@@ -1,14 +1,24 @@
 import { and, eq } from "drizzle-orm";
+import type { LocalDate } from "@/lib/dates/local-date";
 import type { Db } from "@/lib/db/client";
 import type { TaskDates } from "../domain/schedule";
 import { liveTask } from "./queries";
 import { scheduleUndos } from "./schedule-schema";
 import { tasks } from "./schema";
 
-/** Replaces all dates of a task. */
-export async function updateDates(tx: Db, userId: string, id: string, dates: TaskDates): Promise<void> {
+/** Replaces all dates of a task. The original date of its occurrence stays as it is if it is not given. */
+export async function updateDates(
+  tx: Db,
+  userId: string,
+  id: string,
+  dates: TaskDates,
+  occurrenceDate?: LocalDate | null,
+): Promise<void> {
   const { dueDate, dueAt, startDate, startAt, timeZone } = dates;
-  await tx.update(tasks).set({ dueDate, dueAt, startDate, startAt, timeZone }).where(liveTask(userId, id));
+  await tx
+    .update(tasks)
+    .set({ dueDate, dueAt, startDate, startAt, timeZone, occurrenceDate })
+    .where(liveTask(userId, id));
 }
 
 const undoOf = (userId: string, taskId: string) =>

@@ -9,8 +9,8 @@ const isFoundBy = (tsQuery: string) =>
   sql<boolean>`${tasks.search} @@ to_tsquery('public.daybook'::regconfig, ${tsQuery})`;
 
 /**
- * Tasks and subtasks outside the trash: those that match `inTitle` first, and then the newest first. A UUIDv7 starts
- * with the time it was made, so the order of the ids is that order.
+ * Tasks and subtasks outside the trash, without the completed copies of a repeating task: those that match `inTitle`
+ * first, and then the newest first. A UUIDv7 starts with the time it was made, so the order of the ids is that order.
  */
 export async function findMatches(
   db: Db,
@@ -29,6 +29,7 @@ export async function findMatches(
       and(
         eq(tasks.userId, userId),
         isNull(tasks.deletedAt),
+        isNull(tasks.repeatOf),
         isFoundBy(query.anywhere),
         after && sql`(${inTitle}, ${tasks.id}) < (${after.inTitle}, ${after.id})`,
       ),
