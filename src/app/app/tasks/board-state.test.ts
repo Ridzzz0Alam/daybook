@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { type BoardSnapshot, receiveColumnPage, receiveSnapshot } from "./receive";
+import { completing } from "./repeat-state";
 import {
   addingTask,
   columnTasks,
-  completing,
   deleting,
   moving,
   movingToList,

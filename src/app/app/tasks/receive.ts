@@ -1,4 +1,12 @@
-import { type CalendarTasks, type DayRange, isOnDays, isOverdue } from "@/modules/tasks/domain/calendar";
+import {
+  type CalendarDays,
+  type CalendarTasks,
+  type DayRange,
+  isOnDays,
+  isOverdue,
+} from "@/modules/tasks/domain/calendar";
+import { mayHaveLater } from "@/modules/tasks/domain/later-occurrences";
+import type { StoredRepeat } from "@/modules/tasks/domain/repeats";
 import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import type { ListedTask, Task, TaskDetail } from "@/modules/tasks/domain/tasks";
 import type { ColumnStart } from "@/modules/tasks/service/board";
@@ -239,7 +247,7 @@ export function receiveTasks(state: TaskState, found: StoredTask[]): TaskState {
 /** What the calendar read. `overdue`, with the moment that it asked about, is `null` if it did not ask for that. */
 export type CalendarAnswer = {
   range: DayRange;
-  inRange: CalendarTasks;
+  inRange: CalendarDays;
   overdue: (CalendarTasks & { now: Date }) | null;
 };
 
@@ -247,16 +255,26 @@ export type CalendarAnswer = {
  * Both answers are complete. So a task that the browser has on those days, or as overdue, and that neither of them has, was
  * changed elsewhere. It may well be in its list still, so it only loses its dates. The zone and "now" are those of
  * the answers: a task right at an edge must not lose its dates because the settings or the time went on meanwhile.
+ *
+ * The rules are complete for these days as well: one that the browser has, and that the answer does not, no longer counts.
  */
 export function receiveCalendar(state: TaskState, { range, inRange, overdue }: CalendarAnswer): TaskState {
   const wasExpected = (task: StoredTask) =>
     isOnDays(task, range, inRange.timeZone) || (overdue !== null && isOverdue(task, overdue));
-  const found = [...inRange.tasks, ...(overdue?.tasks ?? [])];
-  const withoutDates = (task: StoredTask) => ({ ...task, ...NO_DATES });
-  return { ...state, tasks: mergePage(state, found, wasExpected, NOTHING_NEWER, withoutDates) };
+  const found = [...inRange.tasks, ...inRange.repeating, ...(overdue?.tasks ?? [])];
+  const withoutDates = (task: StoredTask) => ({ ...task, ...NO_DATES, occurrenceDate: null, repeat: null });
+  const tasks = mergePage(state, found, wasExpected, NOTHING_NEWER, withoutDates);
+  for (const [id, task] of tasks) {
+    const repeat = inRange.repeats[id];
+    if (repeat || (task.repeat && mayHaveLater(task.repeat, range))) tasks.set(id, { ...task, repeat });
+  }
+  return { ...state, tasks };
 }
 
-export function receiveDetail(state: TaskState, task: TaskDetail, subtasks: Task[]): TaskState {
+export function receiveDetail(
+  state: TaskState,
+  { task, subtasks, repeat }: { task: TaskDetail; subtasks: Task[]; repeat: StoredRepeat | null },
+): TaskState {
   const tasks = new Map(state.tasks);
   for (const known of state.tasks.values()) if (known.parentId === task.id) tasks.delete(known.id);
   for (const subtask of subtasks) {
@@ -269,6 +287,6 @@ export function receiveDetail(state: TaskState, task: TaskDetail, subtasks: Task
     });
   }
   const completedSubtaskCount = subtasks.filter((subtask) => subtask.completedAt).length;
-  tasks.set(task.id, { ...task, subtaskCount: subtasks.length, completedSubtaskCount });
+  tasks.set(task.id, { ...task, repeat, subtaskCount: subtasks.length, completedSubtaskCount });
   return { ...state, tasks };
 }

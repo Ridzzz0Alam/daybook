@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { stored } from "@/modules/tasks/domain/repeat-test-data";
 import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import {
   receiveCalendar,
@@ -9,7 +10,8 @@ import {
   receiveTaggedPage,
   receiveTasks,
 } from "./receive";
-import { completedTasks, completing, editing, openTasks, subtasksOf, taggedTasks } from "./task-state";
+import { completing } from "./repeat-state";
+import { completedTasks, editing, openTasks, subtasksOf, taggedTasks } from "./task-state";
 import { LIST, row, snapshot, stateWith, titles } from "./test-tasks";
 
 const at = (id: string) => ({ position: `a${id}`, id });
@@ -32,6 +34,7 @@ describe("the tasks of a calendar", () => {
   const range = { from: "2027-03-01", to: "2027-03-30" };
   const now = new Date("2027-03-04T11:00:00Z");
   const zone = { timeZone: "UTC" };
+  const noRepeats = { repeating: [], repeats: {} };
   const due = (id: string, dueDate: string) => row(id, { dueDate });
   const known = stateWith([
     due("a", "2027-03-10"),
@@ -44,7 +47,7 @@ describe("the tasks of a calendar", () => {
   const datesIn = (state: typeof known) => [...state.tasks.values()].map(({ id, dueDate }) => [id, dueDate]);
 
   it("come in with new dates, and a task that is no longer there loses its date but stays in its list", () => {
-    const inRange = { tasks: [due("a", "2027-03-11"), due("g", "2027-03-12")], ...zone };
+    const inRange = { tasks: [due("a", "2027-03-11"), due("g", "2027-03-12")], ...noRepeats, ...zone };
     const overdue = { tasks: [due("c", "2027-02-01")], ...zone, now };
     const next = receiveCalendar(known, { range, inRange, overdue });
 
@@ -57,12 +60,12 @@ describe("the tasks of a calendar", () => {
       ["f", null],
       ["g", "2027-03-12"],
     ]);
-    expect(next.tasks.get("b")).toEqual({ ...known.tasks.get("b"), ...NO_DATES });
+    expect(next.tasks.get("b")).toEqual({ ...known.tasks.get("b"), ...NO_DATES, repeat: null });
     expect(next.lists).toEqual(known.lists);
   });
 
   it("say nothing about overdue tasks that were not asked for", () => {
-    const next = receiveCalendar(known, { range, inRange: { tasks: [], ...zone }, overdue: null });
+    const next = receiveCalendar(known, { range, inRange: { tasks: [], ...noRepeats, ...zone }, overdue: null });
     expect(datesIn(next).slice(0, 4)).toEqual([["a", null], ["b", null], ["c", "2027-02-01"], ["d", "2027-02-01"]]);
   });
 
@@ -72,10 +75,24 @@ describe("the tasks of a calendar", () => {
     const day = { from: "2027-01-01", to: "2027-01-02" };
     const next = receiveCalendar(state, {
       range: day,
-      inRange: { tasks: [], ...zone },
+      inRange: { tasks: [], ...noRepeats, ...zone },
       overdue: { tasks: [at("a", "11:00:00")], ...zone, now },
     });
     expect([...next.tasks.values()].map(({ dueAt }) => dueAt !== null)).toEqual([true, true, false]);
+  });
+
+  it("bring the rules of repeating tasks, and forget those that are no longer there", () => {
+    const repeating = (id: string) => row(id, { dueDate: "2027-02-22", occurrenceDate: "2027-02-22" });
+    const repeat = stored("FREQ=WEEKLY;BYDAY=MO", { startsOn: "2027-02-22", repeatsFrom: "2027-02-22", occurrenceDate: "2027-02-22" });
+    const ended = { ...repeat, rule: "FREQ=WEEKLY;BYDAY=MO;COUNT=1" };
+    const state = stateWith([repeating("r"), { ...repeating("s"), repeat }, { ...repeating("t"), repeat: ended }]);
+    const next = receiveCalendar(state, {
+      range,
+      inRange: { tasks: [], repeating: [repeating("r")], repeats: { r: repeat }, ...zone },
+      overdue: null,
+    });
+    // The one that ended before these days is not in the answer either, but still true.
+    expect([...next.tasks.values()].map((task) => task.repeat)).toEqual([repeat, undefined, ended]);
   });
 });
 
@@ -90,7 +107,7 @@ describe("pages of open tasks", () => {
 
   it("does not show a task past the loaded pages until those before it are there", () => {
     const one = receiveSnapshot(empty, firstPage);
-    const withDetail = receiveDetail(one, { ...row("d"), notes: "", parentTitle: null }, []);
+    const withDetail = receiveDetail(one, { task: { ...row("d"), notes: "", parentTitle: null }, subtasks: [], repeat: null });
     expect(titles(openTasks(withDetail, LIST))).toBe("AB");
 
     const two = receiveOpenPage(withDetail, LIST, at("b"), { tasks: [row("c"), row("d")], next: null });
@@ -117,7 +134,7 @@ describe("pages of open tasks", () => {
   });
 
   it("keeps the notes that were loaded, which pages do not have", () => {
-    const state = receiveDetail(stateWith([row("a")]), { ...row("a"), notes: "Notes", parentTitle: null }, []);
+    const state = receiveDetail(stateWith([row("a")]), { task: { ...row("a"), notes: "Notes", parentTitle: null }, subtasks: [], repeat: null });
     expect(receiveSnapshot(state, snapshot([row("a", { title: "New" })])).tasks.get("a")).toMatchObject({
       title: "New",
       notes: "Notes",
@@ -177,8 +194,8 @@ it("takes the counts of the sidebar, unless newer ones are known", () => {
 it("replaces the subtasks of a task with the ones that were loaded, and counts them", () => {
   const sub = (id: string, completedAt: Date | null = null) => row(id, { parentId: "a", completedAt });
   const task = { ...row("a"), notes: "", parentTitle: null };
-  const before = receiveDetail(stateWith([row("a")]), task, [sub("x"), sub("y")]);
-  const state = receiveDetail(before, task, [sub("y", new Date()), sub("z")]);
+  const before = receiveDetail(stateWith([row("a")]), { task, subtasks: [sub("x"), sub("y")], repeat: null });
+  const state = receiveDetail(before, { task, subtasks: [sub("y", new Date()), sub("z")], repeat: null });
 
   expect(titles(subtasksOf(state, "a"))).toBe("YZ");
   expect(state.tasks.get("a")).toMatchObject({ subtaskCount: 2, completedSubtaskCount: 1 });

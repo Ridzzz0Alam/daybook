@@ -12,7 +12,8 @@ import type { NeighbourTarget } from "../shell/neighbours";
 import { useUndo } from "../shell/undo";
 import * as actions from "./actions";
 import type { SaveResult } from "./save-result";
-import { addingSubtask, addingTask, type Change, completing, editing, moving, movingToList, tagging } from "./task-state";
+import { completing } from "./repeat-state";
+import { addingSubtask, addingTask, type Change, editing, moving, movingToList, tagging } from "./task-state";
 import { useTasks } from "./tasks-provider";
 
 type Titled = { id: string; title: string };

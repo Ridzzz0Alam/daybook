@@ -1,7 +1,7 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { LocalDate } from "@/lib/dates/local-date";
 import type { Db } from "@/lib/db/client";
-import type { StoredRepeat } from "../domain/repeats";
+import type { StoredRepeat, TouchedOccurrence } from "../domain/repeats";
 import type { TaskDates } from "../domain/schedule";
 import { liveTask } from "./queries";
 import { updateDates } from "./schedule-queries";
@@ -28,41 +28,74 @@ export async function lockTaskRow(tx: Db, userId: string, id: string): Promise<L
   return row;
 }
 
+const repeatFields = {
+  rule: taskRepeats.rule,
+  startsOn: taskRepeats.startsOn,
+  clockTime: taskRepeats.clockTime,
+  timeZone: taskRepeats.timeZone,
+  startDaysBefore: taskRepeats.startDaysBefore,
+  startTime: taskRepeats.startTime,
+  repeatsFrom: taskRepeats.repeatsFrom,
+  occurrenceDate: tasks.occurrenceDate,
+};
+
+const touchedFields = {
+  originalDate: taskOccurrences.originalDate,
+  state: taskOccurrences.state,
+  dueDate: taskOccurrences.dueDate,
+  dueAt: taskOccurrences.dueAt,
+  startDate: taskOccurrences.startDate,
+  startAt: taskOccurrences.startAt,
+  timeZone: taskOccurrences.timeZone,
+};
+
+type RepeatRow = Omit<StoredRepeat, "occurrenceDate" | "touched"> & { occurrenceDate: LocalDate | null };
+
+function toStored(row: RepeatRow, touched: TouchedOccurrence[]): StoredRepeat {
+  const { occurrenceDate, clockTime, startTime } = row;
+  if (!occurrenceDate) throw new Error("A repeating task has no occurrence date");
+  // Postgres gives a time with its seconds.
+  const toMinute = (time: string | null) => time && time.slice(0, 5);
+  return { ...row, occurrenceDate, clockTime: toMinute(clockTime), startTime: toMinute(startTime), touched };
+}
+
 /** Nothing if the task does not repeat. */
 export async function findRepeat(tx: Db, userId: string, taskId: string): Promise<StoredRepeat | undefined> {
   const [row] = await tx
-    .select({
-      rule: taskRepeats.rule,
-      startsOn: taskRepeats.startsOn,
-      clockTime: taskRepeats.clockTime,
-      timeZone: taskRepeats.timeZone,
-      startDaysBefore: taskRepeats.startDaysBefore,
-      startTime: taskRepeats.startTime,
-      repeatsFrom: taskRepeats.repeatsFrom,
-      occurrenceDate: tasks.occurrenceDate,
-    })
+    .select(repeatFields)
     .from(taskRepeats)
     .innerJoin(tasks, and(eq(tasks.id, taskRepeats.taskId), eq(tasks.userId, userId)))
     .where(repeatOf(userId, taskId));
   if (!row) return undefined;
-  const { occurrenceDate, clockTime, startTime } = row;
-  if (!occurrenceDate) throw new Error("A repeating task has no occurrence date");
   const touched = await tx
-    .select({
-      originalDate: taskOccurrences.originalDate,
-      state: taskOccurrences.state,
-      dueDate: taskOccurrences.dueDate,
-      dueAt: taskOccurrences.dueAt,
-      startDate: taskOccurrences.startDate,
-      startAt: taskOccurrences.startAt,
-      timeZone: taskOccurrences.timeZone,
-    })
+    .select(touchedFields)
     .from(taskOccurrences)
     .where(occurrencesOf(userId, taskId))
     .orderBy(asc(taskOccurrences.originalDate));
-  // Postgres gives a time with its seconds.
-  const toMinute = (time: string | null) => time && time.slice(0, 5);
-  return { ...row, occurrenceDate, clockTime: toMinute(clockTime), startTime: toMinute(startTime), touched };
+  return toStored(row, touched);
+}
+
+/**
+ * What every repeating task outside the trash repeats by, for the calendar. The ids go in an array, because
+ * `task_occurrences` has no index by user: so its primary key is used.
+ */
+export async function findRepeats(db: Db, userId: string): Promise<Map<string, StoredRepeat>> {
+  const own = db.select({ id: taskRepeats.taskId }).from(taskRepeats).where(eq(taskRepeats.userId, userId));
+  const [rows, occurrences] = await Promise.all([
+    db
+      .select({ ...repeatFields, taskId: taskRepeats.taskId })
+      .from(taskRepeats)
+      .innerJoin(tasks, and(eq(tasks.id, taskRepeats.taskId), eq(tasks.userId, userId), isNull(tasks.deletedAt)))
+      .where(eq(taskRepeats.userId, userId)),
+    db
+      .select({ ...touchedFields, taskId: taskOccurrences.taskId })
+      .from(taskOccurrences)
+      .where(and(eq(taskOccurrences.userId, userId), sql`${taskOccurrences.taskId} = any(array(${own}))`))
+      .orderBy(asc(taskOccurrences.originalDate)),
+  ]);
+  const touched = new Map<string, TouchedOccurrence[]>(rows.map(({ taskId }) => [taskId, []]));
+  for (const { taskId, ...occurrence } of occurrences) touched.get(taskId)?.push(occurrence);
+  return new Map(rows.map(({ taskId, ...row }) => [taskId, toStored(row, touched.get(taskId) ?? [])]));
 }
 
 /**

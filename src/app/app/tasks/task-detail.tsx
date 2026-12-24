@@ -25,7 +25,7 @@ function useTaskDetail(taskId: string) {
     store
       .read(
         () => fetchTask(taskId, controller.signal),
-        (state, { task, subtasks }) => receiveDetail(state, task, subtasks),
+        (state, answer) => receiveDetail(state, answer),
       )
       .then(
         () => setStatus("ready"),

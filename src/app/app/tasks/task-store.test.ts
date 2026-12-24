@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import { receiveOpenPage } from "./receive";
 import type { SaveResult } from "./save-result";
-import { addingTask, completing, editing, moving, openTasks } from "./task-state";
+import { completing } from "./repeat-state";
+import { addingTask, editing, moving, openTasks } from "./task-state";
 import { TaskStore } from "./task-store";
 import { LIST, row, snapshot, titles } from "./test-tasks";
 

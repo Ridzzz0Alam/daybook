@@ -1,4 +1,5 @@
-import type { CalendarTasks, DayRange } from "@/modules/tasks/domain/calendar";
+import type { CalendarDays, CalendarTasks, DayRange } from "@/modules/tasks/domain/calendar";
+import type { StoredRepeat } from "@/modules/tasks/domain/repeats";
 import type { SearchCursor, SearchPage } from "@/modules/tasks/domain/search";
 import type { Task, TaskDetail } from "@/modules/tasks/domain/tasks";
 import type { CompletedCursor, OpenCursor, TaggedCursor, TaskPage } from "@/modules/tasks/service/task-pages";
@@ -45,13 +46,13 @@ export const fetchTaggedPage = (tagId: string, after?: TaggedCursor) =>
   get<TaskPage<TaggedCursor>>(`/api/web/tags/${tagId}/tasks?${new URLSearchParams({ ...after })}`);
 
 export const fetchTask = (id: string, signal: AbortSignal) =>
-  get<{ task: TaskDetail; subtasks: Task[] }>(`/api/web/tasks/${encodeURIComponent(id)}`, signal);
+  get<{ task: TaskDetail; subtasks: Task[]; repeat: StoredRepeat | null }>(`/api/web/tasks/${encodeURIComponent(id)}`, signal);
 
 export const fetchSearch = (query: string, after: SearchCursor | null, signal: AbortSignal) =>
   get<SearchPage>(`/api/web/search?${new URLSearchParams({ q: query, ...after })}`, signal);
 
 export const fetchCalendar = (range: DayRange, signal: AbortSignal) =>
-  get<CalendarTasks>(`/api/web/calendar?${new URLSearchParams(range)}`, signal);
+  get<CalendarDays>(`/api/web/calendar?${new URLSearchParams(range)}`, signal);
 
 export const fetchOverdue = (now: Date, signal: AbortSignal) =>
   get<CalendarTasks>(`/api/web/calendar?${new URLSearchParams({ state: "overdue", now: now.toISOString() })}`, signal);
