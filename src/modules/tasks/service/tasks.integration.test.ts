@@ -51,6 +51,8 @@ describe("createTask", () => {
         position: expect.any(String),
         completedAt: null,
         ...NO_DATES,
+        occurrenceDate: null,
+        repeatOf: null,
         tagIds: [],
       },
     });
