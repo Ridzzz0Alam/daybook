@@ -26,6 +26,18 @@ when the page or the window comes back.
 **Result:** unit tests for the clock and the texts around midnight, and an e2e test with the browser in Los Angeles and the user in Budapest.
 **What I'd do at scale:** the same. It costs the server nothing. I would measure how far browsers' clocks are off, because now they are trusted.
 
+## 2026-12-24: What "this and all later ones" means after one was moved
+**As a user:** I moved Monday's report to Friday of the next week. Now I end the task before that Friday, and the Monday in between must stay.
+**Problem:** an occurrence is identified by the date the rule gave it. Cutting the rule at that date also cut the Monday in between, which
+the list was showing. The task then had the date of an occurrence that no longer existed.
+**Options:** cut by the original date, as calendar formats do (simple, but it removes what the user sees as earlier); refuse such a change for
+a moved occurrence; or cut by the dates that the user sees.
+**Decision:** the dates that the user sees. The rule is cut at its first date that does not come before the chosen occurrence. An occurrence
+from before the cut that was moved behind it stays where it is, because the user did not choose it.
+**Result:** a property test found this, not the table of cases. It makes random changes and lists every date
+of the rule to work out the current occurrence in a second way. 4,000 random series pass now.
+**What I'd do at scale:** the same. For sync, the split needs an id that two devices would both arrive at, which this id from the client is not.
+
 ## 2026-12-24: Testing dates as if the server were somewhere else
 **As a user:** a task due on 5 March must be due on 5 March, wherever the server happens to run.
 **Problem:** a date bug often shows only when the machine is in another time zone. My laptop has one zone and CI is in UTC, so such a bug can pass

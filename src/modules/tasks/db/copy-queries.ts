@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { LocalDate } from "@/lib/dates/local-date";
 import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
@@ -44,22 +44,31 @@ export async function updateCompleted(tx: Db, userId: string, id: string, comple
   await tx.update(tasks).set({ completedAt }).where(liveTask(userId, id));
 }
 
-export type CompletedCopy = {
+export type TaskCopy = {
   id: string;
   position: string;
-  completedAt: Date;
+  /** `null` for an open copy. */
+  completedAt: Date | null;
   occurrenceDate: LocalDate;
   dates: TaskDates;
-  /** Subtasks that were ticked keep their time. All others are completed now. */
+  /** Subtasks that were ticked keep their time. All others are as the copy: completed now, or open. */
   ticks: Tick[];
 };
 
-/** Copies a task as completed, with its tags and with its subtasks outside the trash. */
-export async function insertCopy(tx: Db, userId: string, taskId: string, copy: CompletedCopy): Promise<void> {
+/**
+ * Copies a task, with its tags and with its subtasks outside the trash. The copies say in `repeat_of` what they were
+ * copied from. False, with nothing written, if the id of the copy is taken, by this user or another.
+ */
+export async function insertCopy(tx: Db, userId: string, taskId: string, copy: TaskCopy): Promise<boolean> {
   const { ticks, dates, ...row } = copy;
   const [source] = await tx.select({ ...copied, columnId: tasks.columnId }).from(tasks).where(liveTask(userId, taskId));
   if (!source) throw new Error("The task to copy is not there, although its row is locked");
-  await tx.insert(tasks).values({ ...source, ...dates, ...row, userId, repeatOf: taskId });
+  const inserted = await tx
+    .insert(tasks)
+    .values({ ...source, ...dates, ...row, userId, repeatOf: taskId })
+    .onConflictDoNothing({ target: tasks.id })
+    .returning({ id: tasks.id });
+  if (inserted.length === 0) return false;
 
   const subtasks = await tx
     .select({ ...copied, position: tasks.position })
@@ -87,6 +96,36 @@ export async function insertCopy(tx: Db, userId: string, taskId: string, copy: C
       .innerJoin(taskTags, and(eq(taskTags.taskId, tasks.repeatOf), eq(taskTags.userId, userId)))
       .where(and(eq(tasks.userId, userId), or(eq(tasks.id, copy.id), eq(tasks.parentId, copy.id)))),
   );
+  return true;
+}
+
+/** Makes a copy and its subtasks ordinary tasks, which tag pages and search show. */
+export async function detachCopy(tx: Db, userId: string, id: string): Promise<void> {
+  await tx
+    .update(tasks)
+    .set({ repeatOf: null })
+    .where(and(eq(tasks.userId, userId), or(eq(tasks.id, id), eq(tasks.parentId, id))));
+}
+
+/** The original dates, from `from` on, of the completed copies of a task. Those in the trash were completed too. */
+export async function findCompletedDates(
+  tx: Db,
+  userId: string,
+  taskId: string,
+  from: LocalDate,
+): Promise<LocalDate[]> {
+  const rows = await tx
+    .select({ date: tasks.occurrenceDate })
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.userId, userId),
+        eq(tasks.repeatOf, taskId),
+        isNotNull(tasks.completedAt),
+        gte(tasks.occurrenceDate, from),
+      ),
+    );
+  return rows.flatMap(({ date }) => (date ? [date] : []));
 }
 
 /** Deletes a completed copy as if it was never made. False if it was reopened, deleted or moved to another list since. */

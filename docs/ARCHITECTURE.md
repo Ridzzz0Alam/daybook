@@ -164,10 +164,15 @@ such as "every friday", gives no date.
 
 Repeating tasks (ADR 0014): `domain/repeats.ts` decides, without a database, which occurrence comes next. `service/repeats.ts` has `startRepeat`, `removeRepeat`,
 `completeOccurrence` and `skipOccurrence`; `completeTask` hands a repeating task to it. A request always names the original date of the occurrence, so the same one twice
-does one thing. `saveRepeat` (`db/repeat-queries.ts`) is the only place that writes the rule, the touched occurrences and the dates on the task's row, all together. Until
-004-T9, `setDates` refuses a repeating task. A completed occurrence is a copy with `repeat_of`, just before the task; tag pages and search leave copies out. Reopening
+does one thing. `saveRepeat` (`db/repeat-queries.ts`) is the only place that writes the rule, the touched occurrences and the dates on the task's row, all together.
+`setDates` refuses a repeating task, because it does not say which occurrences to change. A completed occurrence is a copy with `repeat_of`, just before the task; tag pages and search leave copies out. Reopening
 one makes it an ordinary task. When nothing is left, the task itself is completed and its rule deleted. `service/undo-schedule.ts` saves and restores the dates,
 the rule, the touched occurrences, the ticked subtasks and the copy.
+
+`service/change-repeats.ts`, with its rules in `domain/change-repeats.ts`, changes occurrences: `moveOccurrence` ("Only this one"), `changeLaterOccurrences` ("This and
+all later ones"), `endBeforeOccurrence`, which can be undone, and `countMovedOccurrences`, the number of moved dates that such a change loses. Which occurrences are later goes
+by the dates that the user sees, not by the original ones. From the current occurrence, the rule starts again on the same task. From a later one, the task ends before it
+and a new task, a copy with open subtasks and an id from the client, has the rest. What was completed or skipped goes along as rows, so it does not come back.
 
 In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`task-store.ts`), which lives in the layout, so
 lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes

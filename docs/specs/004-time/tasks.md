@@ -87,7 +87,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: a table of "what happens next" cases first; two completions at once; a forced failure halfway; undo gives back exactly the same rows.
   - Depends on: T2, T7.
 
-- [ ] **T9: Changing one occurrence or the later ones**
+- [x] **T9: Changing one occurrence or the later ones**
   - Reviewers: also the human reads the diff (rule 4: new `userId`-scoped queries)
   - Do: "Only this one", "This and all later ones" with the split, "End before this one", and the number of moved dates that would be lost.
   - Acceptance: the rest of "one occurrence and the others".
@@ -102,7 +102,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 - [ ] **T11: Changing repeats on screen, and "every ..."**
   - Reviewers: also the human reads the diff (rule 4: `contracts/`)
-  - Do: the questions when changing a date or deleting; the "every" phrases in the parser and the shared cases.
+  - Do: the questions when changing a date or deleting; the weekday when all later ones move to another one; the "every" phrases in the parser and the shared cases.
   - Acceptance: the remaining criteria of "one occurrence and the others" and "Typing dates".
   - Test: shared cases; e2e for one change of each kind.
   - Depends on: T6, T10.
