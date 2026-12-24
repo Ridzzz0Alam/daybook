@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T2 (`feat/004-t2-dates-in-db`, in review), 004-T8 (`feat/004-t8-occurrences`) and the
+- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T8 (`feat/004-t8-occurrences`) and the
   parser of 004-T6 (`feat/004-t6-typed-dates`), all Claude Code; 004-T0 part A (Gemini Neon, due before 004-T3).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -34,6 +34,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T2, approved for merge
+- Gemini Neon reviewed `29a8c72`: approved, no findings. The human read the migration, the `userId` queries and `contracts/` (rule 4) and approved the
+  merge. CI passed on that commit without retries (run `51582331213`), e2e included. T2 ticked.
+- Tests added: none (docs only).
+- Decided by the human for the next tasks: 004-T8 adds a second migration, `0006`, with the zone and start of a repeat; a moved occurrence stays open
+  (ADR 0014); more phrases in 004-T6 ("5pm tomorrow", "5:30pm", "5 pm", "sept", "tues", "thurs").
+- Next step: after the merge, migrate `dev`, check CI on `main` and that production's `/api/health` answers 200. Then the reviews of T8 and T6's parser.
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T2, ready for review
 - Done: tasks can have an all-day or timed due date and a start. `setDates`, `removeDates` and `undoDates`; `createTask` with dates; pages and details show
