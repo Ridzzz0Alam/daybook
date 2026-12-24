@@ -133,6 +133,7 @@ Settings live in `src/modules/settings`: domain rules in `domain/settings.ts`, q
 `service/settings.ts` (`getSettings`, `updateSettings`, `saveDetectedTimeZone`). Reads fall back to UTC and Monday
 and report `timeZoneStored`. The signed-in layout renders `TimeZoneDetector` only while no zone is stored; its
 action uses one conditional upsert, so a stored zone is never replaced and racing tabs settle on one value.
+Both settings actions refresh the page, because the dates on it depend on the zone and the week start.
 `/app/settings` saves a validated IANA zone and week start (`Date#getDay` values 0, 1, 6). Every query is scoped by
 `userId`, and `describeIsolation` covers all three service exports.
 
@@ -183,6 +184,14 @@ only the ids of tags. Their names come from the server with each page and the si
 refresh both, so a renamed or deleted tag needs no change to the tasks. `use-open-task.ts` has what pages with rows share: the open task
 in the address, and where the focus goes when a row leaves.
 
+Dates on screen live in `src/app/app/dates/`. The layout starts `loadDates()` (the server's "now", the zone and the week start from the settings, and the
+language from `Accept-Language`) and hands the promise to `DatesProvider`, so the frame does not wait for it. `useDates()` reads it. The HTML and the
+browser's first render use the server's "now"; after that `clock.ts` gives the browser's, with one timer that fires at every full minute while the
+page is visible, and at once when the page or window comes back. So "Today" changes at midnight in the user's zone without a timer for midnight.
+`date-text.ts` has the texts, `draft.ts` what is typed in the date picker and what it means, and `month.ts` the grid and its keys; all three are pure.
+`setDates` and `removeDates` in `use-task-changes.ts` go through the store. The picker stays open until its change is saved, so a failure loses no
+text. "Undo" sends the id of the removal. A row shows the date by its own width (a container query), beside the title or below it, in the same height.
+
 Dragging uses `@hello-pangea/dnd`. `reorder.tsx` has what the open tasks and the subtasks share: sensors, messages and the drop. In the virtual list
 a copy of the row is dragged, because the row itself leaves the page when the list scrolls. Two sensors are ours:
 `use-key-sensor.ts` (Enter drops too) and `use-detached-touches.ts` (touches keep going to the row that left the page). A drop or
@@ -191,7 +200,7 @@ a copy of the row is dragged, because the row itself leaves the page when the li
 The signed-in frame is `src/app/app/layout.tsx` with `shell/`: one sidebar, beside the page from 1024px and a drawer over it
 below. `/app` is the Inbox and `/app/lists/[listId]` any other list. The sidebar and the page both read `loadLists()`, which React's
 `cache` runs once for each request. Changes go through the server actions in `lists/actions.ts`: each checks the session, calls one
-service function and refreshes the page. Menus and dialogs use the browser's own popover and `<dialog>`. Colours are semantic
+service function and refreshes the page. Menus and dialogs use the browser's own popover and `<dialog>` (`shell/modal.tsx`). Colours are semantic
 tokens in `globals.css` (`docs/specs/003-core-tasks/ui.md`).
 
 Calculations with dates and time zones live in `src/lib/dates/` (ADR 0013): `local-date.ts` for calendar dates and `zoned.ts` for instants
