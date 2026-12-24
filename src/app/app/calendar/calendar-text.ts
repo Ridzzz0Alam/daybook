@@ -2,7 +2,7 @@ import { daysBetween, type LocalDate } from "@/lib/dates/local-date";
 import { todayIn } from "@/lib/dates/zoned";
 import { type DayRange, daysOf, isOverdue } from "@/modules/tasks/domain/calendar";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
-import { type DateContext, dayName, formatDate, timeText, timeWithOffset, weekdayText } from "../dates/date-text";
+import { type DateContext, dayName, formatDate, formatDates, timeText, timeWithOffset, weekdayText } from "../dates/date-text";
 import { PRIORITY_NAMES } from "../tasks/task-parts";
 import type { StoredTask } from "../tasks/task-state";
 import type { CalendarViewName } from "./address";
@@ -56,14 +56,20 @@ export function dayHeading(day: LocalDate, count: number | null, context: DateCo
   };
 }
 
-const VIEW_NAMES: Record<CalendarViewName, string> = { agenda: "Agenda", month: "Month", day: "Day" };
+const VIEW_NAMES: Record<CalendarViewName, string> = {
+  agenda: "Agenda",
+  month: "Month",
+  week: "Week",
+  "three-days": "Three days",
+  day: "Day",
+};
 
 export type RangeTitle = Text & {
   /** For narrow screens. */
   short: string;
 };
 
-/** The heading of a view. `day` is any day of the month, and `range` the days of the agenda. */
+/** The heading of a view. `day` is any day of the month, and `range` the days of the other views. */
 export function rangeTitle(view: CalendarViewName, day: LocalDate, range: DayRange, context: DateContext): RangeTitle {
   const { locale } = context;
   if (view === "agenda") {
@@ -73,6 +79,10 @@ export function rangeTitle(view: CalendarViewName, day: LocalDate, range: DayRan
   if (view === "month") {
     const text = formatDate(day, locale, { month: "long", year: "numeric" });
     return { text, short: text, spoken: text };
+  }
+  if (view !== "day") {
+    const text = formatDates(range.from, range.to, locale, { day: "numeric", month: "short", year: "numeric" });
+    return { text, short: text, spoken: fullRangeText(range, context) };
   }
   const withWeekday = (weekday: "long" | "short") =>
     formatDate(day, locale, { weekday, day: "numeric", month: "short", year: "numeric" });
@@ -107,6 +117,13 @@ export function timeOnDay(task: TaskDates, day: LocalDate, context: DateContext)
   if (day === days.from) return { text: `${start} →`, spoken: `${start}, continues to ${fullDue}` };
   if (day === days.to) return { text: `→ ${due}`, spoken: `Ends at ${due}, started ${fullStart}` };
   return { text: "All day · continues", spoken: `Continues from ${fullStart} to ${fullDue}` };
+}
+
+/** "Continues to Saturday 6 March", for an all-day task that goes on after this day. The time of a timed one says it already. */
+export function continuesText(task: TaskDates, day: LocalDate, { timeZone, locale }: DateContext): string | null {
+  const days = daysOf(task, timeZone);
+  if (task.dueAt || !days || days.to <= day) return null;
+  return `Continues to ${formatDate(days.to, locale, { weekday: "long", day: "numeric", month: "long" })}`;
 }
 
 /** What a screen reader hears after the title of a task. `when` says when it is, or that it is overdue. */
