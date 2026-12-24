@@ -25,7 +25,9 @@ Option 1, with these parts:
   in a daylight-saving gap moves forward, and the occurrence is never lost. No supported rule repeats within a day.
 - **An occurrence is identified by the date the rule gave it,** also after it was moved.
 - **The task row holds the current occurrence's date,** so lists, "overdue" and the calendar's index need no rule.
-- **`repeats_from`:** occurrences from before this date are over. Completing or skipping moves it on, past missed dates.
+- **`repeats_from`:** occurrences from before this date are over. Completing or skipping moves it on, past missed dates. A moved
+  occurrence stays open, also when its original date is before `repeats_from`, until it is completed or skipped, or until its new
+  date has passed and the task moves on.
 - **Completing an occurrence copies the task,** with its subtasks, as a completed task. The repeating task moves on.
 - **The engine is our own,** for exactly the parts of RFC 5545 in the spec, about 200 lines.
 
