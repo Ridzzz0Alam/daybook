@@ -29,7 +29,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: every shared case and the property tests, with the machine in two zones. The cases are written first.
   - Depends on: plan approved.
 
-- [ ] **T2: Dates in the database**
+- [x] **T2: Dates in the database**
   - Reviewers: also the human reads the diff (rule 4: migration, `contracts/`)
   - Do: the migration with all columns, tables and indexes of the plan; set, change and remove dates, with undo; `createTask` with a date; dates in the
     pages and details that are read; the date form in `sync-protocol.md`; ARCHITECTURE.md.
