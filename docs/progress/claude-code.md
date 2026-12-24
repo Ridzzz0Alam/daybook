@@ -7,7 +7,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - **Updated:** 2026-12-24 10:35 (UTC)
 - **Task:** 003-T11b, fewer and faster browser tests, from `docs/specs/003-core-tasks/tasks.md`
 - **Branch:** `chore/003-t11b-e2e-trim` (pushed)
-- **Why paused:** clean run 2 had a flaky test; the human decides how to go on
+- **Why paused:** not paused; three clean CI runs are counted again, from the commit "wait longer for a save"
 
 ### Done so far
 - `playwright.config.ts`: CI prints every browser test with its time (`list` reporter).
@@ -22,7 +22,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - **003-T12** is on `feat/003-t12-speed-proof` (worktree `daybook-t12`, not pushed). Measured with 10,000 tasks: every query under 15 ms. The count of a tag
   read the whole table: fixed, with a test. **Open:** the sidebar's counts (`countOpenByList`) used the index in one measurement and read the whole table in the
   next (1.2 and 3.8 ms); then `speed.md` and the frame times. The seeded users are deleted again.
-- **Phase 3:** spec approved; plan, ADRs 0013 to 0015 and tasks are drafts on `docs/004-time-spec` (worktree `daybook-004`, not pushed), for the human and Gemini Neon.
+- **Phase 3:** spec approved; plan, ADRs 0013 to 0015 and tasks too, by the human and Gemini Neon, on `docs/004-time-spec` (worktree `daybook-004`, not pushed or merged).
 - The trim is done as in the list: 119 tests. The test names before and after were compared: only the approved runs are gone.
 
 ### The list, approved by the human on 2026-12-24 and done: 15 test runs fewer, about 4.4 minutes (18%) of test time
@@ -37,11 +37,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - `docs/specs/003-core-tasks/plan.md`, Testing, says "at 360px and desktop width": change it with the tests.
 
 ### Next step
-1. The human's answer below. Then three CI runs in a row without retries, counted from the new commit.
+1. Three CI runs in a row without retries. The human approved the longer wait, two workers, and the merge after that (2026-12-24).
 2. Handoff in `STATUS.md` with the times, tick T11b, merge into `main`. Then T12 takes `main` in.
 
 ### Open questions / blockers
-- For the human: give that test a longer wait and keep two workers, or go back to one worker?
 - For the human, when there is time: on production, search "eggs" for a task "milk/eggs", and drag a card on a real phone.
 
 ### Commands to get back to a working state
