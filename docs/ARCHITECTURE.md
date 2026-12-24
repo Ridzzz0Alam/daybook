@@ -156,6 +156,11 @@ Dates of tasks (ADR 0013): `domain/schedule.ts` says which dates a task can have
 (`service/locked-task.ts`). Removing them first keeps a snapshot in `schedule_undos`, under an id that the client chose. "Undo" sends that id. Only the last
 snapshot of a task is kept, and any later change of its dates deletes it, so an old "Undo" answers `out_of_date` and never overwrites newer dates.
 
+Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never sees a phrase. `findPhrase` finds the phrase in the title of a
+new task: its place in the text, its dates and the title without it. `readDates` reads a date field. `tokens.ts` splits the text into words, and
+`day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
+such as "every friday", gives no date.
+
 In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`task-store.ts`), which lives in the layout, so
 lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes
 that are still being saved. The screen shows the second applied to the first, so undoing a change that failed means leaving it out.
