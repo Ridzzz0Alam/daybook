@@ -54,3 +54,8 @@ describe.each([
     expect(service).not.toHaveBeenCalled();
   });
 });
+
+it("says invalid for an occurrence that is out of date", async () => {
+  vi.mocked(tasks.completeTask).mockResolvedValueOnce({ ok: false, error: "out_of_date" });
+  expect(await actions.markCompleted({ id })).toEqual({ status: "invalid" });
+});

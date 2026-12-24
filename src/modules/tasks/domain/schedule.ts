@@ -45,7 +45,7 @@ export function wrongDateFields(dates: TaskDates): (keyof TaskDates)[] {
 }
 
 /** A `Date` from code on the server, or its JSON form. */
-const instantSchema = z.union([z.date(), z.iso.datetime().transform((text) => new Date(text))]);
+export const instantSchema = z.union([z.date(), z.iso.datetime().transform((text) => new Date(text))]);
 
 /** For an object with dates in it, together with `refuseWrongDates`. What is left out is `null`. */
 export const dateFields = {
