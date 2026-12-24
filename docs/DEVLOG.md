@@ -14,6 +14,17 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-24: Taking back a date that was a wrong guess
+**As a user:** I add "Read Friday Night Lights on friday" and Daybook takes a date from it that I did not mean. One click must give me my words back.
+**Problem:** the title and the date must go back together, but only if neither was changed meanwhile, perhaps in another tab. Changes of dates take the lock
+on the list. Changes of titles do not, so checking the title first and writing it afterwards would leave a gap between the two.
+**Options:** two ordinary changes from the browser, one of which can fail; send the old title and date along and compare both, which needs no snapshot but is a
+second kind of undo; or the snapshot that removing a date already uses.
+**Decision:** the snapshot, saved with the new task. Any later change of dates deletes it. It also has both titles, and one `update` with the
+saved title in its condition checks and writes, so Postgres itself decides who came first.
+**Result:** integration tests for each kind of later change, for a rename at the same moment and for a failure halfway; e2e tests with two tabs and with a failed save.
+**What I'd do at scale:** the same. Snapshots that nobody can use any more could be deleted after a day.
+
 ## 2026-12-24: What time is it, according to whom?
 **As a user:** "Today" must be right when the page appears, and still right when I open my laptop the next morning.
 **Problem:** the server renders the page a moment before the browser does, in another zone and perhaps on the other side of midnight. If each asks its
