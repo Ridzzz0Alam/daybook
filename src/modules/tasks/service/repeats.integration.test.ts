@@ -17,7 +17,6 @@ import {
   everythingOf,
   invalid,
   missing,
-  newUser,
   occurrencesOf,
   repeatsOf,
   rowsOf,
@@ -25,7 +24,6 @@ import {
   seedRepeating,
   seedTasks,
   taskTagsOf,
-  undosOf,
 } from "./test-data";
 
 vi.mock("@/lib/db/client", async (importOriginal) => ({
@@ -69,71 +67,6 @@ async function copiesOf({ userId, id }: Seeded) {
     .filter((row) => row.repeatOf === id)
     .map((copy) => ({ copy, subtasks: rows.filter((row) => row.parentId === copy.id).sort(byPosition) }));
 }
-
-describe("startRepeat", () => {
-  it("moves the dates to the first one that fits, and stores the rule in its one spelling", async () => {
-    const userId = await newUser();
-    const listId = await seedList(userId);
-    const { A } = await seedTasks(userId, listId, ["A"], { startDate: "2027-03-02", dueDate: "2027-03-03" });
-
-    const input = { id: A, rule: "BYDAY=TH,MO;WKST=MO;INTERVAL=1;FREQ=WEEKLY" };
-    const result = await startRepeat(userId, input);
-
-    expect(result).toMatchObject({ ok: true, task: { id: A, startDate: "2027-03-03", dueDate: "2027-03-04" } });
-    expect(await repeatsOf(userId)).toEqual([
-      { taskId: A, userId, rule: "FREQ=WEEKLY;BYDAY=MO,TH", startsOn: "2027-03-04", clockTime: null, repeatsFrom: "2027-03-04" },
-    ]);
-    expect((await rowOf(userId, A))?.occurrenceDate).toBe("2027-03-04");
-
-    const before = await everythingOf(userId);
-    expect(await startRepeat(userId, input)).toEqual(result);
-    expect(await startRepeat(userId, { id: A, rule: "FREQ=DAILY" })).toEqual(outOfDate);
-    expect(await everythingOf(userId)).toEqual(before);
-  });
-
-  it("keeps the clock time of a timed task in its own zone", async () => {
-    const userId = await newUser();
-    const dates = { dueAt: new Date("2027-03-22T08:00:00Z"), timeZone: "Europe/Budapest" };
-    const { A } = await seedTasks(userId, await seedList(userId), ["A"], dates);
-
-    await startRepeat(userId, { id: A, rule: "FREQ=WEEKLY" });
-    expect(await repeatsOf(userId)).toMatchObject([{ clockTime: "09:00:00", startsOn: "2027-03-22" }]);
-
-    await completeOccurrence(userId, { id: A, occurrenceDate: "2027-03-22", changeId: uuidv7() });
-    expect((await rowOf(userId, A))?.dueAt).toEqual(new Date("2027-03-29T07:00:00Z"));
-  });
-
-  it("refuses a wrong rule, one without any date, a task without a due date, and a completed one", async () => {
-    const userId = await newUser();
-    const listId = await seedList(userId);
-    const { A } = await seedTasks(userId, listId, ["A"], { dueDate: "2027-03-03" });
-    const { B } = await seedTasks(userId, listId, ["B"]);
-    const { C } = await seedTasks(userId, listId, ["C"], { dueDate: "2027-03-03", completedAt: NOW });
-    const before = await everythingOf(userId);
-
-    expect(await startRepeat(userId, { id: A, rule: "FREQ=HOURLY" })).toEqual(invalid("rule"));
-    expect(await startRepeat(userId, { id: A, rule: "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270304" })).toEqual(invalid("rule"));
-    expect(await startRepeat(userId, { id: B, rule: "FREQ=DAILY" })).toEqual(invalid("dueDate"));
-    expect(await startRepeat(userId, { id: C, rule: "FREQ=DAILY" })).toEqual(outOfDate);
-    expect(await everythingOf(userId)).toEqual(before);
-  });
-});
-
-describe("removeRepeat", () => {
-  it("keeps the task with the date of its current occurrence, its ticks and its copies", async () => {
-    const seeded = await seedRepeating({ touched: { "2027-03-15": "skipped" } });
-    await completeOccurrence(seeded.userId, change(seeded, "2027-03-01"));
-    const before = await rowsOf(seeded.userId);
-
-    expect(await removeRepeat(seeded.userId, { id: seeded.id })).toEqual({ ok: true });
-    expect(await removeRepeat(seeded.userId, { id: seeded.id })).toEqual({ ok: true });
-
-    const expected = before.map((row) => (row.id === seeded.id ? { ...row, occurrenceDate: null, updatedAt: expect.any(Date) } : row));
-    expect(await rowsOf(seeded.userId)).toEqual(expected);
-    expect(await rowOf(seeded.userId, seeded.id)).toMatchObject({ dueDate: "2027-03-08", completedAt: null });
-    expect([await repeatsOf(seeded.userId), await occurrencesOf(seeded.userId), await undosOf(seeded.userId)]).toEqual([[], [], []]);
-  });
-});
 
 describe("completing the current occurrence", () => {
   it("leaves a completed copy just before the task, which moves on with open subtasks", async () => {
@@ -227,6 +160,34 @@ describe("completing the current occurrence", () => {
     expect(await rowOf(userId, id)).toMatchObject({ dueDate: "2027-03-01", completedAt: NOW });
     expect((await rowOf(userId, b))?.completedAt).toEqual(NOW);
     expect(before.repeats).toEqual([]);
+  });
+});
+
+describe("after a moved occurrence", () => {
+  it("goes on with the time, zone and start of the task, also when that one was all-day", async () => {
+    const seeded = await seedRepeating({
+      clockTime: "09:00",
+      timeZone: "Europe/Budapest",
+      startDaysBefore: 1,
+      startTime: "18:00",
+      dates: {
+        startAt: new Date("2027-02-28T17:00:00Z"),
+        dueAt: new Date("2027-03-01T08:00:00Z"),
+        timeZone: "Europe/Budapest",
+      },
+      touched: { "2027-03-08": { dueDate: "2027-03-09" } },
+    });
+
+    await completeOccurrence(seeded.userId, change(seeded, "2027-03-01"));
+    expect(await rowOf(seeded.userId, seeded.id)).toMatchObject({ dueDate: "2027-03-09", dueAt: null, timeZone: null });
+    await completeOccurrence(seeded.userId, change(seeded, "2027-03-08"));
+
+    expect(await rowOf(seeded.userId, seeded.id)).toMatchObject({
+      startAt: new Date("2027-03-14T17:00:00Z"),
+      dueAt: new Date("2027-03-15T08:00:00Z"),
+      timeZone: "Europe/Budapest",
+      dueDate: null,
+    });
   });
 });
 

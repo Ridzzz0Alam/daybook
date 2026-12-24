@@ -61,8 +61,8 @@ export async function startRepeat(userId: string, input: unknown): Promise<Chang
     if (!existing) {
       const start = startOfRepeat(parsed.data.rule, task);
       if (!start) return { ok: false, error: "invalid", fields: [task.dueDate || task.dueAt ? "rule" : "dueDate"] };
-      const { startsOn, clockTime, dates } = start;
-      const repeat = { rule, startsOn, clockTime, repeatsFrom: startsOn, occurrenceDate: startsOn, touched: [] };
+      const { startsOn, shape, dates } = start;
+      const repeat = { rule, startsOn, ...shape, repeatsFrom: startsOn, occurrenceDate: startsOn, touched: [] };
       await saveRepeat(tx, userId, id, repeat, dates);
       await deleteUndo(tx, userId, id);
     }
@@ -121,7 +121,7 @@ async function passOccurrence(userId: string, input: unknown, state: "completed"
     const row = await lockTaskRow(tx, userId, id);
     const repeat = await findRepeat(tx, userId, id);
     if (!repeat) return row?.completedAt ? answer(null) : outOfDate;
-    const series = seriesOf(repeat, task);
+    const series = seriesOf(repeat);
     const found = findOccurrence(series, occurrenceDate);
     if (found === "unknown") return outOfDate;
     if (found === "over") return answer(null);

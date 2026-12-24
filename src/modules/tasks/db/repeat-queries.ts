@@ -35,6 +35,9 @@ export async function findRepeat(tx: Db, userId: string, taskId: string): Promis
       rule: taskRepeats.rule,
       startsOn: taskRepeats.startsOn,
       clockTime: taskRepeats.clockTime,
+      timeZone: taskRepeats.timeZone,
+      startDaysBefore: taskRepeats.startDaysBefore,
+      startTime: taskRepeats.startTime,
       repeatsFrom: taskRepeats.repeatsFrom,
       occurrenceDate: tasks.occurrenceDate,
     })
@@ -42,7 +45,7 @@ export async function findRepeat(tx: Db, userId: string, taskId: string): Promis
     .innerJoin(tasks, and(eq(tasks.id, taskRepeats.taskId), eq(tasks.userId, userId)))
     .where(repeatOf(userId, taskId));
   if (!row) return undefined;
-  const { occurrenceDate, clockTime } = row;
+  const { occurrenceDate, clockTime, startTime } = row;
   if (!occurrenceDate) throw new Error("A repeating task has no occurrence date");
   const touched = await tx
     .select({
@@ -58,7 +61,8 @@ export async function findRepeat(tx: Db, userId: string, taskId: string): Promis
     .where(occurrencesOf(userId, taskId))
     .orderBy(asc(taskOccurrences.originalDate));
   // Postgres gives a time with its seconds.
-  return { ...row, occurrenceDate, clockTime: clockTime && clockTime.slice(0, 5), touched };
+  const toMinute = (time: string | null) => time && time.slice(0, 5);
+  return { ...row, occurrenceDate, clockTime: toMinute(clockTime), startTime: toMinute(startTime), touched };
 }
 
 /**

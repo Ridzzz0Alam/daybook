@@ -20,6 +20,9 @@ const snapshotSchema = z.object({
       rule: z.string(),
       startsOn: dateSchema,
       clockTime: z.string().nullable(),
+      timeZone: z.string().nullable(),
+      startDaysBefore: z.int().nullable(),
+      startTime: z.string().nullable(),
       // Can be the day after the last one that a task can have.
       repeatsFrom: z.iso.date(),
       occurrenceDate: dateSchema,

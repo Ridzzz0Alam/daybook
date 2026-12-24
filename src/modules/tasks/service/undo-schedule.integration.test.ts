@@ -44,6 +44,9 @@ const outOfDate = { ok: false, error: "out_of_date" };
 const FIRST = "2027-03-01";
 const timed: Seed = {
   clockTime: "09:00",
+  timeZone: "Europe/Budapest",
+  startDaysBefore: 1,
+  startTime: "20:00",
   dates: {
     startAt: new Date("2027-02-28T19:00:00Z"),
     dueAt: new Date("2027-03-01T08:00:00Z"),

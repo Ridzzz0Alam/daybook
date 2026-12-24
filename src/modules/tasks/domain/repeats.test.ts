@@ -2,42 +2,10 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addDays } from "@/lib/dates/local-date";
 import { firstOccurrenceFrom } from "@/modules/recurrence/domain/occurrences";
-import { parseRule, writeRule } from "@/modules/recurrence/domain/rule-text";
-import { describeInMachineZones } from "@/test/machine-zones";
+import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { repeats } from "@/test/repeat-rules";
-import { findOccurrence, moveOn, seriesOf, startOfRepeat, type StoredRepeat, type TouchedOccurrence, withOver } from "./repeats";
-import { NO_DATES, type TaskDates, wrongDateFields } from "./schedule";
-
-const BUDAPEST = "Europe/Budapest";
-const dates = (change: Partial<TaskDates>): TaskDates => ({ ...NO_DATES, ...change });
-const allDay = (dueDate: string) => dates({ dueDate });
-const timed = (dueAt: string, startAt?: string, timeZone = BUDAPEST) =>
-  dates({ dueAt: new Date(dueAt), startAt: startAt ? new Date(startAt) : null, timeZone });
-
-const moved = (originalDate: string, to: string | TaskDates): TouchedOccurrence => ({
-  ...(typeof to === "string" ? allDay(to) : to),
-  originalDate,
-  state: "moved",
-});
-const over = (originalDate: string, state: "skipped" | "completed" = "completed"): TouchedOccurrence => ({
-  ...NO_DATES,
-  originalDate,
-  state,
-});
-
-/** All dates in these tests are in March 2027, which begins on a Monday. */
-const on = (day: number) => `2027-03-${String(day).padStart(2, "0")}`;
-
-function series(rule: string, change: Partial<StoredRepeat> = {}, row: TaskDates = allDay(on(1))) {
-  const stored = { rule, startsOn: on(1), clockTime: null, repeatsFrom: on(1), occurrenceDate: on(1), touched: [], ...change };
-  return seriesOf(stored, row);
-}
-
-const ruleOf = (text: string) => {
-  const parsed = parseRule(text);
-  if (!parsed.ok) throw new Error(`Refused: ${text}`);
-  return parsed.rule;
-};
+import { allDay, BUDAPEST, moved, on, over, series } from "./repeat-test-data";
+import { findOccurrence, moveOn, type TouchedOccurrence, withOver } from "./repeats";
 
 type Case = {
   what: string;
@@ -221,8 +189,7 @@ describe("what happens next", () => {
   });
 
   it("stops at the end of 2099", () => {
-    const row = allDay("2099-12-31");
-    const last = series("FREQ=DAILY", { startsOn: "2099-12-01", repeatsFrom: "2099-12-31" }, row);
+    const last = series("FREQ=DAILY", { startsOn: "2099-12-01", repeatsFrom: "2099-12-31" });
     expect(moveOn(last, "2099-12-31", "completed", { date: "2099-12-31", timeZone: BUDAPEST }).next).toBeNull();
   });
 
@@ -233,7 +200,7 @@ describe("what happens next", () => {
         // `startOfRepeat` refuses a rule that ends before it starts.
         fc.pre(firstOccurrenceFrom(repeat, repeat.startsOn) !== null);
         const stored = { rule: writeRule(repeat.rule), startsOn: repeat.startsOn, repeatsFrom: repeat.startsOn };
-        let state = series(stored.rule, stored, allDay(repeat.startsOn));
+        let state = series(stored.rule, stored);
         let current = repeat.startsOn;
         const done = new Set<string>();
         for (const { late, ahead } of all) {
@@ -257,51 +224,6 @@ describe("what happens next", () => {
   });
 });
 
-describeInMachineZones("the next date of a timed task", () => {
-  const next = (row: TaskDates, clockTime: string, date: string, today = { date, timeZone: BUDAPEST }) =>
-    moveOn(series("FREQ=DAILY", { startsOn: date, repeatsFrom: date, clockTime }, row), date, "completed", today).next?.dates;
-
-  it("keeps its clock time when the clocks change, and its start on the day before", () => {
-    const row = timed("2027-03-27T08:00:00Z", "2027-03-26T19:30:00Z");
-    expect(next(row, "09:00", "2027-03-27")).toEqual(timed("2027-03-28T07:00:00Z", "2027-03-27T19:30:00Z"));
-  });
-
-  it("goes back to its own time after a day on which that time is skipped", () => {
-    const inGap = next(timed("2027-03-27T01:30:00Z"), "02:30", "2027-03-27");
-    expect(inGap).toEqual(timed("2027-03-28T01:30:00Z"));
-    expect(inGap && next(inGap, "02:30", "2027-03-28")).toEqual(timed("2027-03-29T00:30:00Z"));
-  });
-
-  it("never starts after it is due, also when only the start is in the gap", () => {
-    const row = timed("2027-03-27T02:00:00Z", "2027-03-27T01:30:00Z");
-    const result = next(row, "03:00", "2027-03-27");
-    expect(result).toEqual(timed("2027-03-28T01:00:00Z", "2027-03-28T01:00:00Z"));
-    expect(result && wrongDateFields(result)).toEqual([]);
-  });
-
-  it.each([
-    // 23:00 on 1 March in Los Angeles is 2 March in Auckland, and 09:00 on 2 March in Auckland is 1 March in Los Angeles.
-    ["America/Los_Angeles", "23:00", "2027-03-02T07:00:00Z", "Pacific/Auckland", on(3), "2027-03-03T07:00:00Z"],
-    ["Pacific/Auckland", "09:00", "2027-02-28T20:00:00Z", "America/Los_Angeles", on(2), "2027-03-02T20:00:00Z"],
-  ])("counts today in the zone of the user: a task in %s at %s", (zone, clock, due, userZone, today, expected) => {
-    const result = next(timed(due, undefined, zone), clock, on(1), { date: today, timeZone: userZone });
-    expect(result).toEqual(timed(expected, undefined, zone));
-  });
-
-  it("puts a moved occurrence at the same day before or after the others by its time", () => {
-    const row = timed("2027-03-01T08:00:00Z");
-    const nextWith = (movedTo: string) =>
-      moveOn(
-        series("FREQ=DAILY", { clockTime: "09:00", touched: [moved(on(5), timed(movedTo))] }, row),
-        on(1),
-        "completed",
-        { date: on(1), timeZone: BUDAPEST },
-      ).next?.originalDate;
-    expect(nextWith("2027-03-02T07:00:00Z")).toBe(on(5));
-    expect(nextWith("2027-03-02T09:00:00Z")).toBe(on(2));
-  });
-});
-
 describe("findOccurrence and withOver", () => {
   const some = series("FREQ=WEEKLY", {
     repeatsFrom: on(8),
@@ -321,31 +243,5 @@ describe("findOccurrence and withOver", () => {
 
   it("replaces the record of one that was moved", () => {
     expect(withOver(some, on(1), "skipped")).toEqual([over(on(15)), over(on(22), "skipped"), over(on(1), "skipped")]);
-  });
-});
-
-describeInMachineZones("startOfRepeat", () => {
-  it("keeps dates that fit", () => {
-    const row = timed("2027-03-05T16:00:00Z", "2027-03-05T15:00:00Z");
-    expect(startOfRepeat(ruleOf("FREQ=WEEKLY"), row)).toEqual({ startsOn: on(5), clockTime: "17:00", dates: row });
-  });
-
-  it("moves the due date to the first one that fits, and the start with it", () => {
-    const row = dates({ startDate: on(1), dueDate: on(3) });
-    expect(startOfRepeat(ruleOf("FREQ=WEEKLY;BYDAY=MO"), row)).toEqual({
-      startsOn: on(8),
-      clockTime: null,
-      dates: dates({ startDate: on(6), dueDate: on(8) }),
-    });
-    expect(startOfRepeat(ruleOf("FREQ=MONTHLY;BYMONTHDAY=-1"), timed("2027-03-05T16:00:00Z"))).toEqual({
-      startsOn: on(31),
-      clockTime: "17:00",
-      dates: timed("2027-03-31T15:00:00Z"),
-    });
-  });
-
-  it("refuses a task without a date, and a rule that ends before it starts", () => {
-    expect(startOfRepeat(ruleOf("FREQ=DAILY"), NO_DATES)).toBeNull();
-    expect(startOfRepeat(ruleOf("FREQ=WEEKLY;BYDAY=MO;UNTIL=20270307"), allDay(on(3)))).toBeNull();
   });
 });

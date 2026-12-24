@@ -13,68 +13,57 @@ import { NO_DATES, type TaskDates } from "./schedule";
 /** An occurrence that is not as the rule says. Only a moved one has dates. */
 export type TouchedOccurrence = TaskDates & { originalDate: LocalDate; state: "moved" | "skipped" | "completed" };
 
+/**
+ * What the dates of an occurrence have besides its day, unless it was moved. An all-day task has no `clockTime`,
+ * `timeZone` and `startTime`, and a task without a start no `startDaysBefore` and `startTime`. The times are those on
+ * the clock, so a day on which the clocks skip one does not change the days after it.
+ */
+export type Shape = {
+  clockTime: LocalTime | null;
+  timeZone: string | null;
+  startDaysBefore: number | null;
+  startTime: LocalTime | null;
+};
+
 /** What the database has about a repeating task, besides the dates on its row. */
-export type StoredRepeat = {
+export type StoredRepeat = Shape & {
   /** RFC 5545 text, as `writeRule` gives it. */
   rule: string;
   startsOn: LocalDate;
-  /** `null` for an all-day task. */
-  clockTime: LocalTime | null;
   repeatsFrom: LocalDate;
   /** The original date of the current occurrence. */
   occurrenceDate: LocalDate;
   touched: TouchedOccurrence[];
 };
 
-/** What the dates of an occurrence have besides its day. */
-type Shape = {
-  clock: { time: LocalTime; timeZone: string } | null;
-  start: { daysBefore: number; time: LocalTime } | null;
-};
-
 /**
  * Occurrences from before `repeatsFrom` are over, except those that were moved: these are open as long as they are in
  * `touched`. Without that, one that was moved past others would need a record of each of them.
  */
-export type Series = { repeat: Repeat; repeatsFrom: LocalDate; shape: Shape; touched: TouchedOccurrence[] };
+export type Series = Pick<StoredRepeat, "repeatsFrom" | "touched"> & { repeat: Repeat; shape: Shape };
 
 export type Occurrence = { originalDate: LocalDate; dates: TaskDates };
 
 /** The day it is for the user, and the zone that says so. */
 export type Today = { date: LocalDate; timeZone: string };
 
-/** Reads what is stored. `dates` are those on the task's row: the start and the zone are nowhere else. */
-export function seriesOf(stored: StoredRepeat, dates: TaskDates): Series {
-  const parsed = parseRule(stored.rule);
-  if (!parsed.ok) throw new Error(`A stored rule cannot be read: ${stored.rule}`);
-  return {
-    repeat: { rule: parsed.rule, startsOn: stored.startsOn },
-    repeatsFrom: stored.repeatsFrom,
-    shape: shapeOf(dates, stored.clockTime),
-    touched: stored.touched,
-  };
-}
-
-function shapeOf(dates: TaskDates, clockTime: LocalTime | null): Shape {
-  const { dueDate, dueAt, startDate, startAt, timeZone } = dates;
-  if (clockTime !== null && timeZone === null) throw new Error("A timed repeating task has no time zone");
-  const clock = clockTime !== null && timeZone !== null ? { time: clockTime, timeZone } : null;
-  if (dueDate && startDate) return { clock, start: { daysBefore: daysBetween(startDate, dueDate), time: "00:00" } };
-  if (dueAt && startAt && timeZone) {
-    const start = instantToLocal(startAt, timeZone);
-    return { clock, start: { daysBefore: daysBetween(start.date, instantToLocal(dueAt, timeZone).date), time: start.time } };
-  }
-  return { clock, start: null };
+/** Reads what is stored. The dates on the task's row are not in it: they can be those of a moved occurrence. */
+export function seriesOf({ rule, startsOn, repeatsFrom, touched, ...stored }: StoredRepeat): Series {
+  const parsed = parseRule(rule);
+  if (!parsed.ok) throw new Error(`A stored rule cannot be read: ${rule}`);
+  const { clockTime, timeZone, startDaysBefore, startTime } = stored;
+  const shape = { clockTime, timeZone, startDaysBefore, startTime };
+  return { repeat: { rule: parsed.rule, startsOn }, repeatsFrom, shape, touched };
 }
 
 /** The dates of an occurrence that was not moved. */
-function datesOn({ clock, start }: Shape, date: LocalDate): TaskDates {
-  const startDate = start && addDays(date, -start.daysBefore);
-  if (!clock) return { ...NO_DATES, dueDate: date, startDate };
-  const dueAt = localToInstant({ date, time: clock.time }, clock.timeZone).instant;
-  const startAt = start && startDate ? localToInstant({ date: startDate, time: start.time }, clock.timeZone).instant : null;
+function datesOn({ clockTime, timeZone, startDaysBefore, startTime }: Shape, date: LocalDate): TaskDates {
+  const startDate = startDaysBefore === null ? null : addDays(date, -startDaysBefore);
+  if (!clockTime || !timeZone) return { ...NO_DATES, dueDate: date, startDate };
+  const dueAt = localToInstant({ date, time: clockTime }, timeZone).instant;
+  const startAt = startDate && startTime ? localToInstant({ date: startDate, time: startTime }, timeZone).instant : null;
   // A start in the gap when the clocks change moves forward, and so could pass a due time just after the gap.
-  return { ...NO_DATES, dueAt, startAt: startAt && startAt > dueAt ? dueAt : startAt, timeZone: clock.timeZone };
+  return { ...NO_DATES, dueAt, startAt: startAt && startAt > dueAt ? dueAt : startAt, timeZone };
 }
 
 /**
@@ -84,15 +73,22 @@ function datesOn({ clock, start }: Shape, date: LocalDate): TaskDates {
 export function startOfRepeat(
   rule: RepeatRule,
   dates: TaskDates,
-): { startsOn: LocalDate; clockTime: LocalTime | null; dates: TaskDates } | null {
-  const { dueDate, dueAt, timeZone } = dates;
-  const local = dueAt && timeZone ? instantToLocal(dueAt, timeZone) : null;
-  const dueOn = local?.date ?? dueDate;
+): { startsOn: LocalDate; shape: Shape; dates: TaskDates } | null {
+  const { dueDate, dueAt, startDate, startAt, timeZone } = dates;
+  const due = dueAt && timeZone ? instantToLocal(dueAt, timeZone) : null;
+  const start = startAt && timeZone ? instantToLocal(startAt, timeZone) : null;
+  const dueOn = due?.date ?? dueDate;
+  const startOn = start?.date ?? startDate;
   const startsOn = dueOn && firstFittingDate(rule, dueOn);
   // The rule can end before that date.
   if (!startsOn || !isOccurrence({ rule, startsOn }, startsOn)) return null;
-  const clockTime = local?.time ?? null;
-  return { startsOn, clockTime, dates: startsOn === dueOn ? dates : datesOn(shapeOf(dates, clockTime), startsOn) };
+  const shape = {
+    clockTime: due?.time ?? null,
+    timeZone,
+    startDaysBefore: startOn ? daysBetween(startOn, dueOn) : null,
+    startTime: start?.time ?? null,
+  };
+  return { startsOn, shape, dates: datesOn(shape, startsOn) };
 }
 
 /** `over` is completed, skipped or passed over. `unknown` is a date that the rule does not give. */

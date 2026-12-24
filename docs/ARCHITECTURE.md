@@ -220,7 +220,8 @@ Dates on `tasks` (ADR 0013): `due_date date` or `due_at timestamptz`, never both
 date. A `date` is text in the code, never a JavaScript `Date`, which would depend on the server's zone. For repeats (ADR 0014) there are
 `occurrence_date` and `repeat_of` on `tasks`, and in `db/schedule-schema.ts` `task_repeats` (the rule), `task_occurrences` (occurrences
 that were moved, skipped or completed ahead) and `schedule_undos`. Rows of these three go with their task. An open task has an `occurrence_date` only while it repeats. Occurrences
-from before `repeats_from` are over, except those with a `moved` row.
+from before `repeats_from` are over, except those with a `moved` row. `task_repeats` also has the clock time, the zone and the start that every occurrence has unless it
+was moved: the task's row cannot say that, because its current occurrence can be a moved one.
 
 The database keeps these rules itself, whatever the code does:
 
