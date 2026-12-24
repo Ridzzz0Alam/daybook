@@ -208,18 +208,123 @@
       "expected": { "phrase": null }
     },
     {
-      "name": "5-30pm",
-      "input": { "text": "Call Bob 5:30pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "name": "13-30pm",
+      "input": { "text": "Call Bob 13:30pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
       "expected": { "phrase": null }
     },
     {
-      "name": "space-before-pm",
-      "input": { "text": "Call Bob 5 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "name": "13-pm",
+      "input": { "text": "Call Bob 13 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
       "expected": { "phrase": null }
     },
     {
-      "name": "minutes-and-space-before-pm",
-      "input": { "text": "Call Bob 5:30 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "name": "17-00-pm",
+      "input": { "text": "Call Bob 17:00 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "0-30am",
+      "input": { "text": "Call Bob 0:30am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "0-30-am",
+      "input": { "text": "Call Bob 0:30 am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "12-am",
+      "input": { "text": "Call Bob 12 am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "12-30am",
+      "input": { "text": "Call Bob 12:30am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "12-30-am",
+      "input": { "text": "Call Bob 12:30 am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "5-60pm",
+      "input": { "text": "Call Bob 5:60pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "pm-with-full-stops",
+      "input": { "text": "Call Bob 5:30 p.m.", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "month-before-5-pm",
+      "input": { "text": "Report for march 5 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "month-before-5-30-pm",
+      "input": { "text": "Report for march 5:30 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "times-on-both-sides-of-the-day",
+      "input": { "text": "Call Bob 5pm tomorrow 6pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "times-on-both-sides-with-a-comma",
+      "input": { "text": "Call Bob 5pm tomorrow, 6pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "time-between-two-days",
+      "input": { "text": "Call Bob friday 5pm tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "time-before-an-impossible-date",
+      "input": { "text": "Pay rent 5pm 30 feb", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "time-before-a-short-weekday",
+      "input": { "text": "Call Bob 5pm thurs", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "time-before-a-month",
+      "input": { "text": "Call Bob 5pm sept", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "tues-alone",
+      "input": { "text": "Call Bob tues", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "thurs-alone",
+      "input": { "text": "Call Bob thurs", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "thurs-with-time",
+      "input": { "text": "Call Bob thurs 5pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "sept-alone",
+      "input": { "text": "Call Bob sept", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "31-sept",
+      "input": { "text": "Pay rent sept 31", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "last-thurs",
+      "input": { "text": "Notes of last thurs", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
       "expected": { "phrase": null }
     },
     {
@@ -304,7 +409,7 @@
     },
     {
       "name": "other-abbreviation",
-      "input": { "text": "Call Bob on thurs", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "input": { "text": "Call Bob on thur", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
       "expected": { "phrase": null }
     },
     {
@@ -340,6 +445,11 @@
     {
       "name": "tomorrow-after-the-last-day",
       "input": { "text": "Call Bob tomorrow", "now": "2099-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "5pm-tomorrow-after-the-last-day",
+      "input": { "text": "Call Bob 5pm tomorrow", "now": "2099-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
       "expected": { "phrase": null }
     },
     {

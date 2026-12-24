@@ -94,14 +94,19 @@ Every `input` has `text`, `now` (UTC), `tz` and `weekStart` (0 is Sunday, 1 Mond
 | `titles.json` | the same, with `phrase`, as it was typed, and `title`. Without a phrase, `phrase` is null and `title` is the text |
 | `nothing.json` | `phrase`, always null: no date, neither from a title nor from a date field |
 
-- Only what the table shows is understood, in upper or lower case. The words of a phrase have only spaces between them; a comma may stand before the time.
+- Only what the table shows is understood, in upper or lower case. The words of a phrase have only spaces between them; a comma may stand between a day and the time after it.
   `,.;:!?` may follow a phrase. A word joined to anything else, as in "tomorrow's" or "(tomorrow)", is another word.
-- A phrase is a day, a day and then a time, a time, or "in 30 minutes". "on" before a weekday or a date and "at" before a time belong to it.
-- Numbers after "in" go from 1 to 999. A year is optional in "5 march" and "march 5". Minutes are written only on the 24-hour clock.
+- A phrase is a day, a time, a day with a time directly before or after it, or "in 30 minutes". "on" before a weekday or a date and "at" before a time belong
+  to it.
+- Two times around one day ("5pm tomorrow 6pm") and a time between two days ("friday 5pm tomorrow") are not clear, and give nothing. So do "march 5 april" and
+  "march 5 pm".
+- "am" and "pm" may follow the hour or the minutes, with or without a space. 12am, and every time from 12:01am to 12:59am, gives nothing, like "midnight".
+- Short names are the first three letters, and "sept", "tues" and "thurs".
+- Numbers after "in" go from 1 to 999. A year is optional in "5 march" and "march 5".
 - A time alone is today if it is still ahead, otherwise tomorrow. With a day, it is on that day, also if it has passed.
 - "next week" is the first day of the next week, and "next friday" the Friday in it. Weeks begin on `weekStart`. A date without a year is today or later.
 - "in 30 minutes" counts real minutes from the present minute, without its seconds. Clock times follow the rules under "Time zones".
 - A date that does not exist, or is outside 1970 to 2099, gives nothing. A time next to it gives nothing either, nor next to other words for a day that are
-  not understood: `5/3`, `5th`, "sun", "may", "last friday", "next year", "in 2 months", "yesterday", "tonight", "midnight".
+  not understood: `5/3`, `5th`, "sun", "thurs", "may", "last friday", "next year", "in 2 months", "yesterday", "tonight", "midnight".
 - The last phrase in a title counts. The spaces around it go, with one left between two words. At the start of a title, the punctuation after it goes too.
 - If only punctuation would be left, there is no phrase.

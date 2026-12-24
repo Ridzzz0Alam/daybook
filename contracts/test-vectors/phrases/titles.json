@@ -48,9 +48,24 @@
       "expected": { "phrase": "tomorrow", "title": "Plan tomorrow", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
     },
     {
-      "name": "time-before-the-date-is-another-phrase",
+      "name": "time-before-the-day-goes-with-it",
       "input": { "text": "Call Bob 5pm tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
-      "expected": { "phrase": "tomorrow", "title": "Call Bob 5pm", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+      "expected": { "phrase": "5pm tomorrow", "title": "Call Bob", "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "time-and-day-in-the-middle",
+      "input": { "text": "Call Bob at 5 pm on thurs about rent", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "at 5 pm on thurs", "title": "Call Bob about rent", "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "time-before-a-comma-is-another-phrase",
+      "input": { "text": "Call Bob 5pm, tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Call Bob 5pm,", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "earlier-phrase-counts-when-the-last-is-unclear",
+      "input": { "text": "Tomorrow call Bob 5pm friday 6pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "Tomorrow", "title": "call Bob 5pm friday 6pm", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
     },
     {
       "name": "unclear-time-stays-in-the-title",
