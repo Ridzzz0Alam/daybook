@@ -22,7 +22,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 ### Dates
 
-- [ ] **T1: Dates and time zones**
+- [x] **T1: Dates and time zones**
   - Reviewers: also the human reads the diff (rule 4: `contracts/`)
   - Do: `src/lib/dates/` on `temporal-polyfill` (ADR 0013); `fast-check`; the shared cases in `contracts/test-vectors/timezones/`.
   - Acceptance: spec "Time zones and daylight saving" for single dates, and "Shared test cases" for time zones.
@@ -72,7 +72,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 ### Repeating tasks
 
-- [ ] **T7: The rule engine**
+- [x] **T7: The rule engine**
   - Reviewers: also the human reads the diff (rule 4: `contracts/`)
   - Do: the `recurrence` module (ADR 0014): strict parser, dates in a range, next date, the rule in words; the shared cases.
   - Acceptance: spec "Repeating tasks: the rule" and "Shared test cases" for rules; 2099 of a daily rule from 2000 in under 50 ms.
