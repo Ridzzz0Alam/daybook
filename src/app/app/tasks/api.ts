@@ -45,7 +45,7 @@ export const fetchCompletedPage = (listId: string, after?: CompletedCursor) =>
 export const fetchTaggedPage = (tagId: string, after?: TaggedCursor) =>
   get<TaskPage<TaggedCursor>>(`/api/web/tags/${tagId}/tasks?${new URLSearchParams({ ...after })}`);
 
-export const fetchTask = (id: string, signal: AbortSignal) =>
+export const fetchTask = (id: string, signal?: AbortSignal) =>
   get<{ task: TaskDetail; subtasks: Task[]; repeat: StoredRepeat | null }>(`/api/web/tasks/${encodeURIComponent(id)}`, signal);
 
 export const fetchSearch = (query: string, after: SearchCursor | null, signal: AbortSignal) =>

@@ -138,3 +138,27 @@ export const restoring = (id: string, { task: before, ticks }: Before, madeId: s
     return put(next, id, { ...task, ...restored, completedSubtaskCount: before.completedSubtaskCount });
   },
 });
+
+/**
+ * A new rule, or another one. The dialog stays open until it is saved, so nothing shows before that. `made` is the task
+ * with the later occurrences if it was split. What is known of the rule is of no use any more, so it must be read again.
+ */
+export const changingRule = (id: string): Change => ({
+  id,
+  apply: (state) => state,
+  settle: (state, { task, made }) =>
+    [task, made].reduce<TaskState>((next, each) => {
+      if (!each) return next;
+      return put(next, each.id, { ...next.tasks.get(each.id), ...each, parentTitle: null, repeat: undefined });
+    }, state),
+});
+
+/** The task keeps the dates of its current occurrence. This shows once it is saved too. */
+export const stoppingRepeat = (id: string): Change => ({
+  id,
+  apply: (state) => state,
+  settle: (state) => {
+    const task = state.tasks.get(id);
+    return task ? put(state, id, { ...task, occurrenceDate: null, repeat: null }) : state;
+  },
+});
