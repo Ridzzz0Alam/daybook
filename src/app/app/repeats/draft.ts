@@ -180,7 +180,8 @@ function ruleIn(draft: RepeatDraft, date: LocalDate): RepeatRule | null {
 
 /**
  * What the fields mean for a task that is due on `date`. `rule` is `null` if something is wrong, and `errors` says what.
- * `stored` is the rule of the task, for the choice of that name.
+ * `stored` is the rule of the task, for the choice of that name. While the fields still say the same as that rule, its
+ * weeks begin as before: another first day of the week in the settings must not move any date.
  */
 export function checkDraft(
   draft: RepeatDraft,
@@ -205,6 +206,7 @@ export function checkDraft(
     else if (first && until < first) errors.until = END_ERROR;
     end = { kind: "until", date: until };
   }
-  const isRight = pattern !== null && Object.keys(errors).length === 0;
-  return { rule: isRight ? { ...pattern, weekStart: draft.choice === "stored" ? pattern.weekStart : weekStart, end } : null, errors };
+  if (!pattern || Object.keys(errors).length > 0) return { rule: null, errors };
+  const isAsBefore = stored !== null && patternText(pattern, date) === patternText(stored, date);
+  return { rule: { ...pattern, weekStart: isAsBefore ? stored.weekStart : weekStart, end }, errors };
 }

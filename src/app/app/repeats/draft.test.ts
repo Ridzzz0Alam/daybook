@@ -68,6 +68,20 @@ describe("a custom rule", () => {
   });
 });
 
+describe("another first day of the week in the settings", () => {
+  const stored = ruleOf("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU");
+  const draft = draftOf(stored, on(7));
+
+  it("does not move the dates when only the end changes", () => {
+    expect(textOf(draft, on(7), stored)).toBe(writeRule(stored));
+    expect(textOf({ ...draft, end: "count", count: "5" }, on(7), stored)).toBe("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU;COUNT=5");
+  });
+
+  it("counts for a rule with other weekdays", () => {
+    expect(textOf(toggleWeekday(draft, "TU"), on(7), stored)).toBe("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TU,SU");
+  });
+});
+
 describe("what is wrong", () => {
   const NUMBER = "Enter a number from 1 to 999.";
   it.each<[Partial<RepeatDraft>, object]>([

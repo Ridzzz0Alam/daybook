@@ -106,7 +106,9 @@ export function useRepeatChanges(scope: string) {
     if (answer?.status !== "saved" || !answer.task) return;
     const { task: after, made } = answer;
     const shown = taskNow(id);
-    if (before.task.repeat && shown && knownRepeat(shown) === undefined) void readAgain(id);
+    // Without a copy, it was over already: another tab was faster, and may have skipped it.
+    const wasOver = isCompleted && !made && !after.completedAt;
+    if (before.task.repeat && shown && (wasOver || knownRepeat(shown) === undefined)) void readAgain(id);
     const messageOf = isCompleted ? completedMessage : skippedMessage;
     offer({
       message: messageOf(title, task, after, isLater, context),
@@ -179,6 +181,8 @@ export function useRepeatChanges(scope: string) {
     async stopRepeat({ id, title }: StoredTask, showError: (message: string) => boolean): Promise<RuleOutcome> {
       const outcome = await save(stoppingRepeat(id), () => actions.stopTaskRepeat({ id }));
       const status = finish(id, outcome, showError);
+      // It may have moved on in another tab, and keeps the date that it has there.
+      if (status === "saved") void readAgain(id);
       return status === "saved" ? { status, message: `“${title}” does not repeat any more.` } : { status };
     },
   };

@@ -75,7 +75,7 @@ export function RepeatForm({
   const check = (value: RepeatDraft) => checkDraft(value, { date, weekStart, stored: rule });
   const previewFor = (value: RepeatDraft) => {
     const { rule: next } = check(value);
-    return next && previewOf(next, task, from, timeZone);
+    return next && previewOf(next, task, from, context);
   };
   const preview = previewFor(draft);
   const moveText = (shown: Preview) => {
@@ -113,8 +113,7 @@ export function RepeatForm({
       if (first) document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
-    // Another first day of the week in the settings is no change to the rule.
-    if (rule && writeRule({ ...next, weekStart: rule.weekStart }) === writeRule(rule)) return onClose();
+    if (rule && writeRule(next) === writeRule(rule)) return onClose();
     setBusy(true);
     setSaveError(null);
     const outcome = await changes.saveRule(task, next, (message) => {

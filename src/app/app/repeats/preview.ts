@@ -1,3 +1,4 @@
+import type { LocalDate } from "@/lib/dates/local-date";
 import type { Repeat } from "@/modules/recurrence/domain/occurrences";
 import type { RepeatRule } from "@/modules/recurrence/domain/rule";
 import { startAgain } from "@/modules/tasks/domain/change-repeats";
@@ -7,7 +8,7 @@ import { sameDates, type TaskDates } from "@/modules/tasks/domain/schedule";
 
 export type Preview = {
   repeat: Repeat;
-  /** The next three dates, or fewer if the rule ends before that. */
+  /** The next three dates, or fewer if the rule ends before that. After the first one, dates before today do not count. */
   dates: TaskDates[];
   /** Whether the first of them is not the date that the task has, because that does not fit the rule. */
   isMoved: boolean;
@@ -25,15 +26,20 @@ export function previewOf(
   rule: RepeatRule,
   dates: TaskDates,
   from: { stored: StoredRepeat; occurrence: Occurrence } | null,
-  timeZone: string,
+  { timeZone, today }: { timeZone: string; today: LocalDate },
 ): Preview | null {
   const series = from
     ? changed(rule, dates, from, timeZone)
     : started(rule, dates);
   if (!series) return null;
-  const next = openOccurrencesFrom(series, { count: DATES, timeZone }).map((each) => each.dates);
-  const [first] = next;
-  return { repeat: series.repeat, dates: next, isMoved: first !== undefined && !sameDates(first, dates) };
+  const [first] = openOccurrencesFrom(series, { count: 1, timeZone });
+  if (!first) return { repeat: series.repeat, dates: [], isMoved: false };
+  const later = openOccurrencesFrom(series, { count: DATES - 1, timeZone, after: first, today });
+  return {
+    repeat: series.repeat,
+    dates: [first, ...later].map((each) => each.dates),
+    isMoved: !sameDates(first.dates, dates),
+  };
 }
 
 function started(rule: RepeatRule, dates: TaskDates): Series | null {
