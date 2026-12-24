@@ -35,6 +35,21 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T8, ready for review
+- Done: starting and removing a repeat; completing, completing ahead and skipping an occurrence; undo and reopening; completed copies with their subtasks,
+  left out of tag pages and search. Services only, nothing on screen. Rules in `domain/repeats.ts`, use cases in `service/repeats.ts` and `undo-schedule.ts`.
+- Migration `0006_repeat_shape.sql`, approved by the human: `time_zone`, `start_days_before` and `start_time` on `task_repeats`, all nullable, with
+  checks. It is applied on `test` only. ADR 0014 now says that a moved occurrence stays open.
+- Tests added: tables of "what happens next" and of the dates after a moved occurrence; integration tests for two completions at once, a failure halfway,
+  undo giving back exactly the same rows, deleting for good, and isolation between users.
+- Checks: lint, typecheck, 1217 unit and 447 integration tests pass with `main` merged in. CI runs the end-to-end tests.
+- **Please check, the human too (rule 4):** `drizzle/0006_repeat_shape.sql`; `db/repeat-queries.ts` and `db/copy-queries.ts` (new), and the changes in
+  `queries.ts`, `schedule-queries.ts`, `tag-queries.ts`, `search-queries.ts` and `trash-queries.ts`, all under `src/modules/tasks/db/`.
+- Choices to check: `setDates` on a repeating task answers `out_of_date` until 004-T9; `completeTask` on a repeating task needs the occurrence's date;
+  removing only the repeat has no undo; skipping the current occurrence reopens the subtasks; undo is refused once the completed copy was reopened or deleted.
+- Next step: Gemini Neon's review, the human's read, CI. Then the merge, and `dev` is migrated. 004-T9 starts on top of this branch meanwhile.
+- Commands to verify: `corepack pnpm check`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T2, approved for merge
 - Gemini Neon reviewed `29a8c72`: approved, no findings. The human read the migration, the `userId` queries and `contracts/` (rule 4) and approved the
   merge. CI passed on that commit without retries (run `51582331213`), e2e included. T2 ticked.
