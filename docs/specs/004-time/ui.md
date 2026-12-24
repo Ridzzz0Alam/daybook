@@ -1,6 +1,6 @@
 # 004: Time — UI design
 
-- **Status:** Part A reviewed by Claude Code and approved by human, 2026-12-24; Part B reviewed by Claude Code and approved by human, 2026-12-24; Part C written by Claude Code and approved by human, 2026-12-24; Part D written by Claude Code, waiting for the human
+- **Status:** Part A reviewed by Claude Code and approved by human, 2026-12-24; Part B reviewed by Claude Code and approved by human, 2026-12-24; Part C written by Claude Code and approved by human, 2026-12-24; Part D written by Claude Code and approved by human, 2026-12-24
 - **Spec:** [spec.md](./spec.md)
 - **Plan:** [plan.md](./plan.md)
 - **Author:** Gemini Neon (Parts A and B), Claude Code (Parts C and D, Part C decided by the human on 2026-12-24)
@@ -1145,7 +1145,7 @@ Four weeks across, and a row for each task, grouped by list.
 | Timeline, grouped by list, scrolling in its own area | D4 |
 | Keyboard, screen reader | D2, D3, D4 |
 
-## D8. Choices for the human
+## D8. Choices (approved by the human, 2026-12-24)
 
 1. **The view switcher becomes a drop-down list on phones,** because six buttons do not fit.
 2. **Very narrow tasks have no checkbox.** You open them to complete them. Otherwise the box would leave no room for the title.

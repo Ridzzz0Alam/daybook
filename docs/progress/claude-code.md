@@ -11,7 +11,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
 | 004-T5 month and day | `feat/004-t5-month-and-day`, `daybook-004-t5` | Reviewed twice, fixed, pushed at `94b438a`. Waits for CI (`gh run list --branch feat/004-t5-month-and-day`), then: tick T5 in `tasks.md`, STATUS entry, merge with `--no-ff` through `daybook-merge`, checks on the result, push, CI of `main`, production health |
-| 004-T0 part D | `docs/004-ui-part-d`, `daybook-docs-partc` | Written. **Not approved by the human yet:** ask about section D8, do not merge or build before that |
+| 004-T0 part D | `docs/004-ui-part-d`, `daybook-docs-partc` | Approved by the human and merged. Next: 004-T12 from `main` after the merge of T5 (`feat/004-t12-week`, `daybook-004-t12`) |
 | 004-T10 repeats on screen | `feat/004-t10-repeats-on-screen`, `daybook-004-t10` | Starts from `main` after the merge of T5, by an agent |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
