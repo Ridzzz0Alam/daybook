@@ -34,13 +34,17 @@ const positionOf = <Data extends { task: { position: string } }>(
   result: ServiceResult<Data>,
 ): ServiceResult<{ position: string }> => (result.ok ? { ok: true, position: result.task.position } : result);
 
-export async function addTask(input: {
-  id: string;
-  listId: string;
-  title: string;
-  columnId?: string | null;
-  place?: "start" | "end";
-}): Promise<SaveResult> {
+/** `typed` is the title with the words for the date in it. Its `changeId` lets `undoTaskDates` put that back. */
+export async function addTask(
+  input: {
+    id: string;
+    listId: string;
+    title: string;
+    columnId?: string | null;
+    place?: "start" | "end";
+    typed?: { changeId: string; title: string };
+  } & Partial<TaskDates>,
+): Promise<SaveResult> {
   return save(async (userId) => positionOf(await createTask(userId, input)));
 }
 
@@ -66,7 +70,7 @@ export async function removeTaskDates(input: { id: string; changeId: string }): 
   return save((userId) => removeDates(userId, input));
 }
 
-/** Undoes the removal with the same `changeId`. */
+/** Undoes the removal, or turns the typed date of a new task into text: what had the same `changeId`. */
 export async function undoTaskDates(input: { id: string; changeId: string }): Promise<SaveResult> {
   return save((userId) => undoDates(userId, input));
 }

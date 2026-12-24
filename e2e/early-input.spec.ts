@@ -1,18 +1,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/auth";
-import { openInbox, quickAdd, titlesOf, waitForSaves } from "./fixtures/tasks";
+import { holdScripts, openInbox, quickAdd, titlesOf, waitForSaves } from "./fixtures/tasks";
 
 // Deleting the test's user while a change is still being saved can deadlock.
 test.afterEach(({ page }) => waitForSaves(page));
 
 /** Opens the Inbox without its scripts, as on a slow connection. The answer lets them through. */
 async function openWithoutScripts(page: Page): Promise<() => void> {
-  let release = () => {};
-  const released = new Promise<void>((resolve) => (release = resolve));
-  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
-    await released;
-    await route.continue();
-  });
+  const release = await holdScripts(page);
   await openInbox(page, "commit");
   await expect(quickAdd(page)).toBeVisible();
   return release;

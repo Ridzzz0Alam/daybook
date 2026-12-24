@@ -5,6 +5,7 @@ import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import type { Priority } from "@/modules/tasks/domain/tasks";
+import type { TypedDate } from "../dates/typed-date";
 import { CHANGE_ERROR_MESSAGE, GONE_ERROR_MESSAGE } from "../lists/change-result";
 import { useAnnounce } from "../shell/app-shell";
 import type { NeighbourTarget } from "../shell/neighbours";
@@ -17,6 +18,7 @@ import { useTasks } from "./tasks-provider";
 type Titled = { id: string; title: string };
 
 const DATES_ERROR_MESSAGE = "Could not save date. Please try again.";
+const KEEP_TEXT_ERROR_MESSAGE = "Could not keep as text. Please edit the task.";
 const TASK_GONE_MESSAGE = "That task no longer exists.";
 
 /** The changes a user can make to tasks. If one is not saved, the part of the page called `scope` says so. */
@@ -25,13 +27,44 @@ export function useTaskChanges(scope: string) {
   const announce = useAnnounce();
   const { offer } = useUndo();
 
-  function add(task: Titled, change: Change, send: () => Promise<SaveResult>) {
+  /** `offerText` shows "Keep as text", and answers with how to take that away again. */
+  function add(
+    task: Titled,
+    change: Change,
+    send: () => Promise<SaveResult>,
+    offerText?: (isAdded: () => boolean) => () => void,
+  ) {
     // Trying again sends the same id, so a task whose answer was lost is not added twice.
     const attempt = async () => {
-      if ((await save(change, send)) === "saved") return;
+      let isAdded = false;
+      const withdraw = offerText?.(() => isAdded);
+      const outcome = await save(change, async () => {
+        const result = await send();
+        isAdded = result.status === "saved";
+        return result;
+      });
+      if (outcome === "saved") return;
+      withdraw?.();
       store.fail({ scope, message: `Could not add “${task.title}”.`, retry: () => void attempt() });
     };
     void attempt();
+  }
+
+  /** Offers to turn the typed date of a new task back into text. The title and the date go back together, or neither does. */
+  function offerKeepingText(id: string, { changeId, title }: { changeId: string; title: string }, dateText: string) {
+    return (isAdded: () => boolean) =>
+      offer({
+        message: `Due ${dateText}.`,
+        label: "Keep as text",
+        undo: async () => {
+          // This waits until the task was sent. If that failed there is nothing to change, and the page says so already.
+          const outcome = await save(editing(id, { title, ...NO_DATES }), async () =>
+            isAdded() ? actions.undoTaskDates({ id, changeId }) : { status: "not_found" },
+          );
+          if (outcome === "saved") return { ok: true, message: "Kept as text." };
+          return isAdded() ? { ok: false, message: KEEP_TEXT_ERROR_MESSAGE } : { ok: true, message: "" };
+        },
+      });
   }
 
   async function change(task: Titled, message: string, make: Change, send: () => Promise<SaveResult>) {
@@ -42,11 +75,20 @@ export function useTaskChanges(scope: string) {
   }
 
   return {
-    /** At the top of the list or, with `columnId`, at the end of a column of its board. */
-    addTask(listId: string, title: string, columnId?: string | null) {
-      const task = { id: uuidv7(), title };
+    /**
+     * At the top of the list or, with `columnId`, at the end of a column of its board. `date` is what was recognised in
+     * `text`, which can be put back afterwards.
+     */
+    addTask(listId: string, text: string, date: TypedDate | null, columnId?: string | null) {
+      const task = { id: uuidv7(), title: date?.title ?? text, ...date?.dates };
       const place = columnId === undefined ? {} : { columnId, place: "end" as const };
-      add(task, addingTask(listId, task, columnId), () => actions.addTask({ ...task, listId, ...place }));
+      const typed = date ? { changeId: uuidv7(), title: text } : undefined;
+      add(
+        task,
+        addingTask(listId, task, columnId),
+        () => actions.addTask({ ...task, listId, ...place, typed }),
+        date && typed ? offerKeepingText(task.id, typed, date.shortText) : undefined,
+      );
     },
     addSubtask(parentId: string, title: string) {
       const task = { id: uuidv7(), title };

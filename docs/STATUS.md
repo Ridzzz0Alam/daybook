@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`), the second half of 004-T6 (`feat/004-t6-typed-dates-on-screen`), 004-T4
-  (`feat/004-t4-calendar-agenda`) and the fix `fix/task-added-before-ready`, all Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
+- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`) and 004-T4 (`feat/004-t4-calendar-agenda`), both Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +33,32 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T6, approved for merge
+- Gemini Neon approved the second half; both nits are applied. The human read `replaceTitle` (rule 4) and approved the merge. T6 ticked.
+- CI passed on `467a1a8` (run `51625138368`): 145 e2e tests, no retries. `task-detail.spec.ts:142`, which needed a second try in the runs of 004-T3, passed at once.
+- Tests added: none (docs only).
+- Next step: the integration and e2e tests of 004-T4, then its second review.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T6 (second half, on screen), ready for review
+- Done: "Add a task" in lists and on boards recognises a date while typing, quotes it with the full date, and × keeps the words as text. After saving, "Keep as text"
+  puts back what was typed and removes the date. The date picker reads the same phrases. Subtasks and changed titles never get a date.
+- **For the human (rule 4):** one new query, `replaceTitle` in `tasks/db/schedule-queries.ts`. It is scoped by `userId`. No migration, nothing in `contracts/`.
+- How "Keep as text" is safe: `createTask` saves the usual snapshot with both titles, and `undoDates` changes the title and the date in one transaction. It answers
+  `out_of_date` if the title, date, repeat or list changed since, or if the task is in the trash.
+- The branch stands on 004-T3 and has `fix/task-added-before-ready` in it. A date in a task that is added before the page is ready is found too.
+- Tests added: `keep-as-text.integration.test.ts`, `e2e/typed-dates.spec.ts`, and unit tests for the picker, dismissing and the store.
+- Checks: CI passed on `e746517` (run `51612217515`, 138 e2e tests, no retries). Since then T3's changes and the fix came in: lint, typecheck and 1941 unit tests
+  pass; e2e and integration tests run again in CI.
+- Choices: dismissing "tomorrow 5pm" also covers "tomorrow"; when the last phrase is dismissed, an earlier one does not take its place; a time from a phrase goes away
+  with the phrase, unless the user changed it; "Start date" takes only YYYY-MM-DD.
+- Not done: a check on a real phone. On a board, the message with "Keep as text" may cover the field for up to 8 seconds.
+- Second review (Gemini Neon, 2026-12-24): approve with two nits, both applied. The human read `replaceTitle` and approved it.
+- After the review, CI (run `51622101202`) failed in the new test for a date typed before the page is ready: the first event still had the time of the server.
+  `use-typed-date.ts` now asks the browser's clock in events. This small change was not in the second review.
+- Next step: CI, then the merge after 004-T3 and the fix.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, approved for merge
 - Gemini Neon reviewed it: approved, with nits that needed no change. The human approved the merge.

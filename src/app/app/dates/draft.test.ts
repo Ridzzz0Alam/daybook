@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { localToInstant } from "@/lib/dates/zoned";
 import { NO_DATES, type TaskDates, wrongDateFields } from "@/modules/tasks/domain/schedule";
-import { checkDraft, type DateDraft, draftOf, isSameDates, startTimeOf, withoutTime } from "./draft";
+import {
+  checkDraft,
+  type DateDraft,
+  draftOf,
+  dueDayOf,
+  isSameDates,
+  phraseDates,
+  pickDueDay,
+  startTimeOf,
+  typeDueDate,
+  withoutTime,
+} from "./draft";
 
 const ZONE = "Europe/Budapest";
 const at = (date: string, time: string) => localToInstant({ date, time }, ZONE).instant;
@@ -113,5 +124,71 @@ describe("the start time", () => {
     const timed = draft({ dueTime: "17:00", start: { date: "2027-03-04", time: "08:00" } });
     expect(check(withoutTime(timed)).dates).toEqual({ ...NO_DATES, dueDate: "2027-03-05", startDate: "2027-03-04" });
     expect(withoutTime(timed).start?.time).toBeNull();
+  });
+});
+
+describe("typing a phrase as the due date", () => {
+  // Wednesday, 3 March 2027, 10:00 in Budapest.
+  const context = { now: at("2027-03-03", "10:00"), timeZone: ZONE, weekStart: 1 } as const;
+  const type = (from: DateDraft, ...texts: string[]) =>
+    texts.reduce((value, text) => typeDueDate(value, text, context), from);
+  const meaning = (value: DateDraft) => phraseDates(value, NO_DATES, ZONE);
+
+  it("gives the day, and fills in the time", () => {
+    const allDay = type(draft(), "friday");
+    expect(allDay).toMatchObject({ dueDate: "friday", dueTime: null });
+    expect(check(allDay).dates).toEqual({ ...NO_DATES, dueDate: "2027-03-05" });
+    const timed = type(draft(), "tomorrow 5pm");
+    expect(timed).toMatchObject({ dueDate: "tomorrow 5pm", dueTime: "17:00" });
+    expect(check(timed).dates).toEqual({ ...NO_DATES, dueAt: at("2027-03-04", "17:00"), timeZone: ZONE });
+    expect(meaning(timed)).toEqual(check(timed).dates);
+  });
+
+  it("still takes a plain date, which needs no explanation", () => {
+    const plain = type(draft(), "tomorrow", " 2027-04-01 ");
+    expect(dueDayOf(plain)).toBe("2027-04-01");
+    expect(meaning(plain)).toBeNull();
+  });
+
+  it.each(["", "soon", "every friday", "2027-02-30"])("“%s” is no date", (text) => {
+    const typed = type(draft(), "tomorrow", text);
+    expect(dueDayOf(typed)).toBeUndefined();
+    expect(meaning(typed)).toBeNull();
+    expect(check(typed).errors).toEqual({ dueDate: DATE_ERROR });
+  });
+
+  it("takes its time away again with the words, and brings back the one from before", () => {
+    expect(type(draft(), "tomorrow 5:30", "tomorrow 5:30p", "tomorrow 5:30pm")).toMatchObject({ dueTime: "17:30" });
+    expect(type(draft(), "tomorrow 5pm", "tomorrow").dueTime).toBeNull();
+    expect(type(draft({ dueTime: "09:00" }), "tomorrow 5pm", "tomorrow 6pm", "tomorrow").dueTime).toBe("09:00");
+    expect(type(draft({ dueTime: "09:00" }), "tomorrow").dueTime).toBe("09:00");
+  });
+
+  it("does not take away a time that was typed in its own field, or kept with another day", () => {
+    const changed = { ...type(draft(), "tomorrow 5pm"), dueTime: "18:00" };
+    expect(meaning(changed)?.dueAt).toEqual(at("2027-03-04", "18:00"));
+    expect(type(changed, "friday").dueTime).toBe("18:00");
+    const picked = pickDueDay(type(draft(), "tomorrow 5pm"), "2027-03-09");
+    expect(check(picked).dates?.dueAt).toEqual(at("2027-03-09", "17:00"));
+    expect(type(picked, "friday").dueTime).toBe("17:00");
+  });
+
+  it("shows the day alone while the time is wrong or removed", () => {
+    const timed = type(draft(), "tomorrow 5pm");
+    for (const value of [{ ...timed, dueTime: "1" }, withoutTime(timed)]) {
+      expect(meaning(value)).toEqual({ ...NO_DATES, dueDate: "2027-03-04" });
+    }
+  });
+
+  it("counts for the start on the same day", () => {
+    const start = { date: "2027-03-04", time: null };
+    expect(startTimeOf({ ...type(draft(), "tomorrow 5pm"), start })).toBe("17:00");
+  });
+
+  it("keeps the moment of “in 30 minutes” while the clocks show a time twice", () => {
+    const now = new Date("2027-10-31T00:40:00Z");
+    const typed = typeDueDate(draft(), "in 30 minutes", { ...context, now });
+    expect(typed.dueTime).toBe("02:10");
+    expect(check(typed).dates?.dueAt).toEqual(new Date("2027-10-31T01:10:00Z"));
   });
 });

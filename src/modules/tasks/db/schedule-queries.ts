@@ -21,6 +21,21 @@ export async function updateDates(
     .where(liveTask(userId, id));
 }
 
+/** Gives a task the title `to` if it still has the title `from`. Titles change without the lock on the list, so one statement does both. */
+export async function replaceTitle(
+  tx: Db,
+  userId: string,
+  id: string,
+  { from, to }: { from: string; to: string },
+): Promise<boolean> {
+  const rows = await tx
+    .update(tasks)
+    .set({ title: to })
+    .where(and(liveTask(userId, id), eq(tasks.title, from)))
+    .returning({ id: tasks.id });
+  return rows.length > 0;
+}
+
 const undoOf = (userId: string, taskId: string) =>
   and(eq(scheduleUndos.userId, userId), eq(scheduleUndos.taskId, taskId));
 

@@ -63,6 +63,17 @@ export async function openInbox(page: Page, waitUntil: "load" | "commit" = "load
   await page.goto("/app", { waitUntil });
 }
 
+/** Holds the scripts of the page back, as on a slow connection. The answer lets them through. */
+export async function holdScripts(page: Page): Promise<() => void> {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
+}
+
 /** Waits until every change is saved. They go one at a time, so for a moment nothing more must start. */
 export async function waitForSaves(page: Page) {
   const state = saves.get(page);

@@ -92,7 +92,8 @@ export function ListTasks({
             <QuickAdd
               label="Add a task"
               placeholder="Add a task… Press Enter to save"
-              onAdd={(title) => changes.addTask(list.id, title)}
+              findsDates
+              onAdd={(text, date) => changes.addTask(list.id, text, date)}
             />
           )}
           <Failures failures={view.failures} scope={scope} />

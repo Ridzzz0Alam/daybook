@@ -148,7 +148,7 @@ function lastPosition(state: TaskState, listId: string): string {
   return generateKeyBetween(last?.position ?? null, null);
 }
 
-type NewTask = { id: string; title: string };
+type NewTask = { id: string; title: string } & Partial<TaskDates>;
 
 const blank = {
   columnId: null,

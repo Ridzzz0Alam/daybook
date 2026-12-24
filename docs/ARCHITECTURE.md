@@ -157,10 +157,15 @@ Dates of tasks (ADR 0013): `domain/schedule.ts` says which dates a task can have
 (`service/locked-task.ts`). Removing them first keeps a snapshot in `schedule_undos`, under an id that the client chose. "Undo" sends that id. Only the last
 snapshot of a task is kept, and any later change of its dates deletes it, so an old "Undo" answers `out_of_date` and never overwrites newer dates.
 
-Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never sees a phrase. `findPhrase` finds the phrase in the title of a
+Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never reads a phrase. `findPhrase` finds the phrase in the title of a
 new task: its place in the text, its dates and the title without it. `readDates` reads a date field. `tokens.ts` splits the text into words, and
 `day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
 such as "every friday", gives no date.
+
+"Keep as text", after adding a task with a typed date, is an undo too. `createTask` then also gets `typed`: the whole title as it was typed, and a change id. In the
+same transaction it saves a snapshot of the task as it would be without the date, with both titles. `undoDates` puts back the typed title and removes the
+date together. It answers `out_of_date` if the dates changed, which deletes the snapshot, or if the title is not the saved one any more. Titles change without
+the lock on the list, so `replaceTitle` compares and writes in one statement.
 
 Repeating tasks (ADR 0014): `domain/repeats.ts` decides, without a database, which occurrence comes next. `service/repeats.ts` has `startRepeat`, `removeRepeat`,
 `completeOccurrence` and `skipOccurrence`; `completeTask` hands a repeating task to it. A request always names the original date of the occurrence, so the same one twice
@@ -196,6 +201,11 @@ page is visible, and at once when the page or window comes back. So "Today" chan
 `date-text.ts` has the texts, `draft.ts` what is typed in the date picker and what it means, and `month.ts` the grid and its keys; all three are pure.
 `setDates` and `removeDates` in `use-task-changes.ts` go through the store. The picker stays open until its change is saved, so a failure loses no
 text. "Undo" sends the id of the removal. A row shows the date by its own width (a container query), beside the title or below it, in the same height.
+
+"Add a task" in lists and boards (`tasks/quick-add.tsx` with `findsDates`) looks for a date on every change of the text. `typed-date.ts` runs the parser and
+leaves out the phrases that the user dismissed, which `use-typed-date.ts` keeps until the field is empty. What the field shows is what is saved. The field for subtasks is
+the same component without `findsDates`. In the date picker, `typeDueDate` in `draft.ts` reads the due date with `readDates`: the day is fixed when it is typed,
+and a time goes to the field for the time. `use-paused-status.ts` tells a screen reader about both, once typing pauses.
 
 Dragging uses `@hello-pangea/dnd`. `reorder.tsx` has what the open tasks and the subtasks share: sensors, messages and the drop. In the virtual list
 a copy of the row is dragged, because the row itself leaves the page when the list scrolls. Two sensors are ours:

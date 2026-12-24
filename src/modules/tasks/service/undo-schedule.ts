@@ -4,9 +4,9 @@ import type { Db } from "@/lib/db/client";
 import { outOfDate, type OutOfDate } from "@/lib/service-result";
 import { deleteCopy, replaceTicks, updateCompleted } from "../db/copy-queries";
 import { lockTaskRow, saveRepeat } from "../db/repeat-queries";
-import { deleteUndo, findUndo, saveUndo, updateDates } from "../db/schedule-queries";
+import { deleteUndo, findUndo, replaceTitle, saveUndo, updateDates } from "../db/schedule-queries";
 import { dateFields, datesSchema, instantSchema, refuseWrongDates, type TaskDates } from "../domain/schedule";
-import type { Task } from "../domain/tasks";
+import { type Task, titleSchema } from "../domain/tasks";
 
 const dateSchema = z.string().refine(isValidDate);
 
@@ -40,6 +40,8 @@ const snapshotSchema = z.object({
   copyId: z.uuidv7().nullable().default(null),
   /** Whether the change completed the repeating task itself, because no occurrence was left. */
   isFinished: z.boolean().default(false),
+  /** For a new task with a typed date: the title as it was typed, and the one without the date, which the task got. */
+  titles: z.object({ typed: titleSchema, saved: titleSchema }).optional(),
 });
 
 export type Snapshot = z.infer<typeof snapshotSchema>;
@@ -63,7 +65,8 @@ export async function saveSnapshot(
 
 /**
  * Puts back everything that the change `changeId` did, and answers with the dates. `out_of_date` if there was a later
- * change of dates, if the task is in another list, or if it or its completed copy was completed or reopened since.
+ * change of dates, if the task is in another list, if it or its completed copy was completed or reopened since, or if the
+ * change was about the title too and that is another one now.
  */
 export async function restoreSnapshot(
   tx: Db,
@@ -75,7 +78,7 @@ export async function restoreSnapshot(
   const undo = await findUndo(tx, userId, id, changeId);
   const snapshot = snapshotSchema.safeParse(undo?.snapshot);
   if (!snapshot.success || snapshot.data.listId !== listId) return outOfDate;
-  const { dates, repeat, ticks, copyId, isFinished } = snapshot.data;
+  const { dates, repeat, ticks, copyId, isFinished, titles } = snapshot.data;
 
   if (repeat) {
     const row = await lockTaskRow(tx, userId, id);
@@ -88,6 +91,7 @@ export async function restoreSnapshot(
     await saveRepeat(tx, userId, id, repeat, dates);
     if (isFinished) await updateCompleted(tx, userId, id, null);
   } else {
+    if (titles && !(await replaceTitle(tx, userId, id, { from: titles.saved, to: titles.typed }))) return outOfDate;
     await updateDates(tx, userId, id, dates);
   }
   if (ticks) await replaceTicks(tx, userId, id, ticks);

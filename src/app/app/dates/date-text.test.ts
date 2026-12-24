@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { localToInstant } from "@/lib/dates/zoned";
 import { NO_DATES } from "@/modules/tasks/domain/schedule";
-import { type DateContext, dueText, formatDate, preferredLocale, startText } from "./date-text";
+import { type DateContext, dueText, formatDate, preferredLocale, startText, weekdayText } from "./date-text";
 
 const BUDAPEST = "Europe/Budapest";
 const at = (text: string, timeZone = BUDAPEST) => {
@@ -102,4 +102,25 @@ it.each([
   [null, "en-GB"],
 ])("takes the language of %j", (header, locale) => {
   expect(preferredLocale(header)).toBe(locale);
+});
+
+describe("a date with its weekday", () => {
+  // Versions of the language data differ in the comma after the weekday.
+  it.each([
+    ["2027-03-04", /^Thu,? 4 Mar$/, /^Thu,? 4 March 2027$/],
+    ["2028-02-29", /^Tue,? 29 Feb 2028$/, /^Tue,? 29 February 2028$/],
+  ])("on %s", (date, short, full) => {
+    expect(weekdayText({ ...NO_DATES, dueDate: date }, noon)).toMatch(short);
+    expect(weekdayText({ ...NO_DATES, dueDate: date }, noon, true)).toMatch(full);
+  });
+
+  it("has the day and the time in the user's zone", () => {
+    const dates = { ...NO_DATES, dueAt: at("2027-03-05 00:30"), timeZone: BUDAPEST };
+    expect(weekdayText(dates, noon)).toMatch(/^Fri,? 5 Mar, 00:30$/);
+    expect(weekdayText(dates, { ...noon, timeZone: "America/New_York" })).toMatch(/^Thu,? 4 Mar, 18:30$/);
+  });
+
+  it("is empty without a date", () => {
+    expect(weekdayText(NO_DATES, noon)).toBe("");
+  });
 });
