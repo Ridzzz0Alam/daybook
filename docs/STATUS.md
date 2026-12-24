@@ -49,6 +49,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   with the phrase, unless the user changed it; "Start date" takes only YYYY-MM-DD.
 - Not done: a check on a real phone. On a board, the message with "Keep as text" may cover the field for up to 8 seconds.
 - Second review (Gemini Neon, 2026-12-24): approve with two nits, both applied. The human read `replaceTitle` and approved it.
+- After the review, CI (run `51622101202`) failed in the new test for a date typed before the page is ready: the first event still had the time of the server.
+  `use-typed-date.ts` now asks the browser's clock in events. This small change was not in the second review.
 - Next step: CI, then the merge after 004-T3 and the fix.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
