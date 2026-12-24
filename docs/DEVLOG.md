@@ -14,6 +14,27 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-24: Drawing a day that has 25 hours
+**As a user:** on the day the clocks go back, a task at the second 02:30 must not cover the one at the first 02:30.
+**Problem:** the usual way to draw a day is 24 rows, with a task placed by the hour and minute on its clock. Then the two tasks are in the same place, and in
+spring there is a row for an hour that does not exist. Some zones even change at midnight, so their day has no 00:00.
+**Options:** always 24 rows and a special case for each kind of day; or place everything by how many minutes have passed since the day began.
+**Decision:** the second. The first and the last instant of a day come from the functions of ADR 0013, and everything in between is a subtraction. The clock is only
+used for the names of the hours. An hour that happens twice has its offset in its name, such as "02:00 GMT+1".
+**Result:** unit tests for days of 23, 24 and 25 hours and for one without a midnight, and a property test that tasks side by side never overlap. The week view can use the
+same functions.
+**What I'd do at scale:** the same. It is arithmetic in the browser for the tasks of one day.
+
+## 2026-12-24: Arrow keys and the Back button
+**As a user:** I hold an arrow key to go through a month. Back should then take me to where I was before, not one day back.
+**Problem:** the chosen day is in the address, so that a reload and a link keep it. But browsers limit how often a page may change its address, and a held key
+does it 30 times a second. The address also reaches React a moment later, while the focus has to move at once.
+**Options:** a new entry in the history for every day, as for the buttons; keep the day out of the address, and lose it on reload; or show the day at once and
+let the address follow.
+**Decision:** the last. The address follows 150 ms after the last key and replaces the entry. Buttons still make a new one, and first save the day that the keys had come to.
+**Result:** an e2e test goes through the month by keys, opens a day and goes back twice.
+**What I'd do at scale:** the same. I would also wait with loading until the keys pause, if the requests became expensive.
+
 ## 2026-12-24: Who decides which tasks a calendar shows?
 **As a user:** when I complete or move a task in the calendar, it must be in its new place at once, and the same everywhere else in Daybook.
 **Problem:** the server knows which tasks are on a day, but the browser has changes that are not saved yet. A list of ids from the server would be wrong
