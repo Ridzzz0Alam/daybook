@@ -132,8 +132,8 @@ wrong: a task must not move to another day because the user travelled, the clock
 ### Typing dates
 
 - [ ] In the "Add a task" field of a list, board or calendar, a date phrase is recognised while typing. The words are
-      marked, and the date they mean is shown in full ("Thu 4 March 2027, 17:00"). A screen reader hears it once, when
-      typing pauses.
+      quoted below the field, with the date they mean in full ("Thu 4 March 2027, 17:00"). A screen reader hears it once,
+      when typing pauses.
 - [ ] Pressing Enter saves the date that is shown and takes the words out of the title. The title "Send report tomorrow
       5pm" becomes "Send report".
 - [ ] A wrong guess can be dismissed before saving, by mouse, touch or keyboard: the words stay in the title, and the same
