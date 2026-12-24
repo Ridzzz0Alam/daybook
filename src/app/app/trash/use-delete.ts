@@ -42,7 +42,7 @@ export function useDelete() {
     /** For `useChanges`, which shows it once it is saved, and says what went wrong. */
     async deleteList(list: Named): Promise<ChangeResult> {
       const outcome = await save(waitingFor(list.id), () => actions.deleteList({ id: list.id }));
-      if (outcome === "failed") throw new Error("The list was not deleted");
+      if (outcome === "failed" || outcome === "out_of_date") throw new Error("The list was not deleted");
       if (outcome === "saved") {
         offer({ message: `Moved list “${list.name}” to Trash.`, undo: undoing(list, actions.restoreList) });
       }

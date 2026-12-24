@@ -1,4 +1,5 @@
 import { generateKeyBetween } from "fractional-indexing";
+import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import type { ListedTask, Priority } from "@/modules/tasks/domain/tasks";
 import type { CompletedCursor, OpenCursor, TaggedCursor } from "@/modules/tasks/service/task-pages";
 import type { NeighbourTarget } from "../shell/neighbours";
@@ -153,11 +154,7 @@ const blank = {
   columnId: null,
   priority: 0,
   completedAt: null,
-  dueDate: null,
-  dueAt: null,
-  startDate: null,
-  startAt: null,
-  timeZone: null,
+  ...NO_DATES,
   tagIds: [] as string[],
   subtaskCount: 0,
   completedSubtaskCount: 0,
@@ -198,7 +195,10 @@ export const addingSubtask = (parentId: string, task: NewTask): Change => ({
   },
 });
 
-export const editing = (id: string, change: { title?: string; notes?: string; priority?: Priority }): Change => ({
+type Edit = { title?: string; notes?: string; priority?: Priority } | TaskDates;
+
+/** Dates are always replaced together. */
+export const editing = (id: string, change: Edit): Change => ({
   id,
   apply: (state) => {
     const task = state.tasks.get(id);

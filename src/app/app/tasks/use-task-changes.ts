@@ -3,10 +3,12 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { CHANGE_ERROR_MESSAGE, GONE_ERROR_MESSAGE } from "../lists/change-result";
 import { useAnnounce } from "../shell/app-shell";
 import type { NeighbourTarget } from "../shell/neighbours";
+import { useUndo } from "../shell/undo";
 import * as actions from "./actions";
 import type { SaveResult } from "./save-result";
 import { addingSubtask, addingTask, type Change, completing, editing, moving, movingToList, tagging } from "./task-state";
@@ -14,10 +16,14 @@ import { useTasks } from "./tasks-provider";
 
 type Titled = { id: string; title: string };
 
+const DATES_ERROR_MESSAGE = "Could not save date. Please try again.";
+const TASK_GONE_MESSAGE = "That task no longer exists.";
+
 /** The changes a user can make to tasks. If one is not saved, the part of the page called `scope` says so. */
 export function useTaskChanges(scope: string) {
   const { store, save } = useTasks();
   const announce = useAnnounce();
+  const { offer } = useUndo();
 
   function add(task: Titled, change: Change, send: () => Promise<SaveResult>) {
     // Trying again sends the same id, so a task whose answer was lost is not added twice.
@@ -59,6 +65,49 @@ export function useTaskChanges(scope: string) {
     setPriority(task: Titled, priority: Priority) {
       const { id } = task;
       void change(task, CHANGE_ERROR_MESSAGE, editing(id, { priority }), () => actions.changeTask({ id, priority }));
+    },
+    /**
+     * The date picker stays open until this is saved, or the task turns out to be gone, so that what was typed is still
+     * there after a failure. `showError` gets the message, and says whether the picker was still there to show it.
+     */
+    async setDates(
+      { id }: Titled,
+      dates: TaskDates,
+      showError: (message: string) => boolean,
+    ): Promise<"saved" | "gone" | "failed"> {
+      const outcome = await save(editing(id, dates), () => actions.changeTaskDates({ id, ...dates }));
+      if (outcome === "saved") return "saved";
+      if (outcome === "not_found") {
+        store.remove(id);
+        store.fail({ scope, message: TASK_GONE_MESSAGE });
+        return "gone";
+      }
+      if (!showError(DATES_ERROR_MESSAGE)) store.fail({ scope, message: DATES_ERROR_MESSAGE });
+      return "failed";
+    },
+    async removeDates(task: Titled & TaskDates) {
+      const { id, dueDate, dueAt, startDate, startAt, timeZone } = task;
+      const dates = { dueDate, dueAt, startDate, startAt, timeZone };
+      const what = startDate || startAt ? "dates" : "due date";
+      const input = { id, changeId: uuidv7() };
+      const withdraw = offer({
+        message: `Removed ${what}.`,
+        undo: async () => {
+          const outcome = await save(editing(id, dates), () => actions.undoTaskDates(input));
+          if (outcome === "saved") return { ok: true, message: `Restored ${what}.` };
+          if (outcome === "not_found") {
+            store.remove(id);
+            return { ok: false, message: TASK_GONE_MESSAGE };
+          }
+          const isLate = outcome === "out_of_date";
+          return { ok: false, message: isLate ? "Could not undo: the task changed since." : DATES_ERROR_MESSAGE };
+        },
+      });
+      const outcome = await save(editing(id, NO_DATES), () => actions.removeTaskDates(input));
+      if (outcome === "saved") return;
+      withdraw();
+      if (outcome === "not_found") store.remove(id);
+      store.fail({ scope, message: outcome === "not_found" ? TASK_GONE_MESSAGE : DATES_ERROR_MESSAGE });
     },
     async setTag({ id, title }: Titled, tag: Tag, isOn: boolean) {
       announce(isOn ? `Added #${tag.name} to “${title}”.` : `Removed #${tag.name} from “${title}”.`);

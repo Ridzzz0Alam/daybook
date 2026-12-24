@@ -46,7 +46,7 @@ async function chooseAction(page: Page, title: string, action: string) {
 test.beforeEach(async ({ page, signedInUser }) => {
   expect(signedInUser.id).toBeTruthy();
   await openInbox(page);
-  await expect(page.getByText("Type a title above and press Enter to add your first task.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Type a title above and press Enter to add your first task.")).toBeVisible();
 });
 
 // Deleting the test's user while a change is still being saved can deadlock.
@@ -220,7 +220,7 @@ test("completed tasks have no handle, and only the menu items that fit them", as
   await expect(completedTasks(page).getByRole("listitem")).toHaveCount(1);
   await expect(handle(page, "Done")).toHaveCount(0);
   await page.getByRole("button", { name: "Actions for Done" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Move to list…", "Delete"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Change date…", "Move to list…", "Delete"]);
 });
 
 test("a task moved after the last loaded one stays there, and the rest of the list still loads", async ({
