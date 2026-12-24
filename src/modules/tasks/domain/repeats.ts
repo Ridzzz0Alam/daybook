@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { addDays, daysBetween, type LocalDate } from "@/lib/dates/local-date";
 import { instantToLocal, localToInstant, type LocalTime } from "@/lib/dates/zoned";
 import { firstFittingDate, firstOccurrenceFrom, isOccurrence, type Repeat } from "@/modules/recurrence/domain/occurrences";
@@ -9,6 +10,14 @@ import { NO_DATES, type TaskDates } from "./schedule";
  * What happens to the occurrences of a repeating task (ADR 0014). An occurrence is identified by its original date, the
  * one that the rule gave it. Which one is current goes by the date it has now.
  */
+
+/** RFC 5545 text from outside, which becomes a rule. */
+export const ruleSchema = z.string().transform((text, context) => {
+  const parsed = parseRule(text);
+  if (parsed.ok) return parsed.rule;
+  context.addIssue({ code: "custom", message: "Unsupported rule" });
+  return z.NEVER;
+});
 
 /** An occurrence that is not as the rule says. Only a moved one has dates. */
 export type TouchedOccurrence = TaskDates & { originalDate: LocalDate; state: "moved" | "skipped" | "completed" };
@@ -57,13 +66,29 @@ export function seriesOf({ rule, startsOn, repeatsFrom, touched, ...stored }: St
 }
 
 /** The dates of an occurrence that was not moved. */
-function datesOn({ clockTime, timeZone, startDaysBefore, startTime }: Shape, date: LocalDate): TaskDates {
+export function datesOn({ clockTime, timeZone, startDaysBefore, startTime }: Shape, date: LocalDate): TaskDates {
   const startDate = startDaysBefore === null ? null : addDays(date, -startDaysBefore);
   if (!clockTime || !timeZone) return { ...NO_DATES, dueDate: date, startDate };
   const dueAt = localToInstant({ date, time: clockTime }, timeZone).instant;
   const startAt = startDate && startTime ? localToInstant({ date: startDate, time: startTime }, timeZone).instant : null;
   // A start in the gap when the clocks change moves forward, and so could pass a due time just after the gap.
   return { ...NO_DATES, dueAt, startAt: startAt && startAt > dueAt ? dueAt : startAt, timeZone };
+}
+
+/** The day that a task with these dates is due, in its own zone, and what the dates have besides it. Nothing without a due date. */
+export function shapeOf({ dueDate, dueAt, startDate, startAt, timeZone }: TaskDates): { date: LocalDate; shape: Shape } | null {
+  const due = dueAt && timeZone ? instantToLocal(dueAt, timeZone) : null;
+  const start = startAt && timeZone ? instantToLocal(startAt, timeZone) : null;
+  const dueOn = due?.date ?? dueDate;
+  const startOn = start?.date ?? startDate;
+  if (!dueOn) return null;
+  const shape = {
+    clockTime: due?.time ?? null,
+    timeZone,
+    startDaysBefore: startOn ? daysBetween(startOn, dueOn) : null,
+    startTime: start?.time ?? null,
+  };
+  return { date: dueOn, shape };
 }
 
 /**
@@ -74,21 +99,11 @@ export function startOfRepeat(
   rule: RepeatRule,
   dates: TaskDates,
 ): { startsOn: LocalDate; shape: Shape; dates: TaskDates } | null {
-  const { dueDate, dueAt, startDate, startAt, timeZone } = dates;
-  const due = dueAt && timeZone ? instantToLocal(dueAt, timeZone) : null;
-  const start = startAt && timeZone ? instantToLocal(startAt, timeZone) : null;
-  const dueOn = due?.date ?? dueDate;
-  const startOn = start?.date ?? startDate;
-  const startsOn = dueOn && firstFittingDate(rule, dueOn);
+  const first = shapeOf(dates);
+  const startsOn = first && firstFittingDate(rule, first.date);
   // The rule can end before that date.
   if (!startsOn || !isOccurrence({ rule, startsOn }, startsOn)) return null;
-  const shape = {
-    clockTime: due?.time ?? null,
-    timeZone,
-    startDaysBefore: startOn ? daysBetween(startOn, dueOn) : null,
-    startTime: start?.time ?? null,
-  };
-  return { startsOn, shape, dates: datesOn(shape, startsOn) };
+  return { startsOn, shape: first.shape, dates: datesOn(first.shape, startsOn) };
 }
 
 /** `over` is completed, skipped or passed over. `unknown` is a date that the rule does not give. */
@@ -112,21 +127,29 @@ export function withOver(
   return [...touched.filter((each) => each.originalDate !== originalDate), { ...NO_DATES, originalDate, state }];
 }
 
-/**
- * Completes or skips the current occurrence. `next` is the open one with the earliest date that is not before today, or
- * `null` if nothing is left. Those before today are passed over, and what no longer matters is left out of `touched`.
- */
+export type Passed = { next: Occurrence | null; repeatsFrom: LocalDate; touched: TouchedOccurrence[] };
+
+/** Completes or skips the current occurrence, and passes over the missed ones. */
 export function moveOn(
   series: Series,
   originalDate: LocalDate,
   state: "skipped" | "completed",
   today: Today,
-): { next: Occurrence | null; repeatsFrom: LocalDate; touched: TouchedOccurrence[] } {
-  const all = withOver(series, originalDate, state);
-  const { repeatsFrom, occurrence } = nextByRule({ ...series, touched: all }, today);
-  const isOpen = (each: TouchedOccurrence) => each.state === "moved" && !isBefore(each, today);
+): Passed {
+  return passMissed({ ...series, touched: withOver(series, originalDate, state) }, today);
+}
 
-  const touched = all.flatMap((each): TouchedOccurrence[] => {
+/**
+ * `next` is the open occurrence with the earliest date that is not before today, or `null` if nothing is left. Those
+ * before today are passed over, and what no longer matters is left out of `touched`. `kept` is the original date of a
+ * moved one that stays open even if it is before today.
+ */
+export function passMissed(series: Series, today: Today, kept?: LocalDate): Passed {
+  const { repeatsFrom, occurrence } = nextByRule(series, today);
+  const isOpen = (each: TouchedOccurrence) =>
+    each.state === "moved" && (each.originalDate === kept || !isBefore(each, today));
+
+  const touched = series.touched.flatMap((each): TouchedOccurrence[] => {
     if (isOpen(each)) return [each];
     if (each.originalDate < repeatsFrom) return [];
     // Moved to an earlier day and missed there. Without a record, it would come back on its original date.
@@ -136,6 +159,15 @@ export function moveOn(
   const key = (each: Occurrence) => orderKey(each, today.timeZone);
   const next = open.reduce<Occurrence | null>((a, b) => (a && key(a) <= key(b) ? a : b), null);
   return { next, repeatsFrom, touched };
+}
+
+/**
+ * The open occurrence with the earliest date, missed or not, which is the current one. Nothing if none is open. The zone
+ * is that of the user: it says on which day a timed one is.
+ */
+export function currentOf(series: Series, timeZone: string): Occurrence | null {
+  // Nothing is before this day, so nothing is passed over.
+  return passMissed(series, { date: "1900-01-01", timeZone }).next;
 }
 
 /** The first untouched occurrence that is not before today. From `repeatsFrom` on, no untouched one was passed over. */
@@ -153,7 +185,8 @@ function nextByRule(series: Series, today: Today): { repeatsFrom: LocalDate; occ
   }
 }
 
-function dayOf({ dueDate, dueAt }: TaskDates, timeZone: string): LocalDate {
+/** The day in this zone on which a task with these dates is due. */
+export function dayOf({ dueDate, dueAt }: TaskDates, timeZone: string): LocalDate {
   if (dueAt) return instantToLocal(dueAt, timeZone).date;
   if (!dueDate) throw new Error("An occurrence has no date");
   return dueDate;
@@ -162,5 +195,5 @@ function dayOf({ dueDate, dueAt }: TaskDates, timeZone: string): LocalDate {
 const isBefore = (dates: TaskDates, today: Today) => dayOf(dates, today.timeZone) < today.date;
 
 /** Sorts by day, all-day before timed, then time. Two at the same time keep the order of the rule. */
-const orderKey = ({ originalDate, dates }: Occurrence, timeZone: string) =>
+export const orderKey = ({ originalDate, dates }: Occurrence, timeZone: string) =>
   `${dayOf(dates, timeZone)} ${dates.dueAt?.toISOString() ?? ""} ${originalDate}`;
