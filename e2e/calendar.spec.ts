@@ -264,14 +264,14 @@ test.describe(DESKTOP.name, () => {
     await seedCalendar(signedInUser.id, { inbox: { Slides: { dueDate: "2027-03-04" }, Lunch: { dueDate: "2027-03-05" } }, work: {} });
     await openCalendar(page);
     const fixed = await context.newPage();
-    await fixed.clock.install({ time: late });
     await openCalendar(fixed, "?date=2027-03-04");
     for (const tab of [page, fixed]) await expect(titlesIn(tab, TODAY)).toHaveText(["Slides"]);
 
+    // Both tabs have the same clock.
+    await context.clock.pauseAt(new Date("2027-03-04T22:59:30Z"));
+    await context.clock.runFor(31_000);
+    await context.clock.resume();
     for (const tab of [page, fixed]) {
-      await tab.clock.pauseAt(new Date("2027-03-04T22:59:30Z"));
-      await tab.clock.runFor(31_000);
-      await tab.clock.resume();
       await expect(titlesIn(tab, TODAY)).toHaveText(["Lunch"]);
       await expect(titlesIn(tab, "Overdue (1)")).toHaveText(["Slides"]);
     }
