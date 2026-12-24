@@ -35,6 +35,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, approved for merge
+- Gemini Neon reviewed it: approved, with nits that needed no change. The human approved the merge.
+- CI did not run on this branch alone. It passed on 004-T6 (`467a1a8`, run `51625138368`), which has this fix in it: 145 e2e tests, no retries.
+- Tests added: none (docs only).
+- Next step: 004-T6.
+- Commands to verify: `corepack pnpm check`
+
 ### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, ready for review
 - The human asked for this fix. It is on `fix/task-added-before-ready`, from `main`.
 - Problem: "Add a task" can be seen before React has taken over the page. Enter then made the browser send the form itself, which loaded the page again and lost
