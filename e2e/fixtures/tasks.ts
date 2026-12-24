@@ -8,10 +8,10 @@ import { lists } from "@/modules/lists/db/schema";
 import { tasks } from "@/modules/tasks/db/schema";
 import { expect } from "./auth";
 
-export const SCREENS = [
-  { name: "360px, dark", use: { viewport: { width: 360, height: 740 }, colorScheme: "dark" } },
-  { name: "1280px, light", use: { viewport: { width: 1280, height: 800 }, colorScheme: "light" } },
-] as const;
+export const PHONE = { name: "360px, dark", use: { viewport: { width: 360, height: 740 }, colorScheme: "dark" } } as const;
+export const DESKTOP = { name: "1280px, light", use: { viewport: { width: 1280, height: 800 }, colorScheme: "light" } } as const;
+/** For layout, dragging and the main path of each feature. Other tests run at one size: each takes seconds in CI. */
+export const SCREENS = [PHONE, DESKTOP];
 
 export const openTasks = (page: Page) => page.getByRole("list", { name: "Open tasks" });
 export const completedTasks = (page: Page) => page.getByRole("list", { name: "Completed tasks" });

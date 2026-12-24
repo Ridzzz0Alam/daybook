@@ -6,7 +6,10 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active task:** 003-T11b (Claude Code), then 003-T12.
+- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`). In parallel, Phase 3: the approved spec (`docs/004-time-spec`), 004-T1
+  (`feat/004-t1-dates`) and 004-T7 (`feat/004-t7-rule-engine`), reviewed and waiting for their merge in this order.
+- **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
+  a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -31,6 +34,19 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 003-T11b, approved for merge
+- Done: 119 browser test runs instead of 134. The human approved the list: 12 tests run at one size only, and 3 that other tests cover are gone. CI
+  runs two at a time in each job, and prints the time of every test.
+- **Before:** CI run `51442098334`, one worker: 24.2 minutes of test time; the browser jobs took 11.2, 7.0 and 12.0 minutes.
+- **After:** three runs in a row on `66fb022` without retries: `51571853359`, `51573374733`, `51574795434`. 17.3 to 22.7 minutes of test time; the slowest
+  browser job took 4.8, 4.6 and 6.6 minutes.
+- With two workers, two tests first needed a retry, each because a time limit was too short (runs `51564215515` and `51569450630`). In CI a test now has 90 s and a
+  check 20 s, as the search, tag and trash tests already had. A test that is really broken takes longer to fail there.
+- Gemini Neon reviewed `4440453`: no findings. Only the time limits and docs changed after that; the human approved those and the merge.
+- Tests added: none. No unit or integration test was removed.
+- Next step: check CI on `main` and that production's `/api/health` answers 200. Then the Phase 3 branches, and T12 takes `main` in.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T11a, approved for merge
 - Gemini Neon reviewed `ddf57d7`: approved, no findings. The human read `0004_search_joined_words.sql` (rule 4) and approved the merge. CI passed on

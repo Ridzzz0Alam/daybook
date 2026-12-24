@@ -169,7 +169,8 @@ No public API, so `contracts/` does not change. Internal only:
   - Two Inbox creations at once. Paging to the end while tasks change.
   - Trash: every restore rule in the spec, as a table of cases.
 - **E2E (Playwright, production build):** add, edit, complete, reorder by mouse and by keyboard, failed move, board,
-  tags, search, undo, restore, empty trash; at 360px and desktop width.
+  tags, search, undo, restore, empty trash. Layout, dragging and the main path of each feature run at 360px and desktop
+  width; the other tests run at one size.
 - **Speed (T12):** seeded data, recorded plans, row count in the page and frame times while dragging. The frame check
   runs by hand on the developer's laptop, not in CI, where timing is unreliable.
 - **By hand:** a screen reader pass on list, board and drag.

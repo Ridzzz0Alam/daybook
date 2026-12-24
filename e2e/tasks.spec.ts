@@ -3,10 +3,12 @@ import {
   addTasks,
   allowSaves,
   completedTasks,
+  DESKTOP,
   detail,
   failSaves,
   openInbox,
   openTasks,
+  PHONE,
   quickAdd,
   SCREENS,
   titleIn,
@@ -42,63 +44,6 @@ for (const screen of SCREENS) {
       await expect(titlesOf(page)).toHaveText(["Three", "Two", "One"]);
     });
 
-    test("completes and reopens tasks with the keyboard, the last completed first", async ({ page }) => {
-      await addTasks(page, "C", "B", "A");
-      await page.getByRole("checkbox", { name: "Complete A" }).focus();
-      await page.keyboard.press("Space");
-      await expect(page.getByRole("checkbox", { name: "Complete B" })).toBeFocused();
-      await page.keyboard.press("Space");
-      await expect(page.getByRole("checkbox", { name: "Complete C" })).toBeFocused();
-      await expect(titlesOf(page)).toHaveText(["C"]);
-
-      await page.getByRole("button", { name: "Completed (2)" }).click();
-      const completed = completedTasks(page).locator("li > button:first-of-type");
-      await expect(completed).toHaveText(["B", "A"]);
-      await waitForSaves(page);
-      await page.reload();
-      await page.getByRole("button", { name: "Completed (2)" }).click();
-      await expect(completed).toHaveText(["B", "A"]);
-
-      await page.getByRole("checkbox", { name: "Reopen A" }).press("Space");
-      await expect(page.getByRole("checkbox", { name: "Reopen B" })).toBeFocused();
-      await page.keyboard.press("Space");
-      await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
-      await expect(titlesOf(page)).toHaveText(["A", "B", "C"]);
-    });
-
-    test("moves a task to another list from its menu", async ({ page }) => {
-      const isSmall = screen.use.viewport.width < 1024;
-      const openSidebar = async () => {
-        if (isSmall) await page.getByRole("button", { name: "Open navigation" }).click();
-      };
-      await openSidebar();
-      await page.getByRole("button", { name: "New list" }).click();
-      await page.getByRole("textbox", { name: "List name" }).fill("Work");
-      await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
-      await addTasks(page, "Already here");
-      await openSidebar();
-      await page.getByRole("link", { name: "Inbox", exact: true }).click();
-      await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
-      await addTasks(page, "Stays", "Goes");
-
-      await page.getByRole("button", { name: "Actions for Goes" }).click();
-      await page.getByRole("menuitem", { name: "Move to list…" }).click();
-      await page.getByRole("combobox", { name: "List", exact: true }).selectOption("Work");
-      await page.getByRole("button", { name: "Move", exact: true }).click();
-      await expect(titlesOf(page)).toHaveText(["Stays"]);
-      await expect(titleIn(page, "Stays")).toBeFocused();
-
-      await openSidebar();
-      const work = page.getByRole("link", { name: "Work", exact: true });
-      await expect(work).toHaveAccessibleDescription("2 open tasks");
-      await work.click();
-      await expect(titlesOf(page)).toHaveText(["Goes", "Already here"]);
-      await waitForSaves(page);
-      await page.reload();
-      await expect(titlesOf(page)).toHaveText(["Goes", "Already here"]);
-    });
-
     test("a long title does not make the page wider than the screen", async ({ page }) => {
       const title = "W".repeat(500);
       await addTasks(page, title);
@@ -110,6 +55,68 @@ for (const screen of SCREENS) {
     });
   });
 }
+
+test.describe(PHONE.name, () => {
+  test.use(PHONE.use);
+
+  test("moves a task to another list from its menu", async ({ page }) => {
+    const openSidebar = () => page.getByRole("button", { name: "Open navigation" }).click();
+    await openSidebar();
+    await page.getByRole("button", { name: "New list" }).click();
+    await page.getByRole("textbox", { name: "List name" }).fill("Work");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
+    await addTasks(page, "Already here");
+    await openSidebar();
+    await page.getByRole("link", { name: "Inbox", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+    await addTasks(page, "Stays", "Goes");
+
+    await page.getByRole("button", { name: "Actions for Goes" }).click();
+    await page.getByRole("menuitem", { name: "Move to list…" }).click();
+    await page.getByRole("combobox", { name: "List", exact: true }).selectOption("Work");
+    await page.getByRole("button", { name: "Move", exact: true }).click();
+    await expect(titlesOf(page)).toHaveText(["Stays"]);
+    await expect(titleIn(page, "Stays")).toBeFocused();
+
+    await openSidebar();
+    const work = page.getByRole("link", { name: "Work", exact: true });
+    await expect(work).toHaveAccessibleDescription("2 open tasks");
+    await work.click();
+    await expect(titlesOf(page)).toHaveText(["Goes", "Already here"]);
+    await waitForSaves(page);
+    await page.reload();
+    await expect(titlesOf(page)).toHaveText(["Goes", "Already here"]);
+  });
+});
+
+test.describe(DESKTOP.name, () => {
+  test.use(DESKTOP.use);
+
+  test("completes and reopens tasks with the keyboard, the last completed first", async ({ page }) => {
+    await addTasks(page, "C", "B", "A");
+    await page.getByRole("checkbox", { name: "Complete A" }).focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("checkbox", { name: "Complete B" })).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("checkbox", { name: "Complete C" })).toBeFocused();
+    await expect(titlesOf(page)).toHaveText(["C"]);
+
+    await page.getByRole("button", { name: "Completed (2)" }).click();
+    const completed = completedTasks(page).locator("li > button:first-of-type");
+    await expect(completed).toHaveText(["B", "A"]);
+    await waitForSaves(page);
+    await page.reload();
+    await page.getByRole("button", { name: "Completed (2)" }).click();
+    await expect(completed).toHaveText(["B", "A"]);
+
+    await page.getByRole("checkbox", { name: "Reopen A" }).press("Space");
+    await expect(page.getByRole("checkbox", { name: "Reopen B" })).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
+    await expect(titlesOf(page)).toHaveText(["A", "B", "C"]);
+  });
+});
 
 test("a title that is refused stays in the field, and nothing is stored", async ({ page }) => {
   const error = page.getByRole("alert").filter({ hasText: "Title must be between 1 and 500 characters." });
@@ -163,7 +170,7 @@ test("a task that could not be completed or moved comes back to its place, with 
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByRole("textbox", { name: "List name" }).fill("Work");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
   await addTasks(page, "C", "B", "A");
   await waitForSaves(page);
   await failSaves(page);
@@ -207,9 +214,9 @@ test("a list page can rename its list and put it in a folder", async ({ page }) 
     await page.getByRole("button", { name: `New ${kind}` }).click();
     await page.getByRole("textbox", { name: kind === "list" ? "List name" : "Folder name" }).fill(name);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: `Actions for ${kind} ${name}` })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: `Actions for ${kind} ${name}` })).toBeVisible({ timeout: 20_000 });
   }
-  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
   await addTasks(page, "Kept");
   const menu = page.getByRole("main").getByRole("button", { name: /^Actions for this list/ });
 

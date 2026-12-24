@@ -11,6 +11,7 @@ import {
   failSaves,
   openInbox,
   openTasks,
+  PHONE,
   SCREENS,
   seedInbox,
   titleIn,
@@ -99,70 +100,74 @@ for (const screen of SCREENS) {
       await page.reload();
       await expect(titlesOf(page)).toHaveText(["A", "B", "C"]);
     });
-
-    test("deletes for good and empties the trash, each after a question", async ({ page }) => {
-      await addTasks(page, "D", "C", "B", "A");
-      for (const title of ["A", "B", "C"]) await deleteTask(page, title);
-      await goTo(page, "Trash");
-      await expect(items(page)).toHaveText([/^C/, /^B/, /^A/]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(screen.use.viewport.width);
-
-      const question = page.getByRole("dialog", { name: "Delete “B” for good?" });
-      await itemButton(page, "Delete for good", "B").click();
-      await expect(question).toContainText("This cannot be undone.");
-      await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
-      await page.keyboard.press("Escape");
-      await expect(items(page)).toHaveCount(3);
-      await expect(itemButton(page, "Delete for good", "B")).toBeFocused();
-      await page.keyboard.press("Enter");
-      await question.getByRole("button", { name: "Delete for good" }).click();
-      await expect(items(page)).toHaveText([/^C/, /^A/]);
-      await expect(itemButton(page, "Restore", "A")).toBeFocused();
-
-      await page.getByRole("button", { name: "Empty trash" }).click();
-      const emptying = page.getByRole("dialog", { name: "Empty trash?" });
-      await expect(emptying).toContainText("This cannot be undone.");
-      await emptying.getByRole("button", { name: "Empty trash" }).click();
-      await expect(page.getByText("Deleted tasks and lists will appear here.")).toBeVisible();
-      await expect(page.getByRole("button", { name: "Empty trash" })).toHaveCount(0);
-      await expect(heading(page, "Trash")).toBeFocused();
-
-      await waitForSaves(page);
-      await page.reload();
-      await expect(page.getByText("Deleted tasks and lists will appear here.")).toBeVisible();
-      await goTo(page, "Inbox");
-      await expect(titlesOf(page)).toHaveText(["D"]);
-    });
-
-    test("deletes the open list, undoes that, and restores it from the trash", async ({ page }) => {
-      await addList(page, "Work");
-      await addTasks(page, "Two", "One");
-      await deleteTask(page, "Two");
-      const work = page.getByRole("link", { name: "Work", exact: true });
-
-      await choose(page, "Actions for this list, Work", "Delete list");
-      await expect(heading(page, "Inbox")).toBeVisible();
-      await expect(page).toHaveURL("/app");
-      await expect(page.locator("#main-content")).toBeFocused();
-      await expect(page.getByRole("status").getByText("Moved list “Work” to Trash.")).toBeVisible();
-      await openSidebar(page);
-      await expect(work).toHaveCount(0);
-      // The drawer is open on small screens, and the message can be used all the same.
-      await undoButton(page).click();
-      await expect(work).toBeVisible();
-
-      await choose(page, "Actions for list Work", "Delete list");
-      await expect(work).toHaveCount(0);
-      await page.getByRole("link", { name: "Trash", exact: true }).click();
-      await expect(items(page)).toHaveText([/^WorkList.*Includes 1 task/, /^Two.*Will restore to Inbox/]);
-      await itemButton(page, "Restore", "Work").click();
-      await expect(items(page)).toHaveText([/^Two.*Deleted today · Work/]);
-      await expect(itemButton(page, "Restore", "Two")).toBeFocused();
-      await goTo(page, "Work");
-      await expect(titlesOf(page)).toHaveText(["One"]);
-    });
   });
 }
+
+test.describe(PHONE.name, () => {
+  test.use(PHONE.use);
+
+  test("deletes for good and empties the trash, each after a question", async ({ page }) => {
+    await addTasks(page, "D", "C", "B", "A");
+    for (const title of ["A", "B", "C"]) await deleteTask(page, title);
+    await goTo(page, "Trash");
+    await expect(items(page)).toHaveText([/^C/, /^B/, /^A/]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.use.viewport.width);
+
+    const question = page.getByRole("dialog", { name: "Delete “B” for good?" });
+    await itemButton(page, "Delete for good", "B").click();
+    await expect(question).toContainText("This cannot be undone.");
+    await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(items(page)).toHaveCount(3);
+    await expect(itemButton(page, "Delete for good", "B")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await question.getByRole("button", { name: "Delete for good" }).click();
+    await expect(items(page)).toHaveText([/^C/, /^A/]);
+    await expect(itemButton(page, "Restore", "A")).toBeFocused();
+
+    await page.getByRole("button", { name: "Empty trash" }).click();
+    const emptying = page.getByRole("dialog", { name: "Empty trash?" });
+    await expect(emptying).toContainText("This cannot be undone.");
+    await emptying.getByRole("button", { name: "Empty trash" }).click();
+    await expect(page.getByText("Deleted tasks and lists will appear here.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Empty trash" })).toHaveCount(0);
+    await expect(heading(page, "Trash")).toBeFocused();
+
+    await waitForSaves(page);
+    await page.reload();
+    await expect(page.getByText("Deleted tasks and lists will appear here.")).toBeVisible();
+    await goTo(page, "Inbox");
+    await expect(titlesOf(page)).toHaveText(["D"]);
+  });
+
+  test("deletes the open list, undoes that, and restores it from the trash", async ({ page }) => {
+    await addList(page, "Work");
+    await addTasks(page, "Two", "One");
+    await deleteTask(page, "Two");
+    const work = page.getByRole("link", { name: "Work", exact: true });
+
+    await choose(page, "Actions for this list, Work", "Delete list");
+    await expect(heading(page, "Inbox")).toBeVisible();
+    await expect(page).toHaveURL("/app");
+    await expect(page.locator("#main-content")).toBeFocused();
+    await expect(page.getByRole("status").getByText("Moved list “Work” to Trash.")).toBeVisible();
+    await openSidebar(page);
+    await expect(work).toHaveCount(0);
+    // The drawer is open, and the message can be used all the same.
+    await undoButton(page).click();
+    await expect(work).toBeVisible();
+
+    await choose(page, "Actions for list Work", "Delete list");
+    await expect(work).toHaveCount(0);
+    await page.getByRole("link", { name: "Trash", exact: true }).click();
+    await expect(items(page)).toHaveText([/^WorkList.*Includes 1 task/, /^Two.*Will restore to Inbox/]);
+    await itemButton(page, "Restore", "Work").click();
+    await expect(items(page)).toHaveText([/^Two.*Deleted today · Work/]);
+    await expect(itemButton(page, "Restore", "Two")).toBeFocused();
+    await goTo(page, "Work");
+    await expect(titlesOf(page)).toHaveText(["One"]);
+  });
+});
 
 test("a task that could not be deleted comes back, and says so", async ({ page }) => {
   await addTasks(page, "B", "A");

@@ -8,6 +8,7 @@ import {
   failSaves,
   openInbox,
   openTasks,
+  PHONE,
   quickAdd,
   SCREENS,
   titleIn,
@@ -39,9 +40,9 @@ for (const screen of SCREENS) {
       await field(page, "Task title").fill("Plan the trip");
       await page.keyboard.press("Enter");
       await detail(page).getByRole("combobox", { name: "Priority" }).selectOption("High");
-      // Notes save by themselves, without leaving the field.
+      // Notes save by themselves, without leaving the field. Changes are saved one at a time, and in CI each can take over a second.
       await field(page, "Notes").fill("Tickets\n  Hotel ");
-      await expect(detail(page).getByRole("status")).toHaveText("Saved.");
+      await expect(detail(page).getByRole("status")).toHaveText("Saved.", { timeout: 20_000 });
       await waitForSaves(page);
 
       await page.reload();
@@ -73,46 +74,50 @@ for (const screen of SCREENS) {
       await expect(page).toHaveURL("/app");
       await expect(titleIn(page, "Other")).toBeFocused();
     });
-
-    test("adds, opens and completes subtasks", async ({ page }) => {
-      await titleIn(page, "Plan trip").click();
-      const add = field(page, "Add a subtask");
-      for (const title of ["Book", "Pack", "Go"]) {
-        await add.fill(title);
-        await add.press("Enter");
-        await expect(add).toBeFocused();
-      }
-      await expect(subtasks(page)).toHaveText(["Book", "Pack", "Go"]);
-      await detail(page).getByRole("checkbox", { name: "Complete Book" }).click();
-      await expect(detail(page).getByRole("heading", { name: "Subtasks" })).toHaveText("Subtasks(1/3)");
-
-      await detail(page).getByRole("button", { name: "Pack", exact: true }).click();
-      await expect(field(page, "Task title")).toHaveValue("Pack");
-      await expect(add).toHaveCount(0);
-      await expect(detail(page).getByRole("combobox", { name: "List" })).toHaveCount(0);
-      await field(page, "Notes").fill("Warm clothes");
-      await detail(page).getByRole("button", { name: "Back to Plan trip" }).click();
-      await expect(field(page, "Task title")).toHaveValue("Plan trip");
-
-      // Completing the task completes its subtasks. Reopening it does not reopen them.
-      await detail(page).getByRole("checkbox", { name: "Complete Plan trip" }).click();
-      await expect(detail(page).getByRole("checkbox", { name: /^Reopen/ })).toHaveCount(4);
-      await detail(page).getByRole("checkbox", { name: "Reopen Plan trip" }).click();
-      await waitForSaves(page);
-      await page.reload();
-      await expect(detail(page).getByRole("checkbox", { name: /^Reopen/ })).toHaveCount(3);
-      await expect(detail(page).getByRole("checkbox", { name: "Complete Plan trip" })).toBeVisible();
-      await closeButton(page).click();
-      await expect(openTasks(page).getByRole("listitem").first()).toContainText("3 of 3 subtasks completed");
-    });
   });
 }
+
+test.describe(PHONE.name, () => {
+  test.use(PHONE.use);
+
+  test("adds, opens and completes subtasks", async ({ page }) => {
+    await titleIn(page, "Plan trip").click();
+    const add = field(page, "Add a subtask");
+    for (const title of ["Book", "Pack", "Go"]) {
+      await add.fill(title);
+      await add.press("Enter");
+      await expect(add).toBeFocused();
+    }
+    await expect(subtasks(page)).toHaveText(["Book", "Pack", "Go"]);
+    await detail(page).getByRole("checkbox", { name: "Complete Book" }).click();
+    await expect(detail(page).getByRole("heading", { name: "Subtasks" })).toHaveText("Subtasks(1/3)");
+
+    await detail(page).getByRole("button", { name: "Pack", exact: true }).click();
+    await expect(field(page, "Task title")).toHaveValue("Pack");
+    await expect(add).toHaveCount(0);
+    await expect(detail(page).getByRole("combobox", { name: "List" })).toHaveCount(0);
+    await field(page, "Notes").fill("Warm clothes");
+    await detail(page).getByRole("button", { name: "Back to Plan trip" }).click();
+    await expect(field(page, "Task title")).toHaveValue("Plan trip");
+
+    // Completing the task completes its subtasks. Reopening it does not reopen them.
+    await detail(page).getByRole("checkbox", { name: "Complete Plan trip" }).click();
+    await expect(detail(page).getByRole("checkbox", { name: /^Reopen/ })).toHaveCount(4);
+    await detail(page).getByRole("checkbox", { name: "Reopen Plan trip" }).click();
+    await waitForSaves(page);
+    await page.reload();
+    await expect(detail(page).getByRole("checkbox", { name: /^Reopen/ })).toHaveCount(3);
+    await expect(detail(page).getByRole("checkbox", { name: "Complete Plan trip" })).toBeVisible();
+    await closeButton(page).click();
+    await expect(openTasks(page).getByRole("listitem").first()).toContainText("3 of 3 subtasks completed");
+  });
+});
 
 test("moves a task to another list with its subtasks", async ({ page }) => {
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByRole("textbox", { name: "List name" }).fill("Work");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
   await addTasks(page, "Goes");
   await titleIn(page, "Goes").click();
   await field(page, "Add a subtask").fill("Too");
