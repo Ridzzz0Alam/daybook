@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { tasks } from "@/modules/tasks/db/schema";
+import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import { createTask } from "@/modules/tasks/service/tasks";
 import { db, deleteUsers, rowsOf, seedTasks } from "@/modules/tasks/service/test-data";
 import { pictureOf, run, runAll, seedWork, START, type Step } from "./test-data";
@@ -140,6 +141,7 @@ describe.concurrent("deleting, restoring and deleting for good", () => {
         priority: 0,
         position: expect.any(String),
         completedAt: null,
+        ...NO_DATES,
         tagIds: [],
         subtaskCount: 1,
         completedSubtaskCount: 0,

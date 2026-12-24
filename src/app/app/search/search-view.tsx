@@ -6,6 +6,7 @@ import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { secondaryButton } from "../shell/styles";
 import { changeAddress } from "../tasks/address";
+import { useDatePicker } from "../dates/use-date-picker";
 import { Failures } from "../tasks/failures";
 import { MoveTaskDialog } from "../tasks/move-task-dialog";
 import { TaskDetail } from "../tasks/task-detail";
@@ -27,6 +28,7 @@ export function SearchView({ overview, tags, version }: { overview: ListOverview
   const query = (useSearchParams().get("q") ?? "").trim();
   const { status, matches, more, again } = useSearch(query, version);
   const changes = useTaskChanges(SCOPE);
+  const { dateActions, datePicker } = useDatePicker(changes);
   const [moving, setMoving] = useState<StoredTask | null>(null);
 
   // A deleted task is not in the store, and is again after an undo. So it comes back to its place here by itself.
@@ -96,6 +98,7 @@ export function SearchView({ overview, tags, version }: { overview: ListOverview
             openId={openId}
             contextOf={contextOf}
             actionsFor={(task) => [
+              ...dateActions(task),
               ...(task.parentId ? [] : [{ label: "Move to list…", onSelect: () => setMoving(task) }]),
               { label: "Delete", onSelect: () => remove(task, found) },
             ]}
@@ -118,6 +121,7 @@ export function SearchView({ overview, tags, version }: { overview: ListOverview
           onClose={closeTask}
         />
       ) : null}
+      {datePicker}
       {moving ? (
         <MoveTaskDialog
           task={moving}

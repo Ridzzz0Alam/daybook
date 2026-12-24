@@ -1,0 +1,81 @@
+{
+  "description": "An instant to the local wall-clock time in a zone. Every instant has exactly one; both instants of a repeated time show the same one.",
+  "contractsVersion": "0.2.0",
+  "cases": [
+    {
+      "name": "budapest-winter",
+      "input": { "utc": "2027-01-10T16:00:00Z", "tz": "Europe/Budapest" },
+      "expected": { "local": "2027-01-10T17:00:00" }
+    },
+    {
+      "name": "the-same-instant-in-new-york",
+      "input": { "utc": "2027-01-10T16:00:00Z", "tz": "America/New_York" },
+      "expected": { "local": "2027-01-10T11:00:00" }
+    },
+    {
+      "name": "budapest-last-minute-before-gap",
+      "input": { "utc": "2027-03-28T00:59:00Z", "tz": "Europe/Budapest" },
+      "expected": { "local": "2027-03-28T01:59:00" }
+    },
+    {
+      "name": "budapest-first-minute-after-gap",
+      "input": { "utc": "2027-03-28T01:00:00Z", "tz": "Europe/Budapest" },
+      "expected": { "local": "2027-03-28T03:00:00" }
+    },
+    {
+      "name": "budapest-overlap-first-0230",
+      "input": { "utc": "2027-10-31T00:30:00Z", "tz": "Europe/Budapest" },
+      "expected": { "local": "2027-10-31T02:30:00" }
+    },
+    {
+      "name": "budapest-overlap-second-0230",
+      "input": { "utc": "2027-10-31T01:30:00Z", "tz": "Europe/Budapest" },
+      "expected": { "local": "2027-10-31T02:30:00" }
+    },
+    {
+      "name": "new-york-first-minute-after-gap",
+      "input": { "utc": "2027-03-14T07:00:00Z", "tz": "America/New_York" },
+      "expected": { "local": "2027-03-14T03:00:00" }
+    },
+    {
+      "name": "new-york-overlap-first-0130",
+      "input": { "utc": "2027-11-07T05:30:00Z", "tz": "America/New_York" },
+      "expected": { "local": "2027-11-07T01:30:00" }
+    },
+    {
+      "name": "new-york-overlap-second-0130",
+      "input": { "utc": "2027-11-07T06:30:00Z", "tz": "America/New_York" },
+      "expected": { "local": "2027-11-07T01:30:00" }
+    },
+    {
+      "name": "santiago-last-minute-before-midnight-gap",
+      "input": { "utc": "2027-09-05T03:59:00Z", "tz": "America/Santiago" },
+      "expected": { "local": "2027-09-04T23:59:00" }
+    },
+    {
+      "name": "santiago-first-minute-after-midnight-gap",
+      "input": { "utc": "2027-09-05T04:00:00Z", "tz": "America/Santiago" },
+      "expected": { "local": "2027-09-05T01:00:00" }
+    },
+    {
+      "name": "lord-howe-first-minute-after-gap",
+      "input": { "utc": "2027-10-02T15:30:00Z", "tz": "Australia/Lord_Howe" },
+      "expected": { "local": "2027-10-03T02:30:00" }
+    },
+    {
+      "name": "lord-howe-overlap-second-0145",
+      "input": { "utc": "2027-04-03T15:15:00Z", "tz": "Australia/Lord_Howe" },
+      "expected": { "local": "2027-04-04T01:45:00" }
+    },
+    {
+      "name": "kolkata-half-hour-offset",
+      "input": { "utc": "2027-07-10T03:30:00Z", "tz": "Asia/Kolkata" },
+      "expected": { "local": "2027-07-10T09:00:00" }
+    },
+    {
+      "name": "kiritimati-is-14-hours-ahead",
+      "input": { "utc": "2027-01-10T10:00:00Z", "tz": "Pacific/Kiritimati" },
+      "expected": { "local": "2027-01-11T00:00:00" }
+    }
+  ]
+}

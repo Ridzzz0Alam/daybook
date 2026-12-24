@@ -1,0 +1,286 @@
+{
+  "description": "The dates of an all-day rule from one day to another, both included.",
+  "contractsVersion": "0.3.0",
+  "cases": [
+    {
+      "name": "daily",
+      "input": { "rrule": "FREQ=DAILY", "startDate": "2027-02-26", "from": "2027-02-26", "to": "2027-03-02" },
+      "expected": { "dates": ["2027-02-26", "2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"] }
+    },
+    {
+      "name": "daily-every-3-days-over-29-february",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=3", "startDate": "2028-02-24", "from": "2028-02-24", "to": "2028-03-08" },
+      "expected": { "dates": ["2028-02-24", "2028-02-27", "2028-03-01", "2028-03-04", "2028-03-07"] }
+    },
+    {
+      "name": "daily-largest-interval",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=999", "startDate": "2027-01-01", "from": "2027-01-01", "to": "2032-12-31" },
+      "expected": { "dates": ["2027-01-01", "2029-09-26", "2032-06-21"] }
+    },
+    {
+      "name": "weekly-on-the-weekday-of-the-start",
+      "input": { "rrule": "FREQ=WEEKLY", "startDate": "2027-03-03", "from": "2027-03-03", "to": "2027-03-28" },
+      "expected": { "dates": ["2027-03-03", "2027-03-10", "2027-03-17", "2027-03-24"] }
+    },
+    {
+      "name": "weekly-monday-and-thursday-from-a-thursday",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO,TH", "startDate": "2027-03-04", "from": "2027-03-04", "to": "2027-03-18" },
+      "expected": { "dates": ["2027-03-04", "2027-03-08", "2027-03-11", "2027-03-15", "2027-03-18"] }
+    },
+    {
+      "name": "weekly-monday-to-friday",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "startDate": "2027-03-04", "from": "2027-03-04", "to": "2027-03-10" },
+      "expected": { "dates": ["2027-03-04", "2027-03-05", "2027-03-08", "2027-03-09", "2027-03-10"] }
+    },
+    {
+      "name": "weekly-saturday-and-sunday-in-any-order",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=SU,SA", "startDate": "2027-03-06", "from": "2027-03-06", "to": "2027-03-14" },
+      "expected": { "dates": ["2027-03-06", "2027-03-07", "2027-03-13", "2027-03-14"] }
+    },
+    {
+      "name": "every-2-weeks-without-week-start-means-monday",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR,SA,SU", "startDate": "2027-03-05", "from": "2027-03-05", "to": "2027-03-21" },
+      "expected": { "dates": ["2027-03-05", "2027-03-06", "2027-03-07", "2027-03-19", "2027-03-20", "2027-03-21"] }
+    },
+    {
+      "name": "every-2-weeks-week-start-monday",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR,SA,SU;WKST=MO", "startDate": "2027-03-05", "from": "2027-03-05", "to": "2027-03-21" },
+      "expected": { "dates": ["2027-03-05", "2027-03-06", "2027-03-07", "2027-03-19", "2027-03-20", "2027-03-21"] }
+    },
+    {
+      "name": "every-2-weeks-week-start-sunday",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR,SA,SU;WKST=SU", "startDate": "2027-03-05", "from": "2027-03-05", "to": "2027-03-21" },
+      "expected": { "dates": ["2027-03-05", "2027-03-06", "2027-03-14", "2027-03-19", "2027-03-20"] }
+    },
+    {
+      "name": "every-2-weeks-week-start-saturday",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR,SA,SU;WKST=SA", "startDate": "2027-03-05", "from": "2027-03-05", "to": "2027-03-21" },
+      "expected": { "dates": ["2027-03-05", "2027-03-13", "2027-03-14", "2027-03-19"] }
+    },
+    {
+      "name": "rfc-5545-example-week-start-monday",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=MO", "startDate": "1997-08-05", "from": "1997-08-01", "to": "1997-12-31" },
+      "expected": { "dates": ["1997-08-05", "1997-08-10", "1997-08-19", "1997-08-24"] }
+    },
+    {
+      "name": "rfc-5545-example-week-start-sunday",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=SU", "startDate": "1997-08-05", "from": "1997-08-01", "to": "1997-12-31" },
+      "expected": { "dates": ["1997-08-05", "1997-08-17", "1997-08-19", "1997-08-31"] }
+    },
+    {
+      "name": "monthly-on-the-day-of-the-start",
+      "input": { "rrule": "FREQ=MONTHLY", "startDate": "2027-01-15", "from": "2027-01-15", "to": "2027-03-31" },
+      "expected": { "dates": ["2027-01-15", "2027-02-15", "2027-03-15"] }
+    },
+    {
+      "name": "monthly-from-the-31st-leaves-out-short-months",
+      "input": { "rrule": "FREQ=MONTHLY", "startDate": "2027-01-31", "from": "2027-01-31", "to": "2027-07-31" },
+      "expected": { "dates": ["2027-01-31", "2027-03-31", "2027-05-31", "2027-07-31"] }
+    },
+    {
+      "name": "monthly-1st-over-new-year",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=1", "startDate": "2027-11-01", "from": "2027-11-01", "to": "2028-01-31" },
+      "expected": { "dates": ["2027-11-01", "2027-12-01", "2028-01-01"] }
+    },
+    {
+      "name": "monthly-30-leaves-out-february",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=30", "startDate": "2027-01-30", "from": "2027-01-30", "to": "2027-04-30" },
+      "expected": { "dates": ["2027-01-30", "2027-03-30", "2027-04-30"] }
+    },
+    {
+      "name": "monthly-31-leaves-out-short-months",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=31", "startDate": "2027-01-31", "from": "2027-01-31", "to": "2027-07-31" },
+      "expected": { "dates": ["2027-01-31", "2027-03-31", "2027-05-31", "2027-07-31"] }
+    },
+    {
+      "name": "monthly-last-day",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "startDate": "2027-01-31", "from": "2027-01-31", "to": "2027-06-30" },
+      "expected": { "dates": ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31", "2027-06-30"] }
+    },
+    {
+      "name": "monthly-last-day-leap-year",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "startDate": "2028-01-31", "from": "2028-01-31", "to": "2028-03-31" },
+      "expected": { "dates": ["2028-01-31", "2028-02-29", "2028-03-31"] }
+    },
+    {
+      "name": "monthly-29th-or-last-day",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29;BYSETPOS=-1", "startDate": "2027-01-29", "from": "2027-01-29", "to": "2027-04-30" },
+      "expected": { "dates": ["2027-01-29", "2027-02-28", "2027-03-29", "2027-04-29"] }
+    },
+    {
+      "name": "monthly-29th-or-last-day-leap-year",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29;BYSETPOS=-1", "startDate": "2028-01-29", "from": "2028-01-29", "to": "2028-03-31" },
+      "expected": { "dates": ["2028-01-29", "2028-02-29", "2028-03-29"] }
+    },
+    {
+      "name": "monthly-30th-or-last-day",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1", "startDate": "2027-01-30", "from": "2027-01-30", "to": "2027-05-31" },
+      "expected": { "dates": ["2027-01-30", "2027-02-28", "2027-03-30", "2027-04-30", "2027-05-30"] }
+    },
+    {
+      "name": "monthly-30th-or-last-day-leap-year",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1", "startDate": "2028-01-30", "from": "2028-01-30", "to": "2028-03-31" },
+      "expected": { "dates": ["2028-01-30", "2028-02-29", "2028-03-30"] }
+    },
+    {
+      "name": "every-3-months-30th-or-last-day",
+      "input": { "rrule": "FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=28,29,30;BYSETPOS=-1", "startDate": "2027-11-30", "from": "2027-11-30", "to": "2028-08-31" },
+      "expected": { "dates": ["2027-11-30", "2028-02-29", "2028-05-30", "2028-08-30"] }
+    },
+    {
+      "name": "monthly-largest-interval",
+      "input": { "rrule": "FREQ=MONTHLY;INTERVAL=999", "startDate": "1971-01-10", "from": "1971-01-10", "to": "2099-12-31" },
+      "expected": { "dates": ["1971-01-10", "2054-04-10"] }
+    },
+    {
+      "name": "monthly-first-monday",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=1MO", "startDate": "2027-03-01", "from": "2027-03-01", "to": "2027-06-30" },
+      "expected": { "dates": ["2027-03-01", "2027-04-05", "2027-05-03", "2027-06-07"] }
+    },
+    {
+      "name": "monthly-second-tuesday",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=2TU", "startDate": "2027-03-09", "from": "2027-03-09", "to": "2027-06-30" },
+      "expected": { "dates": ["2027-03-09", "2027-04-13", "2027-05-11", "2027-06-08"] }
+    },
+    {
+      "name": "monthly-third-wednesday",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=3WE", "startDate": "2027-03-17", "from": "2027-03-17", "to": "2027-05-31" },
+      "expected": { "dates": ["2027-03-17", "2027-04-21", "2027-05-19"] }
+    },
+    {
+      "name": "monthly-fourth-sunday",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=4SU", "startDate": "2027-03-28", "from": "2027-03-28", "to": "2027-05-31" },
+      "expected": { "dates": ["2027-03-28", "2027-04-25", "2027-05-23"] }
+    },
+    {
+      "name": "monthly-last-friday-fourth-or-fifth",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=-1FR", "startDate": "2027-03-26", "from": "2027-03-26", "to": "2027-05-31" },
+      "expected": { "dates": ["2027-03-26", "2027-04-30", "2027-05-28"] }
+    },
+    {
+      "name": "monthly-last-working-day",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1", "startDate": "2027-01-29", "from": "2027-01-29", "to": "2027-07-31" },
+      "expected": { "dates": ["2027-01-29", "2027-02-26", "2027-03-31", "2027-04-30", "2027-05-31", "2027-06-30", "2027-07-30"] }
+    },
+    {
+      "name": "yearly",
+      "input": { "rrule": "FREQ=YEARLY", "startDate": "2027-03-05", "from": "2027-03-05", "to": "2029-12-31" },
+      "expected": { "dates": ["2027-03-05", "2028-03-05", "2029-03-05"] }
+    },
+    {
+      "name": "yearly-from-29-february-leaves-out-other-years",
+      "input": { "rrule": "FREQ=YEARLY", "startDate": "2028-02-29", "from": "2028-02-29", "to": "2036-12-31" },
+      "expected": { "dates": ["2028-02-29", "2032-02-29", "2036-02-29"] }
+    },
+    {
+      "name": "yearly-last-day-of-february",
+      "input": { "rrule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1", "startDate": "2028-02-29", "from": "2028-02-29", "to": "2032-12-31" },
+      "expected": { "dates": ["2028-02-29", "2029-02-28", "2030-02-28", "2031-02-28", "2032-02-29"] }
+    },
+    {
+      "name": "every-2-years-last-day-of-february",
+      "input": { "rrule": "FREQ=YEARLY;INTERVAL=2;BYMONTH=2;BYMONTHDAY=-1", "startDate": "2026-02-28", "from": "2026-02-28", "to": "2032-12-31" },
+      "expected": { "dates": ["2026-02-28", "2028-02-29", "2030-02-28", "2032-02-29"] }
+    },
+    {
+      "name": "count-1-is-only-the-start",
+      "input": { "rrule": "FREQ=DAILY;COUNT=1", "startDate": "2027-03-01", "from": "2027-03-01", "to": "2027-03-31" },
+      "expected": { "dates": ["2027-03-01"] }
+    },
+    {
+      "name": "count-is-counted-from-the-start-not-from-the-range",
+      "input": { "rrule": "FREQ=DAILY;COUNT=10", "startDate": "2027-03-01", "from": "2027-03-08", "to": "2027-03-31" },
+      "expected": { "dates": ["2027-03-08", "2027-03-09", "2027-03-10"] }
+    },
+    {
+      "name": "count-largest",
+      "input": { "rrule": "FREQ=DAILY;COUNT=999", "startDate": "2027-01-01", "from": "2029-09-24", "to": "2029-12-31" },
+      "expected": { "dates": ["2029-09-24", "2029-09-25"] }
+    },
+    {
+      "name": "count-in-a-first-week-that-is-not-whole",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=5", "startDate": "2027-03-03", "from": "2027-03-01", "to": "2027-03-31" },
+      "expected": { "dates": ["2027-03-03", "2027-03-05", "2027-03-08", "2027-03-10", "2027-03-12"] }
+    },
+    {
+      "name": "count-does-not-count-dates-that-do-not-exist",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=31;COUNT=3", "startDate": "2027-01-31", "from": "2027-01-31", "to": "2027-12-31" },
+      "expected": { "dates": ["2027-01-31", "2027-03-31", "2027-05-31"] }
+    },
+    {
+      "name": "count-with-a-set-position",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29;BYSETPOS=-1;COUNT=2", "startDate": "2027-01-29", "from": "2027-01-01", "to": "2027-12-31" },
+      "expected": { "dates": ["2027-01-29", "2027-02-28"] }
+    },
+    {
+      "name": "until-on-an-occurrence-includes-it",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=WE;UNTIL=20270317", "startDate": "2027-03-03", "from": "2027-03-01", "to": "2027-03-31" },
+      "expected": { "dates": ["2027-03-03", "2027-03-10", "2027-03-17"] }
+    },
+    {
+      "name": "until-between-two-occurrences",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=WE;UNTIL=20270316", "startDate": "2027-03-03", "from": "2027-03-01", "to": "2027-03-31" },
+      "expected": { "dates": ["2027-03-03", "2027-03-10"] }
+    },
+    {
+      "name": "until-on-the-start",
+      "input": { "rrule": "FREQ=YEARLY;UNTIL=20270305", "startDate": "2027-03-05", "from": "2027-01-01", "to": "2029-12-31" },
+      "expected": { "dates": ["2027-03-05"] }
+    },
+    {
+      "name": "range-after-until",
+      "input": { "rrule": "FREQ=DAILY;UNTIL=20270310", "startDate": "2027-03-01", "from": "2027-03-11", "to": "2027-03-31" },
+      "expected": { "dates": [] }
+    },
+    {
+      "name": "range-begins-before-the-start",
+      "input": { "rrule": "FREQ=DAILY", "startDate": "2027-03-10", "from": "2027-03-01", "to": "2027-03-12" },
+      "expected": { "dates": ["2027-03-10", "2027-03-11", "2027-03-12"] }
+    },
+    {
+      "name": "range-ends-before-the-start",
+      "input": { "rrule": "FREQ=DAILY", "startDate": "2027-03-10", "from": "2027-03-01", "to": "2027-03-09" },
+      "expected": { "dates": [] }
+    },
+    {
+      "name": "range-between-two-occurrences",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=15", "startDate": "2027-01-15", "from": "2027-02-16", "to": "2027-03-14" },
+      "expected": { "dates": [] }
+    },
+    {
+      "name": "range-begins-in-the-middle-of-a-week-with-an-occurrence",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,FR", "startDate": "2027-03-01", "from": "2027-03-17", "to": "2027-04-02" },
+      "expected": { "dates": ["2027-03-19", "2027-03-29", "2027-04-02"] }
+    },
+    {
+      "name": "range-99-years-later-daily",
+      "input": { "rrule": "FREQ=DAILY", "startDate": "2000-01-01", "from": "2099-12-30", "to": "2099-12-31" },
+      "expected": { "dates": ["2099-12-30", "2099-12-31"] }
+    },
+    {
+      "name": "range-99-years-later-every-3-days",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=3", "startDate": "2000-01-01", "from": "2099-12-25", "to": "2099-12-31" },
+      "expected": { "dates": ["2099-12-26", "2099-12-29"] }
+    },
+    {
+      "name": "range-99-years-later-every-2-weeks",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", "startDate": "2000-01-03", "from": "2099-12-01", "to": "2099-12-31" },
+      "expected": { "dates": ["2099-12-07", "2099-12-21"] }
+    },
+    {
+      "name": "range-99-years-later-last-friday",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=-1FR", "startDate": "2000-01-28", "from": "2099-12-01", "to": "2099-12-31" },
+      "expected": { "dates": ["2099-12-25"] }
+    },
+    {
+      "name": "range-years-later-29-february",
+      "input": { "rrule": "FREQ=YEARLY", "startDate": "2000-02-29", "from": "2093-01-01", "to": "2099-12-31" },
+      "expected": { "dates": ["2096-02-29"] }
+    },
+    {
+      "name": "no-occurrence-after-2099",
+      "input": { "rrule": "FREQ=DAILY", "startDate": "2099-12-30", "from": "2099-12-30", "to": "2100-01-05" },
+      "expected": { "dates": ["2099-12-30", "2099-12-31"] }
+    }
+  ]
+}

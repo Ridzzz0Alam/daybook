@@ -7,8 +7,8 @@ import { busyStyle } from "./styles";
 
 const VISIBLE_MS = 8_000;
 
-/** Something that was just done. `undo` answers with what to say then, and whether it worked. */
-export type Undoable = { message: string; undo: () => Promise<{ ok: boolean; message: string }> };
+/** Something that was just done. `undo` answers with what to say then, and whether it worked. The button says "Undo", or `label`. */
+export type Undoable = { message: string; label?: string; undo: () => Promise<{ ok: boolean; message: string }> };
 
 type Undo = {
   /** Shows the message with "Undo", in place of an earlier one. The answer takes it away again. */
@@ -66,7 +66,9 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       {children}
       <div role="status">
         <p className="sr-only">{done}</p>
-        {shown ? <Toast key={shown.key} message={shown.message} onUndo={() => run(shown)} onClose={close} /> : null}
+        {shown ? (
+          <Toast key={shown.key} message={shown.message} label={shown.label} onUndo={() => run(shown)} onClose={close} />
+        ) : null}
       </div>
       <div role="alert">{error ? <Toast message={error} onClose={close} /> : null}</div>
     </UndoContext>
@@ -77,7 +79,17 @@ const button =
   "inline-flex h-11 shrink-0 items-center justify-center rounded-lg text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-toast-ink lg:h-10";
 
 /** Goes away by itself, but not while the pointer or the focus is on it. */
-function Toast({ message, onUndo, onClose }: { message: string; onUndo?: () => Promise<void>; onClose: () => void }) {
+function Toast({
+  message,
+  label = "Undo",
+  onUndo,
+  onClose,
+}: {
+  message: string;
+  label?: string;
+  onUndo?: () => Promise<void>;
+  onClose: () => void;
+}) {
   const [isHovered, setHovered] = useState(false);
   const [isFocused, setFocused] = useState(false);
   const [isBusy, setBusy] = useState(false);
@@ -123,7 +135,7 @@ function Toast({ message, onUndo, onClose }: { message: string; onUndo?: () => P
           }}
           className={`${button} px-3 underline underline-offset-4 ${busyStyle}`}
         >
-          Undo
+          {label}
         </button>
       ) : null}
       <button type="button" aria-label="Dismiss" onClick={onClose} className={`${button} w-11 lg:w-10`}>

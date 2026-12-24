@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, lte, or, sql } fr
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/lib/db/client";
 import { findPosition, type MoveTarget } from "@/lib/db/ordering";
+import type { TaskDates } from "../domain/schedule";
 import type { ListedTask, Priority, Task, TaskDetail } from "../domain/tasks";
 import { tasks, taskTags } from "./schema";
 
@@ -14,6 +15,11 @@ const taskFields = (userId: string) => ({
   priority: tasks.priority,
   position: tasks.position,
   completedAt: tasks.completedAt,
+  dueDate: tasks.dueDate,
+  dueAt: tasks.dueAt,
+  startDate: tasks.startDate,
+  startAt: tasks.startAt,
+  timeZone: tasks.timeZone,
   tagIds: sql<string[]>`array(select ${taskTags.tagId} from ${taskTags} where ${taskTags.taskId} = ${tasks.id} and ${taskTags.userId} = ${userId} order by ${taskTags.tagId})`,
 });
 
@@ -142,7 +148,7 @@ export async function countCompleted(db: Db, userId: string, listId: string): Pr
 export async function insertTask(
   tx: Db,
   userId: string,
-  task: TaskGroup & { id: string; title: string; position: string; columnId?: string | null },
+  task: TaskGroup & Partial<TaskDates> & { id: string; title: string; position: string; columnId?: string | null },
 ): Promise<Task | undefined> {
   const [row] = await tx
     .insert(tasks)
@@ -203,12 +209,15 @@ export async function updateSubtasksList(tx: Db, userId: string, parentId: strin
     .where(and(eq(tasks.userId, userId), eq(tasks.parentId, parentId)));
 }
 
-/** Completes a task that is open. False if it already was completed, or is not there. */
+/**
+ * Completes a task that is open and does not repeat: an open task has an `occurrence_date` only if it repeats. False if it
+ * already was completed, or is not there.
+ */
 export async function completeOpenTask(tx: Db, userId: string, id: string, completedAt: Date): Promise<boolean> {
   const rows = await tx
     .update(tasks)
     .set({ completedAt })
-    .where(and(liveTask(userId, id), isNull(tasks.completedAt)))
+    .where(and(liveTask(userId, id), isNull(tasks.completedAt), isNull(tasks.occurrenceDate)))
     .returning({ id: tasks.id });
   return rows.length > 0;
 }
@@ -227,8 +236,26 @@ export async function completeOpenSubtasks(tx: Db, userId: string, parentId: str
     );
 }
 
-/** True if the task is open now, also when it already was. */
-export async function reopenTaskRow(db: Db, userId: string, id: string): Promise<boolean> {
-  const rows = await db.update(tasks).set({ completedAt: null }).where(liveTask(userId, id)).returning({ id: tasks.id });
-  return rows.length > 0;
+/**
+ * True if the task is open now, also when it already was. A completed occurrence becomes an ordinary task, and so do its
+ * subtasks: otherwise tag pages and search would still leave them out.
+ */
+export async function reopenTaskRow(tx: Db, userId: string, id: string): Promise<boolean> {
+  const rows = await tx
+    .update(tasks)
+    .set({
+      completedAt: null,
+      // One that is open already may be a repeating task, which needs it.
+      occurrenceDate: sql`case when ${tasks.completedAt} is null then ${tasks.occurrenceDate} end`,
+      // A subtask still belongs to its copy.
+      repeatOf: sql`case when ${tasks.parentId} is not null then ${tasks.repeatOf} end`,
+    })
+    .where(liveTask(userId, id))
+    .returning({ id: tasks.id });
+  if (rows.length === 0) return false;
+  await tx
+    .update(tasks)
+    .set({ repeatOf: null })
+    .where(and(eq(tasks.userId, userId), eq(tasks.parentId, id), isNotNull(tasks.repeatOf)));
+  return true;
 }

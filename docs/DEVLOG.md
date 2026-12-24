@@ -14,6 +14,54 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-24: Taking back a date that was a wrong guess
+**As a user:** I add "Watch Freaky Friday", and Daybook takes a date from it that I did not mean. One click must give me my words back.
+**Problem:** the title and the date must go back together, but only if neither was changed meanwhile, perhaps in another tab. Changes of dates take the lock
+on the list. Changes of titles do not, so checking the title first and writing it afterwards would leave a gap between the two.
+**Options:** two ordinary changes from the browser, one of which can fail; send the old title and date along and compare both, which needs no snapshot but is a
+second kind of undo; or the snapshot that removing a date already uses.
+**Decision:** the snapshot, saved with the new task. Any later change of dates deletes it. It also has both titles, and one `update` with the
+saved title in its condition checks and writes, so Postgres itself decides who came first.
+**Result:** integration tests for each kind of later change, for a rename at the same moment and for a failure halfway; e2e tests with two tabs and with a failed save.
+**What I'd do at scale:** the same. Snapshots that nobody can use any more could be deleted after a day.
+
+## 2026-12-24: What time is it, according to whom?
+**As a user:** "Today" must be right when the page appears, and still right when I open my laptop the next morning.
+**Problem:** the server renders the page a moment before the browser does, in another zone and perhaps on the other side of midnight. If each asks its
+own clock, React finds two different texts. And a timer for midnight does not run while a laptop sleeps.
+**Options:** show dates only in the browser, so that they appear late; let the server's time count for ever, which goes wrong in an open tab; or start
+with the server's time and then go over to the browser's.
+**Decision:** the last, with `useSyncExternalStore`: it has one value for the HTML and the first render, and another one after that. Dates of tasks have no
+seconds, so the clock ticks at full minutes. Midnight is one of those, and so is the moment when a task becomes overdue. It also looks at the time
+when the page or the window comes back.
+**Result:** unit tests for the clock and the texts around midnight, and an e2e test with the browser in Los Angeles and the user in Budapest.
+**What I'd do at scale:** the same. It costs the server nothing. I would measure how far browsers' clocks are off, because now they are trusted.
+
+## 2026-12-24: What "this and all later ones" means after one was moved
+**As a user:** I moved Monday's report to Friday of the next week. Now I end the task before that Friday, and the Monday in between must stay.
+**Problem:** an occurrence is identified by the date the rule gave it. Cutting the rule at that date also cut the Monday in between, which
+the list was showing. The task then had the date of an occurrence that no longer existed.
+**Options:** cut by the original date, as calendar formats do (simple, but it removes what the user sees as earlier); refuse such a change for
+a moved occurrence; or cut by the dates that the user sees.
+**Decision:** the dates that the user sees. The rule is cut at its first date that does not come before the chosen occurrence. An occurrence
+from before the cut that was moved behind it stays where it is, because the user did not choose it.
+**Result:** a property test found this, not the table of cases. It makes random changes and lists every date
+of the rule to work out the current occurrence in a second way. 4,000 random series pass now.
+**What I'd do at scale:** the same. For sync, the split needs an id that two devices would both arrive at, which this id from the client is not.
+
+## 2026-12-24: Testing dates as if the server were somewhere else
+**As a user:** a task due on 5 March must be due on 5 March, wherever the server happens to run.
+**Problem:** a date bug often shows only when the machine is in another time zone. My laptop has one zone and CI is in UTC, so such a bug can pass
+every test. Also, a test that takes its expected values from the code under test proves nothing.
+**Options:** run the whole suite twice with another `TZ`; add a Vitest project for each zone, which `--project unit` would leave out; or change `TZ`
+inside the test file.
+**Decision:** the last. `describeInMachineZones` runs the same tests in Auckland and then in Los Angeles. Node follows a change of `TZ` while it
+runs, but not in worker threads, so the helper first checks that the zone really changed. If somebody switches the test pool to
+threads, the tests fail instead of quietly testing one zone.
+**Result:** the shared cases were written by hand before the code. A script that only uses `Intl` searched every minute for the same answers, and
+Windows' own time zone data agreed on all conversions between local time and UTC. Property tests then try random dates in eight zones.
+**What I'd do at scale:** run the shared cases on every platform in CI, because each phone and browser brings its own version of the time zone data.
+
 ## 2026-12-23: Searching "eggs" did not find "milk/eggs"
 **As a user:** I write tasks as "milk/eggs", paste web addresses and note e-mail addresses. I search for any word I can see in them.
 **Problem:** Postgres's parser knows paths, hosts, e-mail addresses, versions and HTML tags, and stores each as one word, or drops it. A search

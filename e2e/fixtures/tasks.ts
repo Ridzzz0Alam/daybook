@@ -49,7 +49,7 @@ export const allowSaves = (page: Page) => page.unroute(isAction);
 const saves = new WeakMap<Page, { running: Set<Request>; lastEnd: number }>();
 
 /** Opens the Inbox, and keeps track of the changes that are being saved from then on. */
-export async function openInbox(page: Page) {
+export async function openInbox(page: Page, waitUntil: "load" | "commit" = "load") {
   const state = { running: new Set<Request>(), lastEnd: 0 };
   saves.set(page, state);
   const end = (request: Request) => {
@@ -60,7 +60,18 @@ export async function openInbox(page: Page) {
   });
   page.on("requestfinished", end);
   page.on("requestfailed", end);
-  await page.goto("/app");
+  await page.goto("/app", { waitUntil });
+}
+
+/** Holds the scripts of the page back, as on a slow connection. The answer lets them through. */
+export async function holdScripts(page: Page): Promise<() => void> {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
 }
 
 /** Waits until every change is saved. They go one at a time, so for a moment nothing more must start. */

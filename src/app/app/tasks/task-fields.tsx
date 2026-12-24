@@ -6,6 +6,7 @@ import type { Tag } from "@/modules/tags/domain/tags";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { isNotes, isTitle } from "@/modules/tasks/domain/text-rules";
 import { ColumnOptions, columnFrom, columnValue } from "../board/move-to-column-dialog";
+import { DueField } from "../dates/due-field";
 import { focusRing, secondaryButton } from "../shell/styles";
 import { TagPicker } from "../tags/tag-picker";
 import { Failures } from "./failures";
@@ -144,6 +145,7 @@ export function TaskFields({
         </div>
       </div>
       <div className="space-y-2">
+        {parentId ? null : <DueField task={task} changes={changes} />}
         <div className={row}>
           <label htmlFor={`${id}-priority`} className={rowLabel}>
             Priority

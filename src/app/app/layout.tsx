@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { requireSession } from "@/modules/auth/service/session";
-import { getSettings } from "@/modules/settings/service/settings";
+import { DatesProvider } from "./dates/dates-provider";
+import { loadDates } from "./dates/load-dates";
 import { loadLists, loadOpenCounts } from "./lists/load-lists";
 import { AppShell } from "./shell/app-shell";
 import { ListNavItem } from "./shell/list-nav-item";
@@ -13,6 +13,7 @@ import { loadTags } from "./tags/load-tags";
 import { TagsSection } from "./tags/tags-section";
 import type { CountsSnapshot } from "./tasks/receive";
 import { TasksProvider } from "./tasks/tasks-provider";
+import { loadSettings } from "./settings/load-settings";
 import { TimeZoneDetector } from "./time-zone-detector";
 
 export default function AppLayout({ children }: LayoutProps<"/app">) {
@@ -50,7 +51,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             </>
           }
         >
-          {children}
+          <DatesProvider start={loadDates()}>{children}</DatesProvider>
         </AppShell>
       </UndoProvider>
     </TasksProvider>
@@ -58,8 +59,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
 }
 
 async function SessionGate() {
-  const { userId } = await requireSession();
-  const settings = await getSettings(userId);
+  const settings = await loadSettings();
   return settings.timeZoneStored ? null : <TimeZoneDetector />;
 }
 

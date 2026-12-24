@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import { receiveOpenPage } from "./receive";
 import type { SaveResult } from "./save-result";
 import { addingTask, completing, editing, moving, openTasks } from "./task-state";
@@ -52,6 +53,78 @@ describe("save", () => {
     failing.reject(new Error("offline"));
     expect(await Promise.all(outcomes)).toEqual(["failed", "saved"]);
     expect(shown()).toBe("ACB");
+  });
+
+  it("shows new dates at once, and the ones from before when they cannot be saved", async () => {
+    const answers = [deferred<SaveResult>(), deferred<SaveResult>()] as const;
+    const dueOf = () => store.getView().tasks.get("a")?.dueDate;
+    const due = (dueDate: string) => ({ ...NO_DATES, dueDate });
+    const first = store.save(editing("a", due("2027-03-05")), () => answers[0].promise);
+    const second = store.save(editing("a", due("2027-03-09")), () => answers[1].promise);
+    expect(dueOf()).toBe("2027-03-09");
+
+    answers[0].resolve(saved);
+    await first;
+    answers[1].resolve({ status: "out_of_date" });
+    expect(await second).toBe("out_of_date");
+    expect(dueOf()).toBe("2027-03-05");
+  });
+
+  it("removes dates, and brings them back with an undo that is sent after the removal", async () => {
+    const dates = { ...NO_DATES, dueDate: "2027-03-05", startDate: "2027-03-01" };
+    const removal = deferred<SaveResult>();
+    const sent: string[] = [];
+    await store.save(editing("a", dates), async () => saved);
+    const removing = store.save(editing("a", NO_DATES), () => {
+      sent.push("remove");
+      return removal.promise;
+    });
+    expect(store.getView().tasks.get("a")).toMatchObject(NO_DATES);
+    const undoing = store.save(editing("a", dates), async () => {
+      sent.push("undo");
+      return saved;
+    });
+    expect(store.getView().tasks.get("a")).toMatchObject(dates);
+
+    removal.resolve(saved);
+    expect(await Promise.all([removing, undoing])).toEqual(["saved", "saved"]);
+    expect(sent).toEqual(["remove", "undo"]);
+    expect(store.getView().tasks.get("a")).toMatchObject(dates);
+  });
+
+  describe("a new task with a typed date", () => {
+    const due = { ...NO_DATES, dueDate: "2027-03-05" };
+    const typed = { title: "X friday", ...NO_DATES };
+    const shownTask = () => store.getView().tasks.get("x");
+
+    it("shows its date at once, and the typed title without a date when that is kept as text", async () => {
+      const answers = [deferred<SaveResult>(), deferred<SaveResult>()] as const;
+      const adding = store.save(addingTask(LIST, { id: "x", title: "X", ...due }), () => answers[0].promise);
+      expect(shownTask()).toMatchObject({ title: "X", ...due });
+
+      const keeping = store.save(editing("x", typed), () => answers[1].promise);
+      expect(shownTask()).toMatchObject(typed);
+      answers[0].resolve(saved);
+      await adding;
+      expect(shownTask()).toMatchObject(typed);
+      answers[1].resolve(saved);
+      await keeping;
+      expect(shownTask()).toMatchObject(typed);
+    });
+
+    it("goes back to the title and the date together when keeping it as text is refused", async () => {
+      await store.save(addingTask(LIST, { id: "x", title: "X", ...due }), async () => saved);
+      expect(await store.save(editing("x", typed), async () => ({ status: "out_of_date" }))).toBe("out_of_date");
+      expect(shownTask()).toMatchObject({ title: "X", ...due });
+    });
+
+    it("does not come back when it could not be added", async () => {
+      const adding = store.save(addingTask(LIST, { id: "x", title: "X", ...due }), () => Promise.reject(new Error("offline")));
+      const keeping = store.save(editing("x", typed), async () => ({ status: "not_found" }));
+      expect(await Promise.all([adding, keeping])).toEqual(["failed", "not_found"]);
+      expect(shownTask()).toBeUndefined();
+      expect(shown()).toBe("ABC");
+    });
   });
 
   it("sends one change at a time, in order, and goes on after one that failed", async () => {

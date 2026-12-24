@@ -1,0 +1,81 @@
+{
+  "description": "The instants at which a range of days starts and ends in a zone. The last day is included. The end is the start of the day after it, so it is not part of the range. A day starts at its first existing moment.",
+  "contractsVersion": "0.2.0",
+  "cases": [
+    {
+      "name": "budapest-ordinary-day",
+      "input": { "firstDay": "2027-01-10", "lastDay": "2027-01-10", "tz": "Europe/Budapest" },
+      "expected": { "startUtc": "2027-01-09T23:00:00Z", "endUtc": "2027-01-10T23:00:00Z" }
+    },
+    {
+      "name": "budapest-day-of-23-hours",
+      "input": { "firstDay": "2027-03-28", "lastDay": "2027-03-28", "tz": "Europe/Budapest" },
+      "expected": { "startUtc": "2027-03-27T23:00:00Z", "endUtc": "2027-03-28T22:00:00Z" }
+    },
+    {
+      "name": "budapest-day-of-25-hours",
+      "input": { "firstDay": "2027-10-31", "lastDay": "2027-10-31", "tz": "Europe/Budapest" },
+      "expected": { "startUtc": "2027-10-30T22:00:00Z", "endUtc": "2027-10-31T23:00:00Z" }
+    },
+    {
+      "name": "budapest-week-with-a-gap",
+      "input": { "firstDay": "2027-03-22", "lastDay": "2027-03-28", "tz": "Europe/Budapest" },
+      "expected": { "startUtc": "2027-03-21T23:00:00Z", "endUtc": "2027-03-28T22:00:00Z" }
+    },
+    {
+      "name": "new-york-day-of-23-hours",
+      "input": { "firstDay": "2027-03-14", "lastDay": "2027-03-14", "tz": "America/New_York" },
+      "expected": { "startUtc": "2027-03-14T05:00:00Z", "endUtc": "2027-03-15T04:00:00Z" }
+    },
+    {
+      "name": "new-york-day-of-25-hours",
+      "input": { "firstDay": "2027-11-07", "lastDay": "2027-11-07", "tz": "America/New_York" },
+      "expected": { "startUtc": "2027-11-07T04:00:00Z", "endUtc": "2027-11-08T05:00:00Z" }
+    },
+    {
+      "name": "santiago-day-without-midnight",
+      "input": { "firstDay": "2027-09-05", "lastDay": "2027-09-05", "tz": "America/Santiago" },
+      "expected": { "startUtc": "2027-09-05T04:00:00Z", "endUtc": "2027-09-06T03:00:00Z" }
+    },
+    {
+      "name": "santiago-day-before-the-midnight-gap",
+      "input": { "firstDay": "2027-09-04", "lastDay": "2027-09-04", "tz": "America/Santiago" },
+      "expected": { "startUtc": "2027-09-04T04:00:00Z", "endUtc": "2027-09-05T04:00:00Z" }
+    },
+    {
+      "name": "santiago-week-with-the-midnight-gap",
+      "input": { "firstDay": "2027-08-30", "lastDay": "2027-09-05", "tz": "America/Santiago" },
+      "expected": { "startUtc": "2027-08-30T04:00:00Z", "endUtc": "2027-09-06T03:00:00Z" }
+    },
+    {
+      "name": "santiago-day-of-25-hours",
+      "input": { "firstDay": "2027-04-03", "lastDay": "2027-04-03", "tz": "America/Santiago" },
+      "expected": { "startUtc": "2027-04-03T03:00:00Z", "endUtc": "2027-04-04T04:00:00Z" }
+    },
+    {
+      "name": "havana-midnight-happens-twice",
+      "input": { "firstDay": "2027-11-07", "lastDay": "2027-11-07", "tz": "America/Havana" },
+      "expected": { "startUtc": "2027-11-07T04:00:00Z", "endUtc": "2027-11-08T05:00:00Z" }
+    },
+    {
+      "name": "lord-howe-day-of-23-and-a-half-hours",
+      "input": { "firstDay": "2027-10-03", "lastDay": "2027-10-03", "tz": "Australia/Lord_Howe" },
+      "expected": { "startUtc": "2027-10-02T13:30:00Z", "endUtc": "2027-10-03T13:00:00Z" }
+    },
+    {
+      "name": "lord-howe-day-of-24-and-a-half-hours",
+      "input": { "firstDay": "2027-04-04", "lastDay": "2027-04-04", "tz": "Australia/Lord_Howe" },
+      "expected": { "startUtc": "2027-04-03T13:00:00Z", "endUtc": "2027-04-04T13:30:00Z" }
+    },
+    {
+      "name": "kolkata-29-february-to-1-march",
+      "input": { "firstDay": "2028-02-29", "lastDay": "2028-03-01", "tz": "Asia/Kolkata" },
+      "expected": { "startUtc": "2028-02-28T18:30:00Z", "endUtc": "2028-03-01T18:30:00Z" }
+    },
+    {
+      "name": "utc-last-day-of-2099",
+      "input": { "firstDay": "2099-12-31", "lastDay": "2099-12-31", "tz": "UTC" },
+      "expected": { "startUtc": "2099-12-31T00:00:00Z", "endUtc": "2100-01-01T00:00:00Z" }
+    }
+  ]
+}

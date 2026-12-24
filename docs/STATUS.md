@@ -4,12 +4,11 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 2, Core tasks (Phases 0 and 1 done).
-- **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T11b (Claude Code). In parallel, by Claude Code agents: the code of 003-T12 (`feat/003-t12-speed-proof`, no database runs
-  until the CI runs of T11b are done) and a draft of the Phase 3 spec (`docs/004-time-spec`, docs only).
+- **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
+- **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
+- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`) and 004-T4 (`feat/004-t4-calendar-agenda`), both Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
-  a time again. Merges stay in order: T11b, then T12.
+  a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
@@ -34,6 +33,213 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T6, approved for merge
+- Gemini Neon approved the second half; both nits are applied. The human read `replaceTitle` (rule 4) and approved the merge. T6 ticked.
+- CI passed on `467a1a8` (run `51625138368`): 145 e2e tests, no retries. `task-detail.spec.ts:142`, which needed a second try in the runs of 004-T3, passed at once.
+- Tests added: none (docs only).
+- Next step: the integration and e2e tests of 004-T4, then its second review.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T6 (second half, on screen), ready for review
+- Done: "Add a task" in lists and on boards recognises a date while typing, quotes it with the full date, and × keeps the words as text. After saving, "Keep as text"
+  puts back what was typed and removes the date. The date picker reads the same phrases. Subtasks and changed titles never get a date.
+- **For the human (rule 4):** one new query, `replaceTitle` in `tasks/db/schedule-queries.ts`. It is scoped by `userId`. No migration, nothing in `contracts/`.
+- How "Keep as text" is safe: `createTask` saves the usual snapshot with both titles, and `undoDates` changes the title and the date in one transaction. It answers
+  `out_of_date` if the title, date, repeat or list changed since, or if the task is in the trash.
+- The branch stands on 004-T3 and has `fix/task-added-before-ready` in it. A date in a task that is added before the page is ready is found too.
+- Tests added: `keep-as-text.integration.test.ts`, `e2e/typed-dates.spec.ts`, and unit tests for the picker, dismissing and the store.
+- Checks: CI passed on `e746517` (run `51612217515`, 138 e2e tests, no retries). Since then T3's changes and the fix came in: lint, typecheck and 1941 unit tests
+  pass; e2e and integration tests run again in CI.
+- Choices: dismissing "tomorrow 5pm" also covers "tomorrow"; when the last phrase is dismissed, an earlier one does not take its place; a time from a phrase goes away
+  with the phrase, unless the user changed it; "Start date" takes only YYYY-MM-DD.
+- Not done: a check on a real phone. On a board, the message with "Keep as text" may cover the field for up to 8 seconds.
+- Second review (Gemini Neon, 2026-12-24): approve with two nits, both applied. The human read `replaceTitle` and approved it.
+- After the review, CI (run `51622101202`) failed in the new test for a date typed before the page is ready: the first event still had the time of the server.
+  `use-typed-date.ts` now asks the browser's clock in events. This small change was not in the second review.
+- Next step: CI, then the merge after 004-T3 and the fix.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, approved for merge
+- Gemini Neon reviewed it: approved, with nits that needed no change. The human approved the merge.
+- CI did not run on this branch alone. It passed on 004-T6 (`467a1a8`, run `51625138368`), which has this fix in it: 145 e2e tests, no retries.
+- Tests added: none (docs only).
+- Next step: 004-T6.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, ready for review
+- The human asked for this fix. It is on `fix/task-added-before-ready`, from `main`.
+- Problem: "Add a task" can be seen before React has taken over the page. Enter then made the browser send the form itself, which loaded the page again and lost
+  the task. Text that was only typed was lost too, as soon as the page was ready.
+- Done: the form in `tasks/quick-add.tsx` has an `action`. React then keeps an early submit and runs it when it is ready. All later ones go through `onSubmit`, as
+  before. An effect takes over text that was only typed.
+- Tests added: `e2e/early-input.spec.ts` holds the scripts back, so the early moment is certain. All 3 tests failed before the fix.
+- Checked: the search form (an early submit opens the address of the search) and the settings form (has an `action` already) do not lose anything.
+- For 004-T6, which changes the same file: an early task must look for a date too.
+
+### 2026-12-24, Claude Opus 5.6, task 004-T3, approved for merge
+- Gemini Neon reviewed the fixes at `3ed3f6c`: approved, no findings. The human approved the merge. T3 ticked.
+- CI passed on `3ed3f6c` (run `51617644816`), e2e included. `task-detail.spec.ts:142` needed a second try: the first task it added right after the page opened did
+  not appear. That fits the bug that `fix/task-added-before-ready` fixes, which is merged next. If it still happens after that, it has another cause.
+- Tests added: none (docs only).
+- Next step: the fix, then 004-T6.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T3, changes after the second review, ready for another look
+- Gemini Neon asked for changes. I agree with every finding, and all are done:
+  - A date for a task that is gone is no longer announced as saved. `setDates` answers `saved`, `gone` or `failed`.
+  - "Remove" does nothing while "Save" is running. An "Undo" for a task that is gone takes it off the page.
+  - Narrow rows: the date and the context share a line that has all the width up to the menu, and the focus ring goes around that line and the pills.
+    Checked in pictures at 360px, in the list and in search.
+  - The empty message area in the picker takes no room. The month buttons look disabled when they are. A refused zone does not refresh the page.
+  - `loadSettings` reads the settings once for each request.
+- Tests added: `e2e/date-details.spec.ts` (narrow rows, no dates on subtasks, a task that is gone while its date is saved) and a unit test for the refused zone.
+- Not changed: the message of the merge commit `df4af9b`, because pushed history is not rewritten.
+- Also: `reorder.spec.ts` looks for the empty message in the main area only. While the page loads, a hidden copy of it can exist for a moment.
+- Checks: lint, typecheck and 1905 unit tests pass; the e2e files for dates, tags and dragging pass here.
+- Next step: Gemini Neon's second look and CI, then the merge.
+
+### 2026-12-24, Claude Opus 5.6, task 004-T3, ready for review
+- Done: due dates on list rows, tag pages, search results, board cards and the detail; the date picker with time, start and the note about skipped
+  times; "Change date…" in the menus; remove with "Undo"; "Today" and "Overdue" that go on by themselves. Code in `src/app/app/dates/`.
+- Tests added: unit tests for the texts, the clock, the picker's logic and the store; 10 e2e tests in `e2e/dates.spec.ts`.
+- Checks: lint, typecheck and 1904 unit tests pass. CI passed on `36ecc01` (run `51604090105`), e2e included, with one retry, see below.
+- Different from `ui.md`: the date goes below the title by the width of the row, not of the screen; one timer for each minute instead of one for midnight and
+  one for overdue; "Could not undo" shows in the floating message; the time field does not ask for the number keyboard.
+- Also changed: saving the settings, and the first detection of the zone, refresh the page. Time limits of integration tests are higher (45 s, and 150 s for
+  the longest), because a slow CI run went over the old ones in tests of 004-T9.
+- **Found, older than this task, not fixed:** a task that is added before the page is ready (hydrated) is lost: the browser submits the form itself and loads the
+  page again. Shown on the code before T3: 4 of 4. With the browser slowed six times, the field is visible but not ready for a median of 0.75 s before T3 and 0.95 s with it.
+  It explains the retry in the second CI run (`51607429652`, `tasks.spec.ts:121`, whose log shows the page load), and probably the one in the first
+  (`task-detail.spec.ts:142`). Both runs passed. It needs its own small task, with an e2e test that submits early.
+- Not done: a check by hand on a real phone and with a screen reader; dates in a language other than English on screen.
+- Next step: Gemini Neon's review and the second CI run. Then the merge, 004-T4 and the second half of 004-T6.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T9, approved for merge
+- Gemini Neon reviewed `6bfcd7e`: approved, no findings. The human read `copy-queries.ts` (rule 4) and approved the merge. After that only `main` was
+  merged in, with conflicts in this file alone. CI passed on `75c74e1` without retries (run `51597385207`), e2e included. T9 ticked.
+- Tests added: none (docs only).
+- Next step: check CI on `main` and production. Then CI and the reviews of 004-T3.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T9, ready for review
+- Done: `moveOccurrence` ("Only this one"), `changeLaterOccurrences` ("This and all later ones", with the split), `endBeforeOccurrence` with undo, and
+  `countMovedOccurrences`. Services only, nothing on screen. Rules in `domain/change-repeats.ts`, use cases in `service/change-repeats.ts`. No migration.
+- Tests added: tables of moves and splits with both kinds of end; a property test with random changes; integration tests for the split, failures halfway,
+  undo of ending, and isolation between users.
+- Checks: lint, typecheck, 1251 unit and 475 integration tests pass. CI runs the end-to-end tests.
+- **Please check, the human too (rule 4):** `src/modules/tasks/db/copy-queries.ts`: `detachCopy` and `findCompletedDates` are new, `insertCopy` changed.
+- Choices to check: "later" goes by the dates the user sees, not the original ones (DEVLOG); a rule that is sent is taken as it is, one that is left out
+  gets the times left; skipped occurrences do not come back either; "Only this one" has no undo; `setDates` keeps refusing a repeating task.
+- Decided by the human for 004-T11: the weekday of the rule when all later ones move to another weekday (spec).
+- Next step: Gemini Neon's review, the human's read, CI. Then the merge.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T0, part A approved
+- Done: reviewed part A of `docs/specs/004-time/ui.md`, which Gemini Neon wrote (dates on rows, cards and the detail, the date picker, typed dates). The human
+  approved it with the changes from the review, which are in the document now: dates on a line of their own on phones and board cards, "Due" for screen
+  readers, where the focus starts in the picker, and smaller choices that were open.
+- The spec says "quoted below the field" where it said "marked", for a phrase that is recognised while typing. The human approved that.
+- Tests added: none (docs only). T0 is not ticked: parts B, C and D follow.
+- Next step: 004-T3. Gemini Neon can write part B now, then C and D.
+- Commands to verify: none
+
+### 2026-12-24, Claude Opus 5.6, task 004-T6, first half approved for merge
+- Gemini Neon reviewed the parser (`aa38081`) and the merge of `main` (`197970a`): approved, no findings. The human read `contracts/` 0.5.0 with the rules
+  for unclear phrases (rule 4) and approved the merge. CI passed on `197970a` (run `51592804550`), e2e included.
+- Tests added: none (docs only).
+- Not done: marking, dismissing, "Keep as text" and the date field. So T6 is not ticked; this half follows 004-T3.
+- Next step: check CI on `main` and production after the merge. Then 004-T9's review, and 004-T3 once `ui.md` part A is approved.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T6, first half (the parser), ready for review
+- Done: `findPhrase` and `readDates` in `src/modules/tasks/domain/phrases/` read a date typed in a title or a date field. Pure code, no screen uses it yet.
+  T6 stays open: marking, dismissing, "Keep as text" and the date field come after T3.
+- The human added phrases to the spec's table on 2026-12-24: a time before the day ("5pm tomorrow"), "5:30pm", "5 pm", "sept", "tues" and "thurs".
+- Tests added: 254 shared cases in `contracts/test-vectors/phrases/`, written by hand and checked with a separate script; property tests with random texts.
+- Checks: lint, typecheck and 1719 unit tests passed before `main` was merged in. CI runs the rest.
+- **Please check, the human too (rule 4):** `contracts/` 0.5.0, with the choices in `test-vectors/README.md`, "Phrases". What is not clear gives no date:
+  "5pm tomorrow 6pm", "friday 5pm tomorrow", "march 5 pm", "12am".
+- CI failed on `aa38081` (run `51586473305`): migration `0006` of 004-T8 was on the shared `test` database already, and an older test did not know it.
+  `main` with 004-T8 is merged in now. The parser did not change.
+- Next step: Gemini Neon's review, the human reads `contracts/`, CI. Then the merge.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T8, approved for merge
+- Gemini Neon reviewed `e80790b`: approved, no findings. The human read migration `0006` and the new queries (rule 4) and approved the merge. CI passed
+  on that commit without retries (run `51587500791`), e2e included. T8 ticked.
+- Tests added: none (docs only).
+- Problem noticed: all branches share the `test` database, so `0006` was there before the other branches knew it, and CI of 004-T6 failed on an older
+  test (run `51586473305`). Taking `main` in after this merge fixes that.
+- Next step: apply `0006` to `dev`, check CI on `main` and production, then take `main` into `feat/004-t6-typed-dates` and run its CI again.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T8, ready for review
+- Done: starting and removing a repeat; completing, completing ahead and skipping an occurrence; undo and reopening; completed copies with their subtasks,
+  left out of tag pages and search. Services only, nothing on screen. Rules in `domain/repeats.ts`, use cases in `service/repeats.ts` and `undo-schedule.ts`.
+- Migration `0006_repeat_shape.sql`, approved by the human: `time_zone`, `start_days_before` and `start_time` on `task_repeats`, all nullable, with
+  checks. It is applied on `test` only. ADR 0014 now says that a moved occurrence stays open.
+- Tests added: tables of "what happens next" and of the dates after a moved occurrence; integration tests for two completions at once, a failure halfway,
+  undo giving back exactly the same rows, deleting for good, and isolation between users.
+- Checks: lint, typecheck, 1217 unit and 447 integration tests pass with `main` merged in. CI runs the end-to-end tests.
+- **Please check, the human too (rule 4):** `drizzle/0006_repeat_shape.sql`; `db/repeat-queries.ts` and `db/copy-queries.ts` (new), and the changes in
+  `queries.ts`, `schedule-queries.ts`, `tag-queries.ts`, `search-queries.ts` and `trash-queries.ts`, all under `src/modules/tasks/db/`.
+- Choices to check: `setDates` on a repeating task answers `out_of_date` until 004-T9; `completeTask` on a repeating task needs the occurrence's date;
+  removing only the repeat has no undo; skipping the current occurrence reopens the subtasks; undo is refused once the completed copy was reopened or deleted.
+- Next step: Gemini Neon's review, the human's read, CI. Then the merge, and `dev` is migrated. 004-T9 starts on top of this branch meanwhile.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T2, approved for merge
+- Gemini Neon reviewed `29a8c72`: approved, no findings. The human read the migration, the `userId` queries and `contracts/` (rule 4) and approved the
+  merge. CI passed on that commit without retries (run `51582331213`), e2e included. T2 ticked.
+- Tests added: none (docs only).
+- Decided by the human for the next tasks: 004-T8 adds a second migration, `0006`, with the zone and start of a repeat; a moved occurrence stays open
+  (ADR 0014); more phrases in 004-T6 ("5pm tomorrow", "5:30pm", "5 pm", "sept", "tues", "thurs").
+- Next step: after the merge, migrate `dev`, check CI on `main` and that production's `/api/health` answers 200. Then the reviews of T8 and T6's parser.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T2, ready for review
+- Done: tasks can have an all-day or timed due date and a start. `setDates`, `removeDates` and `undoDates`; `createTask` with dates; pages and details show
+  them. Migration `0005` creates every table and column of the plan and only adds things. Nothing on screen yet.
+- Tests added: unit tests for valid dates; integration tests for every constraint, undo, trash and restore, other users, two server zones, and the indexes.
+- Checks: lint, typecheck, 1159 unit and 396 integration tests pass locally. The e2e tests were not run locally; CI runs them.
+- **Please check, the human too (rule 4):** `drizzle/0005_task_dates.sql`; `src/modules/tasks/db/schedule-queries.ts` and the end of `undoDates` (`userId`);
+  `contracts/sync-protocol.md`, "Dates of a task" (0.4.0): a change of one date field sends all five.
+- Decided by the human: the years 1970 to 2099 are checked by the service only, not by the database.
+- Only removing dates can be undone. After the task moved to another list, or to the trash, "Undo" answers `out_of_date`.
+- `test` has migration `0005` already. `dev` is migrated after the merge.
+- Next step: Gemini Neon's review, the human reads the diff, CI. Then the merge.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, spec 004 with tasks 004-T1 and 004-T7, approved for merge
+- One branch, `feat/004-t7-rule-engine`, brings all three into `main`: T7 was built on T1, and T1 on the spec. One CI run then covers them.
+- Done: the Phase 3 spec, plan, tasks and ADRs 0013 to 0015; dates and time zones in `src/lib/dates` (T1); the rule engine in
+  `src/modules/recurrence/domain` (T7). No screen or database change yet.
+- Gemini Neon approved the plan, tasks and ADRs, T1 (`ee02e9b..ee16686`) and T7 (`ee16686..4cd542a`). It found the missing 0.3.0 entry in
+  `contracts/CHANGELOG.md`: added in `9f2eebf`, no new review needed.
+- The human approved the spec, plan and ADRs, and for `contracts/` (rule 4) version 0.2.0, correcting a published case when a country changes its clocks, and
+  four choices in 0.3.0: day 31 leaves out shorter months and "last day" is a rule of its own; a rule starts on the next date that fits;
+  nothing repeats after 2099-12-31; one strict spelling of a rule.
+- Tests added: shared cases for time zones and repeat rules, property tests, and random rules compared with `rrule-temporal`.
+- New dependencies: `temporal-polyfill` (ADR 0013); for tests only `fast-check` and `rrule-temporal` (ADR 0014).
+- For later tasks: T10 and T11 must write "every month on the 31st" with `monthDayOf` and `yearDayOf`, or shorter months are left out. T8 must move a
+  start that does not fit with `firstFittingDate`. Zones from outside are checked with `isValidTimeZone` before `src/lib/dates` gets them.
+- Next step: CI on this branch, then the merge. Then T2.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 003-T11b, approved for merge
+- Done: 119 browser test runs instead of 134. The human approved the list: 12 tests run at one size only, and 3 that other tests cover are gone. CI
+  runs two at a time in each job, and prints the time of every test.
+- **Before:** CI run `51442098334`, one worker: 24.2 minutes of test time; the browser jobs took 11.2, 7.0 and 12.0 minutes.
+- **After:** three runs in a row on `66fb022` without retries: `51571853359`, `51573374733`, `51574795434`. 17.3 to 22.7 minutes of test time; the slowest
+  browser job took 4.8, 4.6 and 6.6 minutes.
+- With two workers, two tests first needed a retry, each because a time limit was too short (runs `51564215515` and `51569450630`). In CI a test now has 90 s and a
+  check 20 s, as the search, tag and trash tests already had. A test that is really broken takes longer to fail there.
+- Gemini Neon reviewed `4440453`: no findings. Only the time limits and docs changed after that; the human approved those and the merge.
+- Tests added: none. No unit or integration test was removed.
+- Next step: check CI on `main` and that production's `/api/health` answers 200. Then the Phase 3 branches, and T12 takes `main` in.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-23, Claude Opus 5.6, task 003-T11a, approved for merge
 - Gemini Neon reviewed `ddf57d7`: approved, no findings. The human read `0004_search_joined_words.sql` (rule 4) and approved the merge. CI passed on

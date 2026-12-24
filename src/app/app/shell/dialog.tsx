@@ -1,12 +1,10 @@
 "use client";
 
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useId, useRef } from "react";
+import { Modal } from "./modal";
 import { busyStyle, dangerButton, primaryButton, secondaryButton } from "./styles";
 
-/**
- * A modal question with "Cancel" and one action. The browser's `<dialog>` keeps the focus inside, and gives it back to
- * where it was. It opens on "Cancel", so that an Enter too many does nothing.
- */
+/** A modal question with "Cancel" and one action. It opens on "Cancel", so that an Enter too many does nothing. */
 export function Dialog({
   title,
   children,
@@ -27,28 +25,15 @@ export function Dialog({
   onClose: () => void;
 }) {
   const id = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
 
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    cancel.current?.focus();
-    return () => element?.close();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-text`}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      // The drawer around it closes on Escape too, and must not.
-      onKeyDown={(event) => event.stopPropagation()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-surface-card p-6 text-ink-primary shadow-xl backdrop:bg-black/50"
+    <Modal
+      labelledBy={`${id}-title`}
+      describedBy={`${id}-text`}
+      initialFocus={cancel}
+      onClose={onClose}
+      className="w-[calc(100%-2rem)] max-w-md p-6"
     >
       <h2 id={`${id}-title`} className="text-base font-semibold break-words">
         {title}
@@ -75,6 +60,6 @@ export function Dialog({
           {action}
         </button>
       </div>
-    </dialog>
+    </Modal>
   );
 }

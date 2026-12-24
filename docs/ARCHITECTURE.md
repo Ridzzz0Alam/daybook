@@ -45,7 +45,7 @@ service interfaces.
 | `auth` | users, sessions, accounts, verifications | Better Auth; Google provider (section 3a) |
 | `settings` | user_settings (time zone, week start) | one row per user, keyed by `user_id` |
 | `lists` | folders, lists (with the Inbox), board columns | ordering via fractional index (ADR 0010) |
-| `tasks` | tasks, subtasks, task_tags, search; later attachments metadata | core aggregate |
+| `tasks` | tasks, subtasks, their dates and repeats, task_tags, search; later attachments metadata | core aggregate |
 | `tags` | tags | which tasks have a tag is in `task_tags`, because a tag page reads both in one query |
 | `recurrence` | RRULE parsing, occurrence expansion | pure domain logic, heavily tested |
 | `reminders` | reminders, jobs, deliveries, push subscriptions | job pipeline (section 6) |
@@ -133,6 +133,7 @@ Settings live in `src/modules/settings`: domain rules in `domain/settings.ts`, q
 `service/settings.ts` (`getSettings`, `updateSettings`, `saveDetectedTimeZone`). Reads fall back to UTC and Monday
 and report `timeZoneStored`. The signed-in layout renders `TimeZoneDetector` only while no zone is stored; its
 action uses one conditional upsert, so a stored zone is never replaced and racing tabs settle on one value.
+Both settings actions refresh the page, because the dates on it depend on the zone and the week start.
 `/app/settings` saves a validated IANA zone and week start (`Date#getDay` values 0, 1, 6). Every query is scoped by
 `userId`, and `describeIsolation` covers all three service exports.
 
@@ -151,6 +152,33 @@ order, and the subtasks of each task have theirs. Every change to an order first
 `lists` module's `service/in-transaction.ts` (ADR 0012), in id order when there are two. Pages hold 100 tasks without notes and
 continue after the last row seen, never by offset. Each row on a page comes with the number of its subtasks.
 
+Dates of tasks (ADR 0013): `domain/schedule.ts` says which dates a task can have, and `service/schedule.ts` changes them (`setDates`, `removeDates`,
+`undoDates`); `createTask` takes them too, and every page and detail has them. They are always replaced together, under the lock on the list
+(`service/locked-task.ts`). Removing them first keeps a snapshot in `schedule_undos`, under an id that the client chose. "Undo" sends that id. Only the last
+snapshot of a task is kept, and any later change of its dates deletes it, so an old "Undo" answers `out_of_date` and never overwrites newer dates.
+
+Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never reads a phrase. `findPhrase` finds the phrase in the title of a
+new task: its place in the text, its dates and the title without it. `readDates` reads a date field. `tokens.ts` splits the text into words, and
+`day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
+such as "every friday", gives no date.
+
+"Keep as text", after adding a task with a typed date, is an undo too. `createTask` then also gets `typed`: the whole title as it was typed, and a change id. In the
+same transaction it saves a snapshot of the task as it would be without the date, with both titles. `undoDates` puts back the typed title and removes the
+date together. It answers `out_of_date` if the dates changed, which deletes the snapshot, or if the title is not the saved one any more. Titles change without
+the lock on the list, so `replaceTitle` compares and writes in one statement.
+
+Repeating tasks (ADR 0014): `domain/repeats.ts` decides, without a database, which occurrence comes next. `service/repeats.ts` has `startRepeat`, `removeRepeat`,
+`completeOccurrence` and `skipOccurrence`; `completeTask` hands a repeating task to it. A request always names the original date of the occurrence, so the same one twice
+does one thing. `saveRepeat` (`db/repeat-queries.ts`) is the only place that writes the rule, the touched occurrences and the dates on the task's row, all together.
+`setDates` refuses a repeating task, because it does not say which occurrences to change. A completed occurrence is a copy with `repeat_of`, just before the task; tag pages and search leave copies out. Reopening
+one makes it an ordinary task. When nothing is left, the task itself is completed and its rule deleted. `service/undo-schedule.ts` saves and restores the dates,
+the rule, the touched occurrences, the ticked subtasks and the copy.
+
+`service/change-repeats.ts`, with its rules in `domain/change-repeats.ts`, changes occurrences: `moveOccurrence` ("Only this one"), `changeLaterOccurrences` ("This and
+all later ones"), `endBeforeOccurrence`, which can be undone, and `countMovedOccurrences`, the number of moved dates that such a change loses. Which occurrences are later goes
+by the dates that the user sees, not by the original ones. From the current occurrence, the rule starts again on the same task. From a later one, the task ends before it
+and a new task, a copy with open subtasks and an id from the client, has the rest. What was completed or skipped goes along as rows, so it does not come back.
+
 In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`task-store.ts`), which lives in the layout, so
 lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes
 that are still being saved. The screen shows the second applied to the first, so undoing a change that failed means leaving it out.
@@ -166,6 +194,19 @@ only the ids of tags. Their names come from the server with each page and the si
 refresh both, so a renamed or deleted tag needs no change to the tasks. `use-open-task.ts` has what pages with rows share: the open task
 in the address, and where the focus goes when a row leaves.
 
+Dates on screen live in `src/app/app/dates/`. The layout starts `loadDates()` (the server's "now", the zone and the week start from the settings, and the
+language from `Accept-Language`) and hands the promise to `DatesProvider`, so the frame does not wait for it. `useDates()` reads it. The HTML and the
+browser's first render use the server's "now"; after that `clock.ts` gives the browser's, with one timer that fires at every full minute while the
+page is visible, and at once when the page or window comes back. So "Today" changes at midnight in the user's zone without a timer for midnight.
+`date-text.ts` has the texts, `draft.ts` what is typed in the date picker and what it means, and `month.ts` the grid and its keys; all three are pure.
+`setDates` and `removeDates` in `use-task-changes.ts` go through the store. The picker stays open until its change is saved, so a failure loses no
+text. "Undo" sends the id of the removal. A row shows the date by its own width (a container query), beside the title or below it, in the same height.
+
+"Add a task" in lists and boards (`tasks/quick-add.tsx` with `findsDates`) looks for a date on every change of the text. `typed-date.ts` runs the parser and
+leaves out the phrases that the user dismissed, which `use-typed-date.ts` keeps until the field is empty. What the field shows is what is saved. The field for subtasks is
+the same component without `findsDates`. In the date picker, `typeDueDate` in `draft.ts` reads the due date with `readDates`: the day is fixed when it is typed,
+and a time goes to the field for the time. `use-paused-status.ts` tells a screen reader about both, once typing pauses.
+
 Dragging uses `@hello-pangea/dnd`. `reorder.tsx` has what the open tasks and the subtasks share: sensors, messages and the drop. In the virtual list
 a copy of the row is dragged, because the row itself leaves the page when the list scrolls. Two sensors are ours:
 `use-key-sensor.ts` (Enter drops too) and `use-detached-touches.ts` (touches keep going to the row that left the page). A drop or
@@ -174,8 +215,19 @@ a copy of the row is dragged, because the row itself leaves the page when the li
 The signed-in frame is `src/app/app/layout.tsx` with `shell/`: one sidebar, beside the page from 1024px and a drawer over it
 below. `/app` is the Inbox and `/app/lists/[listId]` any other list. The sidebar and the page both read `loadLists()`, which React's
 `cache` runs once for each request. Changes go through the server actions in `lists/actions.ts`: each checks the session, calls one
-service function and refreshes the page. Menus and dialogs use the browser's own popover and `<dialog>`. Colours are semantic
+service function and refreshes the page. Menus and dialogs use the browser's own popover and `<dialog>` (`shell/modal.tsx`). Colours are semantic
 tokens in `globals.css` (`docs/specs/003-core-tasks/ui.md`).
+
+Calculations with dates and time zones live in `src/lib/dates/` (ADR 0013): `local-date.ts` for calendar dates and `zoned.ts` for instants
+in a zone. Only this folder imports `temporal-polyfill`, which an ESLint rule checks; callers get text and `Date`. "Now", the zone and the
+week start are always arguments. Its tests run the shared cases in `contracts/test-vectors/timezones/`, with the machine in two zones
+(`src/test/machine-zones.ts`).
+
+`src/modules/recurrence/domain/` works out repeating dates when they are read (ADR 0014). It is pure and knows only calendar dates; the caller puts
+the clock time on them with `localToInstant`. `rule-text.ts` reads and writes the supported part of RFC 5545 and refuses the rest, `occurrences.ts`
+answers questions about dates, and `rule-words.ts` says a rule in English. It goes straight to the range asked for, except that a rule with a count is
+counted from its start. Its tests run the shared cases in `contracts/test-vectors/recurrence/` and compare random rules with `rrule-temporal`, which
+only tests may import.
 
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, a `pg` connection pool, ADR 0009; a
 transaction is a `Db` too, so queries take either), `schema.ts`, and `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
@@ -190,16 +242,25 @@ migrates. Because a migration runs while the old code still serves, every migrat
 
 Key `tasks` columns: `list_id`, `parent_id` (set on a subtask), `column_id`, `title`, `notes`, `priority` (0 to 3),
 `position` (fractional index, `collate "C"`), `completed_at` (there is no `status`), `deleted_at`, `deletion_id` and the
-generated `search` column (ADR 0011; its words must be split as `toTsQuery` splits a search). Phase 3 adds `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA) and
-`rrule text`. Indexes start with `(user_id, ...)`, except the search index and `task_tags (task_id)`.
+generated `search` column (ADR 0011; its words must be split as `toTsQuery` splits a search). Indexes start with `(user_id, ...)`, except the search index
+and `task_tags (task_id)`.
+
+Dates on `tasks` (ADR 0013): `due_date date` or `due_at timestamptz`, never both, `start_date` or `start_at` of the same kind, and `time_zone` (IANA) with a timed
+date. A `date` is text in the code, never a JavaScript `Date`, which would depend on the server's zone. For repeats (ADR 0014) there are
+`occurrence_date` and `repeat_of` on `tasks`, and in `db/schedule-schema.ts` `task_repeats` (the rule), `task_occurrences` (occurrences
+that were moved, skipped or completed ahead) and `schedule_undos`. Rows of these three go with their task. An open task has an `occurrence_date` only while it repeats. Occurrences
+from before `repeats_from` are over, except those with a `moved` row. `task_repeats` also has the clock time, the zone and the start that every occurrence has unless it
+was moved: the task's row cannot say that, because its current occurrence can be a moved one.
 
 The database keeps these rules itself, whatever the code does:
 
 - Keys between lists, tasks and tags include `user_id`, for example `(list_id, user_id)`, so a row cannot link to another
   user's row. A task's column must belong to the task's list.
 - A user has at most one Inbox. Tag names are unique per user, ignoring case. Lengths and priorities have check constraints.
-- A folder, list, column or parent task that is still in use cannot be deleted: the service must move or delete what is
-  in it first. Deleting a user still deletes everything they own.
+- A task has one kind of due date, a start only with a due date of that kind and not after it, and a zone exactly when it is timed.
+  Subtasks have no dates. The years 1970 to 2099 are checked by the service only.
+- A folder, list, column, parent task or repeating task that is still in use cannot be deleted: the service must move or delete what
+  is in it, or clear `repeat_of`, first. Deleting a user still deletes everything they own.
 
 A board is read by `src/modules/tasks/service/board.ts`: the first 50 open tasks and the count of every column in one go, and later pages one column
 at a time. `deleteColumn` is there too, not in `lists`: it locks the list, takes the tasks out of the column and deletes the column, in one transaction (ADR 0012).

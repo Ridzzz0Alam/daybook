@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import { useDatePicker } from "../dates/use-date-picker";
 import { Failures } from "../tasks/failures";
 import { MoveTaskDialog } from "../tasks/move-task-dialog";
 import type { TagSnapshot } from "../tasks/receive";
@@ -32,6 +33,7 @@ export function TagTasks({
   const scope = `tag:${tag.id}`;
   const changes = useTaskChanges(scope);
   const more = usePages(view, tag.id, "tagged");
+  const { dateActions, datePicker } = useDatePicker(changes);
   const [moving, setMoving] = useState<StoredTask | null>(null);
   const { root, heading, openId, isCovered, openTask, openRow, closeTask, remove } = useOpenTask(view, scope);
 
@@ -62,6 +64,7 @@ export function TagTasks({
             openId={openId}
             actionsFor={(task) => [
               // A subtask is always in the list of its task.
+              ...dateActions(task),
               ...(task.parentId ? [] : [{ label: "Move to list…", onSelect: () => setMoving(task) }]),
               { label: "Delete", onSelect: () => remove(task, tasks) },
             ]}
@@ -84,6 +87,7 @@ export function TagTasks({
           onClose={closeTask}
         />
       ) : null}
+      {datePicker}
       {moving ? (
         <MoveTaskDialog
           task={moving}

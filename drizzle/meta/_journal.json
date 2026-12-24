@@ -36,6 +36,20 @@
       "when": 1798058371915,
       "tag": "0004_search_joined_words",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798112573225,
+      "tag": "0005_task_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798114724419,
+      "tag": "0006_repeat_shape",
+      "breakpoints": true
     }
   ]
 }

@@ -4,4 +4,16 @@ Newest first. Every change to `contracts/` gets an entry.
 
 ## Unreleased (0.x, drafts)
 
+- 2026-12-24, 0.5.0: shared cases for typed dates in `test-vectors/phrases/`: what each phrase means, the title without it, and texts that give no
+  date. The table of phrases in spec 004 grew first, with a time before the day, "5:30pm", "5 pm", "sept", "tues" and "thurs". Phrases with "every" follow
+  later. No other file changed its cases.
+- 2026-12-24, 0.4.0: the dates of a task in `sync-protocol.md`. New fields `dueDate` and `startDate` for all-day dates, and `startAt` and `timeZone`
+  next to `dueAt` for timed ones, with their rules. The five always go together in a mutation, so the example there now has all of them. No merge
+  rule and no test vector changed.
+- 2026-12-24, 0.3.0: real shared cases for repeat rules in `test-vectors/recurrence/`: dates of all-day and timed rules, the next date after a
+  completion, the first date that fits, refused rules and the canonical text. Day 31 leaves out shorter months, and the last day is a rule
+  of its own; a rule starts on the next date that fits, whatever its interval; nothing repeats after 31 December 2099; rule text has one strict
+  spelling. The example cases did not change.
+- 2026-12-24, 0.2.0: real shared cases for time zones in `test-vectors/timezones/`: local time to UTC and back, the start and end of days, and
+  which date it is now. The policy for skipped and repeated times and the example cases did not change.
 - 2026-12-17: created outlines for the API, sync protocol, native auth and test-vector format.

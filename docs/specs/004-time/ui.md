@@ -1,0 +1,706 @@
+# 004: Time — UI design
+
+- **Status:** Part A reviewed by Claude Code and approved by human, 2026-12-24; Part B reviewed by Claude Code and approved by human, 2026-12-24; Parts C and D to follow
+- **Spec:** [spec.md](./spec.md)
+- **Plan:** [plan.md](./plan.md)
+- **Author:** Gemini Neon
+- **Structure:**
+  - **Part A** (sections 1–5, needed before T3): routes & rollout, tokens, date formatting & midnight clock, dates on rows/cards/search/detail, the date picker, and typed dates in "Add a task" (T3, T6).
+  - **Part B** (sections B1–B11, needed before T4): calendar frame, agenda, month, day (T4, T5).
+  - **Part C** *(to be added before T10)*: repeat picker, skip, "Only this one" / "This and all later ones", delete choices, undo (T10, T11).
+  - **Part D** *(to be added before T12)*: week, three days, calendar dragging, timeline (T12–T14).
+
+---
+
+# Part A — Dates on tasks, Date Picker, and Typed Dates (T3, T6)
+
+## 1. Routes & progressive rollout
+
+All routes from [plan.md](./plan.md) are confirmed:
+
+| Route | Purpose | Ships in |
+|---|---|---|
+| `/app`, `/app/lists/[listId]`, `/app/tags/[tagId]`, `/app/search` | Existing views enhanced with due dates, overdue labels, `"Change date…"` menu action, date picker in Task Detail, and typed-date detection in Quick Add | T3 (dates + picker), T6 (typed dates), T10–T11 (repeats) |
+| `/app/calendar` | Calendar views (`?view=agenda\|month\|week\|three-days\|day\|timeline&date=YYYY-MM-DD`, defaults to `agenda` and today in the user's zone; `?task=<id>` opens Task Detail) | T4 (frame + agenda), T5 (month + day), T12 (week + three days), T13 (drag), T14 (timeline) |
+
+**Page `<title>` metadata:** `/app/calendar` → `Calendar — Daybook`.
+
+**No dead links or premature controls:** every merge deploys to production.
+- **T3** adds due dates on rows/cards/search, `"Change date…"` in task menus, and the Date Picker in Task Detail. No Calendar sidebar link, no typed-date detection, and no Repeat control yet.
+- **T4** adds the `Calendar` link in the sidebar Primary nav (below `Inbox`, above `Search`).
+- **T6** adds live typed-date detection in Quick Add and phrase parsing in the Date Picker's text input.
+- **T10–T11** add the Repeat picker, Skip, occurrence dialogs, and `"every ..."` phrases.
+
+---
+
+## 2. Design tokens (additions to `003-core-tasks/ui.md`)
+
+Reuse all existing semantic tokens from `src/app/globals.css` (`--surface-*`, `--ink-*`, `--border-*`, `--accent-primary`, `--danger-*`, `--priority-low-*`, `--toast-*`). Add one semantic pair for `"Today"` dates (meeting WCAG AA ≥ 4.5:1 on `--surface-card` and `--surface-active`):
+
+| Token | Light (`:root`) | Dark (`prefers-color-scheme: dark`) | Usage |
+|---|---|---|---|
+| `--date-today-ink` | `#1d4ed8` (`blue-700`, 6.7:1 on `#fff`) | `#93c5fd` (`blue-300`, 9.8:1 on `#18181b`) | `"Today"` due-date label (always paired with text, never colour alone) |
+
+Reuse existing tokens for other date states:
+- **Overdue (open tasks only):** `--danger-ink` on `--danger-bg` pill (always paired with the word `"Overdue"`, never colour alone).
+- **Upcoming / future / completed dates:** `--ink-secondary` (plain text or subtle borderless chip).
+- **Recognized typed-date chip (T6):** `--priority-low-ink` on `--priority-low-bg` (≥ 6.2:1 in both modes).
+
+---
+
+## 3. Date formatting, overdue rules, and midnight clock (T3)
+
+All date display and comparisons use the **user's IANA time zone** (`userSettings.timeZone`) and `weekStart` from settings — never the browser's or server's local time zone.
+
+### Server/client hydration & midnight rollover
+- The server passes the initial `now` (UTC instant) and `timeZone` into the `/app` shell so server HTML and first client render agree on `"Today"`, `"Tomorrow"`, `"Yesterday"`, and `"Overdue"`.
+- A lightweight client clock provider schedules a single timer to `nextMidnight(now, timeZone)` (using `src/lib/dates/zoned.ts`) and updates `today` when it fires.
+- On `document` `visibilitychange` (when the tab becomes visible again), recompute `now` immediately and re-arm the timer so a laptop waking from sleep updates `"Today"` and `"Overdue"` right away without a reload.
+
+### Display format
+- **Relative day labels:** `"Today"`, `"Tomorrow"`, or `"Yesterday"` when the task's due calendar date (in `userSettings.timeZone`) matches `today`, `today + 1`, or `today - 1`.
+- **Other dates:** formatted in the browser's locale (`Intl.DateTimeFormat` with `timeZone` set to `userSettings.timeZone` for timed dates, and `timeZone: "UTC"` on noon UTC for all-day `YYYY-MM-DD` dates so it never shifts):
+  - Same calendar year as `today`: short month + day (e.g. `5 Mar` or `Mar 5`).
+  - Different year: includes 4-digit year (e.g. `5 Mar 2028`).
+- **Timed tasks:** append localized hour and minute (e.g. `Today, 17:00`, `Tomorrow, 09:30`, `5 Mar, 14:00`).
+- **Overdue rule (open tasks only):**
+  - All-day task: `dueDate < today`.
+  - Timed task: `dueAt < now` (re-checked when `now` advances or the tab regains focus; a lightweight 60 s interval while the tab is visible keeps same-day timed tasks accurate).
+  - **Words, not colour alone:** prefix visibly with `"Overdue · "` (e.g. `Overdue · Yesterday`, `Overdue · Today, 09:00`, `Overdue · 5 Mar`), styled in `--danger-ink` on `--danger-bg` (`rounded-full px-2 py-0.5 text-xs font-medium`).
+- **Completed tasks:** never marked overdue; rendered in neutral `--ink-secondary` (e.g. `Yesterday`, `5 Mar, 14:00`).
+- **Subtasks:** never show dates (subtasks have no dates of their own).
+
+---
+
+## 4. Dates on rows, board cards, search results, and Task Detail (T3)
+
+### List view, Tag page, and Search results
+```
+Desktop list row:
+┌──────────────────────────────────────────────────────────────────────────┐
+│ [::] [ ]  Send Q1 report          [Overdue · Yesterday] [High] [#work] … │
+└──────────────────────────────────────────────────────────────────────────┘
+
+360px list row:
+┌─────────────────────────────────────────┐
+│ [::] [ ]  Send Q1 report    [High]  […] │
+│           Overdue · Yesterday           │
+└─────────────────────────────────────────┘
+```
+- **Placement from `640px`:** in `TaskRowContent`, render a compact `shrink-0` due-date badge alongside the existing subtask progress, priority, and tag pills.
+- **Placement below `640px`:** the badge is on a second line under the title. Beside the title, there are only about 120px for all badges, and `"Overdue · Today, 09:00"` alone needs about 140px. Undated tasks keep one line.
+- **Screen readers:** the badge starts with a hidden `"Due: "` (`sr-only`), like the priority pill, on rows, cards, and results: `"Due: Tomorrow, 17:00"`, `"Due: Overdue · Yesterday"`.
+- **Row heights stay as they are** (`48px` in lists, `64px` in search), so virtualisation geometry does not change: a title of `20px` and a date of at most `20px` fit in both. In search results below `640px`, the date comes first on the existing second line, and the context after it truncates. Tag/list pills continue shrinking first (`shrink-[4]`), and the title truncates cleanly with `min-w-16`.
+- **Board cards (`BoardCardContent`):** the bottom area (`col-start-2 row-start-2`, `44px` high and about `176px` wide) gets two lines: the due-date badge on its own line, and the subtask progress, priority, and tag pills below it. Side by side, an overdue date with a time and `"High"` would be cut off. Card height remains fixed (`CARD = 96px`, `SLOT = 104px`). Undated cards look as before.
+- **Start date on rows/cards:** not shown on compact rows/cards (due date only, to avoid crowding); shown in Task Detail and in calendar views (Part B/D).
+- **Task `…` menu (rows, board cards, search results):** add `"Change date…"` for top-level tasks (hidden on subtasks), placed above `"Move to list…"`. Opens the Date Picker dialog; closing or saving returns focus to the `…` trigger button.
+
+### Task Detail (`TaskFields`)
+Placed in `TaskFields` for non-subtask tasks only (hidden on subtasks), directly below the title and above `Priority`:
+
+```
+┌──────────────────────────────────────────────┐
+│ Due     [ Tomorrow, 17:00            ]  [×]  │
+│         Starts: 3 Mar, 09:00                 │
+└──────────────────────────────────────────────┘
+```
+
+- **Row label:** `"Due"` (same width/alignment as `Priority`, `List`, `Column`, `Tags`).
+- **Trigger button:** `<button type="button" aria-haspopup="dialog">` (`h-11 lg:h-10`, full remaining width, `text-left`, border `--border-control`). Its accessible name includes the label: `"Due, Tomorrow, 17:00"`, or `"Due, Add due date"`.
+  - Undated: `"Add due date"` in `--ink-muted`.
+  - Dated: formatted due date (`"Tomorrow, 17:00"`, `"Overdue · Yesterday"`, etc.), with subtle calendar icon (`aria-hidden="true"`).
+  - If a start date is also set, display a compact line directly below the button, which describes it (`aria-describedby`): `"Starts: <formatted start>"` in `text-xs text-ink-secondary`.
+- **Remove button:** visible when the task has a due date: `<button type="button" aria-label="Remove due date">` (`×`, `h-11 w-11 lg:h-10 lg:w-10`).
+  - Clicking removes due date (and start date, plus repeat in T10) optimistically, moves focus to the `"Add due date"` trigger button, and shows the floating **Undo** toast (`role="status"`, 8 s):
+    - Copy: `"Removed due date."` (or `"Removed dates."` if a start date was also set) + `"Undo"` button.
+    - Clicking `"Undo"` calls `undoDates(taskId, changeId)`. If the server returns `out_of_date`, show a `role="alert"` message in the task's error area: `"Could not undo: the task changed since."`.
+
+---
+
+## 5. Date Picker dialog (T3; phrase input enhanced in T6)
+
+Opened from the Task Detail `"Due"` button or any task's `"Change date…"` menu item. Uses the existing modal `Dialog` pattern (`role="dialog" aria-modal="true" aria-label="Choose date"`) so it traps focus, closes cleanly on `Escape`, never clips inside virtualised scroll containers, and fits `360px` with zero horizontal overflow (`w-[min(calc(100vw-2rem),22rem)]`). A click on the backdrop does not close it, as in the other dialogs, so typed text is not lost. On low screens the dialog itself scrolls.
+
+**Focus on opening:** the selected day in the grid, or today without a due date.
+
+**Element ids** in this document are examples. Real ones are generated (`useId`), because two pages with a task can be in the document at once.
+
+```
+┌────────────────────────────────────────┐
+│ Choose date                        [×] │
+├────────────────────────────────────────┤
+│ Due date                               │
+│ [ 2027-03-05                         ] │
+│ [ Today ]  [ Tomorrow ]  [ Next week ] │
+│                                        │
+│  [<]         March 2027           [>]  │
+│  Mo  Tu  We  Th  Fr  Sa  Su            │
+│   1   2   3   4  [5]  6   7            │
+│   8   9  10  11  12  13  14            │
+│  15  16  17  18  19  20  21            │
+│  22  23  24  25  26  27  28            │
+│  29  30  31                            │
+│                                        │
+│ + Add time  (or Time: [17:00] [×])     │
+│ + Add start (or Start: [2027-03-03][×])│
+├────────────────────────────────────────┤
+│ [Remove]             [Cancel]  [Save]  │
+└────────────────────────────────────────┘
+```
+
+### Controls & behaviour
+1. **Due date text input:**
+   - `<label htmlFor="due-date-input">Due date</label>`, `<input id="due-date-input" type="text" />` (no `maxLength`).
+   - **T3:** accepts `YYYY-MM-DD`; placeholder `"YYYY-MM-DD"`. Typing a valid date moves the calendar grid highlight to that month/day.
+   - **T6:** also runs `readDates(text, context)` from `src/modules/tasks/domain/phrases/`; placeholder `"e.g. tomorrow 5pm or 2027-03-05"`. When a phrase is recognized, shows a live preview line beneath the input (e.g. `"Thu 4 March 2027, 17:00"`) and updates the grid (and time field if timed).
+2. **Quick preset buttons:** `Today`, `Tomorrow`, `Next week` (first day of next week per `userSettings.weekStart`). Clicking updates the draft due date (preserving any already-entered time), the text input, and the grid. The focus stays on the button.
+3. **Month calendar grid (W3C APG Date Picker pattern):**
+   - Header: `<button type="button" aria-label="Previous month">`, `<h2 id="picker-month" aria-live="polite">March 2027</h2>`, `<button type="button" aria-label="Next month">`.
+   - The grid ends at January 1970 and December 2099: there, the button for the previous or next month has `aria-disabled="true"`, and the keys stop at the last possible day.
+   - `<table role="grid" aria-labelledby="picker-month">` with 7 columns starting on `userSettings.weekStart` (`Su`, `Mo`, or `Sa`; `<th abbr="Monday">Mo</th>`).
+   - **Single Tab stop (roving `tabIndex`):** only the active/focused day cell has `tabIndex={0}`; all other day buttons have `tabIndex={-1}`.
+   - **Keyboard navigation inside the grid:**
+     - `ArrowLeft` / `ArrowRight`: −1 / +1 day (crosses month boundaries automatically).
+     - `ArrowUp` / `ArrowDown`: −7 / +7 days.
+     - `Home` / `End`: first / last day of the current week row.
+     - `PageUp` / `PageDown`: same day in previous / next month (clamped to month end, e.g. 31 Mar → 28 Feb).
+     - `Shift + PageUp` / `Shift + PageDown`: same day in previous / next year.
+     - `Enter` / `Space`: selects the focused day as the draft due date.
+   - **Day button attributes:**
+     - `aria-label` with full spoken date (e.g. `"Friday, 5 March 2027"`).
+     - `aria-current="date"` on today (in `userSettings.timeZone`), visually marked with a subtle ring/dot.
+     - `aria-pressed="true"` on the currently selected draft due date, styled with `--accent-primary` / `--accent-primary-ink`.
+     - Minimum `40×40px` (`h-10 w-10`) hit target on desktop and `40×40px` (fitting 7 columns cleanly inside `328px` modal width at `360px` viewport!).
+4. **Optional Due Time:**
+   - Collapsed by default when all-day: `<button type="button">+ Add time</button>`.
+   - Expanded: `<label htmlFor="due-time-input">Time</label>`, `<input id="due-time-input" type="text" inputMode="numeric" placeholder="HH:MM" />` (24-hour `HH:MM`, matching `isValidTime`) + `<button type="button" aria-label="Remove time">×</button>`.
+   - **DST skipped-time preview (spec requirement):** Whenever the draft due date + time (or start date + time) falls in a DST gap (`localToInstant(...).moved === true`), display an inline `role="status"` note **before saving**:
+     - `"Clocks skip <entered> on this day in <timeZone>. It will be saved as <shifted>."`
+     - Example: `"Clocks skip 02:30 on this day in Europe/Budapest. It will be saved as 03:30."`
+5. **Optional Start Date / Time:**
+   - Collapsed by default when unset: `<button type="button">+ Add start</button>` (`aria-disabled="true"` until there is a due date).
+   - Expanded:
+     - All-day mode: `Start date` (`YYYY-MM-DD`) + `"Remove start"` (`×`).
+     - Timed mode: `Start date` (`YYYY-MM-DD`) + `Start time` (`HH:MM`) + `"Remove start"` (`×`).
+   - Switching between all-day and timed keeps both aligned: adding a due time when a start date exists shows the start time field (defaulting to the due time if same day, or `09:00` if earlier day); removing due time removes start time too.
+6. **Validation & error states (inline `role="alert"`, keeping user's typed text):**
+   - Impossible date or year outside 1970–2099: `"Enter a valid date between 1970 and 2099."`
+   - Invalid time: `"Enter a valid time as HH:MM."`
+   - Start after due: `"Start must be on or before the due date."`
+   - Unexpected save failure: roll back optimistic date update and show `role="alert"` `"Could not save date. Please try again."` (`"That task no longer exists."` on `not_found`).
+7. **Footer buttons:**
+   - Left: `"Remove"` (shown only when editing a task that already has a date; removes dates with Undo toast and closes dialog).
+   - Right: `"Cancel"` (secondary) and `"Save"` (primary; uses `aria-disabled="true"` + `aria-busy="true"` while saving).
+   - `Escape` closes without saving and restores focus to the trigger.
+
+---
+
+## 6. Typed dates in "Add a task" (`QuickAdd`, T6)
+
+Applies to the `"Add a task"` input in list view, board columns, and (later) calendar quick-add. Never runs when editing an existing task's title.
+
+```
+List quick-add with recognized phrase:
+┌──────────────────────────────────────────────────────────────────────┐
+│ [ Send report tomorrow 5pm                                ]  [ Add ] │
+│   [ 📅 “tomorrow 5pm” → Thu 4 Mar 2027, 17:00   × ]                  │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+### Interaction & accessibility
+- **Standard `<input>` kept intact:** Do not replace `<input>` with `contenteditable`. The user types normally; `findPhrase(text, { now, timeZone, weekStart })` runs locally on input.
+- **Preview chip (shown directly beneath the input whenever `findPhrase` returns a match that has not been dismissed):**
+  - Styled with `--priority-low-bg` and `--priority-low-ink`, wrapping cleanly at `360px` with zero horizontal overflow.
+  - Shows the matched phrase text and the full resolved date/time: `“<phrase>” → <full date>` (e.g. `“tomorrow 5pm” → Thu 4 March 2027, 17:00`, or `“tomorrow” → Thu 4 March 2027`).
+  - Contains a dismiss button: `<button type="button" aria-label="Keep “<phrase>” as text">` (`×`, `min-h-9 min-w-9` / `h-11` on mobile), reachable by mouse/touch, and as the next `Tab` stop after the input, before `"Add"`.
+- **Screen-reader announcement (debounced once when typing pauses):**
+  - A mounted `role="status"` live region (`sr-only`) announces ~400 ms after typing stops (and only when the resolved date changes):
+    - `"Date detected: <full date>. To keep it as text, press Tab, then Enter."`
+- **Dismissing before saving:**
+  - Activating `×` stores the dismissed phrase substring for this input session so those exact words are not re-detected while the user finishes typing; hides the chip; announces `"Kept as text."`; returns focus to the `"Add a task"` input.
+  - Submitting or clearing the input resets the dismissed list.
+- **Pressing Enter / clicking Add:**
+  - Saves the task with the stripped `title` (`"Send report"`) and the detected `TaskDates` in one `createTask` call, clears the input, and keeps focus in the input.
+  - **If only the phrase was typed** (e.g. `"tomorrow"`): `findPhrase` returns `null`, so no chip appears and Enter saves `"tomorrow"` as a plain undated task.
+- **Post-save `"Keep as text"` toast:**
+  - Immediately after adding a task that had a parsed date phrase, show the floating toast (`role="status"`, 8 s):
+    - Copy: `"Due <short date>."` (e.g. `"Due Thu 4 Mar, 17:00."`) + `"Keep as text"` button.
+    - Clicking `"Keep as text"` restores the exact original typed string as the task title and removes the date. If the task was deleted or changed since, show `role="alert"` `"Could not keep as text. Please edit the task."`.
+
+---
+
+## 7. Copy reference (Part A)
+
+| Element | Copy |
+|---|---|
+| Undated detail button | `Add due date` |
+| Task menu action | `Change date…` |
+| Date picker title | `Choose date` |
+| Quick presets | `Today`, `Tomorrow`, `Next week` |
+| Optional toggles | `+ Add time`, `+ Add start` |
+| Overdue prefix | `Overdue · <date>` |
+| DST gap warning | `Clocks skip <entered> on this day in <timeZone>. It will be saved as <shifted>.` |
+| Invalid date error | `Enter a valid date between 1970 and 2099.` |
+| Invalid time error | `Enter a valid time as HH:MM.` |
+| Start after due error | `Start must be on or before the due date.` |
+| Save date error | `Could not save date. Please try again.` |
+| Remove date toast | `Removed due date.` / `Removed dates.` + `Undo` |
+| Stale undo error | `Could not undo: the task changed since.` |
+| Typed-date SR announcement | `Date detected: <full date>. To keep it as text, press Tab, then Enter.` |
+| Typed-date dismiss aria-label | `Keep “<phrase>” as text` |
+| Post-save toast | `Due <short date>.` + `Keep as text` |
+
+---
+
+# Part B — Calendar Frame, Agenda, Month, and Day (T4, T5)
+
+## B1. Route, URL state, navigation, and rollout
+
+### Route and address parameters
+
+- **Route:** `/app/calendar`
+- **Page `<title>`:** `Calendar — Daybook`
+- **Mobile top bar (`ViewTitle` in `src/app/app/shell/view-title.tsx`):** returns `"Calendar"` when `pathname === "/app/calendar"`.
+- **Query parameters:**
+  - `view`: active calendar view. Valid values grow per task (table below). Missing, unknown, or not-yet-shipped values default to `agenda` and normalize via `history.replaceState` (no 404 or error banner).
+  - `date`: anchor calendar date as `YYYY-MM-DD` (in `userSettings.timeZone`, within `1970-01-01` to `2099-12-31`). Without it, the calendar shows today and goes on at midnight, also in a tab that stays open, so the address is left as it is. An invalid value is taken out with `history.replaceState`.
+  - `task`: open task id (`?task=<id>`), using the existing `useOpenTask` and `changeAddress` pattern so `TaskDetail` opens beside/over the calendar and Back closes it.
+
+### Navigation placement
+
+- In `src/app/app/layout.tsx`, inside `<nav aria-label="Primary">`, add `<NavItem href="/app/calendar">Calendar</NavItem>` directly **below `Inbox`** and **above `Search`** (reusing `NavItem` and `CalendarIcon` from `src/app/app/shell/icons.tsx` if icons are shown, matching `Search`).
+- No numeric badge on `Calendar` (unlike lists, a calendar has no single open count).
+- Active state uses `aria-current="page"` when `pathname === "/app/calendar"`.
+
+### Progressive rollout (no premature controls)
+
+| Milestone | Views on `/app/calendar` | Visible controls |
+|---|---|---|
+| **T4** | `agenda` only | Sidebar `Calendar` link, calendar frame (`<h1>`, `Previous`, `Today`, `Next`), and Agenda view. Opening, completing and changing tasks work. **No view switcher** is rendered because only one view exists. |
+| **T5** | `agenda`, `month`, `day` | View switcher appears with **only** `Agenda`, `Month`, and `Day`. `CalendarAddModal` and every button that opens it, in Agenda too. |
+| **T10–T11** *(Part C)* | Same | Repeating indicator and future occurrences appear in all views; repeat actions in `TaskDetail` / `ActionMenu`. |
+| **T12–T14** *(Part D)* | Adds `week`, `three-days`, `timeline`, and dragging | View switcher adds `Week` and `Three days` (T12) and `Timeline` (T14); pointer drag added in T13. No buttons, handles, or placeholders for these exist in T4–T5. |
+
+---
+
+## B2. Design tokens (no new tokens required)
+
+Part B reuses the existing semantic tokens in `src/app/globals.css`. Every text/surface pair meets **WCAG AA ≥ 4.5:1**, and every control border, indicator line, and focus ring meets **≥ 3:1** in both light and dark modes:
+
+| Calendar element | Tokens used | Contrast check (light / dark) |
+|---|---|---|
+| Page & grid surface | `--surface-card` (`#ffffff` / `#18181b`) | — |
+| Outside-month cells (Month) & subtle canvas | `--surface-canvas` (`#fafafa` / `#09090b`) with `--ink-secondary` (`#52525b` / `#a1a1aa`) | `7.4:1` / `7.8:1` |
+| Today heading / highlight | `--date-today-ink` (`#1d4ed8` / `#93c5fd`) on `--surface-card` | `6.7:1` / `9.8:1` |
+| Selected day badge (Month) & active view button | `--accent-primary` (`#18181b` / `#f4f4f5`) with `--accent-primary-ink` (`#ffffff` / `#09090b`) | `17.7:1` / `18.1:1` |
+| Default open task block (Month & Day) | `--priority-low-bg` (`#eff6ff` / `#172554`), `border-l-2` `--date-today-ink`, title `--ink-primary`, time `--ink-secondary` | Title `> 14:1` / `> 14:1`; time `7.1:1` / `5.7:1` |
+| Priority task block border/tint | Existing `--priority-low-*`, `--priority-med-*`, `--priority-high-*` pairs | All ≥ `4.5:1` (verified in `003-core-tasks/ui.md`) |
+| Overdue open task block / header | `--danger-bg` (`#fef2f2` / `#450a0a`), `--danger-border` (`#dc2626` / `#f87171`), `--danger-ink` (`#991b1b` / `#fecaca`) | `7.6:1` / `11.2:1` |
+| Completed task block | `--surface-hover` (`#f4f4f5` / `#1f1f23`), `--border-hairline` border, `--ink-secondary` struck-through text | `7.0:1` / `6.4:1` |
+| "Now" line & dot (Day) | `--danger-border` (`#dc2626` / `#f87171`) on `--surface-card` | `4.8:1` / `6.4:1` |
+| Grid lines & separators | `--border-hairline` (`#e4e4e7` / `#27272a`) | Decorative |
+
+---
+
+## B3. Calendar frame (360px and 1280px)
+
+Rendered inside `<main id="main-content">` (`AppShell` owns the `h-14` mobile top bar below `1024px` and the `w-64` sidebar from `1024px`). Outer wrapper matches `ListTasks`: `flex h-[calc(100dvh-3.5rem)] lg:h-full`. The calendar pane (`flex min-w-0 flex-1 flex-col`, `inert={isCovered}`) sits beside `TaskDetail` when `?task=` is open.
+
+### Layout at 1280px (desktop)
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ March 2027               [<] [ Today ] [>]   [ Agenda | ● Month | Day ] [+ ] │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ (Failures banner if any, scope="calendar")                                   │
+│ (Active view fills remaining height, flex-1 min-h-0)                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- Single toolbar row (`px-6 py-3 border-b border-border-hairline flex items-center gap-3`):
+  - Left: `<h1 ref={heading} tabIndex={-1} suppressHydrationWarning className="min-w-0 truncate text-xl font-semibold tracking-tight">` showing the active range title.
+  - Right (`ml-auto flex shrink-0 items-center gap-2`):
+    1. Date navigation group (`role="group" aria-label="Date navigation"`): `Previous`, `Today` (`secondaryButton`), `Next`.
+    2. View switcher *(T5+ only)*: segmented group (`role="group" aria-label="Calendar view"`, same styling as `ViewToggle` in `src/app/app/board/view-toggle.tsx`) with `Agenda`, `Month`, `Day` (`aria-pressed={view === value}`).
+    3. *(T5)* Primary `+ Add task` button (`primaryButton`, `PlusIcon` + `"Add task"`).
+
+### Layout at 360px (mobile)
+
+```
+┌─────────────────────────────────────────┐
+│ [≡]  Calendar                      [🔍] │  ← AppShell mobile bar (h-14)
+├─────────────────────────────────────────┤
+│ March 2027         [<] [Today] [>]  [+] │  ← Row 1 (px-4 pt-2)
+│ [   Agenda   |  ● Month  |    Day     ] │  ← Row 2 (T5+ only, pb-2)
+├─────────────────────────────────────────┤
+│ (Active view, zero horizontal overflow) │
+└─────────────────────────────────────────┘
+```
+
+- Width budget at `360px` (`328px` inside `px-4`):
+  - Row 1: `<h1>` (`min-w-0 flex-1 truncate text-base font-semibold`) + `Previous` (`size-11`) + `Today` (`h-11 px-2.5`) + `Next` (`size-11`) + `+` icon button (`size-11`, `aria-label="Add task"`). Controls total ~`196px`, leaving ~`132px` for the compact range title (`"March 2027"`, `"Wed, 3 Mar"`, `"3 Mar – 1 Apr"`).
+  - Row 2 *(T5+ only)*: 3-column full-width segmented switcher (`grid grid-cols-3`, each button `h-11` = `44px` tall, ~`108px` wide).
+  - All controls meet `44×44px` touch targets; the page never scrolls sideways.
+
+### Range title format (`<h1>`)
+
+| View | `≥ 640px` | `< 640px` (`360px`) | `Previous` / `Next` step | `Previous` / `Next` `aria-label` |
+|---|---|---|---|---|
+| **Agenda** | `3 Mar – 1 Apr` (includes year if outside current year) | Same | −30 / +30 days | `Previous period` / `Next period` |
+| **Month** | `March 2027` | `March 2027` | −1 / +1 month (`stepMonths`) | `Previous month` / `Next month` |
+| **Day** | `Wednesday, 3 Mar 2027` | `Wed, 3 Mar 2027` | −1 / +1 day | `Previous day` / `Next day` |
+
+- `Previous` sets `aria-disabled="true"` when stepping earlier would cross `1970-01-01`; `Next` sets `aria-disabled="true"` when stepping later would cross `2099-12-31` (matching `hasMonthBeside` in `src/app/app/dates/month.ts`).
+- `Today` is always enabled; clicking takes `date` out of the address, so that the calendar follows today again, resets the active day in Month view, and scrolls Day/Agenda to today.
+
+### Behaviour on view or date change
+
+- **Address:** updates `?view=<view>&date=<YYYY-MM-DD>` via `history.pushState` (without reloading the page, preserving `?task=` if open) so browser Back/Forward steps through history and reload restores the exact view and date. Switching views keeps the current `date` anchor.
+- **Focus:**
+  - Activating `Previous`, `Next`, `Today`, or a view button **keeps focus on that button** so the user can step multiple times without re-tabbing.
+  - Keyboard navigation across month boundaries inside the Month grid keeps focus on the newly active day cell.
+  - On browser Back/Forward (`popstate`), if the previously focused element unmounted, move focus to `<h1>` (`heading.current?.focus()`).
+- **Screen-reader announcement:** calls `useAnnounce()` (`role="status"` in `AppShell`):
+  - View change: `"<View> view, <full range>."` (e.g. `"Month view, March 2027."`, `"Day view, Wednesday, 3 March 2027."`, `"Agenda view, 3 March to 1 April 2027."`).
+  - Date/range change: `"<full range>."` (e.g. `"April 2027."`, `"Thursday, 4 March 2027."`).
+
+---
+
+## B4. Agenda view (T4)
+
+Same single-column layout at `360px` and `1280px` (`max-w-3xl mx-auto w-full px-4 sm:px-6 py-4`, inside `flex-1 overflow-y-auto`). Built as semantic `<section>` landmarks with `<h2>` headings and `<ul role="list">` lists so it serves as the full accessible representation of the calendar.
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│ OVERDUE (2)                                                             │
+│  [ ]  Pay electricity bill           [Overdue · Yesterday]  [Home]  […] │
+│  [ ]  Call clinic                  [Overdue · Today, 09:00] [Inbox] […] │
+│                                                                         │
+│ TODAY · WED 3 MAR (3)                                             [+]   │
+│  [ ]  All day        Prepare slides                         [Work]  […] │
+│  [ ]  All day · Day 1 of 3  Conference                      [Work]  […] │
+│  [ ]  14:00–15:00    Design review          ↻        [High] [Work]  […] │
+│  [x]  11:00          ~~Submit expenses~~                    [Work]  […] │
+│                                                                         │
+│ FRI 5 MAR (1)                                                     [+]   │
+│  [ ]  All day · Day 3 of 3  Conference                      [Work]  […] │
+│                                                                         │
+│                       [ Load 30 more days ]                             │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+### Sections and ordering
+
+1. **Overdue section:**
+   - Shown at the top when `anchorDate <= today` and at least one open overdue task exists. Hidden when empty or when `anchorDate > today`.
+   - Heading: `<h2 className="text-xs font-semibold uppercase tracking-wider text-danger-ink">Overdue (<count>)</h2>`.
+   - Contains **open** overdue tasks only, sorted oldest due date/instant first (tie-breaker: `id`).
+   - An open timed task due earlier today (e.g. `Today, 09:00` at `14:00`) appears in **Overdue** only (not duplicated under Today). If completed, it leaves Overdue and appears under Today as completed.
+   - Each row displays `DueBadge` (`Overdue · Yesterday`, `Overdue · Today, 09:00`, etc.).
+2. **Day groups:**
+   - Initial window covers **30 days** starting at `anchorDate` (`anchorDate` through `addDays(anchorDate, 29)`).
+   - **Empty days are left out** (no heading rendered for days with 0 tasks).
+   - Day heading (`<h2>`):
+     - Visible label: `"Today · Wed 3 Mar"`, `"Tomorrow · Thu 4 Mar"`, `"Yesterday · Tue 2 Mar"`, or `"Fri 5 Mar"` (adding year if different from current year), followed by muted task count `(<count>)`. Today's heading uses `--date-today-ink`.
+     - Accessible name: includes the full spoken date and task count via `sr-only` text (e.g. `"Wednesday, 3 March 2027, 3 tasks"`).
+     - Right side of day header *(T5)*: compact `+` button (`aria-label="Add task on <full date>"`, `size-11 lg:size-9`).
+3. **Order within a day:**
+   - **All-day tasks first** (multi-day spans ordered by start date then `id`, then single-day all-day tasks by `id`), followed by **timed tasks** in chronological order of their start instant on that day (or `dueAt` if no start; tie-breaker: `dueAt`, then `id`) so equal times keep the exact same order on every load.
+   - Open and completed tasks stay in chronological order (completed tasks remain visible, struck through in `--ink-secondary`, never marked overdue).
+4. **Tasks that span multiple days:**
+   - Appear in **every day group** they touch within the loaded range.
+   - Time/span label:
+     - All-day span (`startDate < dueDate`): `"All day · Day <k> of <n>"`.
+     - Timed span over midnight:
+       - Start day: `"<startTime> →"` (`sr-only`: `"<startTime>, continues to <due date and time>"`).
+       - Middle full day(s): `"All day · continues"` (`sr-only`: `"Continues from <start> to <due>"`).
+       - End day: `"→ <dueTime>"` (`sr-only`: `"Ends at <dueTime>, started <start date and time>"`).
+5. **Agenda task row anatomy:**
+   - Reuses `CompleteCheckbox`, `PriorityPill`, `SubtaskProgress`, `TagPills`, `ActionMenu` (`Change date…`, `Move to list…`, `Delete`), and `listNameOf` (list pill, because calendar aggregates all lists). No drag handle (calendar rows have no manual list order).
+   - Time column: `w-28 shrink-0 text-xs tabular-nums text-ink-secondary` on `≥ 640px`; stacked on the second line below the title on `< 640px` (`@container/row`, matching `TaskRowContent`).
+   - Single-day timed tasks without a start show `<dueTime>` (e.g. `"17:00"`); with a start on the same day show `"<startTime>–<dueTime>"`.
+   - **Repeating occurrences (T10):** rows with `occurrenceDate !== null` show a small inline repeat SVG icon (`14×14`, `aria-hidden="true"`) + `sr-only` `"Repeating"`. Future occurrences render with the same row layout.
+   - Screen-reader description (`aria-describedby` on the title button) reads: time/span, `"Completed"` or `"Overdue"` when applicable, `"Repeating"` when applicable, `"List: <name>"`, and priority when set.
+6. **Empty range state:**
+   - When Overdue is empty (or hidden) and 0 tasks exist in the loaded window:
+     - Centered message: `"No tasks scheduled in this range."` + `"Add a task for this period, or move to another date."` + *(T5)* `"Add a task"` button (`secondaryButton`, opens `CalendarAddModal` for `anchorDate`). In T4 the second sentence is `"Move to another date."`
+7. **Loading more:**
+   - Below the last day group (when `loadedEndDate < "2099-12-31"` and total loaded span `< 366` days), render `<button type="button" className={secondaryButton}>Load 30 more days</button>` (clamped so total requested range never exceeds 366 days or `2099-12-31`).
+   - While loading: `aria-disabled="true" aria-busy="true"` with label `"Loading more days…"`.
+   - On failure: inline `role="alert"` `"Could not load more days."` + `"Try again"` button.
+
+---
+
+## B5. Month view (T5)
+
+7-column calendar grid (`grid-cols-7`) starting on `userSettings.weekStart` (`0` = Sunday, `1` = Monday, `6` = Saturday), using `startOfWeek` (`src/lib/dates/local-date.ts`) and weekday header labels (`<th scope="col" abbr="Monday">Mon</th>` at `≥ 640px`, `Mo` at `< 640px`). Displays all 5 or 6 full weeks covering the month.
+
+### Leading and trailing days outside the month
+
+- Days belonging to the previous or next month are rendered in muted styling (`bg-surface-canvas text-ink-secondary`), with the short month name on the 1st of the next month (e.g. `"1 Apr"`).
+- Their tasks **are shown** so multi-day spans and week boundaries stay intact.
+- Clicking or arrowing onto an outside-month day moves `date` to that day and switches the displayed month accordingly.
+
+### Desktop layout (`≥ 1024px`)
+
+```
+┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
+│ Mon     │ Tue     │ Wed     │ Thu     │ Fri     │ Sat     │ Sun     │
+├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
+│ 1       │ 2       │ (3)  +  │ 4       │ 5       │ 6       │ 7       │
+│         │         │ █████████████████████████████         │         │
+│         │         │ Conference (3 Mar – 5 Mar)  │         │         │
+│         │         │ 14:00 D…│ 09:00 S…│         │         │         │
+│         │         │ +2 more │         │         │         │         │
+└─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
+```
+
+- Full-height flex/grid table filling the calendar pane (`min-h-[6.5rem]` per week row, scrollable vertically only if the window is very short).
+- **Day cell header:** day number (`text-xs font-medium tabular-nums`; today with `ring-1 ring-inset ring-date-today-ink font-semibold` and `aria-current="date"`; the active day with `bg-accent-primary text-accent-primary-ink`, the same as below `1024px` and in the date picker) + hover/focus-visible `+` button (`aria-label="Add task on <full date>"`).
+- **Task slots (up to 3 visible rows per cell, `24px` high each):**
+  - **Spans over days and weeks:** Each week row places multi-day tasks (`startDate < dueDate` or timed tasks crossing midnight) on shared horizontal track rows spanning from their start column to their end column within that week. A span continuing from the previous week uses `rounded-l-none`; continuing into the next week uses `rounded-r-none` and repeats the title on the new week row.
+  - **Single-day tasks:** All-day chips first, then timed chips (`<time> <title>`, e.g. `17:00 Send report`). Completed tasks use `--surface-hover` and `line-through text-ink-secondary`. Open overdue tasks use `--danger-bg`, `border-l-2 border-danger-border`, and `"Overdue · "` prefix (or `sr-only` `"Overdue"` when truncated). Repeating tasks (T10) show the compact `12×12` repeat icon.
+  - Clicking any task chip opens `TaskDetail` (`?task=<id>`).
+- **`"+N more"` overflow and day modal:**
+  - When a day has **more than 3** tasks (counting multi-day spans), show the first **2** slots plus `<button type="button" aria-label="Show <N> more tasks on <full date>">+<N> more</button>` in the 3rd slot so every cell keeps uniform height and no task is silently hidden.
+  - Clicking `"+N more"` (or pressing `Enter`/`Space` on a desktop day cell) opens a `Modal` (`w-[min(calc(100vw-2rem),26rem)]`, `max-h-[80dvh] overflow-y-auto`):
+    - Header: full spoken date (`<h2>`, e.g. `"Wednesday, 3 March 2027"`) + `CloseIcon` button (`aria-label="Close"`).
+    - Body: **all** tasks for that day in Agenda order (reusing the Agenda task row component with `CompleteCheckbox`, title button that opens `TaskDetail` and closes the modal, time/span label, list pill, priority, and `ActionMenu`).
+    - Footer: `"Open day view"` (`secondaryButton`, switches to `view=day&date=<day>` and closes modal) + `"+ Add task"` (`primaryButton`, opens `CalendarAddModal` for that day).
+    - Closing (`Escape` or `×`) returns focus to the trigger (`"+N more"` button or active day cell).
+
+### Mobile & tablet layout (`< 1024px`, tested at `360px`)
+
+```
+┌─────────────────────────────────────────┐
+│ Mo   Tu   We   Th   Fr   Sa   Su        │
+│  1    2   [3]   4    5    6    7        │
+│            4    1    1                  │
+│  8    9   10   11   12   13   14        │
+│ ...                                     │
+├─────────────────────────────────────────┤
+│ Wed, 3 Mar (4)       [Open day]  [ + ]  │
+│ [ ] All day   Prepare slides    [Work]  │
+│ [ ] All day · Day 1 of 3 Conference     │
+│ [ ] 14:00–15:00 Design review   [Work]  │
+│ [x] 11:00     ~~Submit expenses~~       │
+└─────────────────────────────────────────┘
+```
+
+- **Compact 7-column grid:** each cell is a `<button type="button">` (`min-h-11 w-full` = `44px × ~46.8px` at `360px`), showing:
+  - Day number (`text-sm tabular-nums`, today with `ring-1 ring-inset ring-date-today-ink font-semibold`, selected day with `bg-accent-primary text-accent-primary-ink`).
+  - Task count directly below the day number when `count > 0` (`text-[11px] leading-none tabular-nums`; uses `--danger-ink` if the day has any open overdue task, `--ink-secondary` otherwise, or `text-accent-primary-ink` on the selected day).
+  - `aria-label`: full date and count, e.g. `"Wednesday, 3 March 2027, 4 tasks"` (or `"no tasks"`, `"1 task"`).
+- **Selected day list below the grid:**
+  - Separated by `border-t border-border-hairline`.
+  - Header (`<h2>`): `"<short date> (<count>)"` + `"Open day"` button (`h-11 px-2 text-xs font-medium`) + `+` button (`size-11`, `aria-label="Add task on <full date>"`).
+  - Lists **all** tasks for the selected day in Agenda order (using the Agenda row component; no `"+N more"` truncation needed).
+  - Empty selected day: `"No tasks on this day."` + `"Add a task"` button.
+
+### Keyboard navigation in Month view (W3C APG Date Picker pattern)
+
+- The `<table role="grid">` is **one Tab stop** (roving `tabIndex={0}` on the active day cell button; `tabIndex={-1}` on all other day cells and desktop inline chips).
+- Keys on the active day cell reuse `dayForKey` from `src/app/app/dates/month.ts`:
+  - `ArrowLeft` / `ArrowRight`: −1 / +1 day (crosses month boundaries and updates the displayed month + URL `date`).
+  - `ArrowUp` / `ArrowDown`: −7 / +7 days.
+  - `Home` / `End`: first / last day of the current week row.
+  - `PageUp` / `PageDown`: same day in previous / next month (clamped to month end).
+  - `Shift + PageUp` / `Shift + PageDown`: same day in previous / next year.
+  - `Enter` / `Space`: selects the day at `< 1024px` (updating the list below and announcing `"Selected <full date>, <N> tasks."`); opens the day modal at `≥ 1024px` so keyboard users can reach every task and `"+ Add task"` on that day.
+
+---
+
+## B6. Day view (T5)
+
+Single timed column with hours at both `360px` and `1280px`.
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│ All day │ [ ] Prepare slides                                    [Work]  │
+│         │ [ ] All day · Day 1 of 3 · Conference                 [Work]  │
+│         │ +2 more                                                       │
+├─────────┼───────────────────────────────────────────────────────────────┤
+│  08:00  │                                                               │
+│  09:00  │ ┌───────────────────────────────────────────────────────────┐ │
+│         │ │ [ ] 09:00–10:30  Sprint planning                   [Work] │ │
+│  10:00  │ └───────────────────────────────────────────────────────────┘ │
+│  11:00  │ ──●─────────────────────────────────────────────────────────  │ ← Now
+│  12:00  │ ┌──────────────────────────┐ ┌──────────────────────────────┐ │
+│         │ │ [ ] 12:00  Call Sam      │ │ [ ] 12:00–13:00  Lunch       │ │
+│  13:00  │ └──────────────────────────┘ └──────────────────────────────┘ │
+└─────────┴───────────────────────────────────────────────────────────────┘
+```
+
+### All-day area
+
+- Pinned above the scrolling hour track (`border-b border-border-hairline`), with left gutter label `"All day"` (`w-14 sm:w-16 shrink-0 text-xs text-ink-secondary`).
+- Shows:
+  - All-day tasks on this date (single-day and multi-day spans).
+  - Multi-day timed tasks for which this day is a **middle full day** (started on an earlier day and ends on a later day), labelled `"All day · continues"`.
+- Shows up to **3** rows by default; if more than 3 exist, shows **2** rows + an inline toggle button `"+<N> more"` (`aria-expanded="false|true"`, expands to show all rows with `"Show fewer"`), so nothing is hidden and the hour grid stays visible on `360px`.
+- Empty click / `+` button (`aria-label="Add all-day task on <full date>"`) opens `CalendarAddModal` pre-filled with this all-day date.
+
+### Hours, 23-hour and 25-hour DST days
+
+- Built from **real elapsed instants** in `userSettings.timeZone`, never a fixed `0..23` array (ADR 0013):
+  - `dayStart = startOfDay(date, timeZone)` and `dayEnd = startOfDay(addDays(date, 1), timeZone)` (`src/lib/dates/zoned.ts`).
+  - Generate one hour slot per `3,600,000 ms` from `dayStart` until `dayEnd`:
+    - **Normal day:** 24 rows (`00:00`–`23:00`, height `1440px` at `60px/hour`).
+    - **Spring-forward day (23 hours, e.g. Budapest `2027-03-28`):** 23 rows (`00:00`, `01:00`, `03:00`, …, `23:00`; `02:00` is absent; height `1380px`).
+    - **Fall-back day (25 hours, e.g. Budapest `2027-10-31`):** 25 rows (`00:00`, `01:00`, `02:00 GMT+2`, `02:00 GMT+1`, `03:00`, …, `23:00`; height `1500px`). The short UTC offset (`timeZoneName: "shortOffset"`) is appended **only** on the two rows of a repeated hour so the user sees why the hour appears twice.
+    - **Midnight-skipped day (23 hours, e.g. Santiago `2027-09-05`):** 23 rows starting at `01:00` (first existing moment of the day).
+- **Initial scroll:** when Day view mounts or `date` changes, scroll to 1 hour before `now` if viewing `today`, otherwise to `08:00` (or the earliest timed task if before `08:00`). Uses `behavior: "instant"` when `prefers-reduced-motion: reduce`.
+- **Instant-based task placement:**
+  - `topPx = (clampedStartMs - dayStartMs) / 60_000`
+  - `heightPx = Math.max(minBlockPx, (clampedEndMs - clampedStartMs) / 60_000)` where `minBlockPx = 36` on `≥ 1024px` and `44` on `< 1024px` (`min-h-11 lg:min-h-9`).
+  - A block that would go past the end of the day because of `minBlockPx`, such as one due at `23:50`, moves up until it ends there. Its text still says the true time.
+  - Because placement uses exact UTC instants, every timed task on a 23-hour or 25-hour day appears **exactly once** at its true elapsed position.
+
+### Tasks without a length (no `startAt`, or `startAt === dueAt`)
+
+- Placed with its top edge at `dueAt` (spec: `"shown at its due time"`).
+- Rendered as a compact **point block** (`36px` desktop / `44px` mobile), showing the single due time (`"12:00 · Call Sam"`) with a subtle leading dot (`aria-hidden="true"`) to distinguish it from a duration block.
+- For overlap packing, its occupied vertical span is its visual height (`36` or `44` minutes) so nearby point tasks do not cover each other.
+
+### Tasks over midnight
+
+- Clamped to `[dayStartMs, dayEndMs]` on each day they touch:
+  - **Start day:** runs from `startAt` to `dayEndMs` (bottom edge), `rounded-b-none`, time label `"<startTime> →"`.
+  - **Middle full day(s):** shown in the **All-day** area as `"All day · continues"`.
+  - **End day:** runs from `dayStartMs` (top edge) to `dueAt`, `rounded-t-none`, time label `"→ <dueTime>"`.
+  - A task **with a start** that is due at exactly `dayEndMs` (`00:00` the next day) ends at the bottom of that day and is not on the next day, in every view. Without a start, a task due at `00:00` is on the day that begins then.
+
+### Tasks at the same time (overlapping layout)
+
+- Connected overlapping clusters are packed into equal-width columns (`width: calc(100% / k - 2px)`, `left: calc(col * 100% / k)`), sorted deterministically by start instant ascending, then duration descending, then `id` ascending.
+- **Column cap (`"+N more"`):**
+  - Maximum side-by-side columns: **3** at `< 640px` (`360px`), **5** at `≥ 640px`.
+  - When a cluster exceeds the cap, render the first `cap - 1` columns and place a `"+<N> more"` button (`aria-label="Show <N> more overlapping tasks at <time>"`) in the last column spanning that overlap window. Activating it opens the same `Modal` listing every task in that cluster.
+
+### The "now" line
+
+- Rendered **only when `date === today`** in `userSettings.timeZone`.
+- Positioned at `topPx = (now.getTime() - dayStartMs) / 60_000`, updating every minute via `useDates()` (`clock.ts` fires on each full minute and on `visibilitychange`).
+- Visual: `2px` line in `--danger-border` across the timed track with an `8px` solid circle on the left edge, `pointer-events-none z-20`, `aria-hidden="true"`.
+
+### Timed task block anatomy & keyboard access to hour slots
+
+- Each timed task block contains `CompleteCheckbox`, a title/time button opening `TaskDetail` (`?task=<id>`), optional overdue `"Overdue"` text, optional repeating icon (T10), and `ActionMenu` (omitted inline when the column is `< 140px` wide; all actions remain in `TaskDetail`).
+- **Hour-slot keyboard selection:** clicking an empty hour row opens `CalendarAddModal` pre-filled with that date and hour (`HH:00`). For keyboard users, the hour-slot backdrop is a **single Tab stop** (`role="group" aria-label="Add at a time"` with one `<button aria-label="Add task at <time>">` for each hour, because they open a dialog and do not select; roving `tabIndex`, `ArrowUp`/`ArrowDown` moves by 1 hour, `Home`/`End` jumps to first/last hour, `Enter`/`Space` opens `CalendarAddModal` for that hour) so Tabbing through Day view never forces 24 stops through empty hours.
+
+---
+
+## B7. Adding, opening, and completing tasks from the calendar
+
+### Adding a task on a day or time (`CalendarAddModal`)
+
+- Opened from:
+  - Frame `+ Add task` button (pre-fills `anchorDate`, all-day; or `today` if in Agenda on today).
+  - Agenda day `+` button or empty-range `"Add a task"` button (pre-fills that day, all-day).
+  - Month desktop `+` button, day modal `"+ Add task"`, or mobile selected-day `+` button (pre-fills that day, all-day).
+  - Day all-day `+` button (pre-fills that day, all-day) or clicking/pressing `Enter` on an hour slot (pre-fills that day + `HH:00` in `userSettings.timeZone`).
+- Uses `Modal` (`w-[min(calc(100vw-2rem),26rem)] p-4`, `labelledBy` heading `"Add task"`):
+  - **Pre-filled date line:** `"Due: <formatted date or date and time>"` (using `dueText`).
+  - **Title input** (initial focus): reuses `QuickAdd` validation (`TITLE_ERROR_MESSAGE`, no `maxLength`), placeholder `"Add a task… Press Enter to save"`.
+  - **Typed dates (T6 is built before T5; this follows Part A section 6 and uses the same component):**
+    - `findPhrase(text, { now, timeZone, weekStart })` runs live while typing.
+    - When a phrase is recognized, the preview chip (`“<phrase>” → <full date> ×`) appears below the input and announces once after ~400 ms (`"Date detected: <full date>. To keep it as text, press Tab, then Enter."`).
+    - Submitting with an active phrase saves the stripped title and the **parsed date** (overriding the pre-filled slot date), and shows the Part A section 6 post-save toast (`"Due <short date>."` + `"Keep as text"`, which restores the full typed title and removes the date).
+    - Dismissing the phrase (`×`) before saving keeps the words as text and falls back to the **pre-filled slot date**.
+  - **List `<select>`:** `<label>List</label>` using `ListOptions` from `src/app/app/tasks/task-parts.tsx`, defaulting to **Inbox**.
+  - **Footer:** `"Cancel"` (`secondaryButton`) and `"Add"` (`primaryButton`, `aria-disabled`/`aria-busy` while saving).
+  - On submit: calls `createTask` with the `TaskDates` via `TaskStore` (optimistic), closes the modal, returns focus to the trigger, and announces `"Added “<title>”."` via `useAnnounce()`. On failure: shows `role="alert"` via `<Failures scope="calendar" />` (and rolls back).
+
+### Opening and completing tasks
+
+- **Opening:** every view uses `useOpenTask(view, "calendar")` to set `?task=<id>`, opening the exact same `TaskDetail` component as Lists, Tags, and Search (`w-96` side pane at `≥ 1024px`, `w-96` overlay drawer at `768px–1023px`, full-screen dialog at `< 768px`, `inert` on the background via `useCover`). Closing returns focus to the task trigger (or `<h1>` if the task moved out of the range).
+- **Completing / reopening:** `CompleteCheckbox` calls `changes.setCompleted(task, done)` via `TaskStore`.
+  - In **Agenda day groups, Month (mobile list & desktop modal), and Day view**, completed tasks **stay in place** (struck through in `--ink-secondary`, overdue badge removed) and focus stays on the checkbox.
+  - In **Agenda's Overdue section**, completing an overdue task removes it from Overdue (moving focus to the next Overdue checkbox via `leaveRow`, or to `<h1>` if Overdue becomes empty) and shows it as completed on its due date if that date is in the loaded range.
+
+---
+
+## B8. States, accessibility, and responsive checklist
+
+### Loading and error states
+
+- **Initial route load (`<Suspense>`):** static calendar frame + view-matched skeleton (`motion-reduce:animate-none`, `sr-only` `"Loading calendar…"`):
+  - Agenda: 3 day-header bars + 2 task-row bars each.
+  - Month: 7×5 grid cells.
+  - Day: all-day bar + hour gutter with 3 placeholder blocks.
+- **Range or view fetch (`GET /api/web/calendar`):** while fetching a newly selected range, keep the current content as it is, with `aria-busy="true"` on the view container. If it takes longer than 400 ms, `"Loading…"` (`text-xs text-ink-secondary`) shows beside `<h1>`. The text is not made paler: that would be below 4.5:1.
+- **Fetch failure:** `role="alert"` banner inside the view: `"Could not load calendar tasks. Please try again."` + `"Try again"` button (`secondaryButton`).
+- **Mutation failure:** rolled back by `TaskStore` and surfaced in `<Failures failures={view.failures} scope="calendar" />`.
+
+### Accessibility & responsive guarantees
+
+- **Single `<main>` & heading hierarchy:** `<h1>` = calendar range title; `<h2>` = `"Overdue"`, Agenda day headings, Month mobile selected-day heading, and modal titles (`"+N more"`, `CalendarAddModal`).
+- **Keyboard-only:** every toolbar control, Agenda row, Month cell (single Tab stop, W3C APG keys), Day task, Day hour slot (single Tab stop, ArrowUp/ArrowDown), modal, and `TaskDetail` is operable without a pointer.
+- **Touch targets:** all interactive controls, checkboxes, Month mobile day cells, and Day mobile task blocks are at least `44×44px` (`h-11` / `min-h-11` / `size-11`) below `1024px`.
+- **Light, dark & contrast:** all colours use `globals.css` tokens (section B2); status (`Today`, `Overdue`, `Completed`, `Repeating`) is always expressed in text/labels as well as colour.
+- **Reduced motion:** all transitions and skeleton animations use `motion-reduce:transition-none motion-reduce:animate-none`; Day view auto-scroll uses `behavior: "instant"` under `prefers-reduced-motion: reduce`.
+- **Zero horizontal page scroll at `360px`:** toolbar, Agenda, Month 7-column grid, and Day single column all fit within `328px` content width.
+
+---
+
+## B9. Copy reference (Part B)
+
+| Area | Element | Copy |
+|---|---|---|
+| Navigation | Sidebar link & mobile bar | `Calendar` |
+| Page metadata | `<title>` | `Calendar — Daybook` |
+| Frame | Navigation buttons | `Today`; `aria-label`: `Previous period` / `Next period`, `Previous month` / `Next month`, `Previous day` / `Next day` |
+| Frame | View switcher (T5+) | `Agenda`, `Month`, `Day` |
+| Frame | Add button | `Add task` |
+| Frame | Range announcements (SR) | `<View> view, <full range>.` / `<full range>.` |
+| Agenda | Overdue heading | `Overdue (<count>)` |
+| Agenda | Day heading (relative) | `Today · <short date>`, `Tomorrow · <short date>`, `Yesterday · <short date>` |
+| Agenda | All-day & span labels | `All day`, `All day · Day <k> of <n>`, `All day · continues`, `<startTime> →`, `→ <dueTime>` |
+| Agenda | Empty range | `No tasks scheduled in this range.` / `Add a task for this period, or move to another date.` |
+| Agenda | Load more / busy / error | `Load 30 more days` / `Loading more days…` / `Could not load more days.` |
+| Month | Overflow button | `+<N> more` (`aria-label`: `Show <N> more tasks on <full date>`) |
+| Month | Day modal / mobile actions | `Open day view` (modal) / `Open day` (mobile), `+ Add task` |
+| Month | Empty selected day (mobile) | `No tasks on this day.` |
+| Month | Mobile day select (SR) | `Selected <full date>, <N> tasks.` |
+| Day | All-day gutter & collapse | `All day`, `+<N> more`, `Show fewer` |
+| Day | Hour slots (SR) | `Add at a time`; each `Add task at <time>` |
+| Add modal | Title, button, announcement | `Add task` / `Add` / `Added “<title>”.` |
+| Shared | Status labels (SR) | `Completed`, `Overdue`, `Repeating`, `List: <name>` |
+| Shared | Loading / load error | `Loading calendar…` (SR) / `Loading…` / `Could not load calendar tasks. Please try again.` + `Try again` |
+
+---
+
+## B10. Spec criteria mapping (Part B)
+
+| Spec criterion (`docs/specs/004-time/spec.md`) | Covered in |
+|---|---|
+| View and date in address, Back and reload work; Today, Previous, Next in every view | Sections B1, B3 |
+| Progressive rollout of views (Agenda in T4, Month & Day in T5; Week/Three days/Timeline later) | Section B1 |
+| Weeks start on `weekStart` in settings; days, times, and "now" line use `userSettings.timeZone` | Sections B3, B5, B6 |
+| Open and completed tasks in range from every list, none from trash; all-day before timed; deterministic tie-breaking | Sections B4, B5, B6 |
+| Task with a start shown over its whole time; timed task without a start shown at its due time | Sections B4, B5, B6 |
+| Clock-change days (23h, 25h, skipped midnight): every task shown once at its own time | Section B6 |
+| No task silently hidden: `"+N more"` says how many and opens them | Sections B5, B6 |
+| Choose a day or time slot to add a task (with typed dates in T6); opening a task shows `TaskDetail` | Section B7 |
+| Agenda: Overdue first, day by day from today, empty days left out (desktop & 360px) | Section B4 |
+| Month: grid with titles from 1024px; grid with task counts + chosen day's list below at 360px | Section B5 |
+| Day: one column with hours at desktop and 360px | Section B6 |
+| Works at 360px without horizontal page scroll, light & dark, WCAG AA, reduced motion | Sections B2, B3, B8 |
+| Keyboard-only in every view; Month grid uses W3C APG keys and is one Tab stop | Sections B5, B6, B8 |
+| Screen reader: day full date + count, task title/time/done/overdue/repeating, range change announcement, Agenda headings & lists | Sections B3, B4, B5, B6, B8 |
+
+---
+
+## B11. Choices (approved by the human, 2026-12-24)
+
+1. **Agenda initial window and paging:** Load **30 days** from `anchorDate`, with `Previous`/`Next` stepping by 30 days and an explicit `"Load 30 more days"` button at the bottom (rather than infinite scroll, which can loop over empty months, or a 7-day window).
+2. **Same-day overdue tasks in Agenda:** An open timed task whose due time passed earlier today appears in **`Overdue`** only (not duplicated under `Today`). Completing it moves it out of `Overdue` and into `Today` as completed.
+3. **Outside-month days in Month view:** Leading and trailing days of adjacent months are shown in muted style **with their tasks** (unlike `MonthGrid` in `DatePicker`, which leaves them blank), so multi-day bars and week context do not cut off.
+4. **Month compact-grid breakpoint:** Use the task-count grid + selected-day list below **`1024px`** (`lg:`, matching `AppShell` and the spec's `From 1024px` table), rather than `768px`, so cells never become cramped on tablets.
+5. **Month desktop cell cap & `Enter` action:** Show up to 3 rows per cell (2 tasks + `"+N more"` when a day has > 3 tasks). Both `"+N more"` and pressing `Enter` on a desktop day cell open a `Modal` listing all tasks for that day, keeping the Month grid strictly one Tab stop.
+6. **Multi-day timed tasks on middle days in Day view:** A timed task that spans an entire day (started before and ends after) is placed in the **All-day** area as `"All day · continues"` rather than occupying all 24 hours of the timed column.
+7. **Overlapping tasks cap in Day view:** Show at most **3** side-by-side columns at `< 640px` and **5** at `≥ 640px`, collapsing additional simultaneous tasks into a `"+N more"` block that opens a modal listing that cluster.
+8. **Adding a task from the calendar:** Opens `CalendarAddModal` defaulting the list to **Inbox** (with a list `<select>` to choose another list). In T6, typing a date phrase overrides the pre-filled slot date, and `"Keep as text"` removes the date per spec.
+9. **Repeated-hour labels on 25-hour fall-back days:** Append the short UTC offset (e.g. `02:00 GMT+2`, `02:00 GMT+1`) only on the two rows of the repeated hour in Day view so the user can tell them apart.
+10. **No date in the address means today:** the calendar then follows midnight by itself. With a date it stays on that date. `"Today"` takes the date out of the address.
+11. **Adding from the calendar comes with T5,** as `tasks.md` says. In T4 the agenda shows, opens, completes and changes tasks.

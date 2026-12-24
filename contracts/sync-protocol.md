@@ -28,7 +28,14 @@ vectors.
       "entity": "task",
       "entityId": "uuid",
       "op": "upsert",
-      "fields": { "title": "Buy milk", "dueAt": "2026-12-18T09:00:00Z" },
+      "fields": {
+        "title": "Buy milk",
+        "dueDate": null,
+        "dueAt": "2026-12-18T09:00:00Z",
+        "startDate": null,
+        "startAt": null,
+        "timeZone": "Europe/Budapest"
+      },
       "hlc": "1734469200000-0003-<deviceId>"
     }
   ]
@@ -64,6 +71,29 @@ Response: `{ "changes": [ { "entity", "entityId", "op", "fields", "hlc", "device
 
 `list`, `task`, `tag`, `taskTag`, `reminder`, `habit`, `habitCheckin`, `focusSession`, `userSettings`.
 Field names and types follow `api/openapi.yaml`.
+
+## Dates of a task
+
+A due date is all-day or timed. An all-day date is a calendar date and the same in every time zone. A timed date is an instant, with
+the time zone it was entered in.
+
+| Field | All-day | Timed | No date |
+|---|---|---|---|
+| `dueDate` | `"2027-03-05"` | `null` | `null` |
+| `dueAt` | `null` | `"2027-03-05T16:00:00Z"` | `null` |
+| `startDate` | a date, or `null` | `null` | `null` |
+| `startAt` | `null` | an instant, or `null` | `null` |
+| `timeZone` | `null` | `"Europe/Budapest"` | `null` |
+
+- Dates are `YYYY-MM-DD`. Never turn one into an instant to store or send it. Instants are RFC 3339 in UTC, ending in `Z`, on a
+  whole minute. `timeZone` is an IANA name, not an offset.
+- The start is not after the due date. It may be the same.
+- Years are 1970 to 2099; for an instant, on the clocks of its `timeZone`.
+- Subtasks have no dates: all five fields are `null`.
+- **The five fields always go together.** A mutation that changes one of them sends all five, with `null` for those not used. They then
+  carry the same `hlc`, so field-level last-write-wins keeps or replaces all of them, and never mixes the dates of two devices.
+- Anything else is refused as invalid. It is never changed into something close.
+- Local times that the clocks skip or repeat: `test-vectors/timezones/`.
 
 ## Errors and limits
 

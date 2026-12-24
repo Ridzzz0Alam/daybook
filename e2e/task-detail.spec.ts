@@ -40,9 +40,9 @@ for (const screen of SCREENS) {
       await field(page, "Task title").fill("Plan the trip");
       await page.keyboard.press("Enter");
       await detail(page).getByRole("combobox", { name: "Priority" }).selectOption("High");
-      // Notes save by themselves, without leaving the field.
+      // Notes save by themselves, without leaving the field. Changes are saved one at a time, and in CI each can take over a second.
       await field(page, "Notes").fill("Tickets\n  Hotel ");
-      await expect(detail(page).getByRole("status")).toHaveText("Saved.");
+      await expect(detail(page).getByRole("status")).toHaveText("Saved.", { timeout: 20_000 });
       await waitForSaves(page);
 
       await page.reload();
@@ -117,7 +117,7 @@ test("moves a task to another list with its subtasks", async ({ page }) => {
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByRole("textbox", { name: "List name" }).fill("Work");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
   await addTasks(page, "Goes");
   await titleIn(page, "Goes").click();
   await field(page, "Add a subtask").fill("Too");

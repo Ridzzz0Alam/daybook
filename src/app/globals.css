@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Semantic colours. Values, uses and contrast: docs/specs/003-core-tasks/ui.md, section 2. */
+/* Semantic colours. Values, uses and contrast: docs/specs/003-core-tasks/ui.md and docs/specs/004-time/ui.md, section 2. */
 :root {
   --surface-canvas: #fafafa;
   --surface-sidebar: #f4f4f5;
@@ -16,6 +16,7 @@
   --accent-primary-ink: #ffffff;
   --focus-ring: #18181b;
   --priority-low-ink: #1d4ed8;
+  --date-today-ink: #1d4ed8;
   --priority-low-bg: #eff6ff;
   --priority-med-ink: #b45309;
   --priority-med-bg: #fffbeb;
@@ -46,6 +47,7 @@
     --accent-primary-ink: #09090b;
     --focus-ring: #fafafa;
     --priority-low-ink: #93c5fd;
+    --date-today-ink: #93c5fd;
     --priority-low-bg: #172554;
     --priority-med-ink: #fcd34d;
     --priority-med-bg: #451a03;
@@ -82,6 +84,7 @@
   --color-priority-med-bg: var(--priority-med-bg);
   --color-priority-high-ink: var(--priority-high-ink);
   --color-priority-high-bg: var(--priority-high-bg);
+  --color-date-today-ink: var(--date-today-ink);
   --color-danger-bg: var(--danger-bg);
   --color-danger-border: var(--danger-border);
   --color-danger-ink: var(--danger-ink);

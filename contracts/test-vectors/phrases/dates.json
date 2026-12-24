@@ -1,0 +1,651 @@
+{
+  "description": "What a date phrase means. The whole text is the phrase, as in a date field.",
+  "contractsVersion": "0.5.0",
+  "cases": [
+    {
+      "name": "today",
+      "input": { "text": "today", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "tomorrow",
+      "input": { "text": "tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "tomorrow-5pm",
+      "input": { "text": "tomorrow 5pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5pm-tomorrow",
+      "input": { "text": "5pm tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "at-17-00-on-friday",
+      "input": { "text": "at 17:00 on friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5-30pm",
+      "input": { "text": "5:30pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T16:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5-pm",
+      "input": { "text": "5 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5-30-pm",
+      "input": { "text": "5:30 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T16:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "sept-5",
+      "input": { "text": "sept 5", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-09-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "5-sept",
+      "input": { "text": "5 sept", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-09-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "on-tues",
+      "input": { "text": "on tues", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-09", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "on-thurs",
+      "input": { "text": "on thurs", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "tomorrow-at-17-00",
+      "input": { "text": "tomorrow at 17:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "11am",
+      "input": { "text": "11am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T10:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "noon",
+      "input": { "text": "noon", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T11:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "time-that-has-passed-is-tomorrow",
+      "input": { "text": "9:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T08:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "friday",
+      "input": { "text": "friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-friday",
+      "input": { "text": "next friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-12", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "weekday-of-today-is-in-a-week",
+      "input": { "text": "wednesday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-10", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-week",
+      "input": { "text": "next week", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-month",
+      "input": { "text": "next month", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-04-01", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "in-3-days",
+      "input": { "text": "in 3 days", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-06", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "in-2-weeks",
+      "input": { "text": "in 2 weeks", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-17", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "in-30-minutes",
+      "input": { "text": "in 30 minutes", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T09:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5-mar",
+      "input": { "text": "5 mar", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "march-5",
+      "input": { "text": "march 5", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "5-march-2027",
+      "input": { "text": "5 march 2027", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "iso-date",
+      "input": { "text": "2027-03-05", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "date-that-has-passed-is-next-year",
+      "input": { "text": "2 mar", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-03-02", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "29-feb-is-in-the-next-leap-year",
+      "input": { "text": "29 feb", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-02-29", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "upper-case",
+      "input": { "text": "TOMORROW 5PM", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "mixed-case",
+      "input": { "text": "Next Friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-12", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "spaces-around-and-between",
+      "input": { "text": "  tomorrow   at  17:00 ", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "comma-before-the-time",
+      "input": { "text": "tomorrow, 5pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "on-friday",
+      "input": { "text": "on friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "on-fri",
+      "input": { "text": "on fri", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-fri",
+      "input": { "text": "next fri", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-12", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "on-5-march",
+      "input": { "text": "on 5 march", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "on-march-5-with-time",
+      "input": { "text": "on march 5 at 17:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "on-iso-date",
+      "input": { "text": "on 2027-03-05", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "march-5-2028",
+      "input": { "text": "march 5 2028", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "day-with-a-zero",
+      "input": { "text": "05 march", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "may-with-a-day",
+      "input": { "text": "9 may", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-05-09", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "date-of-today-is-today",
+      "input": { "text": "3 mar", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "passed-date-with-its-year",
+      "input": { "text": "2 march 2027", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-02", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "in-1-day",
+      "input": { "text": "in 1 day", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "in-1-week",
+      "input": { "text": "in 1 week", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-10", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "in-1-minute",
+      "input": { "text": "in 1 minute", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T09:01:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "in-999-days",
+      "input": { "text": "in 999 days", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2029-11-26", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "at-noon",
+      "input": { "text": "at noon", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T11:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "12pm-is-noon",
+      "input": { "text": "12pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T11:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "tomorrow-1am",
+      "input": { "text": "tomorrow 1am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T00:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "friday-noon",
+      "input": { "text": "friday noon", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T11:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "next-week-8-30",
+      "input": { "text": "next week 8:30", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-08T07:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "in-3-days-at-17-00",
+      "input": { "text": "in 3 days at 17:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-06T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "iso-date-with-time",
+      "input": { "text": "2027-03-05 17:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "today-with-a-time-that-has-passed",
+      "input": { "text": "today 9:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T08:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "time-of-this-minute-is-tomorrow",
+      "input": { "text": "10:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T09:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "time-of-the-next-minute-is-today",
+      "input": { "text": "10:01", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T09:01:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "zero-hours-is-the-start-of-tomorrow",
+      "input": { "text": "0:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T23:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "last-minute-of-today",
+      "input": { "text": "23:59", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T22:59:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "noon-5-march",
+      "input": { "text": "noon 5 march", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T11:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5-pm-5-march",
+      "input": { "text": "5 pm 5 march", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "march-5-5-pm",
+      "input": { "text": "march 5 5 pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "8-30-next-week",
+      "input": { "text": "8:30 next week", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-08T07:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5pm-in-3-days",
+      "input": { "text": "5pm in 3 days", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-06T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "passed-time-before-today",
+      "input": { "text": "9:00 today", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T08:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5-am-has-passed",
+      "input": { "text": "5 am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T04:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "5-30am-has-passed",
+      "input": { "text": "5:30am", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T04:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "12-30pm-is-after-noon",
+      "input": { "text": "12:30pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T11:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "upper-case-with-a-space",
+      "input": { "text": "At 5:30 PM On Thurs", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-04T16:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "sept-5-with-time",
+      "input": { "text": "sept 5 5pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-09-05T15:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "sept-with-a-year",
+      "input": { "text": "5 sept 2028", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-09-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-tues",
+      "input": { "text": "next tues", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-09", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-thurs",
+      "input": { "text": "next thurs", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-11", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "monday",
+      "input": { "text": "monday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "tuesday",
+      "input": { "text": "tuesday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-09", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "thursday",
+      "input": { "text": "thursday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "saturday",
+      "input": { "text": "saturday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-06", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "sunday",
+      "input": { "text": "sunday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-07", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-week-from-sunday",
+      "input": { "text": "next week", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 0 },
+      "expected": { "dueDate": "2027-03-07", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-week-from-saturday",
+      "input": { "text": "next week", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 6 },
+      "expected": { "dueDate": "2027-03-06", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-sunday-week-from-monday",
+      "input": { "text": "next sunday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-14", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-sunday-week-from-sunday",
+      "input": { "text": "next sunday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 0 },
+      "expected": { "dueDate": "2027-03-07", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-sunday-week-from-saturday",
+      "input": { "text": "next sunday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 6 },
+      "expected": { "dueDate": "2027-03-07", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-saturday-week-from-sunday",
+      "input": { "text": "next saturday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 0 },
+      "expected": { "dueDate": "2027-03-13", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-saturday-week-from-saturday",
+      "input": { "text": "next saturday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 6 },
+      "expected": { "dueDate": "2027-03-06", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "friday-does-not-depend-on-the-week-start",
+      "input": { "text": "friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 6 },
+      "expected": { "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-week-on-the-last-day-of-the-week",
+      "input": { "text": "next week", "now": "2027-03-07T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-monday-on-the-last-day-of-the-week",
+      "input": { "text": "next monday", "now": "2027-03-07T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-week-on-the-first-day-of-the-week",
+      "input": { "text": "next week", "now": "2027-03-07T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 0 },
+      "expected": { "dueDate": "2027-03-14", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-monday-on-a-monday",
+      "input": { "text": "next monday", "now": "2027-03-08T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-15", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "monday-on-a-monday",
+      "input": { "text": "monday", "now": "2027-03-08T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-15", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "today-just-after-midnight",
+      "input": { "text": "today", "now": "2027-03-03T23:30:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "today-in-los-angeles",
+      "input": { "text": "today", "now": "2027-03-03T23:30:00Z", "tz": "America/Los_Angeles", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "today-in-auckland",
+      "input": { "text": "today", "now": "2027-03-03T23:30:00Z", "tz": "Pacific/Auckland", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "thursday-when-it-has-begun",
+      "input": { "text": "thursday", "now": "2027-03-03T23:30:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-11", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "thursday-in-los-angeles",
+      "input": { "text": "thursday", "now": "2027-03-03T23:30:00Z", "tz": "America/Los_Angeles", "weekStart": 1 },
+      "expected": { "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "tomorrow-5pm-in-los-angeles",
+      "input": { "text": "tomorrow 5pm", "now": "2027-03-03T23:30:00Z", "tz": "America/Los_Angeles", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T01:00:00Z", "timeZone": "America/Los_Angeles" }
+    },
+    {
+      "name": "tomorrow-5pm-in-auckland",
+      "input": { "text": "tomorrow 5pm", "now": "2027-03-03T23:30:00Z", "tz": "Pacific/Auckland", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-05T04:00:00Z", "timeZone": "Pacific/Auckland" }
+    },
+    {
+      "name": "in-30-minutes-is-after-midnight",
+      "input": { "text": "in 30 minutes", "now": "2027-03-03T22:45:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T23:15:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "in-30-minutes-leaves-out-seconds",
+      "input": { "text": "in 30 minutes", "now": "2027-03-03T09:00:40Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-03T09:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "tomorrow-is-next-year",
+      "input": { "text": "tomorrow", "now": "2027-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-01-01", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-month-is-next-year",
+      "input": { "text": "next month", "now": "2027-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-01-01", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "1-jan-on-the-last-day-of-the-year",
+      "input": { "text": "1 jan", "now": "2027-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-01-01", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "31-dec-on-that-day",
+      "input": { "text": "31 dec", "now": "2027-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-12-31", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "30-dec-on-the-day-after",
+      "input": { "text": "30 dec", "now": "2027-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-12-30", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "next-month-from-a-longer-month",
+      "input": { "text": "next month", "now": "2027-01-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2027-02-01", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "tomorrow-is-29-february",
+      "input": { "text": "tomorrow", "now": "2028-02-28T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-02-29", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "29-feb-in-a-leap-year",
+      "input": { "text": "29 feb", "now": "2028-02-28T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2028-02-29", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "29-feb-just-after-it",
+      "input": { "text": "29 feb", "now": "2028-03-01T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2032-02-29", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "the-last-day",
+      "input": { "text": "today", "now": "2099-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "2099-12-31", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "the-last-evening",
+      "input": { "text": "23:00", "now": "2099-12-31T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2099-12-31T22:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "the-first-day",
+      "input": { "text": "1 january 1970", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": "1970-01-01", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "5pm-on-the-day-the-clocks-go-forward",
+      "input": { "text": "tomorrow 5pm", "now": "2027-03-27T11:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-28T15:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "skipped-time-moves-forward",
+      "input": { "text": "28 march 2:30", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-28T01:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "skipped-time-before-its-day",
+      "input": { "text": "2:30 28 march", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-28T01:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "repeated-time-is-the-first",
+      "input": { "text": "31 oct 2:30", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-10-31T00:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "time-after-the-repeated-hour",
+      "input": { "text": "31 oct 3:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-10-31T02:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "skipped-time-today",
+      "input": { "text": "2:30", "now": "2027-03-28T00:30:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-28T01:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "skipped-time-still-ahead-once-moved",
+      "input": { "text": "2:30", "now": "2027-03-28T01:10:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-28T01:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "repeated-time-when-the-first-has-passed",
+      "input": { "text": "2:30", "now": "2027-10-31T00:45:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-11-01T01:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "in-30-minutes-over-a-gap",
+      "input": { "text": "in 30 minutes", "now": "2027-03-28T00:45:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-28T01:15:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "in-30-minutes-into-the-repeated-hour",
+      "input": { "text": "in 30 minutes", "now": "2027-10-31T00:45:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-10-31T01:15:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "new-york-5pm-on-the-day-the-clocks-go-forward",
+      "input": { "text": "tomorrow 5pm", "now": "2027-03-13T17:00:00Z", "tz": "America/New_York", "weekStart": 0 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-14T21:00:00Z", "timeZone": "America/New_York" }
+    },
+    {
+      "name": "new-york-skipped-time",
+      "input": { "text": "14 mar 2:30", "now": "2027-03-13T17:00:00Z", "tz": "America/New_York", "weekStart": 0 },
+      "expected": { "dueDate": null, "dueAt": "2027-03-14T07:30:00Z", "timeZone": "America/New_York" }
+    },
+    {
+      "name": "new-york-repeated-time",
+      "input": { "text": "nov 7 1:30", "now": "2027-03-13T17:00:00Z", "tz": "America/New_York", "weekStart": 0 },
+      "expected": { "dueDate": null, "dueAt": "2027-11-07T05:30:00Z", "timeZone": "America/New_York" }
+    },
+    {
+      "name": "santiago-skipped-midnight",
+      "input": { "text": "5 sep 0:00", "now": "2027-09-04T16:00:00Z", "tz": "America/Santiago", "weekStart": 1 },
+      "expected": { "dueDate": null, "dueAt": "2027-09-05T04:00:00Z", "timeZone": "America/Santiago" }
+    },
+    {
+      "name": "santiago-today-at-its-first-moment",
+      "input": { "text": "today", "now": "2027-09-05T04:00:00Z", "tz": "America/Santiago", "weekStart": 1 },
+      "expected": { "dueDate": "2027-09-05", "dueAt": null, "timeZone": null }
+    }
+  ]
+}
