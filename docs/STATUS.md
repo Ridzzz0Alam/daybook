@@ -35,6 +35,23 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, approved for merge
+- Gemini Neon reviewed it: approved, with nits that needed no change. The human approved the merge.
+- CI did not run on this branch alone. It passed on 004-T6 (`467a1a8`, run `51625138368`), which has this fix in it: 145 e2e tests, no retries.
+- Tests added: none (docs only).
+- Next step: 004-T6.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, ready for review
+- The human asked for this fix. It is on `fix/task-added-before-ready`, from `main`.
+- Problem: "Add a task" can be seen before React has taken over the page. Enter then made the browser send the form itself, which loaded the page again and lost
+  the task. Text that was only typed was lost too, as soon as the page was ready.
+- Done: the form in `tasks/quick-add.tsx` has an `action`. React then keeps an early submit and runs it when it is ready. All later ones go through `onSubmit`, as
+  before. An effect takes over text that was only typed.
+- Tests added: `e2e/early-input.spec.ts` holds the scripts back, so the early moment is certain. All 3 tests failed before the fix.
+- Checked: the search form (an early submit opens the address of the search) and the settings form (has an `action` already) do not lose anything.
+- For 004-T6, which changes the same file: an early task must look for a date too.
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T3, approved for merge
 - Gemini Neon reviewed the fixes at `3ed3f6c`: approved, no findings. The human approved the merge. T3 ticked.
 - CI passed on `3ed3f6c` (run `51617644816`), e2e included. `task-detail.spec.ts:142` needed a second try: the first task it added right after the page opened did
