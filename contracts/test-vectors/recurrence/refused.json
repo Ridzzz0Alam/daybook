@@ -1,0 +1,336 @@
+{
+  "description": "Rules outside the supported part of RFC 5545. They are refused as a whole: nothing in them is ignored or changed.",
+  "contractsVersion": "0.3.0",
+  "cases": [
+    {
+      "name": "empty",
+      "input": { "rrule": "" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "without-freq",
+      "input": { "rrule": "INTERVAL=2" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "freq-hourly",
+      "input": { "rrule": "FREQ=HOURLY" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "freq-minutely",
+      "input": { "rrule": "FREQ=MINUTELY" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "freq-secondly",
+      "input": { "rrule": "FREQ=SECONDLY" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "freq-unknown",
+      "input": { "rrule": "FREQ=FORTNIGHTLY" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "interval-0",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=0" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "interval-1000",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=1000" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "interval-negative",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "interval-not-whole",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=1.5" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "interval-empty",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "count-0",
+      "input": { "rrule": "FREQ=DAILY;COUNT=0" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "count-1000",
+      "input": { "rrule": "FREQ=DAILY;COUNT=1000" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "count-and-until",
+      "input": { "rrule": "FREQ=DAILY;COUNT=3;UNTIL=20270331" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "until-with-a-time",
+      "input": { "rrule": "FREQ=DAILY;UNTIL=20270331T220000Z" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "until-with-hyphens",
+      "input": { "rrule": "FREQ=DAILY;UNTIL=2027-03-31" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "until-impossible-date",
+      "input": { "rrule": "FREQ=DAILY;UNTIL=20270230" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "until-after-2099",
+      "input": { "rrule": "FREQ=DAILY;UNTIL=21000101" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "part-twice",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=2;INTERVAL=2" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "part-unknown",
+      "input": { "rrule": "FREQ=DAILY;X-NOTE=1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "part-empty",
+      "input": { "rrule": "FREQ=DAILY;" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "part-without-value",
+      "input": { "rrule": "FREQ=DAILY;COUNT" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "property-name-in-front",
+      "input": { "rrule": "RRULE:FREQ=DAILY" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "lower-case",
+      "input": { "rrule": "freq=daily" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "space",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO, TH" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-daily",
+      "input": { "rrule": "FREQ=DAILY;BYDAY=MO" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-yearly",
+      "input": { "rrule": "FREQ=YEARLY;BYDAY=1MO" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-weekly-numbered",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=1MO" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-weekly-twice",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO,MO" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-weekly-unknown",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO,XX" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-weekly-empty",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-monthly-without-number",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=MO" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-monthly-working-days-without-set-position",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-monthly-several-numbered",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=1MO,3MO" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-monthly-fifth",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=5MO" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-monthly-second-to-last",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=-2FR" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-monthly-numbered-with-set-position",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=1MO;BYSETPOS=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-monthly-other-days-with-set-position",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=SA,SU;BYSETPOS=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byday-and-bymonthday",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=1MO;BYMONTHDAY=1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-daily",
+      "input": { "rrule": "FREQ=DAILY;BYMONTHDAY=1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-weekly",
+      "input": { "rrule": "FREQ=WEEKLY;BYMONTHDAY=1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-0",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=0" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-32",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=32" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-second-to-last",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-2" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-several",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=1,15" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-list-without-set-position",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-other-list-with-set-position",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=29,30;BYSETPOS=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-28-to-31-with-set-position",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-one-day-with-set-position",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=15;BYSETPOS=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-yearly-without-month",
+      "input": { "rrule": "FREQ=YEARLY;BYMONTHDAY=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonthday-yearly-other-day",
+      "input": { "rrule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonth-other-month",
+      "input": { "rrule": "FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonth-without-day",
+      "input": { "rrule": "FREQ=YEARLY;BYMONTH=2" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bymonth-monthly",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bysetpos-alone",
+      "input": { "rrule": "FREQ=MONTHLY;BYSETPOS=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bysetpos-first",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bysetpos-weekly",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "wkst-tuesday",
+      "input": { "rrule": "FREQ=WEEKLY;WKST=TU" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "bysecond",
+      "input": { "rrule": "FREQ=DAILY;BYSECOND=0" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byminute",
+      "input": { "rrule": "FREQ=DAILY;BYMINUTE=30" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byhour",
+      "input": { "rrule": "FREQ=DAILY;BYHOUR=9" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byyearday",
+      "input": { "rrule": "FREQ=YEARLY;BYYEARDAY=100" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "byweekno",
+      "input": { "rrule": "FREQ=YEARLY;BYWEEKNO=20" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "rscale",
+      "input": { "rrule": "RSCALE=GREGORIAN;FREQ=MONTHLY" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "rscale-and-skip",
+      "input": { "rrule": "RSCALE=GREGORIAN;FREQ=MONTHLY;SKIP=BACKWARD" },
+      "expected": { "valid": false }
+    },
+    {
+      "name": "skip",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=31;SKIP=BACKWARD" },
+      "expected": { "valid": false }
+    }
+  ]
+}

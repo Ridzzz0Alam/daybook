@@ -1,0 +1,71 @@
+{
+  "description": "The first date on or after the chosen one that fits the rule. The rule then starts there, so its interval is counted from that date.",
+  "contractsVersion": "0.3.0",
+  "cases": [
+    {
+      "name": "daily-always-fits",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=3", "date": "2027-03-03" },
+      "expected": { "startDate": "2027-03-03" }
+    },
+    {
+      "name": "weekly-already-fits",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO,WE", "date": "2027-03-03" },
+      "expected": { "startDate": "2027-03-03" }
+    },
+    {
+      "name": "weekly-moves-to-next-monday",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO", "date": "2027-03-03" },
+      "expected": { "startDate": "2027-03-08" }
+    },
+    {
+      "name": "every-2-weeks-does-not-pass-over-a-week",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", "date": "2027-03-03" },
+      "expected": { "startDate": "2027-03-08" }
+    },
+    {
+      "name": "weekly-without-days-always-fits",
+      "input": { "rrule": "FREQ=WEEKLY", "date": "2027-03-03" },
+      "expected": { "startDate": "2027-03-03" }
+    },
+    {
+      "name": "monthly-day-later-this-month",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=15", "date": "2027-03-03" },
+      "expected": { "startDate": "2027-03-15" }
+    },
+    {
+      "name": "monthly-day-next-month",
+      "input": { "rrule": "FREQ=MONTHLY;INTERVAL=6;BYMONTHDAY=1", "date": "2027-03-03" },
+      "expected": { "startDate": "2027-04-01" }
+    },
+    {
+      "name": "monthly-31-passes-over-april",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=31", "date": "2027-04-01" },
+      "expected": { "startDate": "2027-05-31" }
+    },
+    {
+      "name": "monthly-last-day",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "date": "2027-02-10" },
+      "expected": { "startDate": "2027-02-28" }
+    },
+    {
+      "name": "monthly-last-friday-has-passed",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=-1FR", "date": "2027-03-27" },
+      "expected": { "startDate": "2027-04-30" }
+    },
+    {
+      "name": "monthly-last-working-day",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1", "date": "2027-01-30" },
+      "expected": { "startDate": "2027-02-26" }
+    },
+    {
+      "name": "yearly-last-day-of-february",
+      "input": { "rrule": "FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=-1", "date": "2027-03-01" },
+      "expected": { "startDate": "2028-02-29" }
+    },
+    {
+      "name": "none-before-2100",
+      "input": { "rrule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1", "date": "2099-03-01" },
+      "expected": { "startDate": null }
+    }
+  ]
+}

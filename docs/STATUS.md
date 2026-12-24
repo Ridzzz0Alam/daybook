@@ -4,10 +4,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 2, Core tasks (Phases 0 and 1 done).
-- **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`). In parallel, Phase 3: the approved spec (`docs/004-time-spec`), 004-T1
-  (`feat/004-t1-dates`) and 004-T7 (`feat/004-t7-rule-engine`), reviewed and waiting for their merge in this order.
+- **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
+- **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
+- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T2 (Claude Code) and 004-T0 part A (Gemini Neon, due before 004-T3).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +33,22 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, spec 004 with tasks 004-T1 and 004-T7, approved for merge
+- One branch, `feat/004-t7-rule-engine`, brings all three into `main`: T7 was built on T1, and T1 on the spec. One CI run then covers them.
+- Done: the Phase 3 spec, plan, tasks and ADRs 0013 to 0015; dates and time zones in `src/lib/dates` (T1); the rule engine in
+  `src/modules/recurrence/domain` (T7). No screen or database change yet.
+- Gemini Neon approved the plan, tasks and ADRs, T1 (`ee02e9b..ee16686`) and T7 (`ee16686..4cd542a`). It found the missing 0.3.0 entry in
+  `contracts/CHANGELOG.md`: added in `9f2eebf`, no new review needed.
+- The human approved the spec, plan and ADRs, and for `contracts/` (rule 4) version 0.2.0, correcting a published case when a country changes its clocks, and
+  four choices in 0.3.0: day 31 leaves out shorter months and "last day" is a rule of its own; a rule starts on the next date that fits;
+  nothing repeats after 2099-12-31; one strict spelling of a rule.
+- Tests added: shared cases for time zones and repeat rules, property tests, and random rules compared with `rrule-temporal`.
+- New dependencies: `temporal-polyfill` (ADR 0013); for tests only `fast-check` and `rrule-temporal` (ADR 0014).
+- For later tasks: T10 and T11 must write "every month on the 31st" with `monthDayOf` and `yearDayOf`, or shorter months are left out. T8 must move a
+  start that does not fit with `firstFittingDate`. Zones from outside are checked with `isValidTimeZone` before `src/lib/dates` gets them.
+- Next step: CI on this branch, then the merge. Then T2.
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 003-T11b, approved for merge
 - Done: 119 browser test runs instead of 134. The human approved the list: 12 tests run at one size only, and 3 that other tests cover are gone. CI

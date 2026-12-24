@@ -4,4 +4,10 @@ Newest first. Every change to `contracts/` gets an entry.
 
 ## Unreleased (0.x, drafts)
 
+- 2026-12-24, 0.3.0: real shared cases for repeat rules in `test-vectors/recurrence/`: dates of all-day and timed rules, the next date after a
+  completion, the first date that fits, refused rules and the canonical text. Day 31 leaves out shorter months, and the last day is a rule
+  of its own; a rule starts on the next date that fits, whatever its interval; nothing repeats after 31 December 2099; rule text has one strict
+  spelling. The example cases did not change.
+- 2026-12-24, 0.2.0: real shared cases for time zones in `test-vectors/timezones/`: local time to UTC and back, the start and end of days, and
+  which date it is now. The policy for skipped and repeated times and the example cases did not change.
 - 2026-12-17: created outlines for the API, sync protocol, native auth and test-vector format.

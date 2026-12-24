@@ -1,0 +1,116 @@
+{
+  "description": "The moments of a timed rule. from and to are dates given by the rule, both included, not moments.",
+  "contractsVersion": "0.3.0",
+  "cases": [
+    {
+      "name": "daily-0230-budapest-gap-moves-that-day-only",
+      "input": { "rrule": "FREQ=DAILY", "dtstartLocal": "2027-03-27T02:30:00", "tz": "Europe/Budapest", "from": "2027-03-27", "to": "2027-03-29" },
+      "expected": { "occurrencesUtc": ["2027-03-27T01:30:00Z", "2027-03-28T01:30:00Z", "2027-03-29T00:30:00Z"] }
+    },
+    {
+      "name": "daily-0230-budapest-overlap-takes-the-first",
+      "input": { "rrule": "FREQ=DAILY", "dtstartLocal": "2027-10-30T02:30:00", "tz": "Europe/Budapest", "from": "2027-10-30", "to": "2027-11-01" },
+      "expected": { "occurrencesUtc": ["2027-10-30T00:30:00Z", "2027-10-31T00:30:00Z", "2027-11-01T01:30:00Z"] }
+    },
+    {
+      "name": "daily-0130-new-york-overlap-takes-the-first",
+      "input": { "rrule": "FREQ=DAILY", "dtstartLocal": "2027-11-06T01:30:00", "tz": "America/New_York", "from": "2027-11-06", "to": "2027-11-08" },
+      "expected": { "occurrencesUtc": ["2027-11-06T05:30:00Z", "2027-11-07T05:30:00Z", "2027-11-08T06:30:00Z"] }
+    },
+    {
+      "name": "daily-midnight-santiago-gap",
+      "input": { "rrule": "FREQ=DAILY", "dtstartLocal": "2027-09-04T00:00:00", "tz": "America/Santiago", "from": "2027-09-04", "to": "2027-09-06" },
+      "expected": { "occurrencesUtc": ["2027-09-04T04:00:00Z", "2027-09-05T04:00:00Z", "2027-09-06T03:00:00Z"] }
+    },
+    {
+      "name": "daily-0215-lord-howe-gap-of-30-minutes",
+      "input": { "rrule": "FREQ=DAILY", "dtstartLocal": "2027-10-02T02:15:00", "tz": "Australia/Lord_Howe", "from": "2027-10-02", "to": "2027-10-04" },
+      "expected": { "occurrencesUtc": ["2027-10-01T15:45:00Z", "2027-10-02T15:45:00Z", "2027-10-03T15:15:00Z"] }
+    },
+    {
+      "name": "daily-count-counts-the-moved-occurrence",
+      "input": { "rrule": "FREQ=DAILY;COUNT=2", "dtstartLocal": "2027-03-27T02:30:00", "tz": "Europe/Budapest", "from": "2027-03-27", "to": "2027-04-30" },
+      "expected": { "occurrencesUtc": ["2027-03-27T01:30:00Z", "2027-03-28T01:30:00Z"] }
+    },
+    {
+      "name": "daily-until-is-a-local-date",
+      "input": { "rrule": "FREQ=DAILY;UNTIL=20270317", "dtstartLocal": "2027-03-15T23:30:00", "tz": "America/New_York", "from": "2027-03-15", "to": "2027-03-31" },
+      "expected": { "occurrencesUtc": ["2027-03-16T03:30:00Z", "2027-03-17T03:30:00Z", "2027-03-18T03:30:00Z"] }
+    },
+    {
+      "name": "weekly-monday-0900-budapest-to-winter-time",
+      "input": { "rrule": "FREQ=WEEKLY", "dtstartLocal": "2027-10-25T09:00:00", "tz": "Europe/Budapest", "from": "2027-10-25", "to": "2027-11-01" },
+      "expected": { "occurrencesUtc": ["2027-10-25T07:00:00Z", "2027-11-01T08:00:00Z"] }
+    },
+    {
+      "name": "weekly-sunday-0230-new-york-gap",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=SU", "dtstartLocal": "2027-03-07T02:30:00", "tz": "America/New_York", "from": "2027-03-07", "to": "2027-03-21" },
+      "expected": { "occurrencesUtc": ["2027-03-07T07:30:00Z", "2027-03-14T07:30:00Z", "2027-03-21T06:30:00Z"] }
+    },
+    {
+      "name": "weekly-years-after-the-start",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO", "dtstartLocal": "2010-01-04T09:00:00", "tz": "Europe/Budapest", "from": "2027-03-22", "to": "2027-03-31" },
+      "expected": { "occurrencesUtc": ["2027-03-22T08:00:00Z", "2027-03-29T07:00:00Z"] }
+    },
+    {
+      "name": "every-2-weeks-week-start-sunday-budapest",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR,SA,SU;WKST=SU", "dtstartLocal": "2027-03-19T18:00:00", "tz": "Europe/Budapest", "from": "2027-03-19", "to": "2027-04-04" },
+      "expected": { "occurrencesUtc": ["2027-03-19T17:00:00Z", "2027-03-20T17:00:00Z", "2027-03-28T16:00:00Z", "2027-04-02T16:00:00Z", "2027-04-03T16:00:00Z"] }
+    },
+    {
+      "name": "every-2-weeks-week-start-saturday-budapest",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR,SA,SU;WKST=SA", "dtstartLocal": "2027-03-19T18:00:00", "tz": "Europe/Budapest", "from": "2027-03-19", "to": "2027-04-04" },
+      "expected": { "occurrencesUtc": ["2027-03-19T17:00:00Z", "2027-03-27T17:00:00Z", "2027-03-28T16:00:00Z", "2027-04-02T16:00:00Z"] }
+    },
+    {
+      "name": "monthly-on-the-day-of-the-start-budapest",
+      "input": { "rrule": "FREQ=MONTHLY", "dtstartLocal": "2027-02-28T02:30:00", "tz": "Europe/Budapest", "from": "2027-02-28", "to": "2027-04-30" },
+      "expected": { "occurrencesUtc": ["2027-02-28T01:30:00Z", "2027-03-28T01:30:00Z", "2027-04-28T00:30:00Z"] }
+    },
+    {
+      "name": "monthly-1st-auckland-is-the-day-before-in-utc",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=1", "dtstartLocal": "2027-03-01T08:00:00", "tz": "Pacific/Auckland", "from": "2027-03-01", "to": "2027-05-31" },
+      "expected": { "occurrencesUtc": ["2027-02-28T19:00:00Z", "2027-03-31T19:00:00Z", "2027-04-30T20:00:00Z"] }
+    },
+    {
+      "name": "monthly-last-day-budapest",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "dtstartLocal": "2027-01-31T17:00:00", "tz": "Europe/Budapest", "from": "2027-01-31", "to": "2027-03-31" },
+      "expected": { "occurrencesUtc": ["2027-01-31T16:00:00Z", "2027-02-28T16:00:00Z", "2027-03-31T15:00:00Z"] }
+    },
+    {
+      "name": "monthly-29th-or-last-day-budapest",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29;BYSETPOS=-1", "dtstartLocal": "2027-01-29T17:00:00", "tz": "Europe/Budapest", "from": "2027-01-29", "to": "2027-03-31" },
+      "expected": { "occurrencesUtc": ["2027-01-29T16:00:00Z", "2027-02-28T16:00:00Z", "2027-03-29T15:00:00Z"] }
+    },
+    {
+      "name": "monthly-30th-or-last-day-budapest",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1", "dtstartLocal": "2028-01-30T17:00:00", "tz": "Europe/Budapest", "from": "2028-01-30", "to": "2028-03-31" },
+      "expected": { "occurrencesUtc": ["2028-01-30T16:00:00Z", "2028-02-29T16:00:00Z", "2028-03-30T15:00:00Z"] }
+    },
+    {
+      "name": "monthly-second-tuesday-new-york",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=2TU", "dtstartLocal": "2027-02-09T09:00:00", "tz": "America/New_York", "from": "2027-02-09", "to": "2027-04-30" },
+      "expected": { "occurrencesUtc": ["2027-02-09T14:00:00Z", "2027-03-09T14:00:00Z", "2027-04-13T13:00:00Z"] }
+    },
+    {
+      "name": "monthly-last-friday-budapest",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=-1FR", "dtstartLocal": "2027-03-26T16:00:00", "tz": "Europe/Budapest", "from": "2027-03-26", "to": "2027-04-30" },
+      "expected": { "occurrencesUtc": ["2027-03-26T15:00:00Z", "2027-04-30T14:00:00Z"] }
+    },
+    {
+      "name": "monthly-last-working-day-budapest",
+      "input": { "rrule": "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1", "dtstartLocal": "2027-10-29T12:00:00", "tz": "Europe/Budapest", "from": "2027-10-29", "to": "2027-12-31" },
+      "expected": { "occurrencesUtc": ["2027-10-29T10:00:00Z", "2027-11-30T11:00:00Z", "2027-12-31T11:00:00Z"] }
+    },
+    {
+      "name": "yearly-kolkata-without-daylight-saving",
+      "input": { "rrule": "FREQ=YEARLY", "dtstartLocal": "2027-03-05T09:00:00", "tz": "Asia/Kolkata", "from": "2027-03-05", "to": "2028-12-31" },
+      "expected": { "occurrencesUtc": ["2027-03-05T03:30:00Z", "2028-03-05T03:30:00Z"] }
+    },
+    {
+      "name": "yearly-last-day-of-february-budapest",
+      "input": { "rrule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1", "dtstartLocal": "2027-02-28T09:00:00", "tz": "Europe/Budapest", "from": "2027-02-28", "to": "2028-12-31" },
+      "expected": { "occurrencesUtc": ["2027-02-28T08:00:00Z", "2028-02-29T08:00:00Z"] }
+    }
+  ]
+}
