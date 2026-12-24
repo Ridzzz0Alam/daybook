@@ -1,11 +1,12 @@
 import { z } from "zod";
+import type { TaskDates } from "./schedule";
 import { isNotes, isTitle } from "./text-rules";
 
 /** 0 none, 1 low, 2 medium, 3 high. */
 export type Priority = 0 | 1 | 2 | 3;
 
-/** A task or subtask as pages show it. Notes can be long, so only `TaskDetail` has them. */
-export type Task = {
+/** A task or subtask as pages show it. Notes can be long, so only `TaskDetail` has them. Subtasks have no dates. */
+export type Task = TaskDates & {
   id: string;
   listId: string;
   /** The task this is a subtask of, or `null`. */

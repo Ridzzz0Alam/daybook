@@ -14,16 +14,21 @@ import {
   updateTask,
   updateTaskList,
 } from "../db/queries";
+import { dateFields, refuseWrongDates } from "../domain/schedule";
 import { notesSchema, prioritySchema, type Task, titleSchema } from "../domain/tasks";
+import { withLockedTask } from "./locked-task";
 
 const columnSchema = z.uuidv7().nullable();
-const createSchema = z.object({
-  id: z.uuidv7(),
-  listId: z.uuidv7(),
-  title: titleSchema,
-  columnId: columnSchema.default(null),
-  place: z.enum(["start", "end"]).default("start"),
-});
+const createSchema = z
+  .object({
+    id: z.uuidv7(),
+    listId: z.uuidv7(),
+    title: titleSchema,
+    columnId: columnSchema.default(null),
+    place: z.enum(["start", "end"]).default("start"),
+    ...dateFields,
+  })
+  .superRefine(refuseWrongDates);
 const createSubtaskSchema = z.object({ id: z.uuidv7(), parentId: z.uuidv7(), title: titleSchema });
 const editSchema = z
   .object({
@@ -39,42 +44,18 @@ const moveSchema = z
   .refine(({ target, columnId }) => target !== undefined || columnId !== undefined);
 const moveToListSchema = z.object({ id: z.uuidv7(), listId: z.uuidv7() });
 
-/**
- * Runs `work` in a transaction that has locked the task's list, and `alsoLock`. Which list that is, is only certain
- * under its lock. If the task moved to another list in between, this starts again: locking one more list now could be
- * out of id order, and so could deadlock.
- */
-async function withLockedTask<Data extends object>(
-  userId: string,
-  taskId: string,
-  work: (tx: Db, task: Task) => Promise<ServiceResult<Data>>,
-  alsoLock: string[] = [],
-): Promise<ServiceResult<Data>> {
-  const db = getDb();
-  for (;;) {
-    const seen = await findTask(db, userId, taskId);
-    if (!seen) return notFound;
-    const result = await db.transaction(async (tx) => {
-      const locked = await lockLists(tx, userId, [seen.listId, ...alsoLock]);
-      const task = await findTask(tx, userId, taskId);
-      if (task && task.listId !== seen.listId) return "moved";
-      return locked && task ? work(tx, task) : notFound;
-    });
-    if (result !== "moved") return result;
-  }
-}
-
-/** Adds a task at the top of a list or, as a board does, at its end and in a column. The id comes from the client, so sending the same request twice adds one task. */
+/** Adds a task, with or without dates, at the top of a list or, as a board does, at its end and in a column. The id comes from the client, so sending the same request twice adds one task. */
 export async function createTask(userId: string, input: unknown): Promise<ServiceResult<{ task: Task }>> {
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  const { id, listId, title, columnId, place } = parsed.data;
+  const { place, ...task } = parsed.data;
+  const { listId, columnId } = task;
 
   return getDb().transaction(async (tx) => {
     if (!(await lockLists(tx, userId, [listId]))) return notFound;
     if (columnId && !(await hasColumn(tx, userId, listId, columnId))) return notFound;
     const position = await findTaskPosition(tx, userId, { listId, parentId: null }, { place });
-    return position ? addTask(tx, userId, { id, listId, parentId: null, columnId, title, position }) : notFound;
+    return position ? addTask(tx, userId, { ...task, parentId: null, position }) : notFound;
   });
 }
 

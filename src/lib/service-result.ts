@@ -12,6 +12,11 @@ export type ServiceResult<Data extends object = object> = ({ ok: true } & Data) 
 
 export const notFound: ServiceFailure = { ok: false, error: "not_found" };
 
+/** Something changed since, so an "Undo" no longer applies. Only for the functions that name it. */
+export type OutOfDate = { ok: false; error: "out_of_date" };
+
+export const outOfDate: OutOfDate = { ok: false, error: "out_of_date" };
+
 export function invalidInput(error: z.ZodError): ServiceFailure {
   const fields = new Set(error.issues.map((issue) => String(issue.path[0] ?? "input")));
   return { ok: false, error: "invalid", fields: [...fields] };

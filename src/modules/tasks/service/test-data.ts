@@ -4,6 +4,7 @@ import { lists } from "@/modules/lists/db/schema";
 import { createTestUsers, deleteTestUsers } from "@/test/auth";
 import { createTestDb } from "@/test/test-database";
 import { tags } from "@/modules/tags/db/schema";
+import { scheduleUndos } from "../db/schedule-schema";
 import { tasks, taskTags } from "../db/schema";
 
 /** What the integration tests of this module share. It writes straight to the tables, without the service under test. */
@@ -53,6 +54,8 @@ export async function seedTag(userId: string, name: string, ...taskIds: string[]
 
 export const taskTagsOf = (userId: string) =>
   db.select().from(taskTags).where(eq(taskTags.userId, userId)).orderBy(asc(taskTags.taskId), asc(taskTags.tagId));
+
+export const undosOf = (userId: string) => db.select().from(scheduleUndos).where(eq(scheduleUndos.userId, userId));
 
 /** Every task row of a user, those in the trash too, in order of id. */
 export const rowsOf = (userId: string) =>

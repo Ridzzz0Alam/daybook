@@ -5,6 +5,7 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import { lists } from "@/modules/lists/db/schema";
 import { describeIsolation } from "@/test/tenancy";
 import { tasks } from "../db/schema";
+import { NO_DATES } from "../domain/schedule";
 import * as tasksService from "./tasks";
 import { db, deleteUsers, invalid, missing, newUser, orderOf, rowsOf, seedList, seedTasks } from "./test-data";
 
@@ -49,6 +50,7 @@ describe("createTask", () => {
         priority: 0,
         position: expect.any(String),
         completedAt: null,
+        ...NO_DATES,
         tagIds: [],
       },
     });
