@@ -7,18 +7,20 @@ import { currentMinute } from "../dates/clock";
 import { fetchCalendar, fetchOverdue } from "../tasks/api";
 import { receiveCalendar } from "../tasks/receive";
 import { useTasks } from "../tasks/tasks-provider";
+import type { CalendarViewName } from "./address";
 
 /**
  * Reads the tasks of these days, and with them what is overdue unless the days are all after today. It reads again when
  * the days change, when `today` or `version` does (the server refreshed the page), and on `again`. The tasks go to the task
- * store, where changes to them show at once, so this only says for which days that store has all of them.
+ * store, where changes to them show at once, so this only says for which days that store has all of them. `view` is the one
+ * that shows the days.
  */
-export function useCalendar({ from, to }: DayRange, today: LocalDate, version: string) {
+export function useCalendar({ from, to }: DayRange, view: CalendarViewName, today: LocalDate, version: string) {
   const { store } = useTasks();
-  const [loaded, setLoaded] = useState<DayRange | null>(null);
+  const [loaded, setLoaded] = useState<{ range: DayRange; view: CalendarViewName } | null>(null);
   const [done, setDone] = useState<{ key: string; isRead: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const key = [from, to, today, version, attempt].join(" ");
+  const key = [view, from, to, today, version, attempt].join(" ");
   const hasOverdue = from <= today;
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function useCalendar({ from, to }: DayRange, today: LocalDate, version: s
       .then(
         () => {
           if (signal.aborted) return;
-          setLoaded(range);
+          setLoaded({ range, view });
           setDone({ key, isRead: true });
         },
         () => {
@@ -48,16 +50,16 @@ export function useCalendar({ from, to }: DayRange, today: LocalDate, version: s
         },
       );
     return () => controller.abort();
-  }, [store, from, to, hasOverdue, key]);
+  }, [store, from, to, view, hasOverdue, key]);
 
-  const isLoaded = loaded !== null && loaded.from <= from && loaded.to >= to;
+  const isLoaded = loaded !== null && loaded.range.from <= from && loaded.range.to >= to;
   const status = done?.key !== key ? "loading" : done.isRead ? "ready" : "failed";
   return {
     status: status as "loading" | "ready" | "failed",
-    /** The days to show: those asked for or, until they are there, the ones from before. `null` until the first are there. */
-    shown: isLoaded ? { from, to } : loaded,
-    /** It has the beginning of what was asked for, and the rest is on its way or failed. */
-    isExtending: !isLoaded && loaded?.from === from,
+    /** Whether the store has every task of these days. */
+    isLoaded,
+    /** The days that were read last, and the view that asked for them. */
+    loaded,
     again: () => setAttempt((count) => count + 1),
   };
 }

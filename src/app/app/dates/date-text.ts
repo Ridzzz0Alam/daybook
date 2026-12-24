@@ -53,6 +53,13 @@ function dayText(date: LocalDate, today: LocalDate, locale: string): string {
 export const timeText = (at: Date, { timeZone, locale }: DateContext): string =>
   formatIn(locale, { timeStyle: "short", timeZone }).format(at);
 
+/** "02:00 GMT+1", for a time that happens twice on one day. */
+export function timeWithOffset(at: Date, context: DateContext): string {
+  const { timeZone, locale } = context;
+  const parts = formatIn(locale, { timeZoneName: "shortOffset", timeZone }).formatToParts(at);
+  return `${timeText(at, context)} ${parts.find(({ type }) => type === "timeZoneName")?.value ?? ""}`.trim();
+}
+
 type Point = { date: LocalDate; text: string };
 
 function pointOf(date: LocalDate | null, at: Date | null, context: DateContext): Point | null {
@@ -89,6 +96,10 @@ export function dueText(task: TaskDates & { completedAt: Date | null }, context:
   if (isOverdue(task, context)) return { text: `Overdue · ${due.text}`, look: "overdue" };
   return { text: due.text, look: due.date === todayIn(context.now, context.timeZone) ? "today" : "plain" };
 }
+
+/** When something is due, without saying whether that has passed. */
+export const plainDueText = (dates: TaskDates, context: DateContext): string | null =>
+  pointOf(dates.dueDate, dates.dueAt, context)?.text ?? null;
 
 export const startText = (task: TaskDates, context: DateContext): string | null =>
   pointOf(task.startDate, task.startAt, context)?.text ?? null;

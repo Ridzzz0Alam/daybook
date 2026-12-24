@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T5 (`feat/004-t5-month-and-day`), both Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), 004-T10
+  (`feat/004-t10-repeats-on-screen`) and 004-T12 (`feat/004-t12-week`), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -33,6 +34,32 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T5, approved for merge
+- Reviewed by Claude Code and DeepSeek v4.1 Flash, nothing for rule 4. T5 ticked. The human asked to go on with the merge.
+- CI passed on `94b438a` (run `51652839431`). After that only `main` came in, with documents.
+- Tests added: none (docs only).
+- Next step: 004-T10 and 004-T12, at the same time.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T5, ready for merge
+- Done: Month and Day in the calendar with the view switcher, and adding a task from all three views, also with a typed date. Days of 23 and 25 hours and days
+  without a midnight are placed by the minutes that really pass (`calendar/day-hours.ts`, pure functions that T12 can use for the week).
+- For the human (rule 4): nothing. No query, schema, dependency or contract changed.
+- Shared code that changed: `tasks/title-field.tsx` (from quick add), `dates/month-table.tsx` (from the date picker), `shell/segmented.tsx` (from the board),
+  `shell/use-media.ts`, `ListSelect`. They should behave as before; their e2e tests pass.
+- Different from `ui.md`: keys in the month replace the history entry instead of making new ones, so Back does not go through every day. A new month is there at
+  once, without its tasks until they are loaded. Changing to another view shows its skeleton, not the old view. An overdue task in the wide month shows no time.
+- First review (Claude Code): a failed save in the list of a day was only said behind that list. Fixed, with an e2e test.
+- Second review (DeepSeek v4.1 Flash instead of Gemini Neon, a trial that the human agreed to): five findings. Fixed: the list of a day stayed open on Back; a
+  month that was loading showed only some of its tasks; two equal history entries within 150 ms. Not right: a lost "Selected …" message (an e2e test now covers
+  it). Left: the skeleton when the view changes.
+- Tests added: `day-hours.test.ts`, `month-slots.test.ts`, more for the address and the texts, `e2e/calendar-views.spec.ts`.
+- Test fix: the text of an empty list is twice in the page for about 0.1 s while it loads, once hidden. This is so on `main` too. Three e2e files now look in
+  `main` only.
+- Found, for later: a task that becomes due while the agenda shows an earlier period is not under "Overdue" until the page is read again (T4).
+- Next step: CI, the merge, then 004-T10.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T0, part D approved
 - Done: part D of `ui.md`: week, three days, dragging, timeline (T12 to T14). Written by Claude Code, approved by the human with its 8 choices. T0 is done.

@@ -1,10 +1,12 @@
 import { daysBetween, type LocalDate } from "@/lib/dates/local-date";
 import { todayIn } from "@/lib/dates/zoned";
-import { type DayRange, daysOf } from "@/modules/tasks/domain/calendar";
+import { type DayRange, daysOf, isOverdue } from "@/modules/tasks/domain/calendar";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
-import { type DateContext, dayName, formatDate, timeText, weekdayText } from "../dates/date-text";
+import { type DateContext, dayName, formatDate, timeText, timeWithOffset, weekdayText } from "../dates/date-text";
 import { PRIORITY_NAMES } from "../tasks/task-parts";
 import type { StoredTask } from "../tasks/task-state";
+import type { CalendarViewName } from "./address";
+import type { Hour } from "./day-hours";
 
 /** `spoken` is for a screen reader. */
 type Text = { text: string; spoken: string };
@@ -29,17 +31,61 @@ export function rangeText(range: DayRange, { now, timeZone, locale }: DateContex
 export const fullRangeText = (range: DayRange, { locale }: DateContext): string =>
   endsOf(range, "long", true, locale).join(" to ");
 
-/** "Today · Thu 4 Mar". The number of tasks is only in `spoken`, because it looks different. */
-export function dayHeading(day: LocalDate, count: number, context: DateContext): Text {
+/** "Thursday 4 March 2027" */
+export const fullDate = (day: LocalDate, { locale }: DateContext): string =>
+  formatDate(day, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+/** The number of a day in a month, with the month where the next one begins. */
+export const dayNumber = (day: LocalDate, isOutside: boolean, { locale }: DateContext): string =>
+  isOutside && day.endsWith("-01")
+    ? formatDate(day, locale, { day: "numeric", month: "short" })
+    : String(Number(day.slice(8)));
+
+export const taskCount = (count: number): string => `${count || "no"} ${count === 1 ? "task" : "tasks"}`;
+
+/**
+ * "Today · Thu 4 Mar". The number of tasks is only in `spoken`, because it looks different,
+ * and is left out while it is not known.
+ */
+export function dayHeading(day: LocalDate, count: number | null, context: DateContext): Text {
   const name = dayName(day, todayIn(context.now, context.timeZone));
   const date = weekdayText({ ...NO_DATES, dueDate: day }, context);
-  const fullDate = formatDate(day, context.locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const tasks = `${count} ${count === 1 ? "task" : "tasks"}`;
   return {
     text: name ? `${name} · ${date}` : date,
-    spoken: [name, fullDate, tasks].filter(Boolean).join(", "),
+    spoken: [name, fullDate(day, context), count !== null && taskCount(count)].filter(Boolean).join(", "),
   };
 }
+
+const VIEW_NAMES: Record<CalendarViewName, string> = { agenda: "Agenda", month: "Month", day: "Day" };
+
+export type RangeTitle = Text & {
+  /** For narrow screens. */
+  short: string;
+};
+
+/** The heading of a view. `day` is any day of the month, and `range` the days of the agenda. */
+export function rangeTitle(view: CalendarViewName, day: LocalDate, range: DayRange, context: DateContext): RangeTitle {
+  const { locale } = context;
+  if (view === "agenda") {
+    const text = rangeText(range, context);
+    return { text, short: text, spoken: fullRangeText(range, context) };
+  }
+  if (view === "month") {
+    const text = formatDate(day, locale, { month: "long", year: "numeric" });
+    return { text, short: text, spoken: text };
+  }
+  const withWeekday = (weekday: "long" | "short") =>
+    formatDate(day, locale, { weekday, day: "numeric", month: "short", year: "numeric" });
+  return { text: withWeekday("long"), short: withWeekday("short"), spoken: fullDate(day, context) };
+}
+
+/** What a screen reader hears when the range changes, and with it the view if that is another one. */
+export const announcement = (view: CalendarViewName, { spoken }: RangeTitle, isOtherView: boolean): string =>
+  `${isOtherView ? `${VIEW_NAMES[view]} view, ` : ""}${spoken}.`;
+
+/** What the clocks show when an hour begins, with the offset if they show that twice on this day. */
+export const hourText = ({ at, isRepeated }: Hour, context: DateContext): string =>
+  isRepeated ? timeWithOffset(at, context) : timeText(at, context);
 
 /** When a task is on one of its days: "All day", "17:00", "14:00–15:00", or where a longer one goes on. */
 export function timeOnDay(task: TaskDates, day: LocalDate, context: DateContext): Text {
@@ -73,3 +119,14 @@ export const describeTask = (when: string, { completedAt, priority }: StoredTask
   ]
     .filter(Boolean)
     .join(", ");
+
+/** What a day shows of the time of a task, and what a screen reader hears after its title. */
+export function taskOnDay(task: StoredTask, day: LocalDate, listName: string | undefined, context: DateContext) {
+  const { text, spoken } = timeOnDay(task, day, context);
+  const isLate = isOverdue(task, context);
+  return {
+    time: isLate ? `Overdue · ${text}` : text,
+    isLate,
+    description: describeTask(isLate ? `Overdue, ${spoken}` : spoken, task, listName),
+  };
+}

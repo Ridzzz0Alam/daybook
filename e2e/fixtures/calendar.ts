@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
 import { createDb } from "@/lib/db/client";
 import { parseEnv } from "@/lib/env";
@@ -39,12 +39,30 @@ export async function seedCalendar(userId: string, { inbox = {}, work = {} }: Re
 }
 
 export const rangeHeading = (page: Page) => page.getByRole("heading", { level: 1 });
-export const navigation = (page: Page, name: "Previous period" | "Today" | "Next period") =>
+export const navigation = (page: Page, name: "Today" | `${"Previous" | "Next"} ${"period" | "month" | "day"}`) =>
   page.getByRole("group", { name: "Date navigation" }).getByRole("button", { name, exact: true });
+export const viewButton = (page: Page, name: "Agenda" | "Month" | "Day") =>
+  page.getByRole("group", { name: "Calendar view" }).getByRole("button", { name, exact: true });
+/** The button in the bar above every view. */
+export const addButton = (page: Page) => page.getByRole("button", { name: "Add task", exact: true });
+export const addDialog = (page: Page) => page.getByRole("dialog", { name: "Add task", exact: true });
+
+/** A day in the month, such as "4 March 2027". */
+export const dayInMonth = (page: Page, date: string) =>
+  page.getByRole("grid").getByRole("button", { name: new RegExp(`^\\w+,? ${date}\\b`) });
+/** The task in the hours of a day, with its title. */
+export const block = (page: Page, title: string) =>
+  page.getByRole("list", { name: "Tasks with a time" }).getByRole("listitem").filter({ hasText: title });
+/** Where something is in the hours, in minutes from the first moment of the day. */
+export async function minuteAt(page: Page, thing: Locator): Promise<number> {
+  const [box, hours] = await Promise.all([thing.boundingBox(), page.getByRole("group", { name: "Add at a time" }).getByRole("button").first().boundingBox()]);
+  if (!box || !hours) throw new Error("It is not on the page");
+  return Math.round(box.y - hours.y);
+}
 
 /** One part of the agenda by its heading, such as /^Today/ or "Overdue (2)". */
 export const section = (page: Page, name: string | RegExp) => page.getByRole("region", { name });
-export const sections = (page: Page) => page.locator("main section > h2");
+export const sections = (page: Page) => page.locator("main section h2");
 export const titlesIn = (page: Page, name: string | RegExp) => section(page, name).locator("li > button:first-of-type > span:first-child");
 
 export async function openCalendar(page: Page, query = "") {

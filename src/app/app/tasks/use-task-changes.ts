@@ -77,10 +77,15 @@ export function useTaskChanges(scope: string) {
   return {
     /**
      * At the top of the list or, with `columnId`, at the end of a column of its board. `date` is what was recognised in
-     * `text`, which can be put back afterwards.
+     * `text`, which can be put back afterwards. Without it, the task gets `dates`, if there are any.
      */
-    addTask(listId: string, text: string, date: TypedDate | null, columnId?: string | null) {
-      const task = { id: uuidv7(), title: date?.title ?? text, ...date?.dates };
+    addTask(
+      listId: string,
+      text: string,
+      date: TypedDate | null,
+      { columnId, dates }: { columnId?: string | null; dates?: TaskDates } = {},
+    ) {
+      const task = { id: uuidv7(), title: date?.title ?? text, ...(date?.dates ?? dates) };
       const place = columnId === undefined ? {} : { columnId, place: "end" as const };
       const typed = date ? { changeId: uuidv7(), title: text } : undefined;
       add(

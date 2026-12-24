@@ -1,4 +1,16 @@
-import { navigation, openCalendar, rangeHeading, section, sections, seedCalendar, timed, titlesIn } from "./fixtures/calendar";
+import {
+  addButton,
+  dayInMonth,
+  navigation,
+  openCalendar,
+  rangeHeading,
+  section,
+  sections,
+  seedCalendar,
+  timed,
+  titlesIn,
+  viewButton,
+} from "./fixtures/calendar";
 import { expect as baseExpect, test } from "./fixtures/auth";
 import { BROWSER, chooseChangeDate, openInboxAt, picker, pickerButton, pickerField, savePicker } from "./fixtures/dates";
 import { allowSaves, detail, DESKTOP, failSaves, PHONE, SCREENS, waitForSaves } from "./fixtures/tasks";
@@ -136,7 +148,7 @@ test("goes through the periods with the keyboard only, and Back returns", async 
   await expect(rangeHeading(page)).toHaveText("4 Mar – 2 Apr");
 
   // From the bar to the first task, its checkbox before its title.
-  await navigation(page, "Next period").focus();
+  await addButton(page).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("checkbox", { name: "Complete Pay electricity bill" })).toBeFocused();
   await page.keyboard.press("Space");
@@ -219,6 +231,18 @@ test("goes back when a change is not saved", async ({ page, signedInUser }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Could not complete “Prepare slides”." })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Complete Prepare slides" })).not.toBeChecked();
 
+  // In the list of a day, the message is there and not only on the page behind it.
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
+  await viewButton(page, "Month").click();
+  await dayInMonth(page, "4 March 2027").click();
+  const dayTasks = page.getByRole("dialog", { name: /4 March 2027$/ });
+  await dayTasks.getByRole("checkbox", { name: "Complete Prepare slides" }).click();
+  await expect(dayTasks.getByRole("alert").filter({ hasText: "Could not complete “Prepare slides”." })).toBeVisible();
+  await expect(dayTasks.getByRole("checkbox", { name: "Complete Prepare slides" })).not.toBeChecked();
+  await dayTasks.getByRole("button", { name: "Close" }).click();
+  await viewButton(page, "Agenda").click();
+
   await chooseChangeDate(page, "Prepare slides");
   await pickerButton(page, "Tomorrow").click();
   await pickerButton(page, "Save").click();
@@ -245,7 +269,7 @@ test.describe(PHONE.name, () => {
     await page.unroute(/\/api\/web\/calendar/);
     await alert.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByText("No tasks scheduled in this range.")).toBeVisible();
-    await expect(page.getByText("Move to another date.")).toBeVisible();
+    await expect(page.getByText("Add a task for this period, or move to another date.")).toBeVisible();
 
     await page.goto("/app/calendar?date=2099-12-20");
     await expect(rangeHeading(page)).toHaveText("20 Dec – 31 Dec 2099");

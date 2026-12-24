@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { localToInstant } from "@/lib/dates/zoned";
 import { NO_DATES } from "@/modules/tasks/domain/schedule";
-import { type DateContext, dueText, formatDate, preferredLocale, startText, weekdayText } from "./date-text";
+import { type DateContext, dueText, formatDate, plainDueText, preferredLocale, startText, weekdayText } from "./date-text";
 
 const BUDAPEST = "Europe/Budapest";
 const at = (text: string, timeZone = BUDAPEST) => {
@@ -102,6 +102,12 @@ it.each([
   [null, "en-GB"],
 ])("takes the language of %j", (header, locale) => {
   expect(preferredLocale(header)).toBe(locale);
+});
+
+it("says when something is due also when that has passed", () => {
+  expect(plainDueText(allDay("2027-03-03"), noon)).toBe("Yesterday");
+  expect(plainDueText(timed(at("2027-03-04 09:00")), noon)).toBe("Today, 09:00");
+  expect(plainDueText(NO_DATES, noon)).toBeNull();
 });
 
 describe("a date with its weekday", () => {

@@ -200,20 +200,29 @@ refresh both, so a renamed or deleted tag needs no change to the tasks. `use-ope
 in the address, and where the focus goes when a row leaves. `use-task-page.tsx` adds what pages with tasks from many lists share (tags, search and the
 calendar): the menu of a row, the task detail and the dialogs.
 
-The calendar, `/app/calendar`, is in `src/app/app/calendar/`. The address has the view and the first day (`?view=agenda&date=YYYY-MM-DD`); without a date it is today, also
-after midnight. `use-calendar.ts` reads the range and what is overdue from `GET /api/web/calendar` (`?from&to`, or `?state=overdue&now`) into the store and remembers which days
-the store has completely. `agenda.ts` then picks the rows from the store, so a change shows at once. A task that the store has on those days, but the answer has not,
-loses its dates in the store (`receiveCalendar`). The days from before stay on the page until the new ones are there.
+The calendar, `/app/calendar`, is in `src/app/app/calendar/`, with the views agenda, month and day. The address has the view and a date
+(`?view=month&date=YYYY-MM-DD`); without a date it is today, also after midnight. `use-calendar-address.ts` changes it: buttons make a new entry in the
+history, moving from day to day in the month replaces the entry once the moving pauses. `address.ts` works out the days that a view shows.
+`use-calendar.ts` reads them and what is overdue from `GET /api/web/calendar` (`?from&to`, or `?state=overdue&now`) into the store and remembers which days
+the store has completely. Each view then picks its tasks from the store, so a change shows at once. A task that the store has on those days, but the answer has not,
+loses its dates in the store (`receiveCalendar`). In the agenda and the day, the days from before stay on the page until the new ones are there; a new month
+appears at once and gets its tasks when they are loaded, because the focus is on one of its days.
+
+Which day has which task comes from `domain/calendar.ts` for every view. Where a task is drawn is worked out by pure functions: `month-slots.ts` gives a week
+its bars and the number of tasks behind "+N more", and `day-hours.ts` gives a day its hours and each task its minutes and column. A minute is counted from
+the first instant of the day and is one pixel, so days of 23 and 25 hours need no special case. `add-modal.tsx` adds a task from any view.
+
 
 Dates on screen live in `src/app/app/dates/`. The layout starts `loadDates()` (the server's "now", the zone and the week start from the settings, and the
 language from `Accept-Language`) and hands the promise to `DatesProvider`, so the frame does not wait for it. `useDates()` reads it. The HTML and the
 browser's first render use the server's "now"; after that `clock.ts` gives the browser's, with one timer that fires at every full minute while the
 page is visible, and at once when the page or window comes back. So "Today" changes at midnight in the user's zone without a timer for midnight.
 `date-text.ts` has the texts, `draft.ts` what is typed in the date picker and what it means, and `month.ts` the grid and its keys; all three are pure.
+`month-table.tsx` is the table of days with one Tab stop, for the date picker and the calendar.
 `setDates` and `removeDates` in `use-task-changes.ts` go through the store. The picker stays open until its change is saved, so a failure loses no
 text. "Undo" sends the id of the removal. A row shows the date by its own width (a container query), beside the title or below it, in the same height.
 
-"Add a task" in lists and boards (`tasks/quick-add.tsx` with `findsDates`) looks for a date on every change of the text. `typed-date.ts` runs the parser and
+"Add a task" in lists and boards (`tasks/quick-add.tsx` with `findsDates`) and in the calendar share the field in `title-field.tsx`. It looks for a date on every change of the text. `typed-date.ts` runs the parser and
 leaves out the phrases that the user dismissed, which `use-typed-date.ts` keeps until the field is empty. What the field shows is what is saved. The field for subtasks is
 the same component without `findsDates`. In the date picker, `typeDueDate` in `draft.ts` reads the due date with `readDates`: the day is fixed when it is typed,
 and a time goes to the field for the time. `use-paused-status.ts` tells a screen reader about both, once typing pauses.

@@ -1,24 +1,30 @@
 import { addDays, isValidDate, type LocalDate } from "@/lib/dates/local-date";
+import type { WeekStart } from "@/modules/settings/domain/settings";
 import { type DayRange, MAX_DAYS } from "@/modules/tasks/domain/calendar";
-import { FIRST_DAY, LAST_DAY } from "../dates/month";
+import { FIRST_DAY, fullWeeksOf, hasMonthBeside, LAST_DAY, stepMonths } from "../dates/month";
 
 /** The views that the calendar has. The first is the one without a view in the address. */
-const VIEWS = ["agenda"];
+const VIEWS = ["agenda", "month", "day"] as const;
+export type CalendarViewName = (typeof VIEWS)[number];
 
 /** How many days the agenda shows at first, how many "Previous" and "Next" move it, and how many "Load more" adds. */
 export const PERIOD_DAYS = 30;
+
+export type Address = { view: CalendarViewName; date: LocalDate | null };
 
 /**
  * What the address of the calendar says. Without a date, it is about today. `wrong` names what it cannot use, which
  * should be taken out.
  */
-export function readAddress(query: { get: (name: string) => string | null }): { date: LocalDate | null; wrong: string[] } {
-  const view = query.get("view");
+export function readAddress(query: { get: (name: string) => string | null }): Address & { wrong: string[] } {
+  const name = query.get("view");
+  const view = VIEWS.find((known) => known === name);
   const date = query.get("date");
   const isDate = date !== null && isValidDate(date);
   return {
+    view: view ?? VIEWS[0],
     date: isDate ? date : null,
-    wrong: [...(view === null || VIEWS.includes(view) ? [] : ["view"]), ...(date === null || isDate ? [] : ["date"])],
+    wrong: [...(name === null || view ? [] : ["view"]), ...(date === null || isDate ? [] : ["date"])],
   };
 }
 
@@ -27,9 +33,24 @@ export function periodFrom(from: LocalDate, days: number): DayRange {
   return { from, to: to < LAST_DAY ? to : LAST_DAY };
 }
 
-/** Where the period before (-1) or after (1) starts, or `null` if tasks cannot have such a date. */
-export function stepPeriod(from: LocalDate, side: -1 | 1): LocalDate | null {
-  const next = addDays(from, side * PERIOD_DAYS);
+/** The days that a view shows. A month has whole weeks, and `days` is the length of an agenda. */
+export function periodOf(
+  view: CalendarViewName,
+  day: LocalDate,
+  { days, weekStart }: { days: number; weekStart: WeekStart },
+): DayRange {
+  if (view === "agenda") return periodFrom(day, days);
+  if (view === "day") return { from: day, to: day };
+  const shown = fullWeeksOf(day, weekStart)
+    .flat()
+    .filter((date) => date !== null);
+  return { from: shown[0] ?? day, to: shown.at(-1) ?? day };
+}
+
+/** The date that "Previous" (-1) or "Next" (1) goes to, or `null` if tasks cannot have such a date. */
+export function stepFrom(view: CalendarViewName, day: LocalDate, side: -1 | 1): LocalDate | null {
+  if (view === "month") return hasMonthBeside(day, side) ? stepMonths(day, side) : null;
+  const next = addDays(day, side * (view === "agenda" ? PERIOD_DAYS : 1));
   return next < FIRST_DAY || next > LAST_DAY ? null : next;
 }
 
