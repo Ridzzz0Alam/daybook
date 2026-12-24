@@ -35,6 +35,13 @@ function formatIn(locale: string, options: Intl.DateTimeFormatOptions): Intl.Dat
 export const formatDate = (date: LocalDate, locale: string, options: Intl.DateTimeFormatOptions): string =>
   formatIn(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
+/** "1 – 7 Mar 2027": both ends, with what they share only once. */
+export const formatDates = (from: LocalDate, to: LocalDate, locale: string, options: Intl.DateTimeFormatOptions): string =>
+  formatIn(locale, { ...options, timeZone: "UTC" })
+    .formatRange(new Date(`${from}T12:00:00Z`), new Date(`${to}T12:00:00Z`))
+    // Browsers have different kinds of spaces around the dash.
+    .replace(/\s/g, " ");
+
 /** Nothing for a day that has no name of its own. */
 export function dayName(date: LocalDate, today: LocalDate): "Today" | "Tomorrow" | "Yesterday" | null {
   if (date === today) return "Today";

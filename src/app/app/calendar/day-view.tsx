@@ -1,18 +1,19 @@
 "use client";
 
-import { type RefObject, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { LocalDate } from "@/lib/dates/local-date";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { useDates } from "../dates/dates-provider";
 import { focusRing } from "../shell/styles";
+import { ROOMY, useMedia } from "../shell/use-media";
 import type { StoredTask } from "../tasks/task-state";
 import { AddButton } from "./add-button";
-import { fullDate, hourText, taskCount } from "./calendar-text";
+import { fullDate, taskCount } from "./calendar-text";
 import { DayColumn } from "./day-column";
 import { firstMinute, hoursOf, splitDay } from "./day-hours";
 import { DayRows, type TaskActions } from "./day-rows";
-
-const gutter = "w-14 shrink-0 text-xs text-ink-secondary sm:w-16";
+import { useSlotFocus } from "./hour-slots";
+import { gutter, HourLabels, useOpeningHour } from "./hours-parts";
 
 /** One day: what takes all of it on top, and below that its hours, which scroll. */
 export function DayView({
@@ -38,6 +39,8 @@ export function DayView({
   const hours = useMemo(() => hoursOf(day, timeZone), [day, timeZone]);
   const { allDay, timed } = splitDay(tasks, day, timeZone);
   useOpeningHour(scroller, firstMinute(hours, now, timed), `${day} ${scrolls}`);
+  const { root, focusOf } = useSlotFocus([hours]);
+  const maxColumns = useMedia(ROOMY, true) ? 5 : 3;
 
   return (
     <>
@@ -56,20 +59,18 @@ export function DayView({
         </p>
       ) : null}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
-        <div className="flex py-2">
+        <div ref={root} className="flex py-2">
           {/* Each button for an hour says its time. */}
           <div aria-hidden="true" className={`relative ${gutter}`}>
-            {hours.hours.map((hour) => (
-              <p key={hour.top} style={{ top: hour.top }} className="absolute right-2 left-0 -translate-y-1/2 text-right tabular-nums">
-                {hourText(hour, context)}
-              </p>
-            ))}
+            <HourLabels hours={hours.hours} />
           </div>
           <DayColumn
             {...actions}
             day={day}
             hours={hours}
             tasks={timed}
+            maxColumns={maxColumns}
+            focus={focusOf(0)}
             onAdd={(at) => onAdd({ ...NO_DATES, dueAt: at, timeZone })}
             onList={onList}
           />
@@ -77,15 +78,6 @@ export function DayView({
       </div>
     </>
   );
-}
-
-/** Scrolls to `minute` when the hours open, and whenever `key` changes. */
-function useOpeningHour(scroller: RefObject<HTMLDivElement | null>, minute: number, key: string) {
-  const open = useEffectEvent(() => {
-    // Newer browsers answer with a promise, which an effect must not return.
-    scroller.current?.scrollTo({ top: minute, behavior: "instant" });
-  });
-  useEffect(() => open(), [key]);
 }
 
 /** The most rows that are there at first. */

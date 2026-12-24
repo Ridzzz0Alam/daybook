@@ -109,13 +109,26 @@ function DayButton({
   );
 }
 
-function TaskBar({
+/** A task over one or more days. In a month, the keys go by day, so Tab leaves it out. */
+export function TaskBar({
   bar: { task, row, span, startsBefore, endsAfter },
   day,
+  top = rowTop(row),
+  height = "h-6",
+  tabIndex = -1,
+  continues,
   listNameOf,
   openId,
   onOpen,
-}: TaskActions & { bar: Bar; day: LocalDate }) {
+}: TaskActions & {
+  bar: Bar;
+  day: LocalDate;
+  top?: string;
+  height?: string;
+  tabIndex?: number;
+  /** Said after everything else. */
+  continues?: string | null;
+}) {
   const id = useId();
   const context = useDates();
   const { isLate, description } = taskOnDay(task, day, listNameOf(task), context);
@@ -125,12 +138,12 @@ function TaskBar({
     <div
       data-task={task.id}
       data-row={rowKey(task)}
-      style={{ top: rowTop(row), width: `calc(${span * 100}% - 0.25rem)` }}
-      className="absolute left-0.5 z-10 h-6 pb-0.5"
+      style={{ top, width: `calc(${span * 100}% - 0.25rem)` }}
+      className={`absolute left-0.5 z-10 pb-0.5 ${height}`}
     >
       <button
         type="button"
-        tabIndex={-1}
+        tabIndex={tabIndex}
         aria-current={isOpenRow(task, openId) ? "true" : undefined}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
@@ -151,7 +164,7 @@ function TaskBar({
         {isRepeating(task) ? <RepeatIcon className="size-3 text-ink-secondary" /> : null}
       </button>
       <span id={`${id}-description`} hidden>
-        {description}
+        {[description, continues].filter(Boolean).join(", ")}
       </span>
     </div>
   );

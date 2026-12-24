@@ -23,11 +23,13 @@ import { CalendarAddModal } from "./add-modal";
 import { type Address, moreDays, PERIOD_DAYS, periodOf } from "./address";
 import { agendaOf } from "./agenda";
 import { AgendaView, EmptyAgenda, LoadMore } from "./agenda-view";
-import { agendaWidth, AgendaSkeleton, DaySkeleton, MonthSkeleton } from "./calendar-frame";
+import { agendaWidth, SKELETONS } from "./calendar-frame";
 import { announcement, rangeTitle } from "./calendar-text";
 import { CalendarToolbar } from "./calendar-toolbar";
+import { dayWhileLoading } from "./columns";
 import { DayTasksModal } from "./day-tasks-modal";
 import { DayView } from "./day-view";
+import { DaysView } from "./days-view";
 import { withLaterOccurrences } from "./later-rows";
 import { LoadError } from "./load-error";
 import { MonthView } from "./month-view";
@@ -36,7 +38,6 @@ import { useCalendarAddress } from "./use-calendar-address";
 import { useSlow } from "./use-slow";
 
 const SCOPE = "calendar";
-const SKELETONS = { agenda: <AgendaSkeleton />, month: <MonthSkeleton />, day: <DaySkeleton /> };
 
 /** The calendar: the tasks of a period from every list, and the open task beside them (over them on small screens). */
 export function CalendarView({ overview, tags, version }: { overview: ListOverview; tags: Tag[]; version: string }) {
@@ -78,8 +79,9 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
   const byDay = useMemo(() => new Map(agenda.days.map(({ day: on, tasks }) => [on, tasks])), [agenda]);
   // A month is empty until all of its tasks are there: with only some of them, a day would look complete.
   const tasksOn = (on: LocalDate) => (view === "month" && !isLoaded ? [] : (byDay.get(on) ?? []));
-  const isList = view === "month" && !isWide;
-  const rows = isList ? tasksOn(day) : [...new Set([...agenda.overdue, ...agenda.days.flatMap(({ tasks }) => tasks)])];
+  /** On a narrow screen, a month and a week have the tasks of one day. A week from before has the same weekday. */
+  const chosen = isWide ? null : view === "month" ? day : view === "week" && shown ? dayWhileLoading(day, period, shown) : null;
+  const rows = chosen ? tasksOn(chosen) : [...new Set([...agenda.overdue, ...agenda.days.flatMap(({ tasks }) => tasks)])];
 
   const page = useTaskPage({ view: known, scope: SCOPE, overview, tags, rows });
   const { root, heading, openRowId, isCovered, openRow, focusRow, leaveRow, passRow, changes, actionsFor, panels } = page;
@@ -87,10 +89,11 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
   /** The dates of the task that is being added. */
   const [adding, setAdding] = useState<TaskDates | null>(null);
   /** The day whose tasks are in a dialog, or only some of them. */
-  const [listed, setListed] = useState<{ day: LocalDate; place: string; rows?: string[] } | null>(null);
-  const place = `${view} ${period.from}`;
-  // Back leads to another view or other days, so the dialog closes.
-  if (listed && listed.place !== place) setListed(null);
+  const [listed, setListed] = useState<{ day: LocalDate; rows?: string[]; place?: string } | null>(null);
+  const place = `${view} ${period.from} ${date}`;
+  // Back leads to another view or other days, so the dialog closes. Its place is known only here: a click on a day of the
+  // month first goes to that day, and then opens it.
+  if (listed && listed.place !== place) setListed(listed.place ? null : { ...listed, place });
   const listedDay = listed?.place === place ? listed.day : null;
   const [scrolls, setScrolls] = useState(0);
 
@@ -170,7 +173,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
         <div
           ref={scroller}
           aria-busy={status === "loading" ? "true" : undefined}
-          className={`min-h-0 flex-1 ${view === "day" ? "flex flex-col" : "overflow-y-auto"}`}
+          className={`min-h-0 flex-1 ${view === "agenda" || view === "month" ? "overflow-y-auto" : "flex flex-col"}`}
         >
           {hasFailed ? (
             <LoadError
@@ -193,7 +196,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
               isKnown={isLoaded}
               isWide={isWide}
               onWalk={walkTo}
-              onList={(on) => setListed({ day: on, place })}
+              onList={(on) => setListed({ day: on })}
               onAdd={addOn}
               onOpenDay={(on) => go({ view: "day", date: on })}
             />
@@ -205,7 +208,21 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
               tasks={tasksOn(shown.from)}
               scrolls={scrolls}
               onAdd={setAdding}
-              onList={(tasks) => setListed({ day: shown.from, place, rows: tasks.map(rowKey) })}
+              onList={(tasks) => setListed({ day: shown.from, rows: tasks.map(rowKey) })}
+            />
+          ) : view !== "agenda" ? (
+            <DaysView
+              {...actions}
+              key={`${view} ${shown.from}`}
+              range={shown}
+              chosen={chosen}
+              tasksOn={tasksOn}
+              scrolls={scrolls}
+              // While another week is on its way, a day of the one from before stands for the same weekday there.
+              onWalk={(on) => walkTo(dayWhileLoading(on, shown, period))}
+              onAdd={setAdding}
+              onList={(on, tasks) => setListed({ day: on, rows: tasks?.map(rowKey) })}
+              onOpenDay={(on) => go({ view: "day", date: on })}
             />
           ) : (
             <div className={agendaWidth}>

@@ -255,7 +255,7 @@ test("takes a tag back off when it could not be saved, and says so", async ({ pa
 
 test("loads the rest of a tag with many tasks while scrolling", async ({ page, signedInUser }) => {
   const userId = signedInUser.id;
-  await expect(page.getByText("No tasks yet.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("No tasks yet.")).toBeVisible();
   await seedInbox(userId, { open: 150, completed: 10 });
   const db = createDb(parseEnv(process.env).DATABASE_URL);
   const tagId = uuidv7();

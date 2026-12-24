@@ -32,7 +32,7 @@ test("signed in, /app opens the signed-in shell", async ({ page, signedInUser })
   await expect(page).toHaveTitle("Inbox — Daybook");
   await expect(page.getByRole("link", { name: "Inbox" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await expect(page.getByText("No tasks yet.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("No tasks yet.")).toBeVisible();
   expect(signedInUser.id).toBeTruthy();
 });
 

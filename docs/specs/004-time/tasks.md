@@ -10,8 +10,8 @@ T1 and T7 only add pure code, so they can also be done next to others when tasks
 Unless a task says otherwise: **Owner** is Claude Code, **Reviewers** are Claude Code (self-check), then Gemini Neon.
 Every new service function gets a case in `describeIsolation` and a test that another user's id gives `not_found`.
 
-- [ ] **T0: UI design**
-  - Owner: Gemini Neon (`ui.md` only, no code); part C by Claude Code, decided by the human on 2026-12-24 to save Gemini Neon's limit
+- [x] **T0: UI design**
+  - Owner: Gemini Neon (`ui.md` only, no code); parts C and D by Claude Code, decided by the human on 2026-12-24 to save Gemini Neon's limit
   - Reviewers: Claude Code, then the human approves the design
   - Do: write `ui.md` in four parts, with 360px and desktop, light and dark, keyboard, screen reader text, empty, loading and error states.
     A: dates on rows, cards and the detail, the date picker, typed dates in "Add a task". B: calendar frame, agenda, month, day.
@@ -54,7 +54,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests for the edges of a range in several zones and for tasks that span it; e2e for the main path.
   - Depends on: T3, T0 part B.
 
-- [ ] **T5: Month and day**
+- [x] **T5: Month and day**
   - Do: both views, moving around by keyboard, adding a task on a day or time, "+N more".
   - Acceptance: spec "Calendar views" for these two, also on days with 23 and 25 hours.
   - Test: unit tests for the grid and for placing tasks; e2e at both sizes, keyboard only at one.

@@ -130,7 +130,8 @@ export function MonthView({
   );
 }
 
-function CountedDay({
+/** A day with the number of its tasks. */
+export function CountedDay({
   day,
   tasks,
   isChosen,

@@ -40,7 +40,7 @@ test.describe(DESKTOP.name, () => {
   test("5,000 tasks: every one shows once, with at most 200 rows in the page", async ({ page, signedInUser }) => {
     test.setTimeout(120_000);
     await page.goto("/app");
-    await expect(page.getByText("No tasks yet.")).toBeVisible();
+    await expect(page.getByRole("main").getByText("No tasks yet.")).toBeVisible();
     await seedInbox(signedInUser.id, { open: OPEN, completed: COMPLETED });
     await page.reload();
     await expect(openTasks(page).getByRole("listitem").first()).toContainText("Task 1");
@@ -66,7 +66,7 @@ test.describe(DESKTOP.name, () => {
 
 test("a page that cannot be loaded can be tried again", async ({ page, signedInUser }) => {
   await page.goto("/app");
-  await expect(page.getByText("No tasks yet.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("No tasks yet.")).toBeVisible();
   await seedInbox(signedInUser.id, { open: 150, completed: 0 });
   await page.route("**/api/web/lists/**", (route) => route.fulfill({ status: 500, body: "" }));
   await page.reload();

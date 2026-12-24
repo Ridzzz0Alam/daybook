@@ -128,7 +128,7 @@ export function placeTasks(
   return groups.flatMap((group) => placeGroup(group, hours, maxColumns));
 }
 
-const isIn = ({ start, end }: DayHours, now: Date) => now >= start && now < end;
+export const isIn = ({ start, end }: DayHours, now: Date) => now >= start && now < end;
 
 /** The number of the hour to begin with in a list of them: the one that it is now, or on another day the one at 08:00. */
 export function startHour(day: DayHours, now: Date): number {

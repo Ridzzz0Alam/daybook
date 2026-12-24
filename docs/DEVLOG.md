@@ -25,6 +25,19 @@ The store got a second kind of change for this: one whose answer replaces the gu
 **Result:** unit tests for two presses, a failure, "Undo", the last date and an answer that differs from the guess. The row keeps its place and the focus.
 **What I'd do at scale:** let the browser choose the id of the copy, as it does for new tasks. Then everything could show at once, also without a connection.
 
+## 2026-12-24: Seven days side by side, read one after the other
+**As a user:** I see a week as a table: the days on top, all-day tasks below them, then the hours, and only the hours scroll. With a screen reader I want to
+go through it day by day.
+**Problem:** the eye reads this in rows and a screen reader reads the page in its own order. Three rows in the page (heads, all-day tasks, hours) would read
+seven heads, then all bars, then all hours. On top of that, the days need not have the same hours: on some the clocks change.
+**Options:** rows, joined to their days with ARIA attributes; a real table, in which a bar over three days and tasks between two hours do not fit well; or one
+part of the page for each day, from its head to its last hour, that only looks like rows.
+**Decision:** the last. The head and the all-day tasks of each day are `sticky`, and as all of them are equally high, they look like one row. Earlier days are drawn above
+later ones, so that a bar can reach over its neighbours. Each day counts its own minutes, and a day with other hours shows them in its column. Left and Right
+keep the time on the clock and not the row: from 14:00 I come to 14:00, also where that is one row further down.
+**Result:** unit tests for weeks with a clock change in both directions and at midnight, and for the keys; e2e tests with the keyboard only and with a 25-hour day.
+**What I'd do at scale:** the same. With hundreds of tasks in a week, I would draw only the hours in view.
+
 ## 2026-12-24: Drawing a day that has 25 hours
 **As a user:** on the day the clocks go back, a task at the second 02:30 must not cover the one at the first 02:30.
 **Problem:** the usual way to draw a day is 24 rows, with a task placed by the hour and minute on its clock. Then the two tasks are in the same place, and in

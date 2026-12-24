@@ -209,12 +209,12 @@ changes, sent through `tasks/repeat-actions.ts`. The actions answer with the tas
 into the store in place of the change. While an occurrence is being completed only its box is checked, for at least 600 ms. The Repeat dialog is in `src/app/app/repeats/`:
 `draft.ts` turns a rule into fields and back, and `preview.ts` works out the next dates.
 
-The calendar, `/app/calendar`, is in `src/app/app/calendar/`, with the views agenda, month and day. The address has the view and a date
+The calendar, `/app/calendar`, is in `src/app/app/calendar/`, with the views agenda, month, week, three days and day. The address has the view and a date
 (`?view=month&date=YYYY-MM-DD`); without a date it is today, also after midnight. `use-calendar-address.ts` changes it: buttons make a new entry in the
-history, moving from day to day in the month replaces the entry once the moving pauses. `address.ts` works out the days that a view shows.
+history, moving from day to day in the month, or in a week on a small screen, replaces the entry once the moving pauses. `address.ts` works out the days that a view shows.
 `use-calendar.ts` reads them and what is overdue from `GET /api/web/calendar` (`?from&to`, or `?state=overdue&now`) into the store and remembers which days
 the store has completely. Each view then picks its tasks from the store, so a change shows at once. A task that the store has on those days, but the answer has not,
-loses its dates in the store (`receiveCalendar`). In the agenda and the day, the days from before stay on the page until the new ones are there; a new month
+loses its dates in the store (`receiveCalendar`). In every view but the month, the days from before stay on the page until the new ones are there; a new month
 appears at once and gets its tasks when they are loaded, because the focus is on one of its days.
 
 Later occurrences are rows that are made while drawing (`later-rows.ts`) and never go into the store: the task with other dates and `isLater`. Since a task can have several
@@ -224,6 +224,12 @@ occurrence is open, as `?task=<id>&on=<original date>`.
 Which day has which task comes from `domain/calendar.ts` for every view. Where a task is drawn is worked out by pure functions: `month-slots.ts` gives a week
 its bars and the number of tasks behind "+N more", and `day-hours.ts` gives a day its hours and each task its minutes and column. A minute is counted from
 the first instant of the day and is one pixel, so days of 23 and 25 hours need no special case. `add-modal.tsx` adds a task from any view.
+
+The week and three days (`days-view.tsx`) are made of the parts of the other two. `day-columns.tsx` puts one `DayColumn` of the day view beside the other,
+each with its own `DayHours`. Each day is one `<section>` from top to bottom, so a screen reader goes from day to day; its head and all-day tasks
+(`day-section.tsx`) stay in place with `position: sticky`. The bars of the all-day area are those of the month. `columns.ts` has what the days share, as pure functions: the hours at
+the side, which day needs hours of its own, where the hours open, and the keys. Below 1024px, a week is seven days to choose from (`week-days.tsx`) above the day view of one.
+`useSlotFocus` in `hour-slots.tsx` makes the hours of all columns one Tab stop. The day view uses it too, with one column.
 
 
 Dates on screen live in `src/app/app/dates/`. The layout starts `loadDates()` (the server's "now", the zone and the week start from the settings, and the

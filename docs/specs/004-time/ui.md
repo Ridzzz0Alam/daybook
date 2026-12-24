@@ -1,14 +1,14 @@
 # 004: Time — UI design
 
-- **Status:** Part A reviewed by Claude Code and approved by human, 2026-12-24; Part B reviewed by Claude Code and approved by human, 2026-12-24; Part C written by Claude Code and approved by human, 2026-12-24; Part D to follow
+- **Status:** Part A reviewed by Claude Code and approved by human, 2026-12-24; Part B reviewed by Claude Code and approved by human, 2026-12-24; Part C written by Claude Code and approved by human, 2026-12-24; Part D written by Claude Code and approved by human, 2026-12-24
 - **Spec:** [spec.md](./spec.md)
 - **Plan:** [plan.md](./plan.md)
-- **Author:** Gemini Neon (Parts A and B), Claude Code (Part C, decided by the human on 2026-12-24)
+- **Author:** Gemini Neon (Parts A and B), Claude Code (Parts C and D, Part C decided by the human on 2026-12-24)
 - **Structure:**
   - **Part A** (sections 1–5, needed before T3): routes & rollout, tokens, date formatting & midnight clock, dates on rows/cards/search/detail, the date picker, and typed dates in "Add a task" (T3, T6).
   - **Part B** (sections B1–B11, needed before T4): calendar frame, agenda, month, day (T4, T5).
   - **Part C** (sections C1–C13, needed before T10): repeat picker, skip, "Only this one" / "This and all later ones", delete choices, undo (T10, T11).
-  - **Part D** *(to be added before T12)*: week, three days, calendar dragging, timeline (T12–T14).
+  - **Part D** (sections D1–D8, needed before T12): week, three days, calendar dragging, timeline (T12–T14).
 
 ---
 
@@ -966,3 +966,192 @@ Below them: "Completed ones stay." Restoring the task from the Trash brings back
 8. **Moving to another day changes monthly and yearly rules too,** not only weekdays: the 4th becomes the 5th. The spec names only weekdays.
 9. **"Every …" is not read in the date picker of a task that repeats already.** Its rule is changed in the Repeat dialog.
 10. **T10 leaves "Change date…" out for repeating tasks** until T11 brings the question.
+
+---
+
+# Part D — Week, three days, dragging, timeline (T12 to T14)
+
+Examples assume Thursday 4 March 2027, 12:00 in Budapest, and a week that starts on Monday. What this part does not mention stays as in Part B: the frame, colours,
+loading, errors, opening, completing and adding tasks. No new colours.
+
+## D1. Views and addresses
+
+| View | `view=` | Days | Previous / Next | Heading | Task |
+|---|---|---|---|---|---|
+| Week | `week` | the week of `date`, by the week start of the settings | 7 days | `1 – 7 Mar 2027` | T12 |
+| Three days | `three-days` | `date` and the two days after it | 3 days | `4 – 6 Mar 2027` | T12 |
+| Timeline | `timeline` | four weeks from the start of the week of `date` | 28 days | `1 – 28 Mar 2027` | T14 |
+
+- **Order in the view switcher:** `Agenda`, `Month`, `Week`, `Three days`, `Day`, `Timeline`. Only views that work are listed.
+- **Where six buttons do not fit** (always below 1024px, and beside an open task), the switcher is a `<select>` with the label "Calendar view" (`h-11`, `lg:h-9`). It
+  goes by the width of the bar, as the bar does already, and is beside the date navigation or on a line of its own.
+- **Names of the buttons:** `Previous week` / `Next week`, `Previous three days` / `Next three days`, `Previous four weeks` / `Next four weeks`.
+
+## D2. Hours of several days (T12)
+
+Week from 1024px, and three days at every width. Each column is the hours of the day view (B6), with the same rules for placing tasks, the same colours and heights.
+
+```
+┌───────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
+│       │ Mon 1   │ Tue 2   │ Wed 3   │ (Thu 4) │ Fri 5   │ Sat 6   │ Sun 7   │
+│All day│         │         │ Pay bill│ ████ Conference ████████████│         │
+│       │         │         │         │ +2 more │         │         │         │
+├───────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
+│ 11:00 │         │         │         │         │         │         │         │
+│ 12:00 │         │         │         │●────────│         │         │         │
+│ 13:00 │         │┌───────┐│         │         │┌──┐┌───┐│         │         │
+│ 14:00 │         ││Review ││         │         ││A ││+2 ││         │         │
+└───────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
+```
+
+- **Heads of the columns:** `Thu 4`, as a button that opens the day view. Its name is the full date with the number of tasks: "Thursday 4 March 2027, 5 tasks".
+  Today has the ring of the month view and `aria-current="date"`. The heads and the all-day area stay in place while the hours scroll.
+- **All-day area:** bars over several days, as in the month (B5), up to three rows. A day with more shows two and `+N more`, which opens the list of that day.
+  A timed task is there only on the days that it takes from beginning to end. Each day has its `+` for adding, as in the month.
+- **Overlaps:** at most three columns in three days from 1024px, and two in the week and below 1024px. With more, the last one is `+N more`, as in B6.
+- **Narrow tasks:** a block under `5rem` has no checkbox and no menu, only title and time. Completing is one step further, in the task detail.
+- **The "now" line** goes through today's column only.
+- **Opening:** the hours begin where the day view does: an hour before now if today is shown, otherwise at 08:00, or earlier if a task is.
+- **Days with 23 or 25 hours:** the hours on the left are those of an ordinary day. A day that is different has its own hours, small, inside its column, and its
+  tasks are placed by those. So each task is there once, at its own time, and the other days stay as they are. If all of the hours fit on the left, nothing is added.
+- **An empty range** shows its hours, and above them "No tasks scheduled for these days."
+
+### At 360px
+
+- **Three days:** the same, with columns of about `96px`. The heads are two lines: `Thu` and `4`.
+- **Week:** seven buttons to choose a day from, then the day view of that day (B6), with its all-day area and hours:
+
+```
+┌─────────────────────────────────────────┐
+│ 1 – 7 Mar 2027        [<] [Today] [>] + │
+│ [ Week                               ▾] │
+│  Mo   Tu   We  [Th]   Fr   Sa   Su      │
+│  1    2    3   [4 ]   5    6    7       │
+│  1         1   [5 ]   3    1            │
+├─────────────────────────────────────────┤
+│ All day  Prepare slides              +  │
+├─────────────────────────────────────────┤
+│ 11:00                                   │
+│ 12:00 ●──────────────────────────────── │
+└─────────────────────────────────────────┘
+```
+
+  - The days look like those of the small month (B5), with the number of tasks, at least `44×44px`. Choosing one sets `date` and says "Selected Friday 5 March 2027, 3 tasks."
+  - Like in the month, moving from day to day makes no new entry in the history.
+
+### Keyboard and screen reader
+
+- The hours of all columns are **one stop for Tab.** Up and Down go by the hour, Left and Right by the day, Home and End to the first and last hour. Enter adds a
+  task there. Left on the first day and Right on the last stay where they are.
+- The seven days at 360px are one stop as well, with Left, Right, Home and End.
+- Each day is a `<section>` with its full date as `<h2>`, with two lists in it: "All-day tasks" and "Tasks with a time". So a screen reader goes from day to day by heading. A bar over
+  several days is read on the first day where it shows, with "Continues to Saturday 6 March".
+- The name of an hour has its day: "Add task at 14:00 on Friday 5 March 2027".
+
+## D3. Dragging (T13)
+
+| Where | What it can do |
+|---|---|
+| Month from 1024px | to another day |
+| Day, week, three days: hours | to another time in steps of 15 minutes, and to another day |
+| Day, week, three days: all-day area | to another day |
+| Week at 360px | to another time, or onto one of the seven days on top |
+
+Open tasks can be dragged, also overdue ones. Completed ones and `+N more` cannot. The agenda, lists of days and the timeline have no dragging. **"Change date…" does all of this without dragging,** in
+the menu and in the task detail.
+
+- **What changes:** only when the task is, never how long it takes. A task over several days moves as a whole, by as many days as the pointer does. On another day it
+  keeps the time on the clock. If the clocks skip that time, it is moved as in the date picker, and the preview shows it.
+- **All-day stays all-day, and timed stays timed.** The other area does not take the task.
+
+**With a mouse:** dragging begins after `5px`, so that a click still opens the task.
+**With a finger:** hold for as long as in lists and boards, then move. Moving earlier scrolls, as always. The first step of T13 is a trial of this on a real phone. If it
+does not work well, dragging by touch is left out, and the human decides.
+
+**While dragging:**
+
+- The task stays where it was, at half strength. A copy follows, with a shadow, on the grid of 15 minutes, and says where it will be: `Fri 5 Mar, 14:15–15:15`.
+- The day that would take it has `--surface-active`. At the edges, the hours scroll. The page itself never does.
+- `Escape`, or letting go outside, puts it back: "Not moved."
+
+**After letting go:**
+
+- It is in its new place at once, and is saved. "Moved “Design review” to Fri 5 Mar, 14:15." with "Undo" for 8 seconds, which gives it its old dates back.
+- **Not saved:** it goes back, with "Could not move “Design review”. Please try again." in the usual place for errors.
+- **The same place as before:** nothing happens and nothing is said.
+- **A repeating task** stays in its new place while the question of C7 is open: "Only this one" or "This and all later ones". "Cancel" puts it back. There is no
+  "Back", because there is nothing typed to go back to, and no "Undo" afterwards, as in C7.
+- The focus is on the task in its new place. If that is hidden under `+N more`, the focus is there.
+
+With `prefers-reduced-motion` nothing slides back; it is just there.
+
+## D4. Timeline (T14)
+
+Four weeks across, and a row for each task, grouped by list.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│              │ March 2027                                            │
+│              │ 1  2  3 (4) 5  6  7  8  9  10 11 12 13 14 …           │
+├──────────────┼───────────────────────────────────────────────────────┤
+│ Inbox (2)    │         │                                             │
+│              │      [█]│Pay electricity bill                         │
+│              │         [█] Prepare slides                            │
+│ Work (2)     │         │                                             │
+│              │         [███ Conference ███]                          │
+│              │         │        [█████ Write report ███████████ →    │
+└──────────────┴───────────────────────────────────────────────────────┘
+```
+
+- **Size:** a day is at least `40px` wide. The grid scrolls sideways inside its own area, and the page never does. The names of the lists stay at the left (`10rem` from 1024px); below that they are a
+  line above their tasks, which stays in view. The days stay on top.
+- **Opening:** if today is in the range, it is the second day that can be seen. Today's column has `--surface-active`, its number the ring.
+- **Bars** go from the start to the due date, by whole days. A task without a start is one day long. The colours are those of the month. If the title does not fit, it goes on to the
+  right of the bar. A bar that goes on outside of the range is cut off straight, with "←" or "→".
+- **Rows:** `44px`, from 1024px `32px`. One task each, so nothing overlaps. In a list: by start, then by due date. After 20 tasks: `Show 34 more`, which opens the rest in place.
+- **Lists** are in the order of the sidebar, the Inbox first. Lists without tasks in these weeks are left out. None at all: "No tasks scheduled in this range." and "Add a task", as in the agenda.
+- **Adding:** the button in the bar. The days in the grid are not buttons.
+- **Keyboard and screen reader:** each list is a heading with a list of its tasks. Each bar is a button that opens the task: "Conference, from Thursday 4 March to Saturday 6 March 2027". A
+  bar that gets the focus is scrolled into view. The scrolling area can have the focus too, with the name "Timeline", so that the arrow keys scroll it.
+- **Later dates of repeating tasks** share the row of their task, each with its own bar.
+
+## D5. Copy reference (Part D)
+
+| Where | Text |
+|---|---|
+| View switcher | `Week`, `Three days`, `Timeline` |
+| Empty range with hours | `No tasks scheduled for these days.` |
+| After dragging | `Moved “<title>” to <date or date and time>.` + `Undo` |
+| Undone | `“<title>” is due <date> again.` |
+| Not saved / put back | `Could not move “<title>”. Please try again.` / `Not moved.` |
+| Timeline | `Show <N> more` |
+
+## D6. Notes for the code
+
+- `hoursOf`, `placeTasks` and `HourSlots` of T5 take one day each and are used for every column. `weekSlots` makes the bars of the all-day area.
+- From pointer to date is a pure function: a column and minutes since its day began, rounded to 15, and from there to an instant (ADR 0013). It is tested for days of 23 and 25 hours.
+- "Undo" after dragging saves the old dates in the ordinary way (`setDates`). Like every other change of dates, it does not check whether another tab changed them meanwhile.
+- One request reads the range of each view. The longest is 28 days.
+
+## D7. Where each criterion of the spec is
+
+| Criterion | Section |
+|---|---|
+| Six views, the address, "Today", "Previous", "Next" | D1 |
+| Week and three days from 1024px and at 360px | D2 |
+| Clock changes in week and three days | D2 |
+| Nothing hidden silently | D2, D4 |
+| Dragging, steps of 15 minutes, a failed save, without dragging | D3 |
+| Timeline, grouped by list, scrolling in its own area | D4 |
+| Keyboard, screen reader | D2, D3, D4 |
+
+## D8. Choices (approved by the human, 2026-12-24)
+
+1. **The view switcher becomes a drop-down list on phones,** because six buttons do not fit.
+2. **Very narrow tasks have no checkbox.** You open them to complete them. Otherwise the box would leave no room for the title.
+3. **Dragging moves a task and never changes its length.** Pulling at an edge to make it longer is left out. "Change date" does that.
+4. **All-day and timed tasks stay what they are when dragged.** Changing one into the other goes through "Change date".
+5. **Dragging has "Undo",** although "Change date" has none, because it is easy to let go in the wrong place. Repeating tasks have no "Undo"; they ask first.
+6. **No dragging in the timeline, the agenda and the small month.** The spec asks for dragging to another day without naming the views.
+7. **A day when the clocks change has its own hours inside its column,** so that no other day moves.
+8. **The timeline shows four weeks,** one row for each task, by whole days.

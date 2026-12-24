@@ -3,7 +3,9 @@ import {
   addButton,
   addDialog,
   block,
+  chooseView,
   dayInMonth,
+  expectView,
   minuteAt,
   navigation,
   openCalendar,
@@ -57,7 +59,7 @@ for (const screen of SCREENS) {
       await openInboxAt(page, signedInUser.id);
       await seedCalendar(signedInUser.id, month);
       await openCalendar(page);
-      await viewButton(page, "Month").click();
+      await chooseView(page, "Month");
       await expect(page).toHaveURL("/app/calendar?view=month");
       await expect(rangeHeading(page)).toHaveText("March 2027");
       await says(page, "Month view, March 2027.");
@@ -76,6 +78,11 @@ for (const screen of SCREENS) {
         expect((bar?.width ?? 0) / (cell?.width ?? 1)).toBeCloseTo(4, 0);
         await expect(titled(page, "Pay electricity bill")).toContainText("Overdue · Pay electricity bill");
         await expect(titled(page, "Night deploy")).toContainText("22:00 Night deploy");
+        // A click on another day goes there and opens it.
+        await dayInMonth(page, "5 March 2027").click();
+        await expect(dayDialog(page, "5 March 2027").getByRole("listitem")).toHaveCount(2);
+        await page.keyboard.press("Escape");
+        await expect(dayInMonth(page, "5 March 2027")).toBeFocused();
         await page.getByRole("button", { name: /^Show 3 more tasks on Thursday,? 4 March 2027$/ }).click();
         const dialog = dayDialog(page, "4 March 2027");
         await expect(dialog.getByRole("listitem").getByRole("button", { name: /^(?!Actions)/ })).toHaveText(inOrder);
@@ -100,10 +107,11 @@ for (const screen of SCREENS) {
         await expect(titlesIn(page, /1 April 2027/)).toHaveText(["Rent"]);
         await section(page, /1 April 2027/).getByRole("button", { name: "Rent", exact: true }).click();
       }
-      await expect(detail(page)).toBeVisible();
+      // From then on it listens for Escape.
+      await expect(detail(page).getByRole("button", { name: "Close task details" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(detail(page)).toHaveCount(0);
-      await expect(viewButton(page, "Month")).toHaveAttribute("aria-pressed", "true");
+      await expectView(page, "Month");
     });
 
     test("shows a day with its hours, and tasks at the same time side by side", async ({ page, signedInUser }) => {
@@ -178,7 +186,7 @@ for (const screen of SCREENS) {
       await expect(section(page, /8 March 2027/)).toContainText("List: Work");
 
       // The typed date counts, and "Keep as text" takes it away.
-      await viewButton(page, "Month").click();
+      await chooseView(page, "Month");
       await addButton(page).click();
       await expect(due).toHaveText("Due: Today");
       await field.fill("Send report tomorrow 5pm");
@@ -190,7 +198,7 @@ for (const screen of SCREENS) {
       await expect(dayInMonth(page, "5 March 2027")).toHaveAccessibleName(/, no tasks$/);
 
       // Kept as text before saving, it has the date of the hour.
-      await viewButton(page, "Day").click();
+      await chooseView(page, "Day");
       await expect(page.getByText("No tasks scheduled for this day.")).toBeVisible();
       await page.getByRole("button", { name: "Add task at 15:00", exact: true }).click();
       await field.fill("Read tomorrow");
@@ -204,7 +212,7 @@ for (const screen of SCREENS) {
       await waitForSaves(page);
       await page.reload();
       await expect(block(page, "Read tomorrow")).toContainText("15:00");
-      await viewButton(page, "Agenda").click();
+      await chooseView(page, "Agenda");
       await expect(titlesIn(page, /^Today, /)).toHaveText(["Read tomorrow"]);
       await expect(section(page, /5 March 2027/)).toHaveCount(0);
     });
@@ -224,8 +232,8 @@ test.describe(DESKTOP.name, () => {
     await expect(viewButton(page, "Month")).toBeFocused();
     await expect(dayInMonth(page, "4 March 2027")).toHaveAccessibleName(/, 5 tasks$/);
 
-    // Past "Day" and "Add task", the whole grid is one stop.
-    for (let times = 0; times < 3; times++) await page.keyboard.press("Tab");
+    // Past the other views and "Add task", the whole grid is one stop.
+    for (let times = 0; times < 5; times++) await page.keyboard.press("Tab");
     await expect(dayInMonth(page, "4 March 2027")).toBeFocused();
     await expect(page.getByRole("grid").locator("[tabindex='0']")).toHaveCount(1);
     for (const [key, date] of [

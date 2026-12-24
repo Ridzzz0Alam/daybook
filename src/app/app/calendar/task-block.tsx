@@ -44,7 +44,8 @@ export function TaskBlock({
       style={style}
       className={`@container/block absolute z-10 flex items-start overflow-hidden rounded-lg text-xs ${taskLook(task, isLate)} ${shape} ${isOpenRow(task, openId) ? "ring-1 ring-focus-ring ring-inset" : ""}`}
     >
-      <span className="lg:-my-1">
+      {/* Below 5rem there is only room for the title and the time. */}
+      <span className="hidden @[5rem]/block:block lg:-my-1">
         <CompleteCheckbox task={task} onChange={(completed) => onToggle(task, completed)} />
       </span>
       <button
@@ -53,7 +54,7 @@ export function TaskBlock({
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
         onClick={() => onOpen(task)}
-        className={`flex min-h-0 min-w-0 flex-1 flex-col self-stretch rounded-lg py-0.5 text-left leading-4 max-lg:py-1.5 @xs/block:flex-row @xs/block:gap-2 @xs/block:py-2.5 ${insetFocusRing}`}
+        className={`flex min-h-0 min-w-0 flex-1 flex-col self-stretch rounded-lg py-0.5 pl-1 text-left @[5rem]/block:pl-0 leading-4 max-lg:py-1.5 @xs/block:flex-row @xs/block:gap-2 @xs/block:py-2.5 ${insetFocusRing}`}
       >
         <span id={`${id}-title`} className={`truncate font-medium ${task.completedAt ? "line-through" : ""}`}>
           {task.title}

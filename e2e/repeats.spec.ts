@@ -122,6 +122,29 @@ for (const screen of SCREENS) {
 test.describe(DESKTOP.name, () => {
   test.use(DESKTOP.use);
 
+  test("a week has the later dates too", async ({ page, signedInUser }) => {
+    await openInboxAt(page, signedInUser.id);
+    await addTasks(page, "Water plants");
+    await setDueDate(page, "Water plants", "2027-03-04");
+    await chooseAction(page, "Water plants", "Repeat…");
+    await repeatSelect(page, "Repeats").selectOption("Every day");
+    await saveRepeat(page);
+    await waitForSaves(page);
+
+    await openCalendar(page, "?view=week&date=2027-03-10");
+    const bars = page.getByRole("list", { name: "All-day tasks" }).getByRole("button", { name: "Water plants", exact: true });
+    await expect(bars).toHaveCount(7);
+    const wednesday = section(page, /10 March 2027, /).getByRole("button", { name: "Water plants", exact: true });
+    await expect(wednesday).toHaveAccessibleDescription(/Repeating/);
+    await wednesday.click();
+    await expect(page).toHaveURL(/[?&]task=[^&]+&on=2027-03-10/);
+    await expect(wednesday).toHaveAttribute("aria-current", "true");
+    await expect(bars.and(page.locator("[aria-current]"))).toHaveCount(1);
+    await detail(page).getByRole("button", { name: "Skip this one", exact: true }).click();
+    await expect(bars).toHaveCount(6);
+    await expect(wednesday).toHaveCount(0);
+  });
+
   test("a rule of one's own, by keyboard", async ({ page, signedInUser }) => {
     await openInboxAt(page, signedInUser.id);
     await addTasks(page, "Water plants");

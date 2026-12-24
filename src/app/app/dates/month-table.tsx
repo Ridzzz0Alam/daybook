@@ -8,7 +8,7 @@ import { useDates } from "./dates-provider";
 import { dayForKey } from "./month";
 
 /** "Mo" for "Mon". Other scripts have no such short form, so there the name stays as the browser gives it. */
-const shorten = (weekday: string) => weekday.replace(/^(\p{Script=Latin}{2}).*$/u, "$1");
+export const shorten = (weekday: string) => weekday.replace(/^(\p{Script=Latin}{2}).*$/u, "$1");
 
 /**
  * The frame of a grid of days: the names of the weekdays, and the keys that move from day to day. `children` are the rows.

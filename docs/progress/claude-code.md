@@ -4,8 +4,19 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress on this branch. Last task: 003-T11b (branch chore/003-t11b-e2e-trim). 003-T12 goes on in the worktree `daybook-t12`
-(`feat/003-t12-speed-proof`): take `main` in, then measure the frame times on a quiet laptop.
+- **Updated:** 2026-12-24, evening
+- **Task:** several of spec 004 at once (allowed by the human until 2026-12-27 00:00 local; after that one at a time)
+- **Why paused:** not paused. A restore point in case the connection drops.
+
+| Work | Branch, worktree under `Desktop/Projects` | State |
+|---|---|---|
+| 004-T12 week, three days | `feat/004-t12-week`, `daybook-004-t12` | Reviewed twice and fixed. Waits for CI and the human's yes to the merge |
+| 004-T10 repeats on screen | `feat/004-t10-repeats-on-screen`, `daybook-004-t10` | Written (local only). Next: both reviews, e2e and integration tests, then take in `main` with T12 |
+| 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
+
+- **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of
+  DeepSeek v4.1 Flash (read-only, a trial) and the tests run at the same time. Everything is fixed in one go. No Sonnet.
+- **Next step:** read the result of T12's CI, ask for the merge, and review T10.
 
 ### Commands on this machine
 - `cd /c/Users/ridz/Desktop/Projects/daybook` with a capital P: from `projects`, every Vitest suite fails with "failed to

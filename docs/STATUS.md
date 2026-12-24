@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T5 (`feat/004-t5-month-and-day`), both Claude Code.
-  Open: 004-T0 part D, due before 004-T12.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), 004-T10
+  (`feat/004-t10-repeats-on-screen`) and 004-T12 (`feat/004-t12-week`), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -35,6 +35,31 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T12, ready for merge
+- Done: Week and Three days in the calendar: heads, all-day tasks over several days, overlaps, the line for now, days of 23 and 25 hours with their own hours.
+  On a phone three narrow columns, or for a week seven days to choose from with the hours of one. The view switcher is a select where the buttons do not fit.
+- For the human (rule 4): nothing. No query, schema, dependency or contract changed.
+- Different from `ui.md`: in a window lower than 480px the heads and the all-day tasks scroll away with the hours.
+- First review (Claude Code): in the wide month, a click on a day other than the chosen one no longer opened its list. Fixed, with an e2e test.
+- Second review (DeepSeek v4.1 Flash, trial): four findings. The same fault in the month; a day chosen on a phone while the next week was loading undid
+  "Next week" (fixed, with an e2e test); a range of one day was spoken twice (fixed, with a unit test). Left: the e2e helper for the view switcher only
+  knows the width of the window, which is right for all tests that there are.
+- Tests added: `columns.test.ts`, more for the address and the texts, `e2e/calendar-days.spec.ts`.
+- Test fixes: one test pressed Escape before the open task had the focus; the text of an empty list is looked for in `main` only.
+- **Bug found, not from this task:** in the calendar, after a reload and then Back, a click on another view changes the address but not the page, until the page
+  loads again. Every time in four trials, also in the month that is on `main`. The cause is not known yet: the same change of the address by a script works.
+  It needs a task of its own.
+- Known: in a window of 1024px with a task open beside it, the seven columns are very narrow.
+- Next step: CI, the merge, then 004-T10.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T5, approved for merge
+- Reviewed by Claude Code and DeepSeek v4.1 Flash, nothing for rule 4. T5 ticked. The human asked to go on with the merge.
+- CI passed on `94b438a` (run `51652839431`). After that only `main` came in, with documents.
+- Tests added: none (docs only).
+- Next step: 004-T10 and 004-T12, at the same time.
+- Commands to verify: `corepack pnpm check`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T5, ready for merge
 - Done: Month and Day in the calendar with the view switcher, and adding a task from all three views, also with a typed date. Days of 23 and 25 hours and days
   without a midnight are placed by the minutes that really pass (`calendar/day-hours.ts`, pure functions that T12 can use for the week).
@@ -53,6 +78,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Found, for later: a task that becomes due while the agenda shows an earlier period is not under "Overdue" until the page is read again (T4).
 - Next step: CI, the merge, then 004-T10.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T0, part D approved
+- Done: part D of `ui.md`: week, three days, dragging, timeline (T12 to T14). Written by Claude Code, approved by the human with its 8 choices. T0 is done.
+- Tests added: none (docs only).
+- For T12 to T14: section D6 says which functions of T5 to use again. T13 starts with a trial of dragging by touch on a real phone.
+- Next step: 004-T12.
+- Commands to verify: none.
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T4, approved for merge
 - Gemini Neon approved it at `24fab7f`. The human read both queries (rule 4) and approved the merge. T4 ticked.
