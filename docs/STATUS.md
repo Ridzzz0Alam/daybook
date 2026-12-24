@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T3 (`feat/004-t3-dates-on-screen`), both
-  Claude Code; the second half of 004-T6 (on screen) waits for 004-T3; 004-T0 part B (Gemini Neon, due before 004-T4).
+- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`), the second half of 004-T6 (`feat/004-t6-typed-dates-on-screen`), 004-T4
+  (`feat/004-t4-calendar-agenda`) and the fix `fix/task-added-before-ready`, all Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -51,6 +51,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Second review (Gemini Neon, 2026-12-24): approve with two nits, both applied. The human read `replaceTitle` and approved it.
 - Next step: CI, then the merge after 004-T3 and the fix.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T3, approved for merge
+- Gemini Neon reviewed the fixes at `3ed3f6c`: approved, no findings. The human approved the merge. T3 ticked.
+- CI passed on `3ed3f6c` (run `51617644816`), e2e included. `task-detail.spec.ts:142` needed a second try: the first task it added right after the page opened did
+  not appear. That fits the bug that `fix/task-added-before-ready` fixes, which is merged next. If it still happens after that, it has another cause.
+- Tests added: none (docs only).
+- Next step: the fix, then 004-T6.
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T3, changes after the second review, ready for another look
 - Gemini Neon asked for changes. I agree with every finding, and all are done:
