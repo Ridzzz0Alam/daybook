@@ -34,6 +34,20 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 003-T12, the query plans, ready for review
+- Done: `pnpm speed:seed` writes two users with 10,000 tasks each to the `test` database, `speed:explain` prints the plans, `speed:clean` deletes both users.
+  The plans are in `docs/specs/003-core-tasks/speed.md`, measured again after `main` came in: every query under 13 ms (limit 50), none reads the whole table.
+- **For the human (rule 4):** one changed query, `countTagged` in `tasks/db/tag-queries.ts`. It gives the same number without reading the whole `tasks` table, and
+  is scoped by `userId` as before. `main` had changed it too: both changes are kept, so completed copies of repeating tasks are still left out. The human asked
+  for the merge on 2026-12-24.
+- The spec now allows the sidebar's counts to read the whole table, because they need most of a user's tasks anyway.
+- Tests added: `page-queries.integration.test.ts` (the named queries use their index), and unit tests for the seed script, its rows and reading a plan.
+- Checks: lint, typecheck, 1987 unit and 499 integration tests pass. The seeded users are deleted.
+- **Not done, so T12 stays open:** the frame times while dragging in the 5,000-task list, by hand on a quiet laptop. Then the check of every criterion, and
+  closing the spec.
+- Next step: Gemini Neon's review, CI, the merge.
+- Commands to verify: `corepack pnpm check`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T6, approved for merge
 - Gemini Neon approved the second half; both nits are applied. The human read `replaceTitle` (rule 4) and approved the merge. T6 ticked.
 - CI passed on `467a1a8` (run `51625138368`): 145 e2e tests, no retries. `task-detail.spec.ts:142`, which needed a second try in the runs of 004-T3, passed at once.
