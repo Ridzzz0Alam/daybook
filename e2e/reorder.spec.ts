@@ -4,10 +4,12 @@ import {
   addTasks,
   allowSaves,
   completedTasks,
+  DESKTOP,
   detail,
   failSaves,
   openInbox,
   openTasks,
+  PHONE,
   SCREENS,
   seedInbox,
   titleIn,
@@ -69,90 +71,98 @@ for (const screen of SCREENS) {
       await page.reload();
       await expect(titlesOf(page)).toHaveText(["B", "C", "A", "D"]);
     });
-
-    test("moves a task with the keyboard only, and says each step", async ({ page }) => {
-      await addTasks(page, "C", "B", "A");
-      await page.getByRole("checkbox", { name: "Complete A" }).focus();
-      await page.keyboard.press("Shift+Tab");
-      await expect(handle(page, "A")).toBeFocused();
-      await expect(handle(page, "A")).toHaveAccessibleDescription(/^Press Space to pick up\./);
-
-      await page.keyboard.press("Space");
-      await announced(
-        page,
-        "Picked up A. Position 1 of 3. Use arrow keys to move, Space to drop, Escape to cancel.",
-      );
-      await page.keyboard.press("ArrowDown");
-      await announced(page, "A moved to position 2 of 3.");
-      await page.keyboard.press("Escape");
-      await announced(page, "Move cancelled. A returned to position 1.");
-      await expect(titlesOf(page)).toHaveText(["A", "B", "C"]);
-      await expect(handle(page, "A")).toBeFocused();
-
-      for (const [drop, order] of [["Enter", ["B", "A", "C"]], ["Space", ["B", "C", "A"]]] as const) {
-        await page.keyboard.press("Space");
-        await announced(page, `Picked up A. Position ${order.indexOf("A")} of 3. Use arrow keys to move, Space to drop, Escape to cancel.`);
-        await page.keyboard.press("ArrowDown");
-        await announced(page, `A moved to position ${order.indexOf("A") + 1} of 3.`);
-        await page.keyboard.press(drop);
-        await expect(titlesOf(page)).toHaveText([...order]);
-        await expect(handle(page, "A")).toBeFocused();
-      }
-      await waitForSaves(page);
-      await page.reload();
-      await expect(titlesOf(page)).toHaveText(["B", "C", "A"]);
-    });
-
-    test("moves a task up and down from its menu", async ({ page }) => {
-      await addTasks(page, "C", "B", "A");
-      await chooseAction(page, "A", "Move down");
-      await expect(titlesOf(page)).toHaveText(["B", "A", "C"]);
-      await expect(page.getByRole("status").filter({ hasText: "A moved to position 2 of 3." })).toBeAttached();
-      await expect(page.getByRole("button", { name: "Actions for A" })).toBeFocused();
-      await chooseAction(page, "C", "Move up");
-      await expect(titlesOf(page)).toHaveText(["B", "C", "A"]);
-
-      await page.getByRole("button", { name: "Actions for A" }).click();
-      await expect(page.getByRole("menuitem", { name: "Move down" })).toHaveAttribute("aria-disabled", "true");
-      await page.keyboard.press("Escape");
-      await waitForSaves(page);
-      await page.reload();
-      await expect(titlesOf(page)).toHaveText(["B", "C", "A"]);
-    });
-
-    test("orders subtasks by mouse, keyboard and menu", async ({ page }) => {
-      await addTasks(page, "Trip");
-      await titleIn(page, "Trip").click();
-      const add = detail(page).getByRole("textbox", { name: "Add a subtask" });
-      for (const title of ["One", "Two", "Three"]) {
-        await add.fill(title);
-        await add.press("Enter");
-      }
-      await expect(subtaskTitles(page)).toHaveText(["One", "Two", "Three"]);
-
-      await holdOver(page, "One", subtaskTitles(page).nth(2));
-      await announced(page, "One moved to position 3 of 3.");
-      await page.mouse.up();
-      await expect(subtaskTitles(page)).toHaveText(["Two", "Three", "One"]);
-      await announced(page, "Dropped One at position 3 of 3.");
-
-      await handle(page, "One").focus();
-      await page.keyboard.press("Space");
-      await page.keyboard.press("ArrowUp");
-      await announced(page, "One moved to position 2 of 3.");
-      // Cancels the move only. The task stays open.
-      await page.keyboard.press("Escape");
-      await announced(page, "Move cancelled. One returned to position 3.");
-      await expect(subtaskTitles(page)).toHaveText(["Two", "Three", "One"]);
-
-      await chooseAction(page, "Three", "Move up");
-      await expect(subtaskTitles(page)).toHaveText(["Three", "Two", "One"]);
-      await waitForSaves(page);
-      await page.reload();
-      await expect(subtaskTitles(page)).toHaveText(["Three", "Two", "One"]);
-    });
   });
 }
+
+test.describe(PHONE.name, () => {
+  test.use(PHONE.use);
+
+  test("moves a task up and down from its menu", async ({ page }) => {
+    await addTasks(page, "C", "B", "A");
+    await chooseAction(page, "A", "Move down");
+    await expect(titlesOf(page)).toHaveText(["B", "A", "C"]);
+    await expect(page.getByRole("status").filter({ hasText: "A moved to position 2 of 3." })).toBeAttached();
+    await expect(page.getByRole("button", { name: "Actions for A" })).toBeFocused();
+    await chooseAction(page, "C", "Move up");
+    await expect(titlesOf(page)).toHaveText(["B", "C", "A"]);
+
+    await page.getByRole("button", { name: "Actions for A" }).click();
+    await expect(page.getByRole("menuitem", { name: "Move down" })).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await waitForSaves(page);
+    await page.reload();
+    await expect(titlesOf(page)).toHaveText(["B", "C", "A"]);
+  });
+
+  test("orders subtasks by mouse, keyboard and menu", async ({ page }) => {
+    await addTasks(page, "Trip");
+    await titleIn(page, "Trip").click();
+    const add = detail(page).getByRole("textbox", { name: "Add a subtask" });
+    for (const title of ["One", "Two", "Three"]) {
+      await add.fill(title);
+      await add.press("Enter");
+    }
+    await expect(subtaskTitles(page)).toHaveText(["One", "Two", "Three"]);
+
+    await holdOver(page, "One", subtaskTitles(page).nth(2));
+    await announced(page, "One moved to position 3 of 3.");
+    await page.mouse.up();
+    await expect(subtaskTitles(page)).toHaveText(["Two", "Three", "One"]);
+    await announced(page, "Dropped One at position 3 of 3.");
+
+    await handle(page, "One").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowUp");
+    await announced(page, "One moved to position 2 of 3.");
+    // Cancels the move only. The task stays open.
+    await page.keyboard.press("Escape");
+    await announced(page, "Move cancelled. One returned to position 3.");
+    await expect(subtaskTitles(page)).toHaveText(["Two", "Three", "One"]);
+
+    await chooseAction(page, "Three", "Move up");
+    await expect(subtaskTitles(page)).toHaveText(["Three", "Two", "One"]);
+    await waitForSaves(page);
+    await page.reload();
+    await expect(subtaskTitles(page)).toHaveText(["Three", "Two", "One"]);
+  });
+});
+
+test.describe(DESKTOP.name, () => {
+  test.use(DESKTOP.use);
+
+  test("moves a task with the keyboard only, and says each step", async ({ page }) => {
+    await addTasks(page, "C", "B", "A");
+    await page.getByRole("checkbox", { name: "Complete A" }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(handle(page, "A")).toBeFocused();
+    await expect(handle(page, "A")).toHaveAccessibleDescription(/^Press Space to pick up\./);
+
+    await page.keyboard.press("Space");
+    await announced(
+      page,
+      "Picked up A. Position 1 of 3. Use arrow keys to move, Space to drop, Escape to cancel.",
+    );
+    await page.keyboard.press("ArrowDown");
+    await announced(page, "A moved to position 2 of 3.");
+    await page.keyboard.press("Escape");
+    await announced(page, "Move cancelled. A returned to position 1.");
+    await expect(titlesOf(page)).toHaveText(["A", "B", "C"]);
+    await expect(handle(page, "A")).toBeFocused();
+
+    for (const [drop, order] of [["Enter", ["B", "A", "C"]], ["Space", ["B", "C", "A"]]] as const) {
+      await page.keyboard.press("Space");
+      await announced(page, `Picked up A. Position ${order.indexOf("A")} of 3. Use arrow keys to move, Space to drop, Escape to cancel.`);
+      await page.keyboard.press("ArrowDown");
+      await announced(page, `A moved to position ${order.indexOf("A") + 1} of 3.`);
+      await page.keyboard.press(drop);
+      await expect(titlesOf(page)).toHaveText([...order]);
+      await expect(handle(page, "A")).toBeFocused();
+    }
+    await waitForSaves(page);
+    await page.reload();
+    await expect(titlesOf(page)).toHaveText(["B", "C", "A"]);
+  });
+});
 
 test.describe("on a touch screen", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });

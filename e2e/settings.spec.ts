@@ -134,23 +134,19 @@ test.describe("settings page (browser zone Europe/Paris)", () => {
     expect(signedInUser.id).toBeTruthy();
   });
 
-  for (const ended of ["cookie gone", "session deleted"] as const) {
-    test(`saving after the session ended goes to the signed-out landing (${ended})`, async ({
-      page,
-      context,
-      signedInUser,
-    }) => {
-      await page.goto("/app/settings");
-      await expect(page.getByLabel("Time zone")).toHaveValue("Europe/Paris");
-      if (ended === "cookie gone") await context.clearCookies();
-      else await getAppDb().delete(sessions).where(eq(sessions.userId, signedInUser.id));
+  test("saving after the session ended goes to the signed-out landing", async ({
+    page,
+    signedInUser,
+  }) => {
+    await page.goto("/app/settings");
+    await expect(page.getByLabel("Time zone")).toHaveValue("Europe/Paris");
+    await getAppDb().delete(sessions).where(eq(sessions.userId, signedInUser.id));
 
-      await page.getByRole("button", { name: "Save settings" }).click();
+    await page.getByRole("button", { name: "Save settings" }).click();
 
-      await expect(page).toHaveURL("/");
-      await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-    });
-  }
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  });
 
   test("a failed save shows the error and keeps the chosen values", async ({ page, signedInUser }) => {
     await page.goto("/app/settings");

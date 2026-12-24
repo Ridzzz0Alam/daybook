@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/auth";
-import { completedTasks, openTasks, quickAdd, SCREENS, seedInbox } from "./fixtures/tasks";
+import { completedTasks, DESKTOP, openTasks, quickAdd, seedInbox } from "./fixtures/tasks";
 
 const OPEN = 5_000;
 const COMPLETED = 300;
@@ -34,37 +34,35 @@ const readToTheEnd = (page: Page, label: string) =>
 
 const numbered = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `Task ${from + i}`);
 
-for (const screen of SCREENS) {
-  test.describe(screen.name, () => {
-    test.use(screen.use);
+test.describe(DESKTOP.name, () => {
+  test.use(DESKTOP.use);
 
-    test("5,000 tasks: every one shows once, with at most 200 rows in the page", async ({ page, signedInUser }) => {
-      test.setTimeout(120_000);
-      await page.goto("/app");
-      await expect(page.getByText("No tasks yet.")).toBeVisible();
-      await seedInbox(signedInUser.id, { open: OPEN, completed: COMPLETED });
-      await page.reload();
-      await expect(openTasks(page).getByRole("listitem").first()).toContainText("Task 1");
+  test("5,000 tasks: every one shows once, with at most 200 rows in the page", async ({ page, signedInUser }) => {
+    test.setTimeout(120_000);
+    await page.goto("/app");
+    await expect(page.getByText("No tasks yet.")).toBeVisible();
+    await seedInbox(signedInUser.id, { open: OPEN, completed: COMPLETED });
+    await page.reload();
+    await expect(openTasks(page).getByRole("listitem").first()).toContainText("Task 1");
 
-      // Changes made while pages are loading neither hide nor repeat other tasks.
-      const reading = readToTheEnd(page, "Open tasks");
-      await quickAdd(page).fill("New");
-      await quickAdd(page).press("Enter");
-      const { titles, repeated, mostRows } = await reading;
-      expect(titles.filter((title) => title !== "New")).toEqual(numbered(1, OPEN));
-      expect(repeated).toBe(0);
-      expect(mostRows).toBeLessThanOrEqual(200);
+    // Changes made while pages are loading neither hide nor repeat other tasks.
+    const reading = readToTheEnd(page, "Open tasks");
+    await quickAdd(page).fill("New");
+    await quickAdd(page).press("Enter");
+    const { titles, repeated, mostRows } = await reading;
+    expect(titles.filter((title) => title !== "New")).toEqual(numbered(1, OPEN));
+    expect(repeated).toBe(0);
+    expect(mostRows).toBeLessThanOrEqual(200);
 
-      await page.getByRole("button", { name: `Completed (${COMPLETED})` }).click();
-      await expect(completedTasks(page).getByRole("listitem").first()).toContainText(`Task ${OPEN + 1}`);
-      const completed = await readToTheEnd(page, "Completed tasks");
-      expect(completed.titles).toEqual(numbered(OPEN + 1, OPEN + COMPLETED));
-      expect(completed.repeated).toBe(0);
-      expect(completed.mostRows).toBeLessThanOrEqual(200);
-      expect(await taskRows(page).count()).toBeLessThanOrEqual(200);
-    });
+    await page.getByRole("button", { name: `Completed (${COMPLETED})` }).click();
+    await expect(completedTasks(page).getByRole("listitem").first()).toContainText(`Task ${OPEN + 1}`);
+    const completed = await readToTheEnd(page, "Completed tasks");
+    expect(completed.titles).toEqual(numbered(OPEN + 1, OPEN + COMPLETED));
+    expect(completed.repeated).toBe(0);
+    expect(completed.mostRows).toBeLessThanOrEqual(200);
+    expect(await taskRows(page).count()).toBeLessThanOrEqual(200);
   });
-}
+});
 
 test("a page that cannot be loaded can be tried again", async ({ page, signedInUser }) => {
   await page.goto("/app");

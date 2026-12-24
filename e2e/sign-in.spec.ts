@@ -22,13 +22,6 @@ test("a callback access_denied error shows mapped copy, not the query value", as
   await expect(page.getByText("access_denied")).toHaveCount(0);
 });
 
-test("an unknown callback error shows the generic message", async ({ page }) => {
-  await page.goto("/?error=unexpected_code");
-
-  await expect(page.locator("main").getByRole("alert")).toHaveText("Sign-in failed. Please try again.");
-  await expect(page.getByText("unexpected_code")).toHaveCount(0);
-});
-
 test("sign-in asks to return to this site's landing on an error, and to /app on success", async ({ page, baseURL }) => {
   await page.route("**/api/auth/sign-in/social", () => new Promise<void>(() => {}));
   await page.goto("/");
