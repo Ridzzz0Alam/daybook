@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getSession } from "@/modules/auth/service/session";
+import { getCalendarTasks, getOverdueTasks } from "@/modules/tasks/service/calendar";
 import { getCompletedTasks, getOpenTasks, getTaggedTasks, getTask } from "@/modules/tasks/service/task-pages";
 import { searchTasks } from "@/modules/tasks/service/search";
 import { getTrash } from "@/modules/trash/service/trash-page";
+import { GET as getCalendar } from "./calendar/route";
 import { GET as getListTasks } from "./lists/[listId]/tasks/route";
 import { GET as getSearchPage } from "./search/route";
 import { GET as getTagTasks } from "./tags/[tagId]/tasks/route";
@@ -10,6 +12,7 @@ import { GET as getTrashPage } from "./trash/route";
 import { GET as getTaskDetail } from "./tasks/[taskId]/route";
 
 vi.mock("@/modules/auth/service/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/modules/tasks/service/calendar");
 vi.mock("@/modules/tasks/service/task-pages");
 vi.mock("@/modules/tasks/service/search");
 vi.mock("@/modules/trash/service/trash-page");
@@ -29,6 +32,10 @@ const taskDetail = () =>
   getTaskDetail(new Request("http://localhost/api/web/tasks/t"), { params: Promise.resolve({ taskId: "t" }) });
 const trash = (query = "") => getTrashPage(new Request(`http://localhost/api/web/trash${query}`));
 const search = (query = "?q=milk") => getSearchPage(new Request(`http://localhost/api/web/search${query}`));
+
+const calendar = (query = "?from=2027-03-01&to=2027-03-30") =>
+  getCalendar(new Request(`http://localhost/api/web/calendar${query}`));
+const overdue = () => calendar("?state=overdue");
 
 const page = { ok: true as const, tasks: [], next: null };
 
@@ -108,12 +115,39 @@ describe("GET /api/web/search", () => {
   });
 });
 
+describe("GET /api/web/calendar", () => {
+  it("gives the tasks of a range of days", async () => {
+    const answer = { ok: true as const, tasks: [], timeZone: "UTC" };
+    vi.mocked(getCalendarTasks).mockResolvedValue(answer);
+
+    expect(await (await calendar()).json()).toEqual(answer);
+    await calendar("");
+
+    expect(vi.mocked(getCalendarTasks).mock.calls).toEqual([
+      ["user-1", { from: "2027-03-01", to: "2027-03-30" }],
+      ["user-1", { from: null, to: null }],
+    ]);
+  });
+
+  it("gives what is overdue at a moment", async () => {
+    const answer = { ok: true as const, tasks: [], timeZone: "UTC" };
+    vi.mocked(getOverdueTasks).mockResolvedValue(answer);
+
+    expect(await (await calendar("?state=overdue&now=2027-03-04T11:00:00.000Z")).json()).toEqual(answer);
+
+    expect(getOverdueTasks).toHaveBeenCalledExactlyOnceWith("user-1", { now: "2027-03-04T11:00:00.000Z" });
+    expect(getCalendarTasks).not.toHaveBeenCalled();
+  });
+});
+
 describe.each([
   ["a page of a list", listTasks, getOpenTasks],
   ["a page of a tag", tagTasks, getTaggedTasks],
   ["a task", taskDetail, getTask],
   ["a page of the trash", trash, getTrash],
   ["a page of a search", search, searchTasks],
+  ["a range of days", calendar, getCalendarTasks],
+  ["what is overdue", overdue, getOverdueTasks],
 ])("%s", (_name, get, service) => {
   it("answers 401 without a session, and reads nothing", async () => {
     vi.mocked(getSession).mockResolvedValue(null);

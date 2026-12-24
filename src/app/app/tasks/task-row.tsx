@@ -17,6 +17,10 @@ export type RowActions = {
   listNameOf?: (task: StoredTask) => string | undefined;
   /** A second line in every row. It also says what is a subtask, so there is no label for that. */
   contextOf?: (task: StoredTask) => ReactNode;
+  /** For a page that shows a day: when the task is on it. This takes the place of the due date, and comes before the title. */
+  timeOf?: (task: StoredTask) => string;
+  /** What a screen reader hears after the title, if that is more than the date and the context. */
+  descriptionOf?: (task: StoredTask) => string;
   openId: string | null;
   actionsFor: (task: StoredTask) => MenuAction[];
   onToggle: (task: StoredTask, completed: boolean) => void;
@@ -28,7 +32,9 @@ export const taskRow = "group/row @container/row flex items-center gap-1 border-
 
 /** The title with the due date beside it, in a button that is wide enough for both. In a narrow row, the date is below. */
 const datedTitle =
-  "relative grid content-center gap-y-px grid-cols-[minmax(0,1fr)] @xl/row:min-w-56 @xl/row:flex-[1_1_16rem] @xl/row:grid-cols-[minmax(0,1fr)_auto] @xl/row:gap-x-2";
+  "relative grid content-center gap-y-px grid-cols-[minmax(0,1fr)] @xl/row:min-w-56 @xl/row:flex-[1_1_16rem] @xl/row:gap-x-2";
+const dateAfter = "@xl/row:grid-cols-[minmax(0,1fr)_auto]";
+const timeBefore = "@xl/row:grid-cols-[7rem_minmax(0,1fr)] @xl/row:items-center";
 
 /**
  * In a narrow row, the line with the date and the context goes on under the pills, which are on the line of the title. It
@@ -54,6 +60,8 @@ export function TaskRowContent({
   tags,
   listNameOf,
   contextOf,
+  timeOf,
+  descriptionOf,
   openId,
   actionsFor,
   onToggle,
@@ -64,9 +72,11 @@ export function TaskRowContent({
   const titleId = `${id}-title`;
   const contextId = `${id}-context`;
   const dueId = `${id}-due`;
+  const descriptionId = `${id}-description`;
   const isDated = hasDates(task);
-  const dated = `${datedTitle} ${datedFocusRing} ${partWidths} ${handle === undefined ? noHandle : handleWidth}`;
+  const dated = `${datedTitle} ${timeOf ? timeBefore : dateAfter} ${datedFocusRing} ${partWidths} ${handle === undefined ? noHandle : handleWidth}`;
   const hasParts = isDated || contextOf !== undefined;
+  const partIds = `${isDated ? dueId : ""} ${contextOf ? contextId : ""}`.trim();
   const titleStyle = task.completedAt ? "text-ink-secondary line-through" : "";
   return (
     <>
@@ -76,7 +86,7 @@ export function TaskRowContent({
         type="button"
         aria-current={task.id === openId ? "true" : undefined}
         aria-labelledby={hasParts ? titleId : undefined}
-        aria-describedby={hasParts ? `${isDated ? dueId : ""} ${contextOf ? contextId : ""}`.trim() : undefined}
+        aria-describedby={descriptionOf ? descriptionId : partIds || undefined}
         onClick={() => onOpen(task)}
         className={`h-full min-w-16 flex-[1_1_7rem] rounded-lg text-left text-sm ${
           isDated ? dated : `truncate ${insetFocusRing}`
@@ -84,15 +94,27 @@ export function TaskRowContent({
       >
         {hasParts ? (
           <>
-            <span id={titleId} className={`block truncate ${titleStyle}`}>
+            <span
+              id={titleId}
+              className={`block truncate ${titleStyle} ${timeOf ? "@xl/row:col-start-2 @xl/row:row-start-1" : ""}`}
+            >
               {task.title}
             </span>
             <span className={isDated ? secondLine : "contents"}>
-              <DueBadge
-                id={dueId}
-                task={task}
-                className={`max-w-full shrink-0 @xl/row:col-start-2 @xl/row:row-start-1 @xl/row:self-center ${contextOf ? "@xl/row:row-span-2" : ""}`}
-              />
+              {timeOf ? (
+                <span
+                  id={dueId}
+                  className="truncate py-0.5 text-xs text-ink-secondary tabular-nums @xl/row:col-start-1 @xl/row:row-start-1 @xl/row:whitespace-normal"
+                >
+                  {timeOf(task)}
+                </span>
+              ) : (
+                <DueBadge
+                  id={dueId}
+                  task={task}
+                  className={`max-w-full shrink-0 @xl/row:col-start-2 @xl/row:row-start-1 @xl/row:self-center ${contextOf ? "@xl/row:row-span-2" : ""}`}
+                />
+              )}
               {contextOf ? (
                 <span
                   id={contextId}
@@ -107,6 +129,11 @@ export function TaskRowContent({
           task.title
         )}
       </button>
+      {descriptionOf ? (
+        <span id={descriptionId} hidden>
+          {descriptionOf(task)}
+        </span>
+      ) : null}
       <div className={`contents ${isDated ? datedPills : ""}`}>
         {task.parentId && !contextOf ? (
           <span className={`shrink-0 ${pill} bg-surface-active text-ink-secondary`}>Subtask</span>
@@ -121,7 +148,7 @@ export function TaskRowContent({
         <PriorityPill priority={task.priority} />
         <TagPills tags={tagsOn(task, tags)} />
       </div>
-      <ActionMenu id={`task-actions-${task.id}`} label={`Actions for ${task.title}`} actions={actionsFor(task)} />
+      <ActionMenu id={`${id}-actions`} label={`Actions for ${task.title}`} actions={actionsFor(task)} />
     </>
   );
 }

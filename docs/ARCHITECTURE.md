@@ -157,6 +157,11 @@ Dates of tasks (ADR 0013): `domain/schedule.ts` says which dates a task can have
 (`service/locked-task.ts`). Removing them first keeps a snapshot in `schedule_undos`, under an id that the client chose. "Undo" sends that id. Only the last
 snapshot of a task is kept, and any later change of its dates deletes it, so an old "Undo" answers `out_of_date` and never overwrites newer dates.
 
+The calendar reads through `service/calendar.ts`: `getCalendarTasks` has every task on the days of a range (366 at most), open and completed, with those that began
+before it or end after it, and `getOverdueTasks` has every open task that is overdue at a moment. Each runs two queries, one for the settings and one for the tasks
+(`db/calendar-queries.ts`), however long the range is. `domain/calendar.ts` says which days a task is on, how a day is sorted and what is overdue. The browser
+uses the same functions. A repeating task is there with its current occurrence and its completed copies; later occurrences come with 004-T10.
+
 Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never reads a phrase. `findPhrase` finds the phrase in the title of a
 new task: its place in the text, its dates and the title without it. `readDates` reads a date field. `tokens.ts` splits the text into words, and
 `day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
@@ -192,7 +197,13 @@ refresh the page. Further pages and task details come from `GET /api/web/lists/[
 The page of a tag, `/app/tags/[tagId]`, shows the same store: `taggedTasks` picks the tasks with the tag, the newest first by UUIDv7. The store has
 only the ids of tags. Their names come from the server with each page and the sidebar (`tags/load-tags.ts`), and the actions in `tags/actions.ts`
 refresh both, so a renamed or deleted tag needs no change to the tasks. `use-open-task.ts` has what pages with rows share: the open task
-in the address, and where the focus goes when a row leaves.
+in the address, and where the focus goes when a row leaves. `use-task-page.tsx` adds what pages with tasks from many lists share (tags, search and the
+calendar): the menu of a row, the task detail and the dialogs.
+
+The calendar, `/app/calendar`, is in `src/app/app/calendar/`. The address has the view and the first day (`?view=agenda&date=YYYY-MM-DD`); without a date it is today, also
+after midnight. `use-calendar.ts` reads the range and what is overdue from `GET /api/web/calendar` (`?from&to`, or `?state=overdue&now`) into the store and remembers which days
+the store has completely. `agenda.ts` then picks the rows from the store, so a change shows at once. A task that the store has on those days, but the answer has not,
+loses its dates in the store (`receiveCalendar`). The days from before stay on the page until the new ones are there.
 
 Dates on screen live in `src/app/app/dates/`. The layout starts `loadDates()` (the server's "now", the zone and the week start from the settings, and the
 language from `Accept-Language`) and hands the promise to `DatesProvider`, so the frame does not wait for it. `useDates()` reads it. The HTML and the

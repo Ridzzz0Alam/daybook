@@ -47,7 +47,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 ### Calendar, first part
 
-- [ ] **T4: Calendar data and agenda**
+- [x] **T4: Calendar data and agenda**
   - Reviewers: also the human reads the new `userId`-scoped queries (rule 4)
   - Do: `service/calendar.ts`, the route, the calendar frame with view and date in the address, and the agenda.
   - Acceptance: spec "Calendar views" for the agenda; a range over 366 days is refused.

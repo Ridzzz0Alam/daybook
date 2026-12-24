@@ -13,11 +13,11 @@ import type { TaskView } from "./task-store";
 const TASK_PARAM = "task";
 
 /** The parts of a row that can take the focus. */
-const CONTROLS = { checkbox: "input", title: ":scope > button" };
+const CONTROLS = { checkbox: "input", title: ":scope > button", menu: "[aria-haspopup=menu]" };
 type Control = keyof typeof CONTROLS;
 
 /** The open task is in the address, so that Back closes it and a reload keeps it. */
-const showTask = (id: string | null, how: "pushState" | "replaceState") => changeAddress(TASK_PARAM, id, how);
+const showTask = (id: string | null, how: "pushState" | "replaceState") => changeAddress({ [TASK_PARAM]: id }, how);
 
 /**
  * What every page with rows of tasks does: it has one task open beside them, and moves the focus when a row leaves.
@@ -34,6 +34,8 @@ export function useOpenTask(view: TaskView, scope: string) {
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const lastOpenId = useRef(openId);
+  /** What the open task was opened with. A calendar can have more than one row for it. */
+  const opener = useRef<Element | null>(null);
 
   /** The focus goes to the first of these tasks that has a row in the page. */
   function focusRow(ids: (string | null | undefined)[], control: Control) {
@@ -48,7 +50,10 @@ export function useOpenTask(view: TaskView, scope: string) {
     const lastId = lastOpenId.current;
     lastOpenId.current = openId;
     if (openId || !lastId || document.activeElement !== document.body) return;
-    focusRow([lastId, view.tasks.get(lastId)?.parentId], "title");
+    const button = opener.current;
+    const isThere = button instanceof HTMLElement && button.isConnected;
+    if (isThere && button.closest("[data-task]")?.getAttribute("data-task") === lastId) button.focus();
+    else focusRow([lastId, view.tasks.get(lastId)?.parentId], "title");
   }, [openId, view.tasks]);
 
   const openTask: OpenTask = (id, how) => {
@@ -86,8 +91,12 @@ export function useOpenTask(view: TaskView, scope: string) {
     isCovered,
     openTask,
     /** For a click on a row. */
-    openRow: (task: StoredTask) => openTask(task.id, openId ? "replaceState" : "pushState"),
+    openRow(task: StoredTask) {
+      opener.current = document.activeElement;
+      openTask(task.id, openId ? "replaceState" : "pushState");
+    },
     closeTask: () => showTask(null, "replaceState"),
+    focusRow,
     leaveRow,
     remove,
   };

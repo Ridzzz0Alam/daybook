@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`) and 004-T4 (`feat/004-t4-calendar-agenda`), both Claude Code. Open: 004-T0 part D, due before 004-T12.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T5 (`feat/004-t5-month-and-day`), both Claude Code.
+  Open: 004-T0 part D, due before 004-T12.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -33,6 +34,32 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T4, approved for merge
+- Gemini Neon approved it at `24fab7f`. The human read both queries (rule 4) and approved the merge. T4 ticked.
+- CI passed on `b6e5e96` (run `51630990109`): 153 e2e tests, no retries. After that only `main` came in.
+- Tests added: none (docs only).
+- Next step: 004-T5, on top of this.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T4, ready for review
+- Done: `/app/calendar` with its link in the sidebar, the frame (the range as heading, Previous, Today, Next) and the agenda: overdue tasks first, then 30 days
+  of tasks from every list, "Load 30 more days" up to 366. Opening, completing, changing the date, moving and deleting go through the task store.
+- **For the human (rule 4):** two new queries in `tasks/db/calendar-queries.ts`, `findTasksOnDays` and `findOverdueTasks`. Both only read, and are scoped by
+  `userId`. Read and approved on 2026-12-24. No migration, nothing in `contracts/`.
+- The tag page, the search and the calendar now share `tasks/use-task-page.tsx` (menu, detail, date picker, move dialog).
+- Tests added: `calendar.integration.test.ts` with isolation, `e2e/calendar.spec.ts`, and unit tests for days, order, texts, the address and merging.
+- Checks: lint, typecheck and unit tests pass. The 20 new integration tests pass, and so do the e2e tests of the
+  calendar, the tags and the search. The whole suite runs in CI.
+- Choices: the browser reads the first days itself, as in the search; loading more reads the whole longer range again; a missing `view` stays missing in the
+  address, as a missing date does; if another period cannot be loaded, the old days are hidden, because the heading names the new ones.
+- Not done, as planned: adding tasks, month, day and the view switcher (T5); later occurrences of repeating tasks (T10); query plans on 10,000 tasks (T15).
+- Known: the agenda draws every row, so a range with thousands of tasks may be slow. T15 measures it.
+- Second review (Gemini Neon, 2026-12-24): changes requested. A task from 22:00 to 00:00 was also on the next day, against section B6 of `ui.md`. Fixed in
+  `daysOf`, which every view uses, with unit and integration tests. The queries did not change. The sentence in DEVLOG is corrected too.
+  Second look at `24fab7f`: approved, no findings.
+- Next step: CI, then the merge.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T0, part C approved
 - Done: part C of `ui.md`, the screens for repeating tasks (T10, T11). The human asked Claude Code to write it, and approved it with its 10 choices.

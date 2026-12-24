@@ -14,6 +14,18 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-24: Who decides which tasks a calendar shows?
+**As a user:** when I complete or move a task in the calendar, it must be in its new place at once, and the same everywhere else in Daybook.
+**Problem:** the server knows which tasks are on a day, but the browser has changes that are not saved yet. A list of ids from the server would be wrong
+after every click. And a task can become overdue while I look at it, without any request.
+**Options:** ask the server again after each change, which is slow; keep the server's list and patch it for every kind of change; or let the browser
+work out the days itself from the tasks that it knows.
+**Decision:** the last. The rules for days, order and "overdue" are pure functions that the server and the browser share. The server's answer only makes
+sure that the browser has every task of the range. The first days are fetched by the browser too, as in the search: one path instead of two, for one more
+round trip when the page opens. "Load 30 more days" reads the whole longer range again, which is simpler than joining parts that are of different age.
+**Result:** unit tests for the rules, the texts and the merging. Integration and e2e tests for the edges of a range, moving through the periods, and midnight.
+**What I'd do at scale:** send the first days with the page, and fetch only the added days. With thousands of tasks in a range, draw only the rows in view.
+
 ## 2026-12-24: Taking back a date that was a wrong guess
 **As a user:** I add "Watch Freaky Friday", and Daybook takes a date from it that I did not mean. One click must give me my words back.
 **Problem:** the title and the date must go back together, but only if neither was changed meanwhile, perhaps in another tab. Changes of dates take the lock

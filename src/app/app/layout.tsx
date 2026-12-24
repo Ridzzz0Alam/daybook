@@ -35,6 +35,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
                 <Suspense fallback={<NavItem href="/app">Inbox</NavItem>}>
                   <Inbox />
                 </Suspense>
+                <NavItem href="/app/calendar">Calendar</NavItem>
                 <NavItem href="/app/search">Search</NavItem>
               </nav>
               <Suspense fallback={<ListsSkeleton />}>

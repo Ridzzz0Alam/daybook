@@ -1,21 +1,16 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { secondaryButton } from "../shell/styles";
 import { changeAddress } from "../tasks/address";
-import { useDatePicker } from "../dates/use-date-picker";
 import { Failures } from "../tasks/failures";
-import { MoveTaskDialog } from "../tasks/move-task-dialog";
-import { TaskDetail } from "../tasks/task-detail";
 import { findListIn } from "../tasks/task-parts";
 import { TaskRows } from "../tasks/task-rows";
 import type { StoredTask } from "../tasks/task-state";
 import { useKnownTasks } from "../tasks/tasks-provider";
-import { useOpenTask } from "../tasks/use-open-task";
-import { useTaskChanges } from "../tasks/use-task-changes";
+import { useTaskPage } from "../tasks/use-task-page";
 import { SearchForm } from "./search-form";
 import { RowsSkeleton, SearchFrame } from "./search-frame";
 import { useSearch } from "./use-search";
@@ -27,13 +22,11 @@ export function SearchView({ overview, tags, version }: { overview: ListOverview
   const view = useKnownTasks();
   const query = (useSearchParams().get("q") ?? "").trim();
   const { status, matches, more, again } = useSearch(query, version);
-  const changes = useTaskChanges(SCOPE);
-  const { dateActions, datePicker } = useDatePicker(changes);
-  const [moving, setMoving] = useState<StoredTask | null>(null);
 
   // A deleted task is not in the store, and is again after an undo. So it comes back to its place here by itself.
   const found = [...matches.keys()].flatMap((id) => view.tasks.get(id) ?? []);
-  const { root, heading, openId, isCovered, openTask, openRow, closeTask, remove } = useOpenTask(view, SCOPE);
+  const page = useTaskPage({ view, scope: SCOPE, overview, tags, rows: found });
+  const { root, heading, openId, isCovered, openRow, changes, actionsFor, panels } = page;
 
   const contextOf = (task: StoredTask) =>
     [
@@ -58,7 +51,7 @@ export function SearchView({ overview, tags, version }: { overview: ListOverview
         <SearchForm
           query={query}
           onSearch={(next, how) => {
-            if (next !== query) changeAddress("q", next, how === "typed" ? "replaceState" : "pushState");
+            if (next !== query) changeAddress({ q: next }, how === "typed" ? "replaceState" : "pushState");
             else if (how === "submitted") again();
           }}
         />
@@ -97,42 +90,13 @@ export function SearchView({ overview, tags, version }: { overview: ListOverview
             tags={tags}
             openId={openId}
             contextOf={contextOf}
-            actionsFor={(task) => [
-              ...dateActions(task),
-              ...(task.parentId ? [] : [{ label: "Move to list…", onSelect: () => setMoving(task) }]),
-              { label: "Delete", onSelect: () => remove(task, found) },
-            ]}
+            actionsFor={actionsFor}
             onToggle={changes.setCompleted}
             onOpen={openRow}
           />
         ) : null}
       </SearchFrame>
-      {openId ? (
-        <TaskDetail
-          key={openId}
-          taskId={openId}
-          view={view}
-          overview={overview}
-          tags={tags}
-          listScope={SCOPE}
-          isCovering={isCovered}
-          onOpen={openTask}
-          onDelete={(task) => remove(task, found)}
-          onClose={closeTask}
-        />
-      ) : null}
-      {datePicker}
-      {moving ? (
-        <MoveTaskDialog
-          task={moving}
-          overview={overview}
-          onMove={(target) => {
-            setMoving(null);
-            void changes.moveToList(moving, target);
-          }}
-          onClose={() => setMoving(null)}
-        />
-      ) : null}
+      {panels}
     </div>
   );
 }

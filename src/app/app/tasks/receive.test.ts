@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import {
+  receiveCalendar,
   receiveCompletedPage,
   receiveDetail,
   receiveOpenPage,
@@ -23,6 +25,57 @@ describe("tasks from any list", () => {
     expect(two.tasks.has("d")).toBe(true);
     expect(titles(openTasks(two, LIST))).toBe("NewB");
     expect(two.lists).toEqual(one.lists);
+  });
+});
+
+describe("the tasks of a calendar", () => {
+  const range = { from: "2027-03-01", to: "2027-03-30" };
+  const now = new Date("2027-03-04T11:00:00Z");
+  const zone = { timeZone: "UTC" };
+  const due = (id: string, dueDate: string) => row(id, { dueDate });
+  const known = stateWith([
+    due("a", "2027-03-10"),
+    due("b", "2027-03-10"),
+    due("c", "2027-02-01"),
+    due("d", "2027-02-01"),
+    due("e", "2027-04-01"),
+    row("f"),
+  ]);
+  const datesIn = (state: typeof known) => [...state.tasks.values()].map(({ id, dueDate }) => [id, dueDate]);
+
+  it("come in with new dates, and a task that is no longer there loses its date but stays in its list", () => {
+    const inRange = { tasks: [due("a", "2027-03-11"), due("g", "2027-03-12")], ...zone };
+    const overdue = { tasks: [due("c", "2027-02-01")], ...zone, now };
+    const next = receiveCalendar(known, { range, inRange, overdue });
+
+    expect(datesIn(next)).toEqual([
+      ["a", "2027-03-11"],
+      ["b", null],
+      ["c", "2027-02-01"],
+      ["d", null],
+      ["e", "2027-04-01"],
+      ["f", null],
+      ["g", "2027-03-12"],
+    ]);
+    expect(next.tasks.get("b")).toEqual({ ...known.tasks.get("b"), ...NO_DATES });
+    expect(next.lists).toEqual(known.lists);
+  });
+
+  it("say nothing about overdue tasks that were not asked for", () => {
+    const next = receiveCalendar(known, { range, inRange: { tasks: [], ...zone }, overdue: null });
+    expect(datesIn(next).slice(0, 4)).toEqual([["a", null], ["b", null], ["c", "2027-02-01"], ["d", "2027-02-01"]]);
+  });
+
+  it("go by the moment and the zone of the answers", () => {
+    const at = (id: string, time: string) => row(id, { dueAt: new Date(`2027-03-04T${time}Z`), timeZone: "UTC" });
+    const state = stateWith([at("a", "11:00:00"), at("b", "11:01:00"), at("c", "10:59:00")]);
+    const day = { from: "2027-01-01", to: "2027-01-02" };
+    const next = receiveCalendar(state, {
+      range: day,
+      inRange: { tasks: [], ...zone },
+      overdue: { tasks: [at("a", "11:00:00")], ...zone, now },
+    });
+    expect([...next.tasks.values()].map(({ dueAt }) => dueAt !== null)).toEqual([true, true, false]);
   });
 });
 
