@@ -67,7 +67,7 @@ export function MonthGrid({
         onClick={() => {
           if (isPossible) onActive(stepMonths(active, step));
         }}
-        className={`flex size-10 items-center justify-center rounded-lg hover:bg-surface-hover aria-disabled:opacity-50 ${step === -1 ? "rotate-180" : ""} ${focusRing}`}
+        className={`flex size-10 items-center justify-center rounded-lg hover:bg-surface-hover aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent ${step === -1 ? "rotate-180" : ""} ${focusRing}`}
       >
         <ChevronIcon open={false} />
       </button>

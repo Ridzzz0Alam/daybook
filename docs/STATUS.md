@@ -35,6 +35,20 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T3, changes after the second review, ready for another look
+- Gemini Neon asked for changes. I agree with every finding, and all are done:
+  - A date for a task that is gone is no longer announced as saved. `setDates` answers `saved`, `gone` or `failed`.
+  - "Remove" does nothing while "Save" is running. An "Undo" for a task that is gone takes it off the page.
+  - Narrow rows: the date and the context share a line that has all the width up to the menu, and the focus ring goes around that line and the pills.
+    Checked in pictures at 360px, in the list and in search.
+  - The empty message area in the picker takes no room. The month buttons look disabled when they are. A refused zone does not refresh the page.
+  - `loadSettings` reads the settings once for each request.
+- Tests added: `e2e/date-details.spec.ts` (narrow rows, no dates on subtasks, a task that is gone while its date is saved) and a unit test for the refused zone.
+- Not changed: the message of the merge commit `df4af9b`, because pushed history is not rewritten.
+- Also: `reorder.spec.ts` looks for the empty message in the main area only. While the page loads, a hidden copy of it can exist for a moment.
+- Checks: lint, typecheck and 1905 unit tests pass; the e2e files for dates, tags and dragging pass here.
+- Next step: Gemini Neon's second look and CI, then the merge.
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T3, ready for review
 - Done: due dates on list rows, tag pages, search results, board cards and the detail; the date picker with time, start and the note about skipped
   times; "Change date…" in the menus; remove with "Undo"; "Today" and "Overdue" that go on by themselves. Code in `src/app/app/dates/`.
@@ -44,8 +58,10 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   one for overdue; "Could not undo" shows in the floating message; the time field does not ask for the number keyboard.
 - Also changed: saving the settings, and the first detection of the zone, refresh the page. Time limits of integration tests are higher (45 s, and 150 s for
   the longest), because a slow CI run went over the old ones in tests of 004-T9.
-- **Not explained:** in that run, `task-detail.spec.ts:142` passed only on the second try: the first task it added did not appear. It did not happen again in
-  142 local runs against a production build, 12 of them aimed at the new refresh. Watch the next CI runs for it.
+- **Found, older than this task, not fixed:** a task that is added before the page is ready (hydrated) is lost: the browser submits the form itself and loads the
+  page again. Shown on the code before T3: 4 of 4. With the browser slowed six times, the field is visible but not ready for a median of 0.75 s before T3 and 0.95 s with it.
+  It explains the retry in the second CI run (`51607429652`, `tasks.spec.ts:121`, whose log shows the page load), and probably the one in the first
+  (`task-detail.spec.ts:142`). Both runs passed. It needs its own small task, with an e2e test that submits early.
 - Not done: a check by hand on a real phone and with a screen reader; dates in a language other than English on screen.
 - Next step: Gemini Neon's review and the second CI run. Then the merge, 004-T4 and the second half of 004-T6.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`

@@ -103,19 +103,21 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
     if (isSameDates(dates, saved)) return onClose();
     setBusy(true);
     setSaveError(null);
-    const isDone = await changes.setDates(task, dates, (message) => {
+    const outcome = await changes.setDates(task, dates, (message) => {
       if (isOpen.current) setSaveError(message);
       return isOpen.current;
     });
     if (!isOpen.current) return;
     setBusy(false);
-    if (!isDone) return;
+    if (outcome === "failed") return;
     onClose();
+    if (outcome === "gone") return;
     const due = dueText({ ...dates, completedAt: task.completedAt }, context);
     if (due) announce(`Due date of “${task.title}”: ${due.text}.`);
   }
 
   function remove() {
+    if (busy) return;
     onClose();
     void changes.removeDates(saved);
   }
@@ -167,58 +169,60 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
           onActive={setActive}
           onSelect={pickDay}
         />
-        <div className="space-y-2">
-          {dueTime === null ? (
-            <AddButton id={`${id}-add-time`} onClick={() => swap({ dueTime: "" }, "dueTime")}>
-              + Add time
-            </AddButton>
-          ) : (
-            <DateField
-              {...field("dueTime")}
-              label="Time"
-              placeholder="HH:MM"
-              value={dueTime}
-              onChange={(text) => change({ dueTime: text })}
-              remove={{ label: "Remove time", onClick: () => swap(withoutTime(draft), "add-time") }}
-            />
-          )}
-          {start === null ? (
-            <AddButton
-              id={`${id}-add-start`}
-              isDisabled={!dueDay}
-              onClick={() => swap({ start: { date: dueDay ?? "", time: null } }, "startDate")}
-            >
-              + Add start
-            </AddButton>
-          ) : (
-            <>
+        <div>
+          <div className="space-y-2">
+            {dueTime === null ? (
+              <AddButton id={`${id}-add-time`} onClick={() => swap({ dueTime: "" }, "dueTime")}>
+                + Add time
+              </AddButton>
+            ) : (
               <DateField
-                {...field("startDate")}
-                label="Start date"
-                placeholder="YYYY-MM-DD"
-                value={start.date}
-                onChange={(date) => change({ start: { ...start, date } })}
-                remove={{ label: "Remove start", onClick: () => swap({ start: null }, "add-start") }}
+                {...field("dueTime")}
+                label="Time"
+                placeholder="HH:MM"
+                value={dueTime}
+                onChange={(text) => change({ dueTime: text })}
+                remove={{ label: "Remove time", onClick: () => swap(withoutTime(draft), "add-time") }}
               />
-              {dueTime === null ? null : (
+            )}
+            {start === null ? (
+              <AddButton
+                id={`${id}-add-start`}
+                isDisabled={!dueDay}
+                onClick={() => swap({ start: { date: dueDay ?? "", time: null } }, "startDate")}
+              >
+                + Add start
+              </AddButton>
+            ) : (
+              <>
                 <DateField
-                  {...field("startTime")}
-                  label="Start time"
-                  placeholder="HH:MM"
-                  value={startTimeOf(draft)}
-                  onChange={(time) => change({ start: { ...start, time } })}
+                  {...field("startDate")}
+                  label="Start date"
+                  placeholder="YYYY-MM-DD"
+                  value={start.date}
+                  onChange={(date) => change({ start: { ...start, date } })}
+                  remove={{ label: "Remove start", onClick: () => swap({ start: null }, "add-start") }}
                 />
-              )}
-            </>
-          )}
-        </div>
-        <div role="status" className="text-sm text-ink-secondary">
-          <p className="sr-only">{status}</p>
-          {skipped.map(({ entered, savedAs }) => (
-            <p key={entered}>
-              Clocks skip {entered} on this day in {timeZone}. It will be saved as {savedAs}.
-            </p>
-          ))}
+                {dueTime === null ? null : (
+                  <DateField
+                    {...field("startTime")}
+                    label="Start time"
+                    placeholder="HH:MM"
+                    value={startTimeOf(draft)}
+                    onChange={(time) => change({ start: { ...start, time } })}
+                  />
+                )}
+              </>
+            )}
+          </div>
+          <div role="status" className="text-sm text-ink-secondary">
+            <p className="sr-only">{status}</p>
+            {skipped.map(({ entered, savedAs }) => (
+              <p key={entered} className="mt-2">
+                Clocks skip {entered} on this day in {timeZone}. It will be saved as {savedAs}.
+              </p>
+            ))}
+          </div>
         </div>
         {saveError ? (
           <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-ink">
@@ -227,7 +231,12 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
         ) : null}
         <div className="flex gap-2 border-t border-border-hairline pt-4">
           {hasDates(saved) ? (
-            <button type="button" onClick={remove} className={`${secondaryButton} text-danger-ink`}>
+            <button
+              type="button"
+              aria-disabled={busy ? "true" : undefined}
+              onClick={remove}
+              className={`${secondaryButton} text-danger-ink aria-disabled:cursor-default aria-disabled:opacity-50`}
+            >
               Remove
             </button>
           ) : null}
