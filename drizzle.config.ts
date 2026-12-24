@@ -7,7 +7,7 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 export default defineConfig({
   dialect: "postgresql",
-  schema: ["./src/lib/db/schema.ts", "./src/modules/*/db/schema.ts"],
+  schema: ["./src/lib/db/schema.ts", "./src/modules/*/db/*schema.ts"],
   out: "./drizzle",
   dbCredentials: { url: parseEnv(process.env).DATABASE_URL },
   strict: true,
