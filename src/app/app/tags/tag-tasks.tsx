@@ -1,20 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
-import { useDatePicker } from "../dates/use-date-picker";
 import { Failures } from "../tasks/failures";
-import { MoveTaskDialog } from "../tasks/move-task-dialog";
 import type { TagSnapshot } from "../tasks/receive";
-import { TaskDetail } from "../tasks/task-detail";
 import { findListIn } from "../tasks/task-parts";
 import { TaskRows } from "../tasks/task-rows";
-import { type StoredTask, taggedTasks } from "../tasks/task-state";
+import { taggedTasks } from "../tasks/task-state";
 import { useTaskView } from "../tasks/tasks-provider";
-import { useOpenTask } from "../tasks/use-open-task";
 import { usePages } from "../tasks/use-pages";
-import { useTaskChanges } from "../tasks/use-task-changes";
+import { useTaskPage } from "../tasks/use-task-page";
 import { TagHeader } from "./tag-header";
 
 /** The page of a tag: its tasks and subtasks from every list, and the open task beside them. */
@@ -31,13 +26,11 @@ export function TagTasks({
 }) {
   const view = useTaskView(snapshot);
   const scope = `tag:${tag.id}`;
-  const changes = useTaskChanges(scope);
   const more = usePages(view, tag.id, "tagged");
-  const { dateActions, datePicker } = useDatePicker(changes);
-  const [moving, setMoving] = useState<StoredTask | null>(null);
-  const { root, heading, openId, isCovered, openTask, openRow, closeTask, remove } = useOpenTask(view, scope);
-
   const tasks = taggedTasks(view, tag.id);
+  const page = useTaskPage({ view, scope, overview, tags, rows: tasks });
+  const { root, heading, openId, isCovered, openRow, changes, actionsFor, panels } = page;
+
   const total = more.status === "end" ? tasks.length : (view.tags.get(tag.id)?.count ?? 0);
 
   return (
@@ -62,43 +55,13 @@ export function TagTasks({
             tags={tags.filter(({ id }) => id !== tag.id)}
             listNameOf={(task) => findListIn(overview, task.listId)?.name}
             openId={openId}
-            actionsFor={(task) => [
-              // A subtask is always in the list of its task.
-              ...dateActions(task),
-              ...(task.parentId ? [] : [{ label: "Move to list…", onSelect: () => setMoving(task) }]),
-              { label: "Delete", onSelect: () => remove(task, tasks) },
-            ]}
+            actionsFor={actionsFor}
             onToggle={changes.setCompleted}
             onOpen={openRow}
           />
         )}
       </div>
-      {openId ? (
-        <TaskDetail
-          key={openId}
-          taskId={openId}
-          view={view}
-          overview={overview}
-          tags={tags}
-          listScope={scope}
-          isCovering={isCovered}
-          onOpen={openTask}
-          onDelete={(task) => remove(task, tasks)}
-          onClose={closeTask}
-        />
-      ) : null}
-      {datePicker}
-      {moving ? (
-        <MoveTaskDialog
-          task={moving}
-          overview={overview}
-          onMove={(list) => {
-            setMoving(null);
-            void changes.moveToList(moving, list);
-          }}
-          onClose={() => setMoving(null)}
-        />
-      ) : null}
+      {panels}
     </div>
   );
 }
