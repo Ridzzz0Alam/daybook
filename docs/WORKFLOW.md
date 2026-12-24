@@ -177,8 +177,17 @@ Say which of Claude Code's findings you disagree with, if any. Do not rewrite th
 End with one verdict: approve, approve with nits, or changes requested.
 ```
 
-The human pastes Gemini Neon's reply to Claude Code, which applies it (review rule 3) and merges the branch
-once review rule 6 is met.
+Claude Code may start this review itself with Antigravity's command-line tool (`agy -p`), signed in as the human, or the human pastes the
+prompt and brings back the reply. Either way Claude Code applies it (review rule 3) and merges the branch once review rule 6 is met.
+When Claude Code starts it:
+
+- The model is Gemini 4 Neon at medium effort (`--model gemini-4-neon-medium`).
+- The session can only read: its settings deny writing files, running commands and reading `.env.local`. The log and the diff are given as files.
+- The prompt is the one above. Claude Code adds nothing that argues for its own code.
+- The human gets the verdict and every finding, also those that Claude Code disagrees with. "Changes requested" means no merge: after the
+  fixes, Gemini Neon looks again.
+- The human's own steps stay: rule 4, and approving designs. Gemini Neon can write parts of a `ui.md` in the same way. Claude Code
+  saves the text, reviews it, and says what it changed.
 
 ### Checkpoint (paste when you want to stop, or when the agent's context is getting full)
 
