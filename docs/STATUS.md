@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T9 (`feat/004-t9-change-occurrences`) and the
-  parser of 004-T6 (`feat/004-t6-typed-dates`), all Claude Code; 004-T0 part A (Gemini Neon, due before 004-T3).
+- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T9 (`feat/004-t9-change-occurrences`), both
+  Claude Code; the second half of 004-T6 (on screen) waits for 004-T3; 004-T0 part A (Gemini Neon, due before 004-T3).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -46,6 +46,27 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   gets the times left; skipped occurrences do not come back either; "Only this one" has no undo; `setDates` keeps refusing a repeating task.
 - Decided by the human for 004-T11: the weekday of the rule when all later ones move to another weekday (spec).
 - Next step: Gemini Neon's review, the human's read, CI. Then the merge.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T6, first half approved for merge
+- Gemini Neon reviewed the parser (`aa38081`) and the merge of `main` (`197970a`): approved, no findings. The human read `contracts/` 0.5.0 with the rules
+  for unclear phrases (rule 4) and approved the merge. CI passed on `197970a` (run `51592804550`), e2e included.
+- Tests added: none (docs only).
+- Not done: marking, dismissing, "Keep as text" and the date field. So T6 is not ticked; this half follows 004-T3.
+- Next step: check CI on `main` and production after the merge. Then 004-T9's review, and 004-T3 once `ui.md` part A is approved.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T6, first half (the parser), ready for review
+- Done: `findPhrase` and `readDates` in `src/modules/tasks/domain/phrases/` read a date typed in a title or a date field. Pure code, no screen uses it yet.
+  T6 stays open: marking, dismissing, "Keep as text" and the date field come after T3.
+- The human added phrases to the spec's table on 2026-12-24: a time before the day ("5pm tomorrow"), "5:30pm", "5 pm", "sept", "tues" and "thurs".
+- Tests added: 254 shared cases in `contracts/test-vectors/phrases/`, written by hand and checked with a separate script; property tests with random texts.
+- Checks: lint, typecheck and 1719 unit tests passed before `main` was merged in. CI runs the rest.
+- **Please check, the human too (rule 4):** `contracts/` 0.5.0, with the choices in `test-vectors/README.md`, "Phrases". What is not clear gives no date:
+  "5pm tomorrow 6pm", "friday 5pm tomorrow", "march 5 pm", "12am".
+- CI failed on `aa38081` (run `51586473305`): migration `0006` of 004-T8 was on the shared `test` database already, and an older test did not know it.
+  `main` with 004-T8 is merged in now. The parser did not change.
+- Next step: Gemini Neon's review, the human reads `contracts/`, CI. Then the merge.
 - Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T8, approved for merge

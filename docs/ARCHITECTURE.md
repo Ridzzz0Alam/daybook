@@ -156,6 +156,11 @@ Dates of tasks (ADR 0013): `domain/schedule.ts` says which dates a task can have
 (`service/locked-task.ts`). Removing them first keeps a snapshot in `schedule_undos`, under an id that the client chose. "Undo" sends that id. Only the last
 snapshot of a task is kept, and any later change of its dates deletes it, so an old "Undo" answers `out_of_date` and never overwrites newer dates.
 
+Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never sees a phrase. `findPhrase` finds the phrase in the title of a
+new task: its place in the text, its dates and the title without it. `readDates` reads a date field. `tokens.ts` splits the text into words, and
+`day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
+such as "every friday", gives no date.
+
 Repeating tasks (ADR 0014): `domain/repeats.ts` decides, without a database, which occurrence comes next. `service/repeats.ts` has `startRepeat`, `removeRepeat`,
 `completeOccurrence` and `skipOccurrence`; `completeTask` hands a repeating task to it. A request always names the original date of the occurrence, so the same one twice
 does one thing. `saveRepeat` (`db/repeat-queries.ts`) is the only place that writes the rule, the touched occurrences and the dates on the task's row, all together.

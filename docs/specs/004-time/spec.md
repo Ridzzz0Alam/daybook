@@ -151,13 +151,17 @@ The table assumes Wednesday 3 March 2027, 10:00, and a week that starts on Monda
 |---|---|
 | `today`, `tomorrow` | 3 March, 4 March, all-day |
 | `tomorrow 5pm`, `tomorrow at 17:00` | 4 March, 17:00 |
+| `5pm tomorrow`, `at 17:00 on friday` | 4 March, 17:00; 5 March, 17:00 |
 | `11am`, `noon` | today, 11:00 and 12:00 |
+| `5:30pm`, `5 pm`, `5:30 pm` | today, 17:30, 17:00 and 17:30 |
 | `9:00` | tomorrow, 09:00, because 09:00 has passed today |
 | `friday`, `next friday` | 5 March; 12 March (the Friday of next week) |
 | `wednesday` | 10 March: a weekday never means today |
 | `next week`, `next month` | Monday 8 March; 1 April |
 | `in 3 days`, `in 2 weeks`, `in 30 minutes` | 6 March; 17 March; today 10:30 |
 | `5 mar`, `march 5`, `5 march 2027`, `2027-03-05` | 5 March 2027 |
+| `sept 5`, `5 sept` | 5 September 2027 |
+| `on tues`, `on thurs` | 9 March; 4 March |
 | `2 mar` | 2 March 2028: without a year, the next one |
 | `29 feb` | 29 February 2028 |
 | `every day`, `every weekday at 8:30` | from 3 March; Monday to Friday, from 4 March 08:30 |
@@ -167,7 +171,7 @@ The table assumes Wednesday 3 March 2027, 10:00, and a week that starts on Monda
 | `every day until 30 june`, `every day for 10 times` | with an end |
 | `5/3`, `at 5`, `sun`, `may`, `midnight` | nothing: each can mean two things, or is an ordinary word |
 
-Short weekday names count only after "every", "next" or "on". A month name counts only with a day number.
+Short weekday names, also "tues" and "thurs", count only after "every", "next" or "on". A month name counts only with a day number.
 
 ### Calendar views
 
