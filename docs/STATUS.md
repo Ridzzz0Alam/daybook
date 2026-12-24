@@ -35,6 +35,24 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T12, ready for merge
+- Done: Week and Three days in the calendar: heads, all-day tasks over several days, overlaps, the line for now, days of 23 and 25 hours with their own hours.
+  On a phone three narrow columns, or for a week seven days to choose from with the hours of one. The view switcher is a select where the buttons do not fit.
+- For the human (rule 4): nothing. No query, schema, dependency or contract changed.
+- Different from `ui.md`: in a window lower than 480px the heads and the all-day tasks scroll away with the hours.
+- First review (Claude Code): in the wide month, a click on a day other than the chosen one no longer opened its list. Fixed, with an e2e test.
+- Second review (DeepSeek v4.1 Flash, trial): four findings. The same fault in the month; a day chosen on a phone while the next week was loading undid
+  "Next week" (fixed, with an e2e test); a range of one day was spoken twice (fixed, with a unit test). Left: the e2e helper for the view switcher only
+  knows the width of the window, which is right for all tests that there are.
+- Tests added: `columns.test.ts`, more for the address and the texts, `e2e/calendar-days.spec.ts`.
+- Test fixes: one test pressed Escape before the open task had the focus; the text of an empty list is looked for in `main` only.
+- **Bug found, not from this task:** in the calendar, after a reload and then Back, a click on another view changes the address but not the page, until the page
+  loads again. Every time in four trials, also in the month that is on `main`. The cause is not known yet: the same change of the address by a script works.
+  It needs a task of its own.
+- Known: in a window of 1024px with a task open beside it, the seven columns are very narrow.
+- Next step: CI, the merge, then 004-T10.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T5, approved for merge
 - Reviewed by Claude Code and DeepSeek v4.1 Flash, nothing for rule 4. T5 ticked. The human asked to go on with the merge.
 - CI passed on `94b438a` (run `51652839431`). After that only `main` came in, with documents.

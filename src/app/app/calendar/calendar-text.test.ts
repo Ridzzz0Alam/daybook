@@ -34,6 +34,10 @@ describe("a range", () => {
     expect(rangeText({ from, to }, context)).toBe(short);
     expect(fullRangeText({ from, to }, context)).toBe(full);
   });
+
+  it("of one day has its date only once", () => {
+    expect(fullRangeText({ from: "2099-12-31", to: "2099-12-31" }, context)).toBe("31 December 2099");
+  });
 });
 
 describe("the heading of a day", () => {

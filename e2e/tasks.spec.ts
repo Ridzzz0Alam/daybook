@@ -127,7 +127,7 @@ test("a title that is refused stays in the field, and nothing is stored", async 
     await expect(quickAdd(page)).toHaveValue(title);
   }
   await page.reload();
-  await expect(page.getByText("No tasks yet.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("No tasks yet.")).toBeVisible();
 
   await addTasks(page, "x".repeat(500));
   await expect(error).toHaveCount(0);

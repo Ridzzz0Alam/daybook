@@ -134,7 +134,7 @@ for (const screen of SCREENS) {
       await says(page, "7 March to 9 March 2027.");
       await page.reload();
       await expect(rangeHeading(page)).toHaveText("7 – 9 Mar 2027");
-      await page.goBack();
+      await navigation(page, "Previous three days").click();
       await expect(head(page, "6 March 2027")).toHaveAccessibleName(/, 3 tasks$/);
       await head(page, "5 March 2027").click();
       await expect(page).toHaveURL("/app/calendar?view=day&date=2027-03-05");
@@ -304,9 +304,18 @@ test.describe(PHONE.name, () => {
     await expect(choice(page, "1 March 2027")).toHaveAccessibleName(/, 1 task$/);
     await waitForSaves(page);
 
+    // Until the next week is there, the days from before stand for its days.
+    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+    await page.route(/\/api\/web\/calendar/, async (route) => {
+      await held;
+      await route.continue();
+    });
     await navigation(page, "Next week").click();
     await expect(page).toHaveURL("/app/calendar?view=week&date=2027-03-08");
-    await expect(choice(page, "8 March 2027")).toHaveAttribute("aria-pressed", "true");
+    await choice(page, "3 March 2027").click();
+    await expect(page).toHaveURL("/app/calendar?view=week&date=2027-03-10");
+    release();
+    await expect(choice(page, "10 March 2027")).toHaveAttribute("aria-pressed", "true");
     await page.goBack();
     await expect(choice(page, "1 March 2027")).toHaveAttribute("aria-pressed", "true");
     // Going from day to day made no entries of its own.

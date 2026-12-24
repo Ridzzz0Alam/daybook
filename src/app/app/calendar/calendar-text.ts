@@ -28,8 +28,10 @@ export function rangeText(range: DayRange, { now, timeZone, locale }: DateContex
 }
 
 /** "3 March to 1 April 2027" */
-export const fullRangeText = (range: DayRange, { locale }: DateContext): string =>
-  endsOf(range, "long", true, locale).join(" to ");
+export function fullRangeText(range: DayRange, { locale }: DateContext): string {
+  const [from, to] = endsOf(range, "long", true, locale);
+  return range.from === range.to ? to : `${from} to ${to}`;
+}
 
 /** "Thursday 4 March 2027" */
 export const fullDate = (day: LocalDate, { locale }: DateContext): string =>

@@ -214,7 +214,8 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
               chosen={chosen}
               tasksOn={tasksOn}
               scrolls={scrolls}
-              onWalk={walkTo}
+              // While another week is on its way, a day of the one from before stands for the same weekday there.
+              onWalk={(on) => walkTo(dayWhileLoading(on, shown, period))}
               onAdd={setAdding}
               onList={(on, tasks) => setListed({ day: on, ids: tasks?.map(({ id }) => id) })}
               onOpenDay={(on) => go({ view: "day", date: on })}

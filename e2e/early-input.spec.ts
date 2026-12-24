@@ -38,7 +38,7 @@ test("an early title that is refused stays in the field", async ({ page, signedI
   release();
   await expect(page.getByRole("alert").filter({ hasText: "Title must be between 1 and 500 characters." })).toBeVisible();
   await expect(quickAdd(page)).toHaveValue("x".repeat(501));
-  await expect(page.getByText("No tasks yet.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("No tasks yet.")).toBeVisible();
 });
 
 test("text typed before the page is ready can be added afterwards", async ({ page, signedInUser }) => {
