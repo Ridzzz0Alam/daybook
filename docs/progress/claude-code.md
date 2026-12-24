@@ -4,8 +4,20 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-Idle: no task in progress on this branch. Last task: 003-T11b (branch chore/003-t11b-e2e-trim). 003-T12 goes on in the worktree `daybook-t12`
-(`feat/003-t12-speed-proof`): take `main` in, then measure the frame times on a quiet laptop.
+- **Updated:** 2026-12-24, evening
+- **Task:** several of spec 004 at once (allowed by the human until 2026-12-27 00:00 local; after that one at a time)
+- **Why paused:** not paused. A restore point in case the connection drops.
+
+| Work | Branch, worktree under `Desktop/Projects` | State |
+|---|---|---|
+| 004-T5 month and day | `feat/004-t5-month-and-day`, `daybook-004-t5` | Reviewed twice, fixed, pushed at `94b438a`. Waits for CI (`gh run list --branch feat/004-t5-month-and-day`), then: tick T5 in `tasks.md`, STATUS entry, merge with `--no-ff` through `daybook-merge`, checks on the result, push, CI of `main`, production health |
+| 004-T0 part D | `docs/004-ui-part-d`, `daybook-docs-partc` | Written. **Not approved by the human yet:** ask about section D8, do not merge or build before that |
+| 004-T10 repeats on screen | `feat/004-t10-repeats-on-screen`, `daybook-004-t10` | Starts from `main` after the merge of T5, by an agent |
+| 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
+
+- **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of
+  DeepSeek v4.1 Flash (read-only, a trial) and the tests run at the same time. Everything is fixed in one go. No Sonnet.
+- **Next step:** read the result of T5's CI and merge.
 
 ### Commands on this machine
 - `cd /c/Users/ridz/Desktop/Projects/daybook` with a capital P: from `projects`, every Vitest suite fails with "failed to
