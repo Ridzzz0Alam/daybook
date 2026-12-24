@@ -19,7 +19,7 @@ import {
 test.beforeEach(async ({ page, signedInUser }) => {
   expect(signedInUser.id).toBeTruthy();
   await openInbox(page);
-  await expect(page.getByText("Type a title above and press Enter to add your first task.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Type a title above and press Enter to add your first task.")).toBeVisible();
 });
 
 // Deleting the test's user while a change is still being saved can deadlock.

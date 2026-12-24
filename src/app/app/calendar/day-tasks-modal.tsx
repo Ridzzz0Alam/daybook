@@ -10,6 +10,12 @@ import type { StoredTask } from "../tasks/task-state";
 import { fullDate } from "./calendar-text";
 import { DayRows, type TaskActions } from "./day-rows";
 
+const EMPTY = {
+  ready: "No tasks on this day.",
+  loading: "Loading…",
+  failed: "Could not load calendar tasks. Please try again.",
+};
+
 /**
  * All tasks of a day, or those that overlap, for which there was no room. Opening a task, or choosing something in its
  * menu, closes this first: what happens then is on the page.
@@ -17,7 +23,8 @@ import { DayRows, type TaskActions } from "./day-rows";
 export function DayTasksModal({
   day,
   tasks,
-  isKnown,
+  status,
+  failures,
   footer,
   onClose,
   actionsFor,
@@ -26,8 +33,10 @@ export function DayTasksModal({
 }: TaskActions & {
   day: LocalDate;
   tasks: StoredTask[];
-  /** False while tasks of this day may still be missing. */
-  isKnown: boolean;
+  /** Whether the tasks of this day are there. */
+  status: keyof typeof EMPTY;
+  /** What could not be saved. The page says it too, but that is behind this. */
+  failures: ReactNode;
   footer?: ReactNode;
   onClose: () => void;
 }) {
@@ -49,6 +58,7 @@ export function DayTasksModal({
           <CloseIcon />
         </button>
       </div>
+      {failures}
       {tasks.length > 0 ? (
         <DayRows
           {...actions}
@@ -69,7 +79,7 @@ export function DayTasksModal({
           }}
         />
       ) : (
-        <p className="py-6 text-center text-sm text-ink-secondary">{isKnown ? "No tasks on this day." : "Loading…"}</p>
+        <p className="py-6 text-center text-sm text-ink-secondary">{EMPTY[status]}</p>
       )}
       {footer ? <div className="mt-4 flex justify-end gap-2">{footer}</div> : null}
     </Modal>

@@ -35,6 +35,25 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T5, ready for merge
+- Done: Month and Day in the calendar with the view switcher, and adding a task from all three views, also with a typed date. Days of 23 and 25 hours and days
+  without a midnight are placed by the minutes that really pass (`calendar/day-hours.ts`, pure functions that T12 can use for the week).
+- For the human (rule 4): nothing. No query, schema, dependency or contract changed.
+- Shared code that changed: `tasks/title-field.tsx` (from quick add), `dates/month-table.tsx` (from the date picker), `shell/segmented.tsx` (from the board),
+  `shell/use-media.ts`, `ListSelect`. They should behave as before; their e2e tests pass.
+- Different from `ui.md`: keys in the month replace the history entry instead of making new ones, so Back does not go through every day. A new month is there at
+  once, without its tasks until they are loaded. Changing to another view shows its skeleton, not the old view. An overdue task in the wide month shows no time.
+- First review (Claude Code): a failed save in the list of a day was only said behind that list. Fixed, with an e2e test.
+- Second review (DeepSeek v4.1 Flash instead of Gemini Neon, a trial that the human agreed to): five findings. Fixed: the list of a day stayed open on Back; a
+  month that was loading showed only some of its tasks; two equal history entries within 150 ms. Not right: a lost "Selected …" message (an e2e test now covers
+  it). Left: the skeleton when the view changes.
+- Tests added: `day-hours.test.ts`, `month-slots.test.ts`, more for the address and the texts, `e2e/calendar-views.spec.ts`.
+- Test fix: the text of an empty list is twice in the page for about 0.1 s while it loads, once hidden. This is so on `main` too. Three e2e files now look in
+  `main` only.
+- Found, for later: a task that becomes due while the agenda shows an earlier period is not under "Overdue" until the page is read again (T4).
+- Next step: CI, the merge, then 004-T10.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T4, approved for merge
 - Gemini Neon approved it at `24fab7f`. The human read both queries (rule 4) and approved the merge. T4 ticked.
 - CI passed on `b6e5e96` (run `51630990109`): 153 e2e tests, no retries. After that only `main` came in.

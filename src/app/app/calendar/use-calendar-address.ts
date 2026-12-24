@@ -34,8 +34,9 @@ export function useCalendarAddress() {
     /** `null` for today. */
     date,
     go(next: Partial<Address>) {
-      clearTimeout(timer.current);
       const target = { view, date, ...next };
+      if (target.view === view && target.date === date) return;
+      clearTimeout(timer.current);
       if (target.view === view && target.date === inAddress) return setAhead(null);
       // Back returns to the day that the moving had come to.
       if (date !== inAddress) changeAddress({ view, date }, "replaceState");

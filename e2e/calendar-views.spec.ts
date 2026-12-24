@@ -95,6 +95,7 @@ for (const screen of SCREENS) {
         await expect(page).toHaveURL("/app/calendar?view=month&date=2027-03-05");
         // A day of another month goes there.
         await dayInMonth(page, "1 April 2027").click();
+        await says(page, /^Selected Thursday,? 1 April 2027, 1 task\.$/);
         await expect(rangeHeading(page)).toHaveText("April 2027");
         await expect(titlesIn(page, /1 April 2027/)).toHaveText(["Rent"]);
         await section(page, /1 April 2027/).getByRole("button", { name: "Rent", exact: true }).click();
@@ -261,6 +262,17 @@ test.describe(DESKTOP.name, () => {
     await page.goBack();
     await expect(page).toHaveURL("/app/calendar");
     await expect(rangeHeading(page)).toHaveText("4 Mar – 2 Apr");
+
+    // A dialog of the month does not stay open over the agenda, and is not there again afterwards.
+    await page.goForward();
+    await dayInMonth(page, "8 March 2027").press("Enter");
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(rangeHeading(page)).toHaveText("4 Mar – 2 Apr");
+    await expect(dialog).toHaveCount(0);
+    await page.goForward();
+    await expect(rangeHeading(page)).toHaveText("March 2027");
+    await expect(dialog).toHaveCount(0);
   });
 
   test("adds at an hour with the keyboard, also at one that happens twice", async ({ page, signedInUser }) => {
