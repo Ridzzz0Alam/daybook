@@ -31,7 +31,7 @@ export default defineConfig({
           include: [integrationTests],
           globalSetup: ["./src/test/global-setup.ts"],
           // A test can make dozens of round trips, and CI is about 130 ms away from the database.
-          testTimeout: 15_000,
+          testTimeout: 45_000,
         },
       },
     ],
