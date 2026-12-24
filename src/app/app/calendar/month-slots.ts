@@ -1,5 +1,6 @@
 import type { LocalDate } from "@/lib/dates/local-date";
 import { daysOf } from "@/modules/tasks/domain/calendar";
+import { rowKey } from "../tasks/repeat-state";
 import type { StoredTask } from "../tasks/task-state";
 
 /** How many rows of tasks a day has. With more tasks than that, "+N more" takes the last one. */
@@ -27,7 +28,7 @@ export function weekSlots(
   timeZone: string,
 ): { bars: Bar[]; hidden: number[] } {
   const bars: Bar[] = [];
-  /** The bars that reach the day before, by the id of their task. */
+  /** The bars that reach the day before, by the key of their task. */
   let open = new Map<string, Bar>();
 
   const hidden = week.map((day, column) => {
@@ -38,11 +39,11 @@ export function weekSlots(
     const long: StoredTask[] = [];
     const short: StoredTask[] = [];
     for (const task of tasks) {
-      const bar = open.get(task.id);
+      const bar = open.get(rowKey(task));
       if (bar && bar.row < rowCount) {
         bar.span += 1;
         isTaken.add(bar.row);
-        reached.set(task.id, bar);
+        reached.set(rowKey(task), bar);
         continue;
       }
       const days = daysOf(task, timeZone);
@@ -56,7 +57,7 @@ export function weekSlots(
       const startsBefore = (daysOf(task, timeZone)?.from ?? day) < day;
       const bar = { task, row, column, span: 1, startsBefore, endsAfter: false };
       bars.push(bar);
-      reached.set(task.id, bar);
+      reached.set(rowKey(task), bar);
     }
     open = reached;
     return waiting.length;

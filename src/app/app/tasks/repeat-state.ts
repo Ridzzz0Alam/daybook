@@ -1,6 +1,6 @@
 import type { LocalDate } from "@/lib/dates/local-date";
 import { todayIn } from "@/lib/dates/zoned";
-import { findOccurrence, moveOn, seriesOf, type StoredRepeat, withOver } from "@/modules/tasks/domain/repeats";
+import { findOccurrence, moveOn, type Occurrence, seriesOf, type StoredRepeat, withOver } from "@/modules/tasks/domain/repeats";
 import type { TaskDates } from "@/modules/tasks/domain/schedule";
 import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { type Change, isCompleted, put, removeTask, type StoredTask, subtasksOf, type TaskState } from "./task-state";
@@ -17,6 +17,36 @@ export function knownRepeat(task: StoredTask): StoredRepeat | null | undefined {
 /** Whether the occurrence that this task or row shows is being completed. Its box is checked, and takes no more presses. */
 export const isCompleting = ({ occurrenceDate, completing }: StoredTask): boolean =>
   occurrenceDate !== null && completing !== undefined && completing.includes(occurrenceDate);
+
+/**
+ * The row or the detail of one open occurrence: the task with the dates of that one. Subtasks count for the current one
+ * only. Nothing if that occurrence is over or not in the rule, or if the rule is not known.
+ */
+export function occurrenceOf(task: StoredTask, originalDate: LocalDate | null): StoredTask | null {
+  if (!originalDate || originalDate === task.occurrenceDate) return task;
+  const repeat = knownRepeat(task);
+  const found = repeat && findOccurrence(seriesOf(repeat), originalDate);
+  return found && typeof found === "object" ? laterRow(task, found) : null;
+}
+
+export const laterRow = (task: StoredTask, { originalDate, dates }: Occurrence): StoredTask => ({
+  ...task,
+  ...dates,
+  occurrenceDate: originalDate,
+  isLater: true,
+  completedSubtaskCount: 0,
+});
+
+/**
+ * Names a row where a task can have several, one for each occurrence. A completed occurrence has the name that it had while
+ * it was open, so its row stays the same one, with the focus.
+ */
+export const rowKey = ({ id, repeatOf, occurrenceDate }: StoredTask): string =>
+  occurrenceDate ? `${repeatOf ?? id} ${occurrenceDate}` : id;
+
+/** Whether a row is about what is open beside it. `openRow` is the id of the task, or the `rowKey` of a later occurrence. */
+export const isOpenRow = (task: StoredTask, openRow: string | null): boolean =>
+  (task.isLater ? rowKey(task) : task.id) === openRow;
 
 /** Gives subtasks another state, if they are known. The counts of their task follow. */
 function withTicks(state: TaskState, parentId: string, tickOf: (subtask: StoredTask) => Date | null): TaskState {
@@ -141,15 +171,18 @@ export const restoring = (id: string, { task: before, ticks }: Before, madeId: s
 
 /**
  * A new rule, or another one. The dialog stays open until it is saved, so nothing shows before that. `made` is the task
- * with the later occurrences if it was split. What is known of the rule is of no use any more, so it must be read again.
+ * with the later occurrences if it was split. `repeats` are what the two then repeat by as far as the browser can tell:
+ * they are read again, but the rule should not be gone until then.
  */
-export const changingRule = (id: string): Change => ({
+export const changingRule = (id: string, repeats: { task?: StoredRepeat; made?: StoredRepeat }): Change => ({
   id,
   apply: (state) => state,
   settle: (state, { task, made }) =>
-    [task, made].reduce<TaskState>((next, each) => {
-      if (!each) return next;
-      return put(next, each.id, { ...next.tasks.get(each.id), ...each, parentTitle: null, repeat: undefined });
+    [
+      { row: task, repeat: repeats.task },
+      { row: made, repeat: repeats.made },
+    ].reduce<TaskState>((next, { row, repeat }) => {
+      return row ? put(next, row.id, { ...next.tasks.get(row.id), ...row, parentTitle: null, repeat }) : next;
     }, state),
 });
 

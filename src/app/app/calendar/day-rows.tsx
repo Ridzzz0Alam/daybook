@@ -2,6 +2,7 @@
 
 import type { LocalDate } from "@/lib/dates/local-date";
 import { useDates } from "../dates/dates-provider";
+import { isOpenRow, rowKey } from "../tasks/repeat-state";
 import { type RowActions, TaskRowContent, taskRow } from "../tasks/task-row";
 import type { StoredTask } from "../tasks/task-state";
 import { dayHeading, taskOnDay } from "./calendar-text";
@@ -21,9 +22,10 @@ export function TaskRowList({
     <ul role="list" aria-label={label} className={className}>
       {tasks.map((task) => (
         <li
-          key={task.id}
+          key={rowKey(task)}
           data-task={task.id}
-          className={`h-12 ${taskRow} ${task.id === actions.openId ? "bg-surface-active" : "hover:bg-surface-hover"}`}
+          data-row={rowKey(task)}
+          className={`h-12 ${taskRow} ${isOpenRow(task, actions.openId) ? "bg-surface-active" : "hover:bg-surface-hover"}`}
         >
           <TaskRowContent {...actions} task={task} />
         </li>

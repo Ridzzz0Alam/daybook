@@ -4,10 +4,11 @@ import { useRef } from "react";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { RepeatRule } from "@/modules/recurrence/domain/rule";
 import { writeRule } from "@/modules/recurrence/domain/rule-text";
+import { endBefore, startAgain } from "@/modules/tasks/domain/change-repeats";
 import { lastOccurrenceBefore } from "@/modules/tasks/domain/later-occurrences";
+import { startOfRepeat, type StoredRepeat } from "@/modules/tasks/domain/repeats";
 import { useDates } from "../dates/dates-provider";
 import { completedMessage, dueAgainMessage, repeatsMessage, skippedMessage, splitMessage } from "../repeats/repeat-text";
-import { useAnnounce } from "../shell/app-shell";
 import { useUndo } from "../shell/undo";
 import { undoTaskDates } from "./actions";
 import { fetchTask, NotFoundError } from "./api";
@@ -29,26 +30,40 @@ const HELD_MS = 600;
 
 type Refusal = Exclude<Awaited<ReturnType<ReturnType<typeof useTasks>["save"]>>, "saved">;
 
-/** Answers to a dialog that stays open until its change is saved. `newId` is the task with the later occurrences after a split. */
-export type RuleOutcome = { status: "saved"; newId?: string } | { status: "gone" | "failed" };
+/** Answers to a dialog that stays open until its change is saved, and then says `message`. `newId` is the task with the later occurrences after a split. */
+export type RuleOutcome = { status: "saved"; message: string; newId?: string } | { status: "gone" | "failed" };
+
+/** What the task and, after a split, the new one repeat by with another rule. The dates completed long ago are missing. */
+function expectedRepeats(task: StoredTask, stored: StoredRepeat | null | undefined, rule: RepeatRule, timeZone: string) {
+  if (!stored || !task.occurrenceDate) {
+    const start = startOfRepeat(rule, task);
+    if (!start) return {};
+    const { startsOn, shape } = start;
+    return { task: { rule: writeRule(rule), startsOn, ...shape, repeatsFrom: startsOn, occurrenceDate: startsOn, touched: [] } };
+  }
+  const from = { originalDate: task.occurrenceDate, dates: task };
+  const again = startAgain(stored, { from, dates: task, rule, completed: [] }, timeZone)?.repeat;
+  return task.isLater ? { task: endBefore(stored, from, timeZone), made: again } : { task: again };
+}
 
 /** The changes to repeating tasks. `useTaskChanges` has them too. */
 export function useRepeatChanges(scope: string) {
   const { store, save } = useTasks();
   const context = useDates();
-  const announce = useAnnounce();
   const { offer } = useUndo();
   /** The tasks of which an occurrence is being skipped. */
   const skipping = useRef(new Set<string>());
 
   const taskNow = (id: string) => store.getView().tasks.get(id);
 
-  /** Only the server knows how a task is after a change elsewhere, and which dates were completed after a new rule. */
-  async function readAgain(id: string) {
+  /** Only the server knows how a task is after a change elsewhere, and what a new rule leaves out. False if that failed. */
+  async function readAgain(id: string): Promise<boolean> {
     try {
       await store.read(() => fetchTask(id), receiveDetail);
+      return true;
     } catch (error) {
       if (error instanceof NotFoundError) store.remove(id);
+      return false;
     }
   }
 
@@ -129,7 +144,7 @@ export function useRepeatChanges(scope: string) {
       const repeat = knownRepeat(task);
       const newTaskId = task.isLater ? uuidv7() : undefined;
       let answer: SaveResult | undefined;
-      const outcome = await save(changingRule(id), async () => {
+      const outcome = await save(changingRule(id, expectedRepeats(task, repeat, rule, context.timeZone)), async () => {
         answer = await (occurrenceDate
           ? actions.changeTaskRepeat({
               id,
@@ -153,18 +168,16 @@ export function useRepeatChanges(scope: string) {
       if (made && repeat && occurrenceDate) {
         void readAgain(made.id);
         const last = lastOccurrenceBefore(repeat, { originalDate: occurrenceDate, dates: task }, context.timeZone);
-        announce(splitMessage(title, last?.dates ?? task, made, context));
-        return { status, newId: made.id };
+        return { status, newId: made.id, message: splitMessage(title, last?.dates ?? task, made, context) };
       }
-      if (changed?.occurrenceDate) announce(repeatsMessage(title, { rule, startsOn: changed.occurrenceDate }));
-      return { status };
+      const startsOn = changed?.occurrenceDate;
+      return { status, message: startsOn ? repeatsMessage(title, { rule, startsOn }) : "" };
     },
     /** Keeps the task, with the date of its current occurrence. */
     async stopRepeat({ id, title }: StoredTask, showError: (message: string) => boolean): Promise<RuleOutcome> {
       const outcome = await save(stoppingRepeat(id), () => actions.stopTaskRepeat({ id }));
       const status = finish(id, outcome, showError);
-      if (status === "saved") announce(`“${title}” does not repeat any more.`);
-      return { status };
+      return status === "saved" ? { status, message: `“${title}” does not repeat any more.` } : { status };
     },
   };
 }

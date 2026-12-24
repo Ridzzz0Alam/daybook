@@ -1,7 +1,9 @@
 "use client";
 
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
+import { isRepeating } from "@/modules/tasks/domain/tasks";
 import type { MenuAction } from "../shell/action-menu";
+import { useLostFocus } from "../shell/use-lost-focus";
 import type { StoredTask } from "../tasks/task-state";
 import type { TaskChanges } from "../tasks/use-task-changes";
 import { DatePicker } from "./date-picker";
@@ -18,17 +20,11 @@ export function useDatePicker(
   datePicker: ReactNode;
 } {
   const [task, setTask] = useState<StoredTask | null>(null);
-  const lastTask = useRef(task);
-  const loseFocus = useEffectEvent((last: StoredTask) => onFocusLost?.(last));
-  useEffect(() => {
-    const last = lastTask.current;
-    lastTask.current = task;
-    if (last && !task && document.activeElement === document.body) loseFocus(last);
-  }, [task]);
+  useLostFocus(task, onFocusLost);
 
   return {
-    // A subtask has no dates of its own.
-    dateActions: (row) => (row.parentId ? [] : [{ label: "Change date…", onSelect: () => setTask(row) }]),
+    // A subtask has no dates of its own. The dates of a repeating task cannot be changed here.
+    dateActions: (row) => (row.parentId || isRepeating(row) ? [] : [{ label: "Change date…", onSelect: () => setTask(row) }]),
     datePicker: task ? <DatePicker task={task} changes={changes} onClose={() => setTask(null)} /> : null,
   };
 }

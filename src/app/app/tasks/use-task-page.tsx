@@ -4,8 +4,10 @@ import { type ReactNode, useState } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { useDatePicker } from "../dates/use-date-picker";
+import { useRepeatDialog } from "../repeats/use-repeat-dialog";
 import type { MenuAction } from "../shell/action-menu";
 import { MoveTaskDialog } from "./move-task-dialog";
+import { rowKey } from "./repeat-state";
 import { TaskDetail } from "./task-detail";
 import type { StoredTask } from "./task-state";
 import type { TaskView } from "./task-store";
@@ -31,12 +33,17 @@ export function useTaskPage({
 }) {
   const changes = useTaskChanges(scope);
   const { openTask, closeTask, remove, ...page } = useOpenTask(view, scope);
-  const { openId, isCovered, focusRow } = page;
+  const { openId, openOn, openKey, isCovered, focusRow, passRow } = page;
   const { dateActions, datePicker } = useDatePicker(changes, (task) => focusRow([task.id], "menu"));
+  const { repeatActions, repeatDialog } = useRepeatDialog(changes, {
+    onSkip: (task) => passRow(task, rows, "menu", () => changes.skipOccurrence(task)),
+    onFocusLost: (task) => focusRow([rowKey(task), task.id], "menu"),
+  });
   const [moving, setMoving] = useState<StoredTask | null>(null);
 
   const actionsFor = (task: StoredTask): MenuAction[] => [
     ...dateActions(task),
+    ...repeatActions(task),
     // A subtask is always in the list of its task.
     ...(task.parentId ? [] : [{ label: "Move to list…", onSelect: () => setMoving(task) }]),
     { label: "Delete", onSelect: () => remove(task, rows) },
@@ -46,8 +53,9 @@ export function useTaskPage({
     <>
       {openId ? (
         <TaskDetail
-          key={openId}
+          key={openKey}
           taskId={openId}
+          on={openOn}
           view={view}
           overview={overview}
           tags={tags}
@@ -59,6 +67,7 @@ export function useTaskPage({
         />
       ) : null}
       {datePicker}
+      {repeatDialog}
       {moving ? (
         <MoveTaskDialog
           task={moving}

@@ -2,10 +2,13 @@
 
 import { type ComponentProps, useId } from "react";
 import type { LocalDate } from "@/lib/dates/local-date";
+import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { timeText } from "../dates/date-text";
 import { useDates } from "../dates/dates-provider";
 import { isSameMonth } from "../dates/month";
+import { RepeatIcon } from "../shell/icons";
 import { insetFocusRing } from "../shell/styles";
+import { isOpenRow, rowKey } from "../tasks/repeat-state";
 import type { StoredTask } from "../tasks/task-state";
 import { AddButton } from "./add-button";
 import { dayNumber, fullDate, taskOnDay } from "./calendar-text";
@@ -58,7 +61,7 @@ export function MonthWeek({
                 {bars
                   .filter((bar) => bar.column === column)
                   .map((bar) => (
-                    <TaskBar key={bar.task.id} {...actions} bar={bar} day={day} />
+                    <TaskBar key={rowKey(bar.task)} {...actions} bar={bar} day={day} />
                   ))}
                 {hiddenCount > 0 ? (
                   <button
@@ -121,27 +124,31 @@ function TaskBar({
   return (
     <div
       data-task={task.id}
+      data-row={rowKey(task)}
       style={{ top: rowTop(row), width: `calc(${span * 100}% - 0.25rem)` }}
       className="absolute left-0.5 z-10 h-6 pb-0.5"
     >
       <button
         type="button"
         tabIndex={-1}
-        aria-current={task.id === openId ? "true" : undefined}
+        aria-current={isOpenRow(task, openId) ? "true" : undefined}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
         title={task.title}
         onClick={() => onOpen(task)}
-        className={`block h-full w-full truncate rounded px-1.5 text-left text-xs hover:brightness-95 dark:hover:brightness-125 ${insetFocusRing} ${taskLook(task, isLate)} ${startsBefore ? "rounded-l-none" : ""} ${endsAfter ? "rounded-r-none" : ""}`}
+        className={`flex h-full w-full items-center gap-1 rounded px-1.5 text-left text-xs hover:brightness-95 dark:hover:brightness-125 ${insetFocusRing} ${taskLook(task, isLate)} ${startsBefore ? "rounded-l-none" : ""} ${endsAfter ? "rounded-r-none" : ""}`}
       >
-        {isLate ? (
-          <span className="font-medium">Overdue · </span>
-        ) : time ? (
-          <span className="text-ink-secondary tabular-nums">{time} </span>
-        ) : null}
-        <span id={`${id}-title`} className={task.completedAt ? "line-through" : ""}>
-          {task.title}
+        <span className="min-w-0 truncate">
+          {isLate ? (
+            <span className="font-medium">Overdue · </span>
+          ) : time ? (
+            <span className="text-ink-secondary tabular-nums">{time} </span>
+          ) : null}
+          <span id={`${id}-title`} className={task.completedAt ? "line-through" : ""}>
+            {task.title}
+          </span>
         </span>
+        {isRepeating(task) ? <RepeatIcon className="size-3" /> : null}
       </button>
       <span id={`${id}-description`} hidden>
         {description}

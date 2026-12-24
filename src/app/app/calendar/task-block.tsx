@@ -3,9 +3,12 @@
 import { type CSSProperties, useId } from "react";
 import type { LocalDate } from "@/lib/dates/local-date";
 import { daysOf } from "@/modules/tasks/domain/calendar";
+import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { useDates } from "../dates/dates-provider";
 import { ActionMenu } from "../shell/action-menu";
+import { RepeatIcon } from "../shell/icons";
 import { insetFocusRing } from "../shell/styles";
+import { isOpenRow, rowKey } from "../tasks/repeat-state";
 import { CompleteCheckbox, pill } from "../tasks/task-parts";
 import type { StoredTask } from "../tasks/task-state";
 import { taskOnDay } from "./calendar-text";
@@ -37,15 +40,16 @@ export function TaskBlock({
   return (
     <li
       data-task={task.id}
+      data-row={rowKey(task)}
       style={style}
-      className={`@container/block absolute z-10 flex items-start overflow-hidden rounded-lg text-xs ${taskLook(task, isLate)} ${shape} ${task.id === openId ? "ring-1 ring-focus-ring ring-inset" : ""}`}
+      className={`@container/block absolute z-10 flex items-start overflow-hidden rounded-lg text-xs ${taskLook(task, isLate)} ${shape} ${isOpenRow(task, openId) ? "ring-1 ring-focus-ring ring-inset" : ""}`}
     >
       <span className="lg:-my-1">
         <CompleteCheckbox task={task} onChange={(completed) => onToggle(task, completed)} />
       </span>
       <button
         type="button"
-        aria-current={task.id === openId ? "true" : undefined}
+        aria-current={isOpenRow(task, openId) ? "true" : undefined}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
         onClick={() => onOpen(task)}
@@ -59,6 +63,7 @@ export function TaskBlock({
         >
           {isPoint ? <span className="mr-1 inline-block size-1.5 rounded-full bg-current align-middle" /> : null}
           {time}
+          {isRepeating(task) ? <RepeatIcon className="ml-1 inline size-3.5 align-text-bottom" /> : null}
         </span>
       </button>
       <span id={`${id}-description`} hidden>

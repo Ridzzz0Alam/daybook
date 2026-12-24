@@ -2,6 +2,7 @@ import { daysBetween, type LocalDate } from "@/lib/dates/local-date";
 import { todayIn } from "@/lib/dates/zoned";
 import { type DayRange, daysOf, isOverdue } from "@/modules/tasks/domain/calendar";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
+import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { type DateContext, dayName, formatDate, timeText, timeWithOffset, weekdayText } from "../dates/date-text";
 import { PRIORITY_NAMES } from "../tasks/task-parts";
 import type { StoredTask } from "../tasks/task-state";
@@ -110,12 +111,13 @@ export function timeOnDay(task: TaskDates, day: LocalDate, context: DateContext)
 }
 
 /** What a screen reader hears after the title of a task. `when` says when it is, or that it is overdue. */
-export const describeTask = (when: string, { completedAt, priority }: StoredTask, listName: string | undefined): string =>
+export const describeTask = (when: string, task: StoredTask, listName: string | undefined): string =>
   [
     when,
-    completedAt && "Completed",
+    task.completedAt && "Completed",
+    isRepeating(task) && "Repeating",
     listName && `List: ${listName}`,
-    priority > 0 && `Priority: ${PRIORITY_NAMES[priority]}`,
+    task.priority > 0 && `Priority: ${PRIORITY_NAMES[task.priority]}`,
   ]
     .filter(Boolean)
     .join(", ");

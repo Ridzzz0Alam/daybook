@@ -6,6 +6,7 @@ import { timeText } from "../dates/date-text";
 import { useDates } from "../dates/dates-provider";
 import { insetFocusRing } from "../shell/styles";
 import { ROOMY, useMedia, WIDE } from "../shell/use-media";
+import { rowKey } from "../tasks/repeat-state";
 import type { StoredTask } from "../tasks/task-state";
 import { hourText } from "./calendar-text";
 import { type Box, type DayHours, minuteOf, placeTasks, startHour } from "./day-hours";
@@ -40,7 +41,7 @@ export function DayColumn({
         <ul role="list" aria-label="Tasks with a time">
           {boxes.map((box) =>
             box.kind === "task" ? (
-              <TaskBlock key={box.task.id} {...actions} style={placeOf(box)} task={box.task} day={day} />
+              <TaskBlock key={rowKey(box.task)} {...actions} style={placeOf(box)} task={box.task} day={day} />
             ) : (
               <li key={`more ${box.top}`} style={placeOf(box)} className="absolute z-10">
                 <button
