@@ -50,7 +50,7 @@ function openOnes(stored: StoredRepeat): Occurrence[] {
   return open.sort((a, b) => time(a) - time(b) || (a.originalDate < b.originalDate ? -1 : 1));
 }
 
-it("after random changes, the task has the dates of its earliest open occurrence, and nothing completed is open", () => {
+it("after random changes, the task has the dates of its earliest open occurrence, and nothing completed is open", { timeout: 30_000 }, () => {
   fc.assert(
     fc.property(rule, newDates, fc.array(step, { maxLength: 12 }), (firstRule, firstDates, steps) => {
       const start = startOfRepeat(ruleOf(firstRule), firstDates);

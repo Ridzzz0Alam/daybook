@@ -22,7 +22,7 @@ the list was showing. The task then had the date of an occurrence that no longer
 a moved occurrence; or cut by the dates that the user sees.
 **Decision:** the dates that the user sees. The rule is cut at its first date that does not come before the chosen occurrence. An occurrence
 from before the cut that was moved behind it stays where it is, because the user did not choose it.
-**Result:** a property test found this, not the table of cases I had written first. It makes random changes and lists every date
+**Result:** a property test found this, not the table of cases. It makes random changes and lists every date
 of the rule to work out the current occurrence in a second way. 4,000 random series pass now.
 **What I'd do at scale:** the same. For sync, the split needs an id that two devices would both arrive at, which this id from the client is not.
 
