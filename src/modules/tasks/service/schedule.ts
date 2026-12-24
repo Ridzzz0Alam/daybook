@@ -17,7 +17,8 @@ const changeSchema = z.object({ id: z.uuidv7(), changeId: z.uuidv7() });
 /**
  * Gives a task these dates in place of those it had: a start that is left out is gone. An "Undo" from before no longer
  * applies. Subtasks have no dates, so for one this answers `not_found`, as `removeDates` does. A repeating task answers
- * `out_of_date`: its dates follow from its rule.
+ * `out_of_date`, because the input does not say which occurrences to change: `moveOccurrence` and
+ * `changeLaterOccurrences` do that.
  */
 export async function setDates(userId: string, input: unknown): Promise<ServiceResult | OutOfDate> {
   const parsed = setSchema.safeParse(input);
@@ -55,8 +56,8 @@ export async function removeDates(userId: string, input: unknown): Promise<Servi
 }
 
 /**
- * Puts back what the task was before `changeId`, a call of `removeDates`, `completeOccurrence` or `skipOccurrence`, and
- * answers with its dates. `out_of_date` if the dates changed since, if the task went to another list or to the trash, if
+ * Puts back what the task was before `changeId`, a call of `removeDates`, `completeOccurrence`, `skipOccurrence` or
+ * `endBeforeOccurrence`, and answers with its dates. `out_of_date` if the dates changed since, if the task went to another list or to the trash, if
  * the completed copy was reopened, or if this was undone already.
  */
 export async function undoDates(
