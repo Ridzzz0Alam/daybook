@@ -1,0 +1,136 @@
+{
+  "description": "The phrase in the title of a new task, and the title without it. phrase is null when the text stays the title and there is no date.",
+  "contractsVersion": "0.5.0",
+  "cases": [
+    {
+      "name": "at-the-end",
+      "input": { "text": "Send report tomorrow 5pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow 5pm", "title": "Send report", "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "at-the-start",
+      "input": { "text": "Tomorrow call Bob", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "Tomorrow", "title": "call Bob", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "in-the-middle",
+      "input": { "text": "Call tomorrow at 17:00 Bob", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow at 17:00", "title": "Call Bob", "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "on-goes-with-the-date",
+      "input": { "text": "Pay rent on 1 april", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "on 1 april", "title": "Pay rent", "dueDate": "2027-04-01", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "on-goes-with-a-weekday",
+      "input": { "text": "Call Bob on fri", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "on fri", "title": "Call Bob", "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "at-goes-with-the-time",
+      "input": { "text": "Lunch at noon", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "at noon", "title": "Lunch", "dueDate": null, "dueAt": "2027-03-03T11:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "other-words-before-it-stay",
+      "input": { "text": "Finish report by friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "friday", "title": "Finish report by", "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "last-phrase-counts",
+      "input": { "text": "Move friday meeting to monday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "monday", "title": "Move friday meeting to", "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "same-phrase-twice",
+      "input": { "text": "Plan tomorrow tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Plan tomorrow", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "time-before-the-date-is-another-phrase",
+      "input": { "text": "Call Bob 5pm tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Call Bob 5pm", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "unclear-time-stays-in-the-title",
+      "input": { "text": "Dinner tomorrow at 5", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Dinner at 5", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "impossible-date-stays-in-the-title",
+      "input": { "text": "Fix 30 feb bug tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Fix 30 feb bug", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "full-stop-stays",
+      "input": { "text": "Call Bob tomorrow.", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Call Bob.", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "comma-after-it-stays",
+      "input": { "text": "Call Bob tomorrow, then Ann", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Call Bob, then Ann", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "comma-after-it-at-the-start-goes",
+      "input": { "text": "Tomorrow, call Bob", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "Tomorrow", "title": "call Bob", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "colon-after-it-at-the-start-goes",
+      "input": { "text": "Tomorrow: call Bob", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "Tomorrow", "title": "call Bob", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "comma-before-the-time-goes",
+      "input": { "text": "Call Bob tomorrow, 5pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow, 5pm", "title": "Call Bob", "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "word-that-begins-with-a-comma-stays",
+      "input": { "text": "Tomorrow ,call Bob", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "Tomorrow", "title": ",call Bob", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "other-spaces-stay",
+      "input": { "text": "Call  Bob   tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Call  Bob", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "other-letters-and-emoji",
+      "input": { "text": "İrem ve Zoë 🎂 5 mar", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "5 mar", "title": "İrem ve Zoë 🎂", "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "may-as-a-word",
+      "input": { "text": "Bob may call friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "friday", "title": "Bob may call", "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-as-a-word",
+      "input": { "text": "Check every door tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "tomorrow", "title": "Check every door", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "nothing-but-the-phrase",
+      "input": { "text": "tomorrow", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null, "title": "tomorrow", "dueDate": null, "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "nothing-but-the-phrase-with-a-time",
+      "input": { "text": "Tomorrow at 17:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null, "title": "Tomorrow at 17:00", "dueDate": null, "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "nothing-but-the-phrase-and-punctuation",
+      "input": { "text": "tomorrow!", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null, "title": "tomorrow!", "dueDate": null, "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "no-phrase",
+      "input": { "text": "Send report", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null, "title": "Send report", "dueDate": null, "dueAt": null, "timeZone": null }
+    }
+  ]
+}
