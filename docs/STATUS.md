@@ -6,7 +6,10 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (Phases 0 and 1 done).
 - **Active spec:** `docs/specs/003-core-tasks/`, approved 2026-12-22.
-- **Active task:** 003-T11b (Claude Code), then 003-T12.
+- **Active tasks:** 003-T11b (Claude Code). In parallel, by Claude Code agents: the code of 003-T12 (`feat/003-t12-speed-proof`, no database runs
+  until the CI runs of T11b are done) and a draft of the Phase 3 spec (`docs/004-time-spec`, docs only).
+- **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
+  a time again. Merges stay in order: T11b, then T12.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
