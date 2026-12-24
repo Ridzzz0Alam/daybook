@@ -94,7 +94,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: a table of split cases with both kinds of end; after random changes, the task's date is what the rule and rows give; a forced failure halfway.
   - Depends on: T8.
 
-- [ ] **T10: Repeats on screen**
+- [x] **T10: Repeats on screen**
   - Do: the repeat picker with the next three dates; complete, skip and undo in lists, boards and the detail; later occurrences in the calendar.
   - Acceptance: spec "the rule" for the picker; lists and counts show a repeating task once.
   - Test: unit tests for the store; e2e for the main path at both sizes, and completing from the calendar.

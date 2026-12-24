@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), 004-T10
-  (`feat/004-t10-repeats-on-screen`) and the bug with reload and Back in the calendar (`fix/calendar-back-after-reload`), all Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and the bug with reload and Back in the calendar (`fix/calendar-back-after-reload`), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +33,11 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T10, approved for merge
+- Done: the human read the queries and the actions, and approved the merge. CI run 51668203695 passed: 175 e2e tests, no retries.
+- Next step: `fix/calendar-back-after-reload`, then T11. The human wants T14 (the timeline).
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T10, ready for merge
 - Done: the Repeat dialog with the next three dates; the repeat icon; completing, skipping and "Undo" in lists, boards, the detail and the calendar; later
