@@ -14,6 +14,19 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-24: Testing dates as if the server were somewhere else
+**As a user:** a task due on 5 March must be due on 5 March, wherever the server happens to run.
+**Problem:** a date bug often shows only when the machine is in another time zone. My laptop has one zone and CI is in UTC, so such a bug can pass
+every test. Also, a test that takes its expected values from the code under test proves nothing.
+**Options:** run the whole suite twice with another `TZ`; add a Vitest project for each zone, which `--project unit` would leave out; or change `TZ`
+inside the test file.
+**Decision:** the last. `describeInMachineZones` runs the same tests in Auckland and then in Los Angeles. Node follows a change of `TZ` while it
+runs, but not in worker threads, so the helper first checks that the zone really changed. If somebody switches the test pool to
+threads, the tests fail instead of quietly testing one zone.
+**Result:** the shared cases were written by hand before the code. A script that only uses `Intl` searched every minute for the same answers, and
+Windows' own time zone data agreed on all conversions between local time and UTC. Property tests then try random dates in eight zones.
+**What I'd do at scale:** run the shared cases on every platform in CI, because each phone and browser brings its own version of the time zone data.
+
 ## 2026-12-23: Searching "eggs" did not find "milk/eggs"
 **As a user:** I write tasks as "milk/eggs", paste web addresses and note e-mail addresses. I search for any word I can see in them.
 **Problem:** Postgres's parser knows paths, hosts, e-mail addresses, versions and HTML tags, and stores each as one word, or drops it. A search
