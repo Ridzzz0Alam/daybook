@@ -35,6 +35,17 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T6, first half (the parser), ready for review
+- Done: `findPhrase` and `readDates` in `src/modules/tasks/domain/phrases/` read a date typed in a title or a date field. Pure code, no screen uses it yet.
+  T6 stays open: marking, dismissing, "Keep as text" and the date field come after T3.
+- The human added phrases to the spec's table on 2026-12-24: a time before the day ("5pm tomorrow"), "5:30pm", "5 pm", "sept", "tues" and "thurs".
+- Tests added: 254 shared cases in `contracts/test-vectors/phrases/`, written by hand and checked with a separate script; property tests with random texts.
+- Checks: lint, typecheck and 1719 unit tests passed before `main` was merged in. CI runs the rest.
+- **Please check, the human too (rule 4):** `contracts/` 0.5.0, with the choices in `test-vectors/README.md`, "Phrases". What is not clear gives no date:
+  "5pm tomorrow 6pm", "friday 5pm tomorrow", "march 5 pm", "12am".
+- Next step: Gemini Neon's review, the human reads `contracts/`, CI. Then the merge.
+- Commands to verify: `corepack pnpm check`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T2, approved for merge
 - Gemini Neon reviewed `29a8c72`: approved, no findings. The human read the migration, the `userId` queries and `contracts/` (rule 4) and approved the
   merge. CI passed on that commit without retries (run `51582331213`), e2e included. T2 ticked.
