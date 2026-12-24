@@ -4,10 +4,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-24 10:19 (UTC)
+- **Updated:** 2026-12-24 10:35 (UTC)
 - **Task:** 003-T11b, fewer and faster browser tests, from `docs/specs/003-core-tasks/tasks.md`
 - **Branch:** `chore/003-t11b-e2e-trim` (pushed)
-- **Why paused:** not paused; clean runs 2 and 3 of 3 are going in CI, started by hand on this branch
+- **Why paused:** clean run 2 had a flaky test; the human decides how to go on
 
 ### Done so far
 - `playwright.config.ts`: CI prints every browser test with its time (`list` reporter).
@@ -16,8 +16,13 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - **Trim, one worker:** CI run `51559977181` on `e2669aa`, passed without retries: 119 tests, 18.1 minutes of test time; jobs 6.9, 9.0, 5.6 minutes.
 - **Two workers, kept so far:** CI run `51562554317` on `fb52b57`, passed without retries (clean run 1 of 3): jobs 5.1, 5.3, 3.6 minutes. The tests
   themselves take a little longer (20.7 minutes together), because two share a machine.
-- **003-T12 code** is on `feat/003-t12-speed-proof` (worktree `daybook-t12`, not pushed, no database run yet); I read it, no findings. The
-  **Phase 3 spec** draft is on `docs/004-time-spec` (worktree `daybook-004`, not pushed) and waits for the human's answers.
+- **Clean run 2 was not clean:** CI run `51564215515` passed, but `task-detail` "edits title, priority and notes" (360px) needed a retry. It waits 5 s for
+  "Saved.", behind up to five saves that go one at a time. With two workers the median test takes 10.1 to 11.4 s instead of 8.6. No sign of a bug in the app.
+- Gemini Neon reviewed the branch at `4440453`: no findings. The human approved the merge once two more runs pass without retries.
+- **003-T12** is on `feat/003-t12-speed-proof` (worktree `daybook-t12`, not pushed). Measured with 10,000 tasks: every query under 15 ms. The count of a tag
+  read the whole table: fixed, with a test. **Open:** the sidebar's counts (`countOpenByList`) used the index in one measurement and read the whole table in the
+  next (1.2 and 3.8 ms); then `speed.md` and the frame times. The seeded users are deleted again.
+- **Phase 3:** spec approved; plan, ADRs 0013 to 0015 and tasks are drafts on `docs/004-time-spec` (worktree `daybook-004`, not pushed), for the human and Gemini Neon.
 - The trim is done as in the list: 119 tests. The test names before and after were compared: only the approved runs are gone.
 
 ### The list, approved by the human on 2026-12-24 and done: 15 test runs fewer, about 4.4 minutes (18%) of test time
@@ -32,13 +37,12 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - `docs/specs/003-core-tasks/plan.md`, Testing, says "at 360px and desktop width": change it with the tests.
 
 ### Next step
-1. Clean runs 2 and 3. If a test needs a retry, go back to one worker and count again.
-2. Then T12 can use the `test` database. The tests mostly wait for the far database, so it may save more than the trim.
-   Keep it only if no test gets flaky.
-3. Three CI runs in a row without retries, a handoff in `STATUS.md` with the times before and after, Gemini Neon's review, the merge. Then T12.
+1. The human's answer below. Then three CI runs in a row without retries, counted from the new commit.
+2. Handoff in `STATUS.md` with the times, tick T11b, merge into `main`. Then T12 takes `main` in.
 
 ### Open questions / blockers
-- None. For the human, when there is time: on production, search "eggs" for a task "milk/eggs", and drag a card on a real phone.
+- For the human: give that test a longer wait and keep two workers, or go back to one worker?
+- For the human, when there is time: on production, search "eggs" for a task "milk/eggs", and drag a card on a real phone.
 
 ### Commands to get back to a working state
 - `git switch chore/003-t11b-e2e-trim && corepack pnpm install`
