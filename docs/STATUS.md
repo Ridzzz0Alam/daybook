@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T2 (Claude Code) and 004-T0 part A (Gemini Neon, due before 004-T3).
+- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T2 (`feat/004-t2-dates-in-db`, in review), 004-T8 (`feat/004-t8-occurrences`) and the
+  parser of 004-T6 (`feat/004-t6-typed-dates`), all Claude Code; 004-T0 part A (Gemini Neon, due before 004-T3).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -33,6 +34,19 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T2, ready for review
+- Done: tasks can have an all-day or timed due date and a start. `setDates`, `removeDates` and `undoDates`; `createTask` with dates; pages and details show
+  them. Migration `0005` creates every table and column of the plan and only adds things. Nothing on screen yet.
+- Tests added: unit tests for valid dates; integration tests for every constraint, undo, trash and restore, other users, two server zones, and the indexes.
+- Checks: lint, typecheck, 1159 unit and 396 integration tests pass locally. The e2e tests were not run locally; CI runs them.
+- **Please check, the human too (rule 4):** `drizzle/0005_task_dates.sql`; `src/modules/tasks/db/schedule-queries.ts` and the end of `undoDates` (`userId`);
+  `contracts/sync-protocol.md`, "Dates of a task" (0.4.0): a change of one date field sends all five.
+- Decided by the human: the years 1970 to 2099 are checked by the service only, not by the database.
+- Only removing dates can be undone. After the task moved to another list, or to the trash, "Undo" answers `out_of_date`.
+- `test` has migration `0005` already. `dev` is migrated after the merge.
+- Next step: Gemini Neon's review, the human reads the diff, CI. Then the merge.
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, spec 004 with tasks 004-T1 and 004-T7, approved for merge
 - One branch, `feat/004-t7-rule-engine`, brings all three into `main`: T7 was built on T1, and T1 on the spec. One CI run then covers them.
