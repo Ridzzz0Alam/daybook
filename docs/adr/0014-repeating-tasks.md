@@ -1,6 +1,6 @@
 # 0014: Work out occurrences when reading, and store only what the user touched
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 

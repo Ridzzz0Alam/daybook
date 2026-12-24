@@ -1,6 +1,6 @@
 # 0013: All-day dates as dates, timed dates as instants with a zone
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 

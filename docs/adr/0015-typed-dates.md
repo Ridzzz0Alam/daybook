@@ -1,6 +1,6 @@
 # 0015: Our own parser for typed dates
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 

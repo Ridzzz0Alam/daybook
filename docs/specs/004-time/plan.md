@@ -1,6 +1,6 @@
 # 004: Time, plan
 
-- **Status:** draft
+- **Status:** approved by human, 2026-12-24
 - **Spec:** ./spec.md
 
 ## Approach
@@ -131,7 +131,7 @@ all-day form of a date. All additions to a draft. The names of the example cases
 - **Views with hours on a changing day** have 23 or 25 hours. Rows are placed by instant, not by "minutes since midnight".
 - **Library details** (Drizzle's `date` and `time` types, Next.js caching with "now") must be checked in the docs when each task starts.
 
-Choices this plan adds, to confirm:
+Choices this plan adds, confirmed by the human on 2026-12-24:
 
 - Subtasks can be ticked on the current occurrence only. A later one shows them, open, without a checkbox.
 - A reopened completed occurrence appears just above its repeating task.
@@ -150,7 +150,7 @@ Choices this plan adds, to confirm:
 
 ## ADRs
 
-Proposed with this plan:
+All accepted with this plan:
 
 - 0013: all-day dates as dates, timed dates as instants with a zone.
 - 0014: work out occurrences when reading, and store only what the user touched.
