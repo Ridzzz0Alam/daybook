@@ -102,7 +102,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 - [ ] **T11: Changing repeats on screen, and "every ..."**
   - Reviewers: also the human reads the diff (rule 4: `contracts/`)
-  - Do: the questions when changing a date or deleting; the "every" phrases in the parser and the shared cases.
+  - Do: the questions when changing a date or deleting; the weekday when all later ones move to another one; the "every" phrases in the parser and the shared cases.
   - Acceptance: the remaining criteria of "one occurrence and the others" and "Typing dates".
   - Test: shared cases; e2e for one change of each kind.
   - Depends on: T6, T10.
