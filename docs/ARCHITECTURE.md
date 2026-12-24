@@ -177,6 +177,11 @@ below. `/app` is the Inbox and `/app/lists/[listId]` any other list. The sidebar
 service function and refreshes the page. Menus and dialogs use the browser's own popover and `<dialog>`. Colours are semantic
 tokens in `globals.css` (`docs/specs/003-core-tasks/ui.md`).
 
+Calculations with dates and time zones live in `src/lib/dates/` (ADR 0013): `local-date.ts` for calendar dates and `zoned.ts` for instants
+in a zone. Only this folder imports `temporal-polyfill`, which an ESLint rule checks; callers get text and `Date`. "Now", the zone and the
+week start are always arguments. Its tests run the shared cases in `contracts/test-vectors/timezones/`, with the machine in two zones
+(`src/test/machine-zones.ts`).
+
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, a `pg` connection pool, ADR 0009; a
 transaction is a `Db` too, so queries take either), `schema.ts`, and `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
 `pnpm db:migrate`. Integration tests run against the Neon `test` branch (`TEST_DATABASE_URL`) and migrate it
