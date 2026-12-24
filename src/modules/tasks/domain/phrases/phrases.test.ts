@@ -80,11 +80,13 @@ describeInMachineZones("date phrases", () => {
     ["the start of a phrase", "in 1 ".repeat(100)],
   ])("is quick for a title of 500 characters: %s", (_what, long) => {
     const text = long.slice(0, 500);
-    findPhrase(text, WEDNESDAY);
-    const started = performance.now();
-    for (let run = 0; run < 10; run++) findPhrase(text, WEDNESDAY);
+    const times = Array.from({ length: 10 }, () => {
+      const started = performance.now();
+      findPhrase(text, WEDNESDAY);
+      return performance.now() - started;
+    });
 
-    // Usually far less. An expression that tries every combination would need seconds.
-    expect((performance.now() - started) / 10).toBeLessThan(50);
+    // The fastest run, because other tests run at the same time. Usually about a millisecond.
+    expect(Math.min(...times)).toBeLessThan(50);
   });
 });

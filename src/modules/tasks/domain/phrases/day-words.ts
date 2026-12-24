@@ -32,6 +32,8 @@ export function countOf(count: string | undefined, unit: string | undefined, sin
 function dateOf(day: string, month: number, year: string | undefined, today: LocalDate): LocalDate | null {
   const inYear = (value: number | string) => allowed(`${value}-${String(month + 1).padStart(2, "0")}-${day.padStart(2, "0")}`);
   if (year !== undefined) return inYear(year);
+  // A day that not even a leap year has, such as 31 April.
+  if (inYear(2000) === null) return null;
   const thisYear = Number(today.slice(0, 4));
   for (let next = thisYear; next <= thisYear + LEAP_YEARS_APART; next++) {
     const date = inYear(next);
