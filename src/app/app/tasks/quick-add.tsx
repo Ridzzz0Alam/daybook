@@ -36,7 +36,8 @@ export function QuickAdd({
   const form = useRef<HTMLFormElement>(null);
 
   const takeOver = useEffectEvent(() => {
-    if (form.current) change(typedIn(new FormData(form.current)));
+    const typed = form.current ? typedIn(new FormData(form.current)) : "";
+    if (typed) change(typed);
   });
   useLayoutEffect(() => takeOver(), []);
 

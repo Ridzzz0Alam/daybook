@@ -48,7 +48,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Choices: dismissing "tomorrow 5pm" also covers "tomorrow"; when the last phrase is dismissed, an earlier one does not take its place; a time from a phrase goes away
   with the phrase, unless the user changed it; "Start date" takes only YYYY-MM-DD.
 - Not done: a check on a real phone. On a board, the message with "Keep as text" may cover the field for up to 8 seconds.
-- Next step: Gemini Neon's review, the human reads the query, then the merge after 004-T3 and the fix.
+- Second review (Gemini Neon, 2026-12-24): approve with two nits, both applied. The human read `replaceTitle` and approved it.
+- Next step: CI, then the merge after 004-T3 and the fix.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T3, changes after the second review, ready for another look
