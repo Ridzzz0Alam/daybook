@@ -35,6 +35,21 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T3, ready for review
+- Done: due dates on list rows, tag pages, search results, board cards and the detail; the date picker with time, start and the note about skipped
+  times; "Change date…" in the menus; remove with "Undo"; "Today" and "Overdue" that go on by themselves. Code in `src/app/app/dates/`.
+- Tests added: unit tests for the texts, the clock, the picker's logic and the store; 10 e2e tests in `e2e/dates.spec.ts`.
+- Checks: lint, typecheck and 1904 unit tests pass. CI passed on `36ecc01` (run `51604090105`), e2e included, with one retry, see below.
+- Different from `ui.md`: the date goes below the title by the width of the row, not of the screen; one timer for each minute instead of one for midnight and
+  one for overdue; "Could not undo" shows in the floating message; the time field does not ask for the number keyboard.
+- Also changed: saving the settings, and the first detection of the zone, refresh the page. Time limits of integration tests are higher (45 s, and 150 s for
+  the longest), because a slow CI run went over the old ones in tests of 004-T9.
+- **Not explained:** in that run, `task-detail.spec.ts:142` passed only on the second try: the first task it added did not appear. It did not happen again in
+  142 local runs against a production build, 12 of them aimed at the new refresh. Watch the next CI runs for it.
+- Not done: a check by hand on a real phone and with a screen reader; dates in a language other than English on screen.
+- Next step: Gemini Neon's review and the second CI run. Then the merge, 004-T4 and the second half of 004-T6.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T9, approved for merge
 - Gemini Neon reviewed `6bfcd7e`: approved, no findings. The human read `copy-queries.ts` (rule 4) and approved the merge. After that only `main` was
   merged in, with conflicts in this file alone. CI passed on `75c74e1` without retries (run `51597385207`), e2e included. T9 ticked.
