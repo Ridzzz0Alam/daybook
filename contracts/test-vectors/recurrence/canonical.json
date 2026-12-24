@@ -1,0 +1,81 @@
+{
+  "description": "Supported rules, and the one text in which each is stored.",
+  "contractsVersion": "0.3.0",
+  "cases": [
+    {
+      "name": "daily",
+      "input": { "rrule": "FREQ=DAILY" },
+      "expected": { "canonical": "FREQ=DAILY" }
+    },
+    {
+      "name": "interval-1-is-left-out",
+      "input": { "rrule": "INTERVAL=1;FREQ=DAILY" },
+      "expected": { "canonical": "FREQ=DAILY" }
+    },
+    {
+      "name": "week-start-monday-is-left-out",
+      "input": { "rrule": "FREQ=WEEKLY;WKST=MO;INTERVAL=2;BYDAY=TU" },
+      "expected": { "canonical": "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU" }
+    },
+    {
+      "name": "other-week-starts-are-kept",
+      "input": { "rrule": "WKST=SU;FREQ=WEEKLY;BYDAY=TU" },
+      "expected": { "canonical": "FREQ=WEEKLY;BYDAY=TU;WKST=SU" }
+    },
+    {
+      "name": "weekdays-from-monday-to-sunday",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=SU,FR,MO" },
+      "expected": { "canonical": "FREQ=WEEKLY;BYDAY=MO,FR,SU" }
+    },
+    {
+      "name": "weekly-without-days-stays-so",
+      "input": { "rrule": "FREQ=WEEKLY" },
+      "expected": { "canonical": "FREQ=WEEKLY" }
+    },
+    {
+      "name": "count-at-the-end",
+      "input": { "rrule": "COUNT=999;INTERVAL=999;FREQ=MONTHLY" },
+      "expected": { "canonical": "FREQ=MONTHLY;INTERVAL=999;COUNT=999" }
+    },
+    {
+      "name": "until-at-the-end",
+      "input": { "rrule": "UNTIL=20280229;WKST=SA;BYDAY=MO;FREQ=WEEKLY" },
+      "expected": { "canonical": "FREQ=WEEKLY;BYDAY=MO;WKST=SA;UNTIL=20280229" }
+    },
+    {
+      "name": "monthly-day",
+      "input": { "rrule": "BYMONTHDAY=31;FREQ=MONTHLY" },
+      "expected": { "canonical": "FREQ=MONTHLY;BYMONTHDAY=31" }
+    },
+    {
+      "name": "monthly-last-day",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1" },
+      "expected": { "canonical": "FREQ=MONTHLY;BYMONTHDAY=-1" }
+    },
+    {
+      "name": "monthly-29th-or-last-day",
+      "input": { "rrule": "BYSETPOS=-1;BYMONTHDAY=29,28;FREQ=MONTHLY" },
+      "expected": { "canonical": "FREQ=MONTHLY;BYMONTHDAY=28,29;BYSETPOS=-1" }
+    },
+    {
+      "name": "monthly-30th-or-last-day",
+      "input": { "rrule": "BYSETPOS=-1;BYMONTHDAY=30,28,29;FREQ=MONTHLY" },
+      "expected": { "canonical": "FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1" }
+    },
+    {
+      "name": "monthly-numbered-weekday",
+      "input": { "rrule": "BYDAY=-1FR;FREQ=MONTHLY" },
+      "expected": { "canonical": "FREQ=MONTHLY;BYDAY=-1FR" }
+    },
+    {
+      "name": "monthly-last-working-day",
+      "input": { "rrule": "BYSETPOS=-1;BYDAY=FR,TH,WE,TU,MO;FREQ=MONTHLY" },
+      "expected": { "canonical": "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1" }
+    },
+    {
+      "name": "yearly-last-day-of-february",
+      "input": { "rrule": "BYMONTHDAY=-1;BYMONTH=2;FREQ=YEARLY" },
+      "expected": { "canonical": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" }
+    }
+  ]
+}

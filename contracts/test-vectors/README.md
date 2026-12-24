@@ -8,7 +8,7 @@ these JSON files and checks its own implementation against them. If a vector fai
 
 | Folder | Covers |
 |---|---|
-| `recurrence/` | expanding RRULEs into occurrences in a time zone |
+| `recurrence/` | repeat rules: which are allowed, their dates, and their moments in a time zone |
 | `timezones/` | local wall-clock times to UTC and back, including DST gaps and overlaps; days as ranges of instants; which date it is now |
 | `hlc/` | HLC generation, parsing and ordering |
 | `merge/` | applying remote changes to local state under the merge rules |
@@ -53,3 +53,29 @@ Phases 3 and 4.
 - A day starts at its first existing moment, which is not always 00:00.
 - The cases for 2027 and later follow the clock-change rules known in 2026. If a country changes its rules, the case is corrected here
   and in the changelog.
+
+## Recurrence
+
+Rules are RFC 5545 text without `RRULE:` in front. The supported parts are in the table in `docs/specs/004-time/spec.md`.
+
+| File | `input` | `expected` |
+|---|---|---|
+| `all-day.json` | `rrule`, `startDate`, `from`, `to` (included) | `dates` |
+| `timed.json` | `rrule`, `dtstartLocal`, `tz`, `from`, `to` (included) | `occurrencesUtc`; `from` and `to` are dates that the rule gives, in local time |
+| `next.json` | `rrule`, `startDate`, `completed`, `today` | `next`: the first date after `completed` that is not before `today`, or null |
+| `first-date.json` | `rrule`, `date` | `startDate`: where a rule starts when `date` was chosen, or null if no date fits |
+| `refused.json` | `rrule` | `valid`, always false |
+| `canonical.json` | `rrule` | `canonical`, the text to store |
+
+`example.json` has `count` instead of a range: the first so many occurrences.
+
+- The rule gives calendar dates. The clock time and zone are put on each date afterwards, by the rules under "Time zones". So an occurrence in a
+  gap moves forward on that day only, and still counts for `COUNT`.
+- The start is always the first occurrence. `first-date.json` says how to get there; `INTERVAL` plays no part in it.
+- `COUNT` counts from the start, wherever the range begins. `UNTIL` is a local date, `YYYYMMDD`, and that day is included, also for a timed rule.
+- `BYMONTHDAY=31`, or a start on the 31st without `BYMONTHDAY`, leaves out shorter months, as RFC 5545 says. The rules that use the last day instead are
+  `BYMONTHDAY=-1` and the two lists with `BYSETPOS=-1`.
+- There are no occurrences after 31 December 2099, the last date Daybook allows.
+- Rule text is strict: upper case, no spaces, each part and each list value once, no plus signs or leading zeros. The order of parts, and of values in a
+  list, means nothing. The canonical text has the order `FREQ`, `INTERVAL`, `BYMONTH`, `BYMONTHDAY`, `BYDAY` (from Monday), `BYSETPOS`, `WKST`,
+  `COUNT` or `UNTIL`, and leaves out `INTERVAL=1` and `WKST=MO`, which are the defaults.

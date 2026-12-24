@@ -1,0 +1,71 @@
+{
+  "description": "The occurrence after a completed one: the first after it that is not before today. null when the rule has ended.",
+  "contractsVersion": "0.3.0",
+  "cases": [
+    {
+      "name": "daily-due-tuesday-completed-friday-is-due-friday",
+      "input": { "rrule": "FREQ=DAILY", "startDate": "2027-03-01", "completed": "2027-03-02", "today": "2027-03-05" },
+      "expected": { "next": "2027-03-05" }
+    },
+    {
+      "name": "daily-completed-on-its-day",
+      "input": { "rrule": "FREQ=DAILY", "startDate": "2027-03-01", "completed": "2027-03-02", "today": "2027-03-02" },
+      "expected": { "next": "2027-03-03" }
+    },
+    {
+      "name": "daily-completed-before-its-day",
+      "input": { "rrule": "FREQ=DAILY", "startDate": "2027-03-01", "completed": "2027-03-05", "today": "2027-03-03" },
+      "expected": { "next": "2027-03-06" }
+    },
+    {
+      "name": "weekly-3-weeks-late",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO", "startDate": "2027-03-01", "completed": "2027-03-01", "today": "2027-03-24" },
+      "expected": { "next": "2027-03-29" }
+    },
+    {
+      "name": "weekly-late-and-today-counts",
+      "input": { "rrule": "FREQ=WEEKLY;BYDAY=MO", "startDate": "2027-03-01", "completed": "2027-03-01", "today": "2027-03-22" },
+      "expected": { "next": "2027-03-22" }
+    },
+    {
+      "name": "every-2-weeks-late-keeps-its-weeks",
+      "input": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", "startDate": "2027-03-01", "completed": "2027-03-01", "today": "2027-03-16" },
+      "expected": { "next": "2027-03-29" }
+    },
+    {
+      "name": "monthly-last-day-goes-back-to-its-own-day",
+      "input": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "startDate": "2027-01-31", "completed": "2027-02-28", "today": "2027-03-02" },
+      "expected": { "next": "2027-03-31" }
+    },
+    {
+      "name": "years-late",
+      "input": { "rrule": "FREQ=DAILY;INTERVAL=3", "startDate": "2000-01-01", "completed": "2000-01-01", "today": "2099-12-27" },
+      "expected": { "next": "2099-12-29" }
+    },
+    {
+      "name": "missed-occurrences-use-up-the-count",
+      "input": { "rrule": "FREQ=DAILY;COUNT=5", "startDate": "2027-03-01", "completed": "2027-03-01", "today": "2027-03-05" },
+      "expected": { "next": "2027-03-05" }
+    },
+    {
+      "name": "count-ended-meanwhile",
+      "input": { "rrule": "FREQ=DAILY;COUNT=5", "startDate": "2027-03-01", "completed": "2027-03-01", "today": "2027-03-06" },
+      "expected": { "next": null }
+    },
+    {
+      "name": "last-of-the-count",
+      "input": { "rrule": "FREQ=WEEKLY;COUNT=2", "startDate": "2027-03-01", "completed": "2027-03-08", "today": "2027-03-08" },
+      "expected": { "next": null }
+    },
+    {
+      "name": "last-day-of-until",
+      "input": { "rrule": "FREQ=WEEKLY;UNTIL=20270315", "startDate": "2027-03-01", "completed": "2027-03-08", "today": "2027-03-15" },
+      "expected": { "next": "2027-03-15" }
+    },
+    {
+      "name": "until-ended-meanwhile",
+      "input": { "rrule": "FREQ=WEEKLY;UNTIL=20270315", "startDate": "2027-03-01", "completed": "2027-03-08", "today": "2027-03-16" },
+      "expected": { "next": null }
+    }
+  ]
+}
