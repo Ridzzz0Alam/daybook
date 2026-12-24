@@ -4,6 +4,9 @@ Newest first. Every change to `contracts/` gets an entry.
 
 ## Unreleased (0.x, drafts)
 
+- 2026-12-24, 0.5.0: shared cases for typed dates in `test-vectors/phrases/`: what each phrase means, the title without it, and texts that give no
+  date. The table of phrases in spec 004 grew first, with a time before the day, "5:30pm", "5 pm", "sept", "tues" and "thurs". Phrases with "every" follow
+  later. No other file changed its cases.
 - 2026-12-24, 0.4.0: the dates of a task in `sync-protocol.md`. New fields `dueDate` and `startDate` for all-day dates, and `startAt` and `timeZone`
   next to `dueAt` for timed ones, with their rules. The five always go together in a mutation, so the example there now has all of them. No merge
   rule and no test vector changed.
