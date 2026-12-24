@@ -1,6 +1,6 @@
 # 004: Time, spec
 
-- **Status:** draft
+- **Status:** approved by human, 2026-12-24
 - **Phase:** 3, Time
 
 ## Problem
@@ -30,7 +30,7 @@ wrong: a task must not move to another day because the user travelled, the clock
 
 ## Acceptance criteria
 
-(Q1) to (Q9) mark criteria that follow the recommendation of an open question and change with its answer.
+(Q1) to (Q9) mark criteria that follow from the decisions at the end.
 
 ### Dates on a task
 
@@ -280,7 +280,7 @@ at a time, as ARCHITECTURE.md already says. Such a choice needs an ADR.
 
 ## Open questions
 
-Most important first. Each has a recommendation, which the criteria above already follow.
+None. On 2026-12-24 the human accepted every recommendation below, and the smaller choices after them.
 
 1. **Can a task have a start as well as a due date?** Without one, a timeline has only points, and the week view cannot
    show how long something takes. It changes the data, the repeats and the contracts, so adding it later costs more.
