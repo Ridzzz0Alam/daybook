@@ -1,7 +1,10 @@
+import { headers } from "next/headers";
 import { Suspense } from "react";
+import { PAGE_QUERY_HEADER } from "@/lib/page-query";
 import { DatesProvider } from "./dates/dates-provider";
 import { loadDates } from "./dates/load-dates";
 import { loadLists, loadOpenCounts } from "./lists/load-lists";
+import { AddressProvider } from "./shell/address-provider";
 import { AppShell } from "./shell/app-shell";
 import { ListNavItem } from "./shell/list-nav-item";
 import { ListsSection } from "./shell/lists-section";
@@ -52,11 +55,17 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             </>
           }
         >
-          <DatesProvider start={loadDates()}>{children}</DatesProvider>
+          <AddressProvider query={loadQuery()}>
+            <DatesProvider start={loadDates()}>{children}</DatesProvider>
+          </AddressProvider>
         </AppShell>
       </UndoProvider>
     </TasksProvider>
   );
+}
+
+async function loadQuery(): Promise<string> {
+  return (await headers()).get(PAGE_QUERY_HEADER) ?? "";
 }
 
 async function SessionGate() {

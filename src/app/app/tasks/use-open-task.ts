@@ -1,8 +1,8 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useAddressQuery } from "../shell/address-provider";
 import { useCover } from "../shell/app-shell";
 import { useDelete } from "../trash/use-delete";
 import { changeAddress } from "./address";
@@ -27,7 +27,7 @@ export function useOpenTask(view: TaskView, scope: string) {
   const { deleteTask } = useDelete();
   // The address follows a moment later. Until then the detail must not say that the task is gone.
   const [closedId, setClosedId] = useState<string | null>(null);
-  const taskParam = useSearchParams().get(TASK_PARAM);
+  const taskParam = useAddressQuery().get(TASK_PARAM);
   const openId = taskParam === closedId ? null : taskParam;
   const isCovered = useCover(openId !== null);
 
