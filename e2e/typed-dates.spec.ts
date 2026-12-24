@@ -7,6 +7,7 @@ import {
   day,
   dueButton,
   expectDue,
+  NOON,
   openInboxAt,
   picker,
   pickerField,
@@ -18,6 +19,7 @@ import {
   DESKTOP,
   detail,
   failSaves,
+  holdScripts,
   openInbox,
   PHONE,
   quickAdd,
@@ -242,4 +244,14 @@ test("“Keep as text” does not replace a newer title", async ({ page, context
   await expectDue(page, "Send report", "Tomorrow");
   await page.reload();
   await expectDue(page, "Send it", "Tomorrow");
+});
+
+test("a date typed before the page is ready is found too", async ({ page, signedInUser }) => {
+  const release = await holdScripts(page);
+  await openInboxAt(page, signedInUser.id, NOON, "commit");
+  await quickAdd(page).fill("Send report tomorrow");
+  await quickAdd(page).press("Enter");
+  release();
+  await expectDue(page, "Send report", "Tomorrow");
+  await expect(quickAdd(page)).toHaveValue("");
 });

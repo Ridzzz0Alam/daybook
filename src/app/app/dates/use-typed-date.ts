@@ -18,6 +18,8 @@ export function useTypedDate(isOn: boolean) {
     text,
     date,
     status,
+    /** The date in a text that was not typed into the field while it was watched. */
+    dateIn: (typed: string) => find(typed, []),
     change(typed: string) {
       const without = typed.trim() === "" ? [] : dismissed;
       setText(typed);

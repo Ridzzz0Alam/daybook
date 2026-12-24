@@ -1,6 +1,6 @@
 "use client";
 
-import { type Ref, useId, useState } from "react";
+import { type Ref, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { isTitle } from "@/modules/tasks/domain/text-rules";
 import type { TypedDate } from "../dates/typed-date";
 import { useTypedDate } from "../dates/use-typed-date";
@@ -9,7 +9,12 @@ import { focusRing, secondaryButton } from "../shell/styles";
 
 export const TITLE_ERROR_MESSAGE = "Title must be between 1 and 500 characters.";
 
-/** A field that adds a task with Enter, and is then ready for the next one. */
+const typedIn = (data: FormData) => String(data.get("title") ?? "");
+
+/**
+ * A field that adds a task with Enter, and is then ready for the next one. It can be used before the page is ready: React
+ * keeps a submit until then because the form has an `action`, and the effect takes over what was only typed.
+ */
 export function QuickAdd({
   label,
   placeholder,
@@ -26,22 +31,36 @@ export function QuickAdd({
   ref?: Ref<HTMLInputElement>;
 }) {
   const id = useId();
-  const { text, date, status, change, dismiss, clear } = useTypedDate(findsDates);
+  const { text, date, status, dateIn, change, dismiss, clear } = useTypedDate(findsDates);
   const [error, setError] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+
+  const takeOver = useEffectEvent(() => {
+    if (form.current) change(typedIn(new FormData(form.current)));
+  });
+  useLayoutEffect(() => takeOver(), []);
+
+  function add(entered: string, found: TypedDate | null) {
+    const typed = entered.trim();
+    if (!isTitle(typed)) {
+      setError(true);
+      return;
+    }
+    setError(false);
+    clear();
+    onAdd(typed, found);
+  }
 
   return (
     <form
+      ref={form}
       noValidate
+      // Only for a submit from before the page was ready: `onSubmit` handles every other one, at once.
+      action={(data) => add(typedIn(data), dateIn(typedIn(data)))}
+      onReset={(event) => event.preventDefault()}
       onSubmit={(event) => {
         event.preventDefault();
-        const typed = text.trim();
-        if (!isTitle(typed)) {
-          setError(true);
-          return;
-        }
-        setError(false);
-        clear();
-        onAdd(typed, date);
+        add(text, date);
       }}
     >
       <label htmlFor={id} className="sr-only">
@@ -52,6 +71,7 @@ export function QuickAdd({
         <input
           ref={ref}
           id={id}
+          name="title"
           value={text}
           onChange={(event) => change(event.target.value)}
           placeholder={placeholder}

@@ -12,12 +12,12 @@ export const NOON = new Date("2027-03-04T11:00:00Z");
 export const BROWSER = { locale: "en-GB", timezoneId: "America/Los_Angeles" } as const;
 
 /** Opens the Inbox of a user who lives in Budapest, with the browser's clock at `now`. It goes on from there. */
-export async function openInboxAt(page: Page, userId: string, now = NOON) {
+export async function openInboxAt(page: Page, userId: string, now = NOON, waitUntil?: "load" | "commit") {
   await createDb(parseEnv(process.env).DATABASE_URL)
     .insert(userSettings)
     .values({ userId, timeZone: "Europe/Budapest", weekStart: 1 });
   await page.clock.install({ time: now });
-  await openInbox(page);
+  await openInbox(page, waitUntil);
 }
 
 export const picker = (page: Page) => page.getByRole("dialog", { name: "Choose date" });
