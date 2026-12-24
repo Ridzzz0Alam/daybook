@@ -28,12 +28,19 @@ export type CalendarTasks = { tasks: ListedTask[]; timeZone: string };
 type DatedTask = TaskDates & { id: string };
 type Clock = { now: Date; timeZone: string };
 
-/** The first and the last day that a task is on, in this zone. Nothing without a due date. */
+/**
+ * The first and the last day that a task is on, in this zone. Nothing without a due date. A task with a start that is due
+ * just as a day begins takes none of that day, so it ends with the one before.
+ */
 export function daysOf({ dueDate, dueAt, startDate, startAt }: TaskDates, timeZone: string): DayRange | null {
   if (dueDate) return { from: startDate ?? dueDate, to: dueDate };
   if (!dueAt) return null;
-  const to = instantToLocal(dueAt, timeZone).date;
-  return { from: startAt ? instantToLocal(startAt, timeZone).date : to, to };
+  if (!startAt || startAt >= dueAt) {
+    const day = instantToLocal(dueAt, timeZone).date;
+    return { from: day, to: day };
+  }
+  const lastMoment = new Date(dueAt.getTime() - 1);
+  return { from: instantToLocal(startAt, timeZone).date, to: instantToLocal(lastMoment, timeZone).date };
 }
 
 /** Whether a task is on any of these days. */

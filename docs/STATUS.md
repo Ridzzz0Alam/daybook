@@ -47,7 +47,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   address, as a missing date does; if another period cannot be loaded, the old days are hidden, because the heading names the new ones.
 - Not done, as planned: adding tasks, month, day and the view switcher (T5); later occurrences of repeating tasks (T10); query plans on 10,000 tasks (T15).
 - Known: the agenda draws every row, so a range with thousands of tasks may be slow. T15 measures it.
-- Next step: Gemini Neon's review, CI, then the merge.
+- Second review (Gemini Neon, 2026-12-24): changes requested. A task from 22:00 to 00:00 was also on the next day, against section B6 of `ui.md`. Fixed in
+  `daysOf`, which every view uses, with unit and integration tests. The queries did not change. The sentence in DEVLOG is corrected too.
+- Next step: CI, then the merge.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T6, approved for merge

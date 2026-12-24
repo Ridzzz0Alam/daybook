@@ -66,6 +66,11 @@ describe("the time of a task on a day", () => {
     });
   });
 
+  it("goes until midnight on the same day", () => {
+    expect(textOn(timed("2027-03-06 00:00", "2027-03-05 22:00"), "2027-03-05")).toBe("22:00–00:00");
+    expect(textOn(timed("2027-03-07 00:00", "2027-03-05 22:00"), "2027-03-06")).toBe("→ 00:00");
+  });
+
   it("says on each day of a longer task where it goes on", () => {
     const night = timed("2027-03-07 10:00", "2027-03-05 22:00");
     const spoken = (day: string) => timeOnDay(night, day, context).spoken.replaceAll(/(Fri|Sun), /g, "$1 ");

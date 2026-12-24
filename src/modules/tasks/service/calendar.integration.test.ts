@@ -112,8 +112,9 @@ describe("the tasks of a range", () => {
       over: { startDate: "2027-02-01", dueDate: "2027-02-28" },
       later: { startDate: "2027-03-08", dueDate: "2027-05-01" },
       "timed around": { startAt: new Date("2027-02-01T09:00Z"), dueAt: new Date("2027-05-01T09:00Z") },
-      // Until 00:00 on the first day, and from 23:59 on the last.
-      "timed into": { startAt: new Date("2027-02-28T21:00Z"), dueAt: new Date("2027-02-28T23:00Z") },
+      // Until 00:01 on the first day, and from 23:59 on the last. One that ends at 00:00 is only on the day before.
+      "timed into": { startAt: new Date("2027-02-28T21:00Z"), dueAt: new Date("2027-02-28T23:01Z") },
+      "timed until": { startAt: new Date("2027-02-28T21:00Z"), dueAt: new Date("2027-02-28T23:00Z") },
       "timed out of": { startAt: new Date("2027-03-07T22:59Z"), dueAt: new Date("2027-03-09T09:00Z") },
       "timed over": { startAt: new Date("2027-02-28T21:00Z"), dueAt: new Date("2027-02-28T22:59Z") },
       "timed later": { startAt: new Date("2027-03-07T23:00Z"), dueAt: new Date("2027-03-09T09:00Z") },

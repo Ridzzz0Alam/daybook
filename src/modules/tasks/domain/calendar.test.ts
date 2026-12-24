@@ -38,6 +38,24 @@ describeInMachineZones("the days of a task", () => {
     expect(daysOf(night, "Pacific/Auckland")).toEqual({ from: "2027-03-05", to: "2027-03-05" });
   });
 
+  it("end with the day before when a task with a start is due as a day begins", () => {
+    const evening = timed("evening", "2027-03-05 00:00", "2027-03-04 22:00");
+    expect(daysOf(evening, BUDAPEST)).toEqual({ from: "2027-03-04", to: "2027-03-04" });
+    expect(daysOf(evening, "Europe/Helsinki")).toEqual({ from: "2027-03-04", to: "2027-03-05" });
+    expect(daysOf(timed("a", "2027-03-05 00:00", "2027-03-02 10:00"), BUDAPEST)).toEqual({
+      from: "2027-03-02",
+      to: "2027-03-04",
+    });
+    // Without a start, or with one at the same time, it is on the day that begins.
+    for (const point of [timed("a", "2027-03-05 00:00"), timed("a", "2027-03-05 00:00", "2027-03-05 00:00")]) {
+      expect(daysOf(point, BUDAPEST)).toEqual({ from: "2027-03-05", to: "2027-03-05" });
+    }
+    // In Santiago this day begins at 01:00.
+    const santiago = "America/Santiago";
+    const party = { dueAt: at("2027-09-05 01:00", santiago), startAt: at("2027-09-04 20:00", santiago), timeZone: santiago };
+    expect(daysOf(task("a", party), santiago)).toEqual({ from: "2027-09-04", to: "2027-09-04" });
+  });
+
   it("overlap a range at both of its ends", () => {
     const range = { from: "2027-03-05", to: "2027-03-06" };
     const isOn = (...dates: [string, string?]) => isOnDays(allDay("a", ...dates), range, BUDAPEST);

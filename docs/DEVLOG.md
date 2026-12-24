@@ -23,7 +23,7 @@ work out the days itself from the tasks that it knows.
 **Decision:** the last. The rules for days, order and "overdue" are pure functions that the server and the browser share. The server's answer only makes
 sure that the browser has every task of the range. The first days are fetched by the browser too, as in the search: one path instead of two, for one more
 round trip when the page opens. "Load 30 more days" reads the whole longer range again, which is simpler than joining parts that are of different age.
-**Result:** unit tests for the rules, the texts and the merging. The integration and e2e tests are written; their first run is still to come.
+**Result:** unit tests for the rules, the texts and the merging. Integration and e2e tests for the edges of a range, moving through the periods, and midnight.
 **What I'd do at scale:** send the first days with the page, and fetch only the added days. With thousands of tasks in a range, draw only the rows in view.
 
 ## 2026-12-24: Taking back a date that was a wrong guess
