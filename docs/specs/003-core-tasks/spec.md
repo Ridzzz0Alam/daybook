@@ -100,8 +100,9 @@ Measured with a seed script: one user with 10,000 tasks, 5,000 of them in one li
 - [ ] Long lists load in pages. Scrolling to the end shows every task once, also when tasks are added, moved or
       completed in the same tab meanwhile. Changes from another tab may need a reload.
 - [ ] `EXPLAIN ANALYZE` shows an index scan for the queries behind a list page, a tag page, search and the trash. None
-      reads the whole task table, except a search whose words match most tasks, where that is the faster plan. Every
-      one, that search included, runs in under 50 ms in the database. The plans are recorded in the repo.
+      reads the whole task table, except a search whose words match most tasks, where that is the faster plan, and the
+      sidebar's counts, which read most of a user's tasks anyway. Every one, those two included, runs in under 50 ms in
+      the database. The plans are recorded in the repo.
 - [ ] The 5,000-task list never has more than 200 task rows in the page, and dragging in it stays smooth: no frame
       longer than 50 ms on the developer's laptop, in a production build.
 
