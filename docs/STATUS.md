@@ -35,6 +35,19 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T9, ready for review
+- Done: `moveOccurrence` ("Only this one"), `changeLaterOccurrences` ("This and all later ones", with the split), `endBeforeOccurrence` with undo, and
+  `countMovedOccurrences`. Services only, nothing on screen. Rules in `domain/change-repeats.ts`, use cases in `service/change-repeats.ts`. No migration.
+- Tests added: tables of moves and splits with both kinds of end; a property test with random changes; integration tests for the split, failures halfway,
+  undo of ending, and isolation between users.
+- Checks: lint, typecheck, 1251 unit and 475 integration tests pass. CI runs the end-to-end tests.
+- **Please check, the human too (rule 4):** `src/modules/tasks/db/copy-queries.ts`: `detachCopy` and `findCompletedDates` are new, `insertCopy` changed.
+- Choices to check: "later" goes by the dates the user sees, not the original ones (DEVLOG); a rule that is sent is taken as it is, one that is left out
+  gets the times left; skipped occurrences do not come back either; "Only this one" has no undo; `setDates` keeps refusing a repeating task.
+- Decided by the human for 004-T11: the weekday of the rule when all later ones move to another weekday (spec).
+- Next step: Gemini Neon's review, the human's read, CI. Then the merge.
+- Commands to verify: `corepack pnpm check`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T8, approved for merge
 - Gemini Neon reviewed `e80790b`: approved, no findings. The human read migration `0006` and the new queries (rule 4) and approved the merge. CI passed
   on that commit without retries (run `51587500791`), e2e included. T8 ticked.
