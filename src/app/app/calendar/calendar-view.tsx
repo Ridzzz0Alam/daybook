@@ -86,10 +86,11 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
   /** The dates of the task that is being added. */
   const [adding, setAdding] = useState<TaskDates | null>(null);
   /** The day whose tasks are in a dialog, or only some of them. */
-  const [listed, setListed] = useState<{ day: LocalDate; place: string; ids?: string[] } | null>(null);
+  const [listed, setListed] = useState<{ day: LocalDate; ids?: string[]; place?: string } | null>(null);
   const place = `${view} ${period.from} ${date}`;
-  // Back leads to another view or other days, so the dialog closes.
-  if (listed && listed.place !== place) setListed(null);
+  // Back leads to another view or other days, so the dialog closes. Its place is known only here: a click on a day of the
+  // month first goes to that day, and then opens it.
+  if (listed && listed.place !== place) setListed(listed.place ? null : { ...listed, place });
   const listedDay = listed?.place === place ? listed.day : null;
   const [scrolls, setScrolls] = useState(0);
 
@@ -191,7 +192,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
               isKnown={isLoaded}
               isWide={isWide}
               onWalk={walkTo}
-              onList={(on) => setListed({ day: on, place })}
+              onList={(on) => setListed({ day: on })}
               onAdd={addOn}
               onOpenDay={(on) => go({ view: "day", date: on })}
             />
@@ -203,7 +204,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
               tasks={tasksOn(shown.from)}
               scrolls={scrolls}
               onAdd={setAdding}
-              onList={(tasks) => setListed({ day: shown.from, place, ids: tasks.map(({ id }) => id) })}
+              onList={(tasks) => setListed({ day: shown.from, ids: tasks.map(({ id }) => id) })}
             />
           ) : view !== "agenda" ? (
             <DaysView
@@ -215,7 +216,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
               scrolls={scrolls}
               onWalk={walkTo}
               onAdd={setAdding}
-              onList={(on, tasks) => setListed({ day: on, place, ids: tasks?.map(({ id }) => id) })}
+              onList={(on, tasks) => setListed({ day: on, ids: tasks?.map(({ id }) => id) })}
               onOpenDay={(on) => go({ view: "day", date: on })}
             />
           ) : (

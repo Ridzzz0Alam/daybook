@@ -78,6 +78,11 @@ for (const screen of SCREENS) {
         expect((bar?.width ?? 0) / (cell?.width ?? 1)).toBeCloseTo(4, 0);
         await expect(titled(page, "Pay electricity bill")).toContainText("Overdue · Pay electricity bill");
         await expect(titled(page, "Night deploy")).toContainText("22:00 Night deploy");
+        // A click on another day goes there and opens it.
+        await dayInMonth(page, "5 March 2027").click();
+        await expect(dayDialog(page, "5 March 2027").getByRole("listitem")).toHaveCount(2);
+        await page.keyboard.press("Escape");
+        await expect(dayInMonth(page, "5 March 2027")).toBeFocused();
         await page.getByRole("button", { name: /^Show 3 more tasks on Thursday,? 4 March 2027$/ }).click();
         const dialog = dayDialog(page, "4 March 2027");
         await expect(dialog.getByRole("listitem").getByRole("button", { name: /^(?!Actions)/ })).toHaveText(inOrder);
