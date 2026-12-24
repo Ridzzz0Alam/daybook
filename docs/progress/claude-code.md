@@ -4,38 +4,36 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-23 21:41 (UTC)
+- **Updated:** 2026-12-24 09:49 (UTC)
 - **Task:** 003-T11b, fewer and faster browser tests, from `docs/specs/003-core-tasks/tasks.md`
-- **Branch:** `chore/003-t11b-e2e-trim` (work commit `9a517eb`, pushed; this checkpoint is the commit after it)
-- **Why paused:** the human stopped for the day while the timing run was in CI
+- **Branch:** `chore/003-t11b-e2e-trim` (work commit `9a517eb`, pushed; only checkpoints after it)
+- **Why paused:** the list below waits for the human's approval
 
 ### Done so far
-- T11, the split of CI into three e2e jobs, and T11a are merged. `main` is at `3ab9413`: CI passed and production answers 200. `dev` has migration 0004.
 - `playwright.config.ts`: CI prints every browser test with its time (`list` reporter).
-- CI run `51442098334` on `9a517eb` measures the times now, with one worker for each job and no other run using the `test` database.
-- All 134 browser tests were read and compared with the unit and integration tests. No test is changed yet.
+- **Before:** CI run `51442098334` on `9a517eb`, one worker, passed without retries: 134 tests, 24.2 minutes of test time. The jobs took 11.2, 7.0
+  and 12.0 minutes (1/3, 2/3, 3/3), with setup and build.
+- Every candidate was read again, with the tests that still cover it. No test is changed yet.
 
-### In progress
-- The list for the human. It is a draft from reading only; the times may change it.
-  - **Keep at both sizes:** `board` "shows a list as a board"; `lists` keyboard test (small screens have a drawer) and long name; `reorder` by mouse; `search`
-    main test; `tags` main test and long tags; `task-detail` "edits title…" and "closes with Escape…"; `tasks` "adds tasks…" and long title;
-    `trash` "deletes a task with the keyboard…".
-  - **Run at one size:** `tasks` completes and reopens, moves to another list; `task-detail` subtasks; `reorder` keyboard, menu, subtasks; `board`
-    columns, keyboard (1280px, because `board-drag` has a 320px one), menu and detail; `trash` for good and empty (360px, it checks the width), open list
-    (360px, drawer); `long-list` 5,000 tasks (1280px).
-  - **Drop, after checking what covers each:** `home` "home page renders" (`sign-in` "shows the sign-in card"); `settings` one of the two "session ended"
-    tests (`session.integration.test.ts` has the deleted session); `sign-in` "unknown callback error" (`sign-in-error.test.ts`, not opened yet).
+### The list for the human (not approved yet): 15 test runs fewer, about 4.4 minutes (18%) of test time
+- **Run at 1280px only** (the 360px run goes): `long-list` 5,000 tasks (66 s); `board` columns (24.7), keyboard (11.6), menu and detail (15.7);
+  `reorder` keyboard (11.6); `tasks` completes and reopens (16.7).
+- **Run at 360px only** (the 1280px run goes): `reorder` menu (9.9), subtasks (11.9); `task-detail` subtasks (21.1); `tasks` moves to another list
+  (17.8); `trash` for good and empty (25.5), open list (30.4).
+- **Drop:** `home` "home page renders" (0.2; `sign-in` "shows the sign-in card"); `sign-in` "unknown callback error" (0.1; `sign-in-error.test.ts`, and
+  "access_denied" shows the message on the page); `settings` "session ended (cookie gone)" (3.2; "session deleted" stays, `actions.test.ts`,
+  `session.integration.test.ts`, and the same case in `lists` and `tasks`).
+- **Everything else stays**, the main path, layout and mouse drag of each feature at both sizes.
 - `docs/specs/003-core-tasks/plan.md`, Testing, says "at 360px and desktop width": change it with the tests.
 
 ### Next step
-1. Read the times: `gh run view 51442098334 --log | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | grep -E '[✓✘] +[0-9]+ '`. If the run was cancelled, run it again.
-2. Give the human the full list: each test, its time, what happens to it, and which test still covers it. **Remove nothing before the approval.**
-3. Make the changes. Then measure `workers: 2` in CI as its own commit. The tests mostly wait for the far database, so it may save more than the trim.
+1. The human approves the list. **Remove nothing before that.**
+2. Make the changes. Then measure `workers: 2` in CI as its own commit. The tests mostly wait for the far database, so it may save more than the trim.
    Keep it only if no test gets flaky.
-4. Three CI runs in a row without retries, a handoff in `STATUS.md` with the times before and after, Gemini Neon's review, the merge. Then T12.
+3. Three CI runs in a row without retries, a handoff in `STATUS.md` with the times before and after, Gemini Neon's review, the merge. Then T12.
 
 ### Open questions / blockers
-- None. For the human, when there is time: on production, search "eggs" for a task "milk/eggs", and drag a card on a real phone.
+- Approval of the list above. For the human, when there is time: on production, search "eggs" for a task "milk/eggs", and drag a card on a real phone.
 
 ### Commands to get back to a working state
 - `git switch chore/003-t11b-e2e-trim && corepack pnpm install`
