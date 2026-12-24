@@ -112,6 +112,8 @@ wrong: a task must not move to another day because the user travelled, the clock
 - [ ] "This and all later ones" from an occurrence that is not the current one splits the task in two: the old one ends
       before it, and a new repeating task starts there, with the same title, notes, priority, tags and subtasks.
       If the rule ends after a number of times, the new task gets the times that are left.
+- [ ] If "This and all later ones" moves to a weekday that the rule does not have, the rule changes too. With one weekday in the
+      rule, Daybook suggests the new one and shows it before saving. With several, the user picks the weekdays.
 - [ ] If changing the rule or time of later occurrences would undo dates that the user moved one by one, the question says
       how many. An occurrence already completed does not come back.
 - [ ] Title, notes, priority, tags, list, column and place belong to the whole repeating task: changing them asks nothing

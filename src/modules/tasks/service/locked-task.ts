@@ -1,8 +1,15 @@
 import { type Db, getDb } from "@/lib/db/client";
 import { notFound, type ServiceFailure } from "@/lib/service-result";
 import { lockLists } from "@/modules/lists/service/in-transaction";
-import { findTask } from "../db/queries";
-import type { Task } from "../domain/tasks";
+import { findListedTask, findTask } from "../db/queries";
+import type { ListedTask, Task } from "../domain/tasks";
+
+/** For the answer of a change: the task as a list shows it. */
+export async function readListed(tx: Db, userId: string, id: string): Promise<ListedTask> {
+  const task = await findListedTask(tx, userId, id);
+  if (!task) throw new Error("A task is missing right after changing it");
+  return task;
+}
 
 /**
  * Runs `work` in a transaction that has locked the task's list, and `alsoLock`. Which list that is, is only certain

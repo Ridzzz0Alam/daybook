@@ -25,10 +25,12 @@ export const over = (originalDate: string, state: "skipped" | "completed" = "com
 export const on = (day: number) => `2027-03-${String(day).padStart(2, "0")}`;
 
 /** All-day, without a start and with nothing done yet, unless `change` says something else. */
-export function series(rule: string, change: Partial<StoredRepeat> = {}) {
+export function stored(rule: string, change: Partial<StoredRepeat> = {}): StoredRepeat {
   const shape = { clockTime: null, timeZone: null, startDaysBefore: null, startTime: null };
-  return seriesOf({ rule, startsOn: on(1), ...shape, repeatsFrom: on(1), occurrenceDate: on(1), touched: [], ...change });
+  return { rule, startsOn: on(1), ...shape, repeatsFrom: on(1), occurrenceDate: on(1), touched: [], ...change };
 }
+
+export const series = (rule: string, change?: Partial<StoredRepeat>) => seriesOf(stored(rule, change));
 
 export const ruleOf = (text: string) => {
   const parsed = parseRule(text);

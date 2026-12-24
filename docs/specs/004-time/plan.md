@@ -51,7 +51,7 @@ shows in the list and the other way round. Agenda comes first, because it is als
 - `src/modules/recurrence/domain/` (new): parse and write a rule, dates in a range, next date, the rule in words. Pure.
 - `src/modules/tasks/`:
   - `domain/schedule.ts` (what a valid due date and start are), `domain/phrases/` (the parser);
-  - `service/schedule.ts` (set and remove dates), `service/repeats.ts`, `service/undo-schedule.ts`, `service/calendar.ts`;
+  - `service/schedule.ts` (set and remove dates), `service/repeats.ts`, `service/change-repeats.ts`, `service/undo-schedule.ts`, `service/calendar.ts`;
   - `db/schedule-schema.ts` and queries for each. `createTask` also takes dates. `completeTask` hands a repeating task to `repeats.ts`.
 - `src/modules/trash/`: deleting for good first clears `repeat_of` on the completed copies.
 - `src/app/app/`: `dates/` (picker, date text, the clock that notices midnight), `calendar/` (views), and changes in `tasks/`, `board/`, `search/`.
@@ -129,7 +129,7 @@ all-day form of a date. All additions to a draft. The names of the example cases
   this spec forbids. T2 checks that dates arrive as text, and runs the tests in two zones.
 - **"Today" on the server and in the browser.** Both use the zone from the settings and one "now" that the server sends, or React finds a difference.
 - **Undo after the list was changed or the task deleted:** `out_of_date`, with a message, and nothing changes.
-- **Splits:** completed-ahead rows go to the new task with their dates. If the rule then gives the same date, it does not come back.
+- **Splits:** completed-ahead and skipped rows go to the new task with their dates. If the rule then gives the same date, it does not come back.
 - **Views with hours on a changing day** have 23 or 25 hours. Rows are placed by instant, not by "minutes since midnight".
 - **Library details** (Drizzle's `date` and `time` types, Next.js caching with "now") must be checked in the docs when each task starts.
 

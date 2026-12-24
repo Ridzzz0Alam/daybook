@@ -19,6 +19,11 @@ export const NO_DATES: TaskDates = { dueDate: null, dueAt: null, startDate: null
 
 export const hasDates = ({ dueDate, dueAt }: TaskDates): boolean => dueDate !== null || dueAt !== null;
 
+const DATE_FIELDS = Object.keys(NO_DATES) as (keyof TaskDates)[];
+
+export const sameDates = (a: TaskDates, b: TaskDates): boolean =>
+  DATE_FIELDS.every((field) => a[field]?.valueOf() === b[field]?.valueOf());
+
 const MINUTE = 60_000;
 
 /** A whole minute, in the years 1970 to 2099 on the clocks of `timeZone`. */
@@ -41,7 +46,7 @@ export function wrongDateFields(dates: TaskDates): (keyof TaskDates)[] {
     startAt: isWrongInstant(startAt) || (startAt !== null && (dueAt === null || startAt > dueAt)),
     timeZone: dueAt === null ? timeZone !== null : zone === null,
   };
-  return (Object.keys(NO_DATES) as (keyof TaskDates)[]).filter((field) => isWrong[field]);
+  return DATE_FIELDS.filter((field) => isWrong[field]);
 }
 
 /** A `Date` from code on the server, or its JSON form. */

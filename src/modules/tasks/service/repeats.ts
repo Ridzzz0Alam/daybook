@@ -4,23 +4,17 @@ import { todayIn } from "@/lib/dates/zoned";
 import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { invalidInput, notFound, outOfDate, type OutOfDate, type ServiceResult } from "@/lib/service-result";
-import { parseRule, writeRule } from "@/modules/recurrence/domain/rule-text";
+import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { getSettings } from "@/modules/settings/service/settings";
 import { insertCopy, lockTicks, replaceTicks, updateCompleted } from "../db/copy-queries";
-import { completeOpenSubtasks, findListedTask, findTaskPosition } from "../db/queries";
+import { completeOpenSubtasks, findTaskPosition } from "../db/queries";
 import { deleteRepeat, findRepeat, lockTaskRow, saveRepeat } from "../db/repeat-queries";
 import { deleteUndo, updateDates } from "../db/schedule-queries";
-import { findOccurrence, moveOn, seriesOf, startOfRepeat, withOver } from "../domain/repeats";
+import { findOccurrence, moveOn, ruleSchema, seriesOf, startOfRepeat, withOver } from "../domain/repeats";
 import type { ListedTask, Task } from "../domain/tasks";
-import { withLockedTask } from "./locked-task";
+import { readListed, withLockedTask } from "./locked-task";
 import { saveSnapshot } from "./undo-schedule";
 
-const ruleSchema = z.string().transform((text, context) => {
-  const parsed = parseRule(text);
-  if (parsed.ok) return parsed.rule;
-  context.addIssue({ code: "custom", message: "Unsupported rule" });
-  return z.NEVER;
-});
 const startSchema = z.object({ id: z.uuidv7(), rule: ruleSchema });
 const idSchema = z.object({ id: z.uuidv7() });
 const occurrenceSchema = z.object({
@@ -36,12 +30,6 @@ type Changed = ServiceResult<{ task: ListedTask }> | OutOfDate;
 
 /** `copy` is the completed task that was made, or `null` if there was no need for one. */
 type Completed = ServiceResult<{ task: ListedTask; copy: ListedTask | null }> | OutOfDate;
-
-async function readListed(tx: Db, userId: string, id: string): Promise<ListedTask> {
-  const task = await findListedTask(tx, userId, id);
-  if (!task) throw new Error("A task is missing right after changing it");
-  return task;
-}
 
 /**
  * Makes an open task with a due date repeat. If that date does not fit the rule, it moves to the first one that does.
@@ -137,7 +125,8 @@ async function passOccurrence(userId: string, input: unknown, state: "completed"
     if (copyId) {
       const position = await positionBefore(tx, userId, task);
       const { dates } = found;
-      await insertCopy(tx, userId, id, { id: copyId, position, completedAt: now, occurrenceDate, dates, ticks: ticks ?? [] });
+      const copy = { id: copyId, position, completedAt: now, occurrenceDate, dates, ticks: ticks ?? [] };
+      if (!(await insertCopy(tx, userId, id, copy))) throw new Error("A new id is taken");
     }
     if (!after) {
       await saveRepeat(tx, userId, id, { ...repeat, touched: withOver(series, occurrenceDate, state) }, task);
