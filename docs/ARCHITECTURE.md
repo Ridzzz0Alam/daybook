@@ -45,7 +45,7 @@ service interfaces.
 | `auth` | users, sessions, accounts, verifications | Better Auth; Google provider (section 3a) |
 | `settings` | user_settings (time zone, week start) | one row per user, keyed by `user_id` |
 | `lists` | folders, lists (with the Inbox), board columns | ordering via fractional index (ADR 0010) |
-| `tasks` | tasks, subtasks, task_tags, search; later attachments metadata | core aggregate |
+| `tasks` | tasks, subtasks, their dates, task_tags, search; tables for repeats; later attachments metadata | core aggregate |
 | `tags` | tags | which tasks have a tag is in `task_tags`, because a tag page reads both in one query |
 | `recurrence` | RRULE parsing, occurrence expansion | pure domain logic, heavily tested |
 | `reminders` | reminders, jobs, deliveries, push subscriptions | job pipeline (section 6) |
@@ -151,6 +151,11 @@ order, and the subtasks of each task have theirs. Every change to an order first
 `lists` module's `service/in-transaction.ts` (ADR 0012), in id order when there are two. Pages hold 100 tasks without notes and
 continue after the last row seen, never by offset. Each row on a page comes with the number of its subtasks.
 
+Dates of tasks (ADR 0013): `domain/schedule.ts` says which dates a task can have, and `service/schedule.ts` changes them (`setDates`, `removeDates`,
+`undoDates`); `createTask` takes them too, and every page and detail has them. They are always replaced together, under the lock on the list
+(`service/locked-task.ts`). Removing them first keeps a snapshot in `schedule_undos`, under an id that the client chose. "Undo" sends that id. Only the last
+snapshot of a task is kept, and any later change of its dates deletes it, so an old "Undo" answers `out_of_date` and never overwrites newer dates.
+
 In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`task-store.ts`), which lives in the layout, so
 lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes
 that are still being saved. The screen shows the second applied to the first, so undoing a change that failed means leaving it out.
@@ -201,16 +206,23 @@ migrates. Because a migration runs while the old code still serves, every migrat
 
 Key `tasks` columns: `list_id`, `parent_id` (set on a subtask), `column_id`, `title`, `notes`, `priority` (0 to 3),
 `position` (fractional index, `collate "C"`), `completed_at` (there is no `status`), `deleted_at`, `deletion_id` and the
-generated `search` column (ADR 0011; its words must be split as `toTsQuery` splits a search). Phase 3 adds `due_at timestamptz`, `due_is_all_day bool`, `tz text` (IANA) and
-`rrule text`. Indexes start with `(user_id, ...)`, except the search index and `task_tags (task_id)`.
+generated `search` column (ADR 0011; its words must be split as `toTsQuery` splits a search). Indexes start with `(user_id, ...)`, except the search index
+and `task_tags (task_id)`.
+
+Dates on `tasks` (ADR 0013): `due_date date` or `due_at timestamptz`, never both, `start_date` or `start_at` of the same kind, and `time_zone` (IANA) with a timed
+date. A `date` is text in the code, never a JavaScript `Date`, which would depend on the server's zone. For repeats (ADR 0014) the tables are there, and
+the code follows in 004-T8: `occurrence_date` and `repeat_of` on `tasks`, and in `db/schedule-schema.ts` `task_repeats` (the rule), `task_occurrences` (occurrences
+that were moved, skipped or completed ahead) and `schedule_undos`. Rows of these three go with their task.
 
 The database keeps these rules itself, whatever the code does:
 
 - Keys between lists, tasks and tags include `user_id`, for example `(list_id, user_id)`, so a row cannot link to another
   user's row. A task's column must belong to the task's list.
 - A user has at most one Inbox. Tag names are unique per user, ignoring case. Lengths and priorities have check constraints.
-- A folder, list, column or parent task that is still in use cannot be deleted: the service must move or delete what is
-  in it first. Deleting a user still deletes everything they own.
+- A task has one kind of due date, a start only with a due date of that kind and not after it, and a zone exactly when it is timed.
+  Subtasks have no dates. The years 1970 to 2099 are checked by the service only.
+- A folder, list, column, parent task or repeating task that is still in use cannot be deleted: the service must move or delete what
+  is in it, or clear `repeat_of`, first. Deleting a user still deletes everything they own.
 
 A board is read by `src/modules/tasks/service/board.ts`: the first 50 open tasks and the count of every column in one go, and later pages one column
 at a time. `deleteColumn` is there too, not in `lists`: it locks the list, takes the tasks out of the column and deletes the column, in one transaction (ADR 0012).

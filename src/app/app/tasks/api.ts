@@ -6,7 +6,7 @@ import type { TrashPage } from "@/modules/trash/domain/trash";
 export class NotFoundError extends Error {}
 
 /** JSON has no dates. These are the only ones in these answers. */
-const DATES = new Set(["completedAt", "deletedAt"]);
+const DATES = new Set(["completedAt", "deletedAt", "dueAt", "startAt"]);
 const revive = (key: string, value: unknown) =>
   DATES.has(key) && typeof value === "string" ? new Date(value) : value;
 

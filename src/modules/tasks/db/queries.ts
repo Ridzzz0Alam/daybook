@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, lte, or, sql } fr
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/lib/db/client";
 import { findPosition, type MoveTarget } from "@/lib/db/ordering";
+import type { TaskDates } from "../domain/schedule";
 import type { ListedTask, Priority, Task, TaskDetail } from "../domain/tasks";
 import { tasks, taskTags } from "./schema";
 
@@ -14,6 +15,11 @@ const taskFields = (userId: string) => ({
   priority: tasks.priority,
   position: tasks.position,
   completedAt: tasks.completedAt,
+  dueDate: tasks.dueDate,
+  dueAt: tasks.dueAt,
+  startDate: tasks.startDate,
+  startAt: tasks.startAt,
+  timeZone: tasks.timeZone,
   tagIds: sql<string[]>`array(select ${taskTags.tagId} from ${taskTags} where ${taskTags.taskId} = ${tasks.id} and ${taskTags.userId} = ${userId} order by ${taskTags.tagId})`,
 });
 
@@ -142,7 +148,7 @@ export async function countCompleted(db: Db, userId: string, listId: string): Pr
 export async function insertTask(
   tx: Db,
   userId: string,
-  task: TaskGroup & { id: string; title: string; position: string; columnId?: string | null },
+  task: TaskGroup & Partial<TaskDates> & { id: string; title: string; position: string; columnId?: string | null },
 ): Promise<Task | undefined> {
   const [row] = await tx
     .insert(tasks)
