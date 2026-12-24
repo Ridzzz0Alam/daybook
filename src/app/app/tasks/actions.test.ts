@@ -22,6 +22,14 @@ const added = { ok: true, task: { id, position: "a1" } };
 
 describe.each([
   ["addTask", actions.addTask, tasks.createTask, { id, listId: "l", title: "A" }, added, "a1"],
+  [
+    "addTask with a typed date",
+    actions.addTask,
+    tasks.createTask,
+    { id, listId: "l", title: "A", ...NO_DATES, dueDate: "2027-03-05", typed: { changeId: "c", title: "A tomorrow" } },
+    added,
+    "a1",
+  ],
   ["addSubtask", actions.addSubtask, tasks.createSubtask, { id, parentId: "p", title: "A" }, added, "a1"],
   ["changeTask", actions.changeTask, tasks.editTask, { id, title: "A", priority: 2 }, { ok: true }, undefined],
   ["changeTaskDates", actions.changeTaskDates, schedule.setDates, { id, ...NO_DATES, dueDate: "2027-03-05" }, { ok: true }, undefined],
