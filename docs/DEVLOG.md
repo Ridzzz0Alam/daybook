@@ -15,7 +15,7 @@ each entry as a short story. Newest on top.
 -->
 
 ## 2026-12-24: Taking back a date that was a wrong guess
-**As a user:** I add "Read Friday Night Lights on friday" and Daybook takes a date from it that I did not mean. One click must give me my words back.
+**As a user:** I add "Watch Freaky Friday", and Daybook takes a date from it that I did not mean. One click must give me my words back.
 **Problem:** the title and the date must go back together, but only if neither was changed meanwhile, perhaps in another tab. Changes of dates take the lock
 on the list. Changes of titles do not, so checking the title first and writing it afterwards would leave a gap between the two.
 **Options:** two ordinary changes from the browser, one of which can fail; send the old title and date along and compare both, which needs no snapshot but is a
