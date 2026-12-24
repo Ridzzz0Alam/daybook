@@ -1,6 +1,7 @@
 import { addDays, type LocalDate } from "@/lib/dates/local-date";
 import { instantToLocal, todayIn } from "@/lib/dates/zoned";
 import type { WeekStart } from "@/modules/settings/domain/settings";
+import { isOverdue } from "@/modules/tasks/domain/calendar";
 import type { TaskDates } from "@/modules/tasks/domain/schedule";
 
 /** What the texts of dates depend on. The zone and the week start are those in the user's settings. */
@@ -22,16 +23,22 @@ export function preferredLocale(acceptLanguage: string | null): string {
 export const formatDate = (date: LocalDate, locale: string, options: Intl.DateTimeFormatOptions): string =>
   new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
-/** "Today", "Tomorrow", "Yesterday", or a short date, with the year if it is not this one. */
-function dayText(date: LocalDate, today: LocalDate, locale: string): string {
+/** Nothing for a day that has no name of its own. */
+export function dayName(date: LocalDate, today: LocalDate): "Today" | "Tomorrow" | "Yesterday" | null {
   if (date === today) return "Today";
   if (date === addDays(today, 1)) return "Tomorrow";
-  if (date === addDays(today, -1)) return "Yesterday";
+  return date === addDays(today, -1) ? "Yesterday" : null;
+}
+
+/** "Today", "Tomorrow", "Yesterday", or a short date, with the year if it is not this one. */
+function dayText(date: LocalDate, today: LocalDate, locale: string): string {
+  const name = dayName(date, today);
+  if (name) return name;
   const year = date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric";
   return formatDate(date, locale, { day: "numeric", month: "short", year });
 }
 
-const timeText = (at: Date, { timeZone, locale }: DateContext): string =>
+export const timeText = (at: Date, { timeZone, locale }: DateContext): string =>
   new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(at);
 
 type Point = { date: LocalDate; text: string };
@@ -67,11 +74,8 @@ export function dueText(task: TaskDates & { completedAt: Date | null }, context:
   const due = pointOf(task.dueDate, task.dueAt, context);
   if (!due) return null;
   if (task.completedAt) return { text: due.text, look: "plain" };
-  const today = todayIn(context.now, context.timeZone);
-  // A timed task is due at a full minute, and `now` may leave out the seconds: from that minute on, it is overdue.
-  const isOverdue = task.dueAt ? task.dueAt <= context.now : due.date < today;
-  if (isOverdue) return { text: `Overdue · ${due.text}`, look: "overdue" };
-  return { text: due.text, look: due.date === today ? "today" : "plain" };
+  if (isOverdue(task, context)) return { text: `Overdue · ${due.text}`, look: "overdue" };
+  return { text: due.text, look: due.date === todayIn(context.now, context.timeZone) ? "today" : "plain" };
 }
 
 export const startText = (task: TaskDates, context: DateContext): string | null =>
