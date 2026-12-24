@@ -67,19 +67,23 @@ export function useTaskChanges(scope: string) {
       void change(task, CHANGE_ERROR_MESSAGE, editing(id, { priority }), () => actions.changeTask({ id, priority }));
     },
     /**
-     * The date picker stays open until this is saved, so that what was typed is still there after a failure. Answers with
-     * whether it can close. `showError` gets the message, and says whether the picker was still there to show it.
+     * The date picker stays open until this is saved, or the task turns out to be gone, so that what was typed is still
+     * there after a failure. `showError` gets the message, and says whether the picker was still there to show it.
      */
-    async setDates({ id }: Titled, dates: TaskDates, showError: (message: string) => boolean): Promise<boolean> {
+    async setDates(
+      { id }: Titled,
+      dates: TaskDates,
+      showError: (message: string) => boolean,
+    ): Promise<"saved" | "gone" | "failed"> {
       const outcome = await save(editing(id, dates), () => actions.changeTaskDates({ id, ...dates }));
-      if (outcome === "saved") return true;
+      if (outcome === "saved") return "saved";
       if (outcome === "not_found") {
         store.remove(id);
         store.fail({ scope, message: TASK_GONE_MESSAGE });
-        return true;
+        return "gone";
       }
       if (!showError(DATES_ERROR_MESSAGE)) store.fail({ scope, message: DATES_ERROR_MESSAGE });
-      return false;
+      return "failed";
     },
     async removeDates(task: Titled & TaskDates) {
       const { id, dueDate, dueAt, startDate, startAt, timeZone } = task;
@@ -91,7 +95,10 @@ export function useTaskChanges(scope: string) {
         undo: async () => {
           const outcome = await save(editing(id, dates), () => actions.undoTaskDates(input));
           if (outcome === "saved") return { ok: true, message: `Restored ${what}.` };
-          if (outcome === "not_found") return { ok: false, message: TASK_GONE_MESSAGE };
+          if (outcome === "not_found") {
+            store.remove(id);
+            return { ok: false, message: TASK_GONE_MESSAGE };
+          }
           const isLate = outcome === "out_of_date";
           return { ok: false, message: isLate ? "Could not undo: the task changed since." : DATES_ERROR_MESSAGE };
         },
