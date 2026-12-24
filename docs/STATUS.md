@@ -7,7 +7,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
 - **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T9 (`feat/004-t9-change-occurrences`), both
-  Claude Code; the second half of 004-T6 (on screen) waits for 004-T3; 004-T0 part A (Gemini Neon, due before 004-T3).
+  Claude Code; the second half of 004-T6 (on screen) waits for 004-T3; 004-T3 (Claude Code,
+  `feat/004-t3-dates-on-screen`); 004-T0 part B (Gemini Neon, due before 004-T4).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +35,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T0, part A approved
+- Done: reviewed part A of `docs/specs/004-time/ui.md`, which Gemini Neon wrote (dates on rows, cards and the detail, the date picker, typed dates). The human
+  approved it with the changes from the review, which are in the document now: dates on a line of their own on phones and board cards, "Due" for screen
+  readers, where the focus starts in the picker, and smaller choices that were open.
+- The spec says "quoted below the field" where it said "marked", for a phrase that is recognised while typing. The human approved that.
+- Tests added: none (docs only). T0 is not ticked: parts B, C and D follow.
+- Next step: 004-T3. Gemini Neon can write part B now, then C and D.
+- Commands to verify: none
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T6, first half approved for merge
 - Gemini Neon reviewed the parser (`aa38081`) and the merge of `main` (`197970a`): approved, no findings. The human read `contracts/` 0.5.0 with the rules
