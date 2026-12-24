@@ -35,6 +35,17 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, fix: a task added before the page is ready, ready for review
+- The human asked for this fix. It is on `fix/task-added-before-ready`, from `main`.
+- Problem: "Add a task" can be seen before React has taken over the page. Enter then made the browser send the form itself, which loaded the page again and lost
+  the task. Text that was only typed was lost too, as soon as the page was ready.
+- Done: the form in `tasks/quick-add.tsx` has an `action`. React then keeps an early submit and runs it when it is ready. All later ones go through `onSubmit`, as
+  before. An effect takes over text that was only typed.
+- Tests added: `e2e/early-input.spec.ts` holds the scripts back, so the early moment is certain. All 3 tests failed before the fix.
+- Checked: the search form (an early submit opens the address of the search) and the settings form (has an `action` already) do not lose anything.
+- For 004-T6, which changes the same file: an early task must look for a date too.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T9, approved for merge
 - Gemini Neon reviewed `6bfcd7e`: approved, no findings. The human read `copy-queries.ts` (rule 4) and approved the merge. After that only `main` was
   merged in, with conflicts in this file alone. CI passed on `75c74e1` without retries (run `51597385207`), e2e included. T9 ticked.
