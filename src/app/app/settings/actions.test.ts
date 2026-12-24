@@ -96,6 +96,14 @@ describe("detectTimeZone", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  it("does not refresh the page for a zone that is refused", async () => {
+    vi.mocked(saveDetectedTimeZone).mockResolvedValue({ ok: false, error: "invalid_time_zone" });
+
+    await detectTimeZone("Not/AZone");
+
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("checks the session first", async () => {
     vi.mocked(requireSession).mockRejectedValue(new Error("redirect:/"));
 

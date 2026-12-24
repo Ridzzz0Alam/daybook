@@ -11,8 +11,8 @@ import {
 /** Refreshes the page, because every date on it depends on the zone. */
 export async function detectTimeZone(timeZone: string): Promise<void> {
   const { userId } = await requireSession();
-  await saveDetectedTimeZone(userId, timeZone);
-  refresh();
+  const result = await saveDetectedTimeZone(userId, timeZone);
+  if (result.ok) refresh();
 }
 
 /**

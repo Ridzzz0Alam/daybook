@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { requireSession } from "@/modules/auth/service/session";
 import { buildTimeZoneOptions } from "@/modules/settings/domain/settings";
-import { getSettings } from "@/modules/settings/service/settings";
+import { loadSettings } from "./load-settings";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = {
@@ -30,8 +29,7 @@ export default function SettingsPage() {
 }
 
 async function SettingsContent() {
-  const { userId } = await requireSession();
-  const settings = await getSettings(userId);
+  const settings = await loadSettings();
   const timeZones = buildTimeZoneOptions(Intl.supportedValuesOf("timeZone"), [settings.timeZone]);
   return <SettingsForm initialSettings={settings} timeZones={timeZones} />;
 }
