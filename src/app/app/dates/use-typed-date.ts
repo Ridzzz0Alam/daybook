@@ -1,0 +1,40 @@
+"use client";
+
+import { useState } from "react";
+import { useDates } from "./dates-provider";
+import { findTypedDate } from "./typed-date";
+import { usePausedStatus } from "./use-paused-status";
+
+/** The text of a field that adds a task and, if `isOn`, the date that is recognised in it. */
+export function useTypedDate(isOn: boolean) {
+  const context = useDates();
+  const { status, say, sayAfterPause } = usePausedStatus();
+  const [text, setText] = useState("");
+  const [dismissed, setDismissed] = useState<readonly string[]>([]);
+  const find = (typed: string, without: readonly string[]) => (isOn ? findTypedDate(typed, without, context) : null);
+  const date = find(text, dismissed);
+
+  return {
+    text,
+    date,
+    status,
+    change(typed: string) {
+      const without = typed.trim() === "" ? [] : dismissed;
+      setText(typed);
+      setDismissed(without);
+      const next = find(typed, without);
+      sayAfterPause(next ? `Date detected: ${next.fullText}. To keep it as text, press Tab, then Enter.` : "");
+    },
+    /** Keeps the words as text, for as long as the field is not empty. */
+    dismiss() {
+      if (!date) return;
+      setDismissed([...dismissed, date.phrase]);
+      say("Kept as text.");
+    },
+    clear() {
+      setText("");
+      setDismissed([]);
+      say("");
+    },
+  };
+}

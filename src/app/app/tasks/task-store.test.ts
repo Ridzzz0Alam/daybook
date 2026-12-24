@@ -92,6 +92,41 @@ describe("save", () => {
     expect(store.getView().tasks.get("a")).toMatchObject(dates);
   });
 
+  describe("a new task with a typed date", () => {
+    const due = { ...NO_DATES, dueDate: "2027-03-05" };
+    const typed = { title: "X friday", ...NO_DATES };
+    const shownTask = () => store.getView().tasks.get("x");
+
+    it("shows its date at once, and the typed title without a date when that is kept as text", async () => {
+      const answers = [deferred<SaveResult>(), deferred<SaveResult>()] as const;
+      const adding = store.save(addingTask(LIST, { id: "x", title: "X", ...due }), () => answers[0].promise);
+      expect(shownTask()).toMatchObject({ title: "X", ...due });
+
+      const keeping = store.save(editing("x", typed), () => answers[1].promise);
+      expect(shownTask()).toMatchObject(typed);
+      answers[0].resolve(saved);
+      await adding;
+      expect(shownTask()).toMatchObject(typed);
+      answers[1].resolve(saved);
+      await keeping;
+      expect(shownTask()).toMatchObject(typed);
+    });
+
+    it("goes back to the title and the date together when keeping it as text is refused", async () => {
+      await store.save(addingTask(LIST, { id: "x", title: "X", ...due }), async () => saved);
+      expect(await store.save(editing("x", typed), async () => ({ status: "out_of_date" }))).toBe("out_of_date");
+      expect(shownTask()).toMatchObject({ title: "X", ...due });
+    });
+
+    it("does not come back when it could not be added", async () => {
+      const adding = store.save(addingTask(LIST, { id: "x", title: "X", ...due }), () => Promise.reject(new Error("offline")));
+      const keeping = store.save(editing("x", typed), async () => ({ status: "not_found" }));
+      expect(await Promise.all([adding, keeping])).toEqual(["failed", "not_found"]);
+      expect(shownTask()).toBeUndefined();
+      expect(shown()).toBe("ABC");
+    });
+  });
+
   it("sends one change at a time, in order, and goes on after one that failed", async () => {
     const [first, second] = [deferred<SaveResult>(), deferred<SaveResult>()];
     const sendSecond = vi.fn(() => second.promise);

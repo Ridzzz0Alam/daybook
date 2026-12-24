@@ -5,6 +5,7 @@ import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ActionMenu, type MenuAction } from "../shell/action-menu";
 import type { NeighbourTarget } from "../shell/neighbours";
+import type { TypedDate } from "../dates/typed-date";
 import { focusRing } from "../shell/styles";
 import { QuickAdd } from "../tasks/quick-add";
 import { draggableRow, liftedRow } from "../tasks/reorder";
@@ -19,6 +20,8 @@ import type { BoardColumnData } from "./board-drag";
 import { showCard } from "./geometry";
 
 const addTask = `flex h-11 w-full items-center rounded-lg px-3 text-left text-sm text-ink-secondary hover:bg-surface-active hover:text-ink-primary ${focusRing}`;
+
+type AddTask = (text: string, date: TypedDate | null) => void;
 
 /** One column of a board: its name, its cards and a way to add one. The name and "Add task" stay in view. */
 export function BoardColumn({
@@ -49,7 +52,7 @@ export function BoardColumn({
   /** Takes the place of the name while the user changes it. */
   form?: ReactNode;
   onMove: (task: StoredTask, target: NeighbourTarget) => void;
-  onAdd: (title: string) => void;
+  onAdd: AddTask;
 }) {
   const { id, name, tasks, total, knownCount, state } = column;
   const more = usePages(view, listId, { columnId: id });
@@ -124,8 +127,8 @@ export function BoardColumn({
       )}
       <AddToColumn
         name={name}
-        onAdd={(title) => {
-          flushSync(() => onAdd(title));
+        onAdd={(text, date) => {
+          flushSync(() => onAdd(text, date));
           if (track.current) showCard(track.current, tasks.length);
         }}
       />
@@ -133,7 +136,7 @@ export function BoardColumn({
   );
 }
 
-function AddToColumn({ name, onAdd }: { name: string; onAdd: (title: string) => void }) {
+function AddToColumn({ name, onAdd }: { name: string; onAdd: AddTask }) {
   const [isOpen, setIsOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -154,7 +157,7 @@ function AddToColumn({ name, onAdd }: { name: string; onAdd: (title: string) => 
       className="sticky bottom-0 z-10 bg-surface-canvas py-1"
     >
       {isOpen ? (
-        <QuickAdd ref={input} label={`Add a task to ${name}`} placeholder="Add a task…" onAdd={onAdd} />
+        <QuickAdd ref={input} label={`Add a task to ${name}`} placeholder="Add a task…" findsDates onAdd={onAdd} />
       ) : (
         <button ref={button} type="button" onClick={() => toggle(true)} className={addTask}>
           + Add task<span className="sr-only"> to {name}</span>
