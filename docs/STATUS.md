@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`) and 004-T4 (`feat/004-t4-calendar-agenda`), both Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
+- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`) and 004-T4 (`feat/004-t4-calendar-agenda`), both Claude Code. Open: 004-T0 part D, due before 004-T12.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -33,6 +33,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T0, part C approved
+- Done: part C of `ui.md`, the screens for repeating tasks (T10, T11). The human asked Claude Code to write it, and approved it with its 10 choices.
+- Tests added: none (docs only).
+- For T10 and T11: section C11 says what the code still needs. The browser does not have the rule yet, and a date with "every …" must be saved in one transaction.
+- Next step: part D before 004-T12.
+- Commands to verify: none.
 
 ### 2026-12-24, Claude Opus 5.6, task 003-T12, the query plans, ready for review
 - Done: `pnpm speed:seed` writes two users with 10,000 tasks each to the `test` database, `speed:explain` prints the plans, `speed:clean` deletes both users.
