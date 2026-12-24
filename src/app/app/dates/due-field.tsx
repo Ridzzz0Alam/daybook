@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { CalendarIcon, CloseIcon } from "../shell/icons";
 import { focusRing } from "../shell/styles";
 import type { StoredTask } from "../tasks/task-state";
@@ -17,7 +19,10 @@ const looks: Record<DueText["look"] | "none", string> = {
   none: "text-ink-muted",
 };
 
-/** The dates of a task in its details: a button that opens the date picker, and one that removes them. */
+/**
+ * The dates of a task in its details: a button that opens the date picker, and one that removes them. The date of a
+ * repeating task is text. Removing it from a later occurrence would remove it from the whole task, so it is not there.
+ */
 export function DueField({ task, changes }: { task: StoredTask; changes: TaskChanges }) {
   const context = useDates();
   const startId = useId();
@@ -26,6 +31,16 @@ export function DueField({ task, changes }: { task: StoredTask; changes: TaskCha
   const due = dueText(task, context);
   const start = startText(task, context);
   const text = due?.text ?? "Add due date";
+  const value = (
+    <>
+      {due ? <CalendarIcon /> : null}
+      {/* As in `DueBadge`: the server may know other short names of months. */}
+      <span suppressHydrationWarning className="truncate">
+        {text}
+      </span>
+    </>
+  );
+  const look = `flex h-11 min-w-0 flex-1 items-center gap-2 text-sm lg:h-10 ${looks[due?.look ?? "none"]}`;
 
   return (
     <div className="flex items-start gap-3">
@@ -34,29 +49,33 @@ export function DueField({ task, changes }: { task: StoredTask; changes: TaskCha
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex gap-1">
+          {isRepeating(task) ? (
+            <p className={look}>
+              <span className="sr-only">Due: </span>
+              {value}
+            </p>
+          ) : (
           <button
             ref={button}
             type="button"
             aria-haspopup="dialog"
             aria-label={`Due, ${text}`}
             aria-describedby={start ? startId : undefined}
-            // As in `DueBadge`: the server may know other short names of months.
             suppressHydrationWarning
             onClick={() => setChoosing(true)}
-            className={`flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border-control bg-surface-card px-3 text-left text-sm lg:h-10 ${looks[due?.look ?? "none"]} ${focusRing}`}
+            className={`rounded-lg border border-border-control bg-surface-card px-3 text-left ${look} ${focusRing}`}
           >
-            {due ? <CalendarIcon /> : null}
-            <span suppressHydrationWarning className="truncate">
-              {text}
-            </span>
+            {value}
           </button>
-          {due ? (
+          )}
+          {due && !task.isLater ? (
             <button
               type="button"
               aria-label="Remove due date"
               onClick={() => {
+                // Without a date there is a button again, also for a task that repeated.
+                flushSync(() => void changes.removeDates(task));
                 button.current?.focus();
-                void changes.removeDates(task);
               }}
               className={iconButton}
             >

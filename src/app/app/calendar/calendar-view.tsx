@@ -7,6 +7,7 @@ import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { tasksByDay } from "@/modules/tasks/domain/calendar";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
+import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { useDates } from "../dates/dates-provider";
 import type { TypedDate } from "../dates/typed-date";
 import { useAnnounce } from "../shell/app-shell";
@@ -14,6 +15,7 @@ import { primaryButton, secondaryButton } from "../shell/styles";
 import { useMedia, WIDE } from "../shell/use-media";
 import { Failures } from "../tasks/failures";
 import { findListIn } from "../tasks/task-parts";
+import { rowKey } from "../tasks/repeat-state";
 import type { StoredTask } from "../tasks/task-state";
 import { useKnownTasks } from "../tasks/tasks-provider";
 import { useTaskPage } from "../tasks/use-task-page";
@@ -28,6 +30,7 @@ import { dayWhileLoading } from "./columns";
 import { DayTasksModal } from "./day-tasks-modal";
 import { DayView } from "./day-view";
 import { DaysView } from "./days-view";
+import { withLaterOccurrences } from "./later-rows";
 import { LoadError } from "./load-error";
 import { MonthView } from "./month-view";
 import { useCalendar } from "./use-calendar";
@@ -69,7 +72,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
   const agenda = useMemo(() => {
     if (!shownFrom || !shownTo) return { overdue: [], days: [] };
     const range = { from: shownFrom, to: shownTo };
-    const tasks = known.tasks.values();
+    const tasks = withLaterOccurrences(known.tasks.values(), range, { today, timeZone });
     if (view === "agenda") return agendaOf(tasks, range, { now: new Date(minute), today, timeZone });
     return { overdue: [], days: tasksByDay(tasks, range, timeZone) };
   }, [known.tasks, shownFrom, shownTo, view, minute, today, timeZone]);
@@ -81,12 +84,12 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
   const rows = chosen ? tasksOn(chosen) : [...new Set([...agenda.overdue, ...agenda.days.flatMap(({ tasks }) => tasks)])];
 
   const page = useTaskPage({ view: known, scope: SCOPE, overview, tags, rows });
-  const { root, heading, openId, isCovered, openRow, focusRow, leaveRow, changes, actionsFor, panels } = page;
+  const { root, heading, openRowId, isCovered, openRow, focusRow, leaveRow, passRow, changes, actionsFor, panels } = page;
 
   /** The dates of the task that is being added. */
   const [adding, setAdding] = useState<TaskDates | null>(null);
   /** The day whose tasks are in a dialog, or only some of them. */
-  const [listed, setListed] = useState<{ day: LocalDate; ids?: string[]; place?: string } | null>(null);
+  const [listed, setListed] = useState<{ day: LocalDate; rows?: string[]; place?: string } | null>(null);
   const place = `${view} ${period.from} ${date}`;
   // Back leads to another view or other days, so the dialog closes. Its place is known only here: a click on a day of the
   // month first goes to that day, and then opens it.
@@ -132,14 +135,15 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
 
   /** A completed task stays where it is. One that is overdue once it is open again goes up, and the focus with it. */
   function toggle(task: StoredTask, completed: boolean) {
-    flushSync(() => changes.setCompleted(task, completed));
+    if (completed && isRepeating(task)) return passRow(task, rows, "checkbox", () => changes.completeOccurrence(task));
+    flushSync(() => void changes.setCompleted(task, completed));
     if (document.activeElement === document.body) focusRow([task.id], "checkbox");
   }
 
   const actions = {
     tags,
     listNameOf: (task: StoredTask) => findListIn(overview, task.listId)?.name,
-    openId,
+    openId: openRowId,
     actionsFor,
     onOpen: openRow,
     onToggle: toggle,
@@ -204,7 +208,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
               tasks={tasksOn(shown.from)}
               scrolls={scrolls}
               onAdd={setAdding}
-              onList={(tasks) => setListed({ day: shown.from, ids: tasks.map(({ id }) => id) })}
+              onList={(tasks) => setListed({ day: shown.from, rows: tasks.map(rowKey) })}
             />
           ) : view !== "agenda" ? (
             <DaysView
@@ -217,7 +221,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
               // While another week is on its way, a day of the one from before stands for the same weekday there.
               onWalk={(on) => walkTo(dayWhileLoading(on, shown, period))}
               onAdd={setAdding}
-              onList={(on, tasks) => setListed({ day: on, ids: tasks?.map(({ id }) => id) })}
+              onList={(on, tasks) => setListed({ day: on, rows: tasks?.map(rowKey) })}
               onOpenDay={(on) => go({ view: "day", date: on })}
             />
           ) : (
@@ -230,7 +234,9 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
                   agenda={agenda}
                   onAdd={addOn}
                   onToggleOverdue={(task, completed) =>
-                    leaveRow(task, agenda.overdue, "checkbox", () => changes.setCompleted(task, completed))
+                    isRepeating(task)
+                      ? toggle(task, completed)
+                      : leaveRow(task, agenda.overdue, "checkbox", () => void changes.setCompleted(task, completed))
                   }
                 />
               )}
@@ -252,12 +258,12 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
         <DayTasksModal
           {...actions}
           day={listedDay}
-          tasks={tasksOn(listedDay).filter(({ id }) => !listed.ids || listed.ids.includes(id))}
+          tasks={tasksOn(listedDay).filter((task) => !listed.rows || listed.rows.includes(rowKey(task)))}
           status={isLoaded ? "ready" : status}
           failures={<Failures failures={known.failures} scope={SCOPE} />}
           onClose={() => setListed(null)}
           footer={
-            listed.ids ? null : (
+            listed.rows ? null : (
               <>
                 <button
                   type="button"

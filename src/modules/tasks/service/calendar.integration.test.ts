@@ -12,7 +12,18 @@ import type { TaskDates } from "../domain/schedule";
 import * as calendar from "./calendar";
 import { completeOccurrence } from "./repeats";
 import { completeTask } from "./tasks";
-import { db, deleteUsers, invalid, newUser, rowsOf, seedList, seedRepeating, seedTag, seedTasks } from "./test-data";
+import {
+  db,
+  deleteUsers,
+  everythingOf,
+  invalid,
+  newUser,
+  rowsOf,
+  seedList,
+  seedRepeating,
+  seedTag,
+  seedTasks,
+} from "./test-data";
 
 vi.mock("@/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/client")>()),
@@ -169,6 +180,47 @@ describe("the tasks of a range", () => {
     expect(answer.tasks.filter((task) => task.id === id).length).toBeLessThanOrEqual(1);
   });
 
+  it("come with the rules of repeating tasks that have later occurrences there, and of those on these days", async () => {
+    const touched = { "2027-03-15": "skipped" as const, "2027-03-22": { dueDate: "2027-03-24" } };
+    const { userId, id } = await seedRepeating({ touched });
+    await updateSettings(userId, { timeZone: BUDAPEST, weekStart: 1 });
+    const read = async (from: string, to: string) => {
+      const answer = await getCalendarTasks(userId, { from, to });
+      if (!answer.ok) throw new Error(answer.error);
+      return { ...answer, repeating: answer.repeating.map((task) => task.id), ids: answer.tasks.map((task) => task.id) };
+    };
+
+    const first = await read("2027-03-01", "2027-03-07");
+    expect(first).toMatchObject({ ids: [id], repeating: [] });
+    expect(first.repeats[id]).toMatchObject({
+      rule: "FREQ=WEEKLY;BYDAY=MO",
+      occurrenceDate: "2027-03-01",
+      touched: [
+        { originalDate: "2027-03-15", state: "skipped" },
+        { originalDate: "2027-03-22", state: "moved", dueDate: "2027-03-24" },
+      ],
+    });
+    const later = await read("2027-03-23", "2027-03-30");
+    expect(later).toMatchObject({ ids: [], repeating: [id] });
+    expect(later.repeats).toEqual(first.repeats);
+    expect(await read("2027-02-01", "2027-02-20")).toMatchObject({ ids: [] });
+
+    await deleteTask(userId, { id });
+    expect((await read("2027-03-01", "2027-03-30")).repeats).toEqual({});
+  });
+
+  it("have no rule for a task that does not repeat, or that ended before these days", async () => {
+    const { userId, listId, id } = await seedRepeating({ rule: "FREQ=WEEKLY;BYDAY=MO;COUNT=2" });
+    await seedDated(userId, listId, { once: { dueDate: "2027-04-05" } });
+    const april = await getCalendarTasks(userId, { from: "2027-04-01", to: "2027-04-30" });
+    expect(april).toMatchObject({ tasks: [{ title: "once" }], repeating: [] });
+    expect(april.ok && april.repeats).toEqual({});
+    expect(await getCalendarTasks(userId, { from: "2027-03-08", to: "2027-03-08" })).toMatchObject({
+      tasks: [],
+      repeating: [{ id, occurrenceDate: "2027-03-01" }],
+    });
+  });
+
   it("are none from the trash or from a deleted list", async () => {
     const { userId, listId } = await newUserIn(BUDAPEST);
     const { gone = "" } = await seedDated(userId, listId, {
@@ -274,11 +326,13 @@ describe("the queries", () => {
     }
   }
 
-  it("are two, however many tasks there are", async () => {
-    const other = await newUser();
-    expect(await queriesOf(range)).toHaveLength(2);
+  it("are as many, however many tasks there are", async () => {
+    const { userId: other } = await seedRepeating();
+    expect(await queriesOf(range)).toHaveLength(4);
     expect(await queriesOf(overdue)).toHaveLength(2);
-    expect(await queriesOf(() => getCalendarTasks(other, { from: "2027-01-01", to: "2027-12-31" }))).toHaveLength(2);
+    expect(await queriesOf(() => getCalendarTasks(other, { from: "2027-01-01", to: "2027-12-31" }))).toHaveLength(4);
+    // One more for tasks that only have later occurrences there.
+    expect(await queriesOf(() => getCalendarTasks(other, { from: "2027-04-01", to: "2027-04-30" }))).toHaveLength(5);
   });
 
   // The test table is small, so Postgres would rather read all of it. Without that choice, it shows which indexes fit.
@@ -286,7 +340,8 @@ describe("the queries", () => {
     ["a range", range],
     ["what is overdue", overdue],
   ])("use the indexes for dates: %s", async (_name, read) => {
-    const sent = (await queriesOf(read)).at(-1);
+    // The first is for the settings.
+    const sent = (await queriesOf(read)).at(1);
     const pool = createPool(parseTestDatabaseUrl(process.env));
     const client = await pool.connect();
     try {
@@ -312,11 +367,29 @@ const seedSecret = async (ownerId: string) => {
   return { markers: [title, id, listId] };
 };
 
+/** The same with a repeating task, whose later occurrences are in the range. It has a rule and a date of its own. */
+const seedRepeatingSecret = async (ownerId: string) => {
+  const { markers } = await seedSecret(ownerId);
+  const rule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU";
+  const { id } = await seedRepeating({
+    userId: ownerId,
+    rule,
+    startsOn: "2027-02-16",
+    repeatsFrom: "2027-02-16",
+    touched: { "2027-03-02": { dueDate: "2027-03-03" } },
+  });
+  return { markers: [...markers, id, rule] };
+};
+
 describeIsolation(calendar, {
   getCalendarTasks: {
-    seed: seedSecret,
-    call: (fn, otherUserId) => fn(otherUserId, { from: "2027-03-01", to: "2027-03-31" }),
-    snapshot: rowsOf,
+    seed: seedRepeatingSecret,
+    // The other user has a repeating task too, so that every query runs.
+    call: async (fn, otherUserId) => {
+      await seedRepeating({ userId: otherUserId, startsOn: "2027-02-01", repeatsFrom: "2027-02-01" });
+      return fn(otherUserId, { from: "2027-03-01", to: "2027-03-31" });
+    },
+    snapshot: everythingOf,
   },
   getOverdueTasks: {
     seed: seedSecret,

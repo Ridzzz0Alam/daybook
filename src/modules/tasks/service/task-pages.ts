@@ -11,7 +11,9 @@ import {
   findSubtasks,
   findTaskDetail,
 } from "../db/queries";
+import { findRepeat } from "../db/repeat-queries";
 import { countTagged, findTaggedTasks } from "../db/tag-queries";
+import type { StoredRepeat } from "../domain/repeats";
 import type { ListedTask, Task, TaskDetail } from "../domain/tasks";
 
 export const PAGE_SIZE = 100;
@@ -139,16 +141,20 @@ export async function getCompletedTaskCount(
   return listExists ? { ok: true, count } : notFound;
 }
 
-/** One task or subtask with its notes and all its subtasks, open and completed. */
+/** One task or subtask with its notes and all its subtasks, open and completed. `repeat` is `null` if it does not repeat. */
 export async function getTask(
   userId: string,
   input: unknown,
-): Promise<ServiceResult<{ task: TaskDetail; subtasks: Task[] }>> {
+): Promise<ServiceResult<{ task: TaskDetail; subtasks: Task[]; repeat: StoredRepeat | null }>> {
   const parsed = idSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id } = parsed.data;
 
   const db = getDb();
-  const [task, subtasks] = await Promise.all([findTaskDetail(db, userId, id), findSubtasks(db, userId, id)]);
-  return task ? { ok: true, task, subtasks } : notFound;
+  const [task, subtasks, repeat] = await Promise.all([
+    findTaskDetail(db, userId, id),
+    findSubtasks(db, userId, id),
+    findRepeat(db, userId, id),
+  ]);
+  return task ? { ok: true, task, subtasks, repeat: repeat ?? null } : notFound;
 }

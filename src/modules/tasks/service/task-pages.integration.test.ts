@@ -12,11 +12,13 @@ import { completeTask, createTask, moveTask } from "./tasks";
 import {
   db,
   deleteUsers,
+  everythingOf,
   invalid,
   missing,
   newUser,
   rowsOf,
   seedList,
+  seedRepeating,
   seedTag,
   seedTasks,
   taskTagsOf,
@@ -232,6 +234,19 @@ describe("getTask", () => {
     expect(await getTask(userId, { id: subs.b })).toEqual(missing);
     expect(await getTask(userId, { id: "1" })).toEqual(invalid("id"));
   });
+
+  it("gives what a repeating task repeats by, and nothing for others", async () => {
+    const { userId, id, other } = await seedRepeating({ touched: { "2027-03-08": "skipped" } });
+    expect(await getTask(userId, { id })).toMatchObject({
+      task: { id, occurrenceDate: "2027-03-01", repeatOf: null },
+      repeat: {
+        rule: "FREQ=WEEKLY;BYDAY=MO",
+        occurrenceDate: "2027-03-01",
+        touched: [{ originalDate: "2027-03-08", state: "skipped" }],
+      },
+    });
+    expect(await getTask(userId, { id: other })).toMatchObject({ task: { occurrenceDate: null }, repeat: null });
+  });
 });
 
 /** A case whose owner has a task with a subtask; `call` aims at the task or its list. */
@@ -268,12 +283,27 @@ function taggedCase<Fn extends (userId: string, input: unknown) => Promise<unkno
   };
 }
 
+/** The owner has a repeating task with a rule of its own. */
+function repeatingCase(): IsolationCase<typeof getTask> {
+  let id = "";
+  return {
+    async seed(userId) {
+      const rule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO";
+      const seeded = await seedRepeating({ userId, rule });
+      id = seeded.id;
+      return { markers: [id, seeded.a, rule] };
+    },
+    call: (fn, otherUserId) => fn(otherUserId, { id }),
+    snapshot: everythingOf,
+  };
+}
+
 describeIsolation(pages, {
   getOpenTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId })),
   getCompletedTasks: pageCase((fn, userId, { listId }) => fn(userId, { listId }), { completedAt: new Date() }),
   getOpenTaskCounts: pageCase((fn, userId) => fn(userId)),
   getCompletedTaskCount: pageCase((fn, userId, { listId }) => fn(userId, { listId }), { completedAt: new Date() }),
-  getTask: pageCase((fn, userId, { taskId }) => fn(userId, { id: taskId })),
+  getTask: repeatingCase(),
   getTaggedTasks: taggedCase(),
   getTaggedTaskCount: taggedCase(),
 });

@@ -186,4 +186,7 @@ it("describes a task with its list, and what else there is to say", () => {
     "All day, Completed, List: Work, Priority: High",
   );
   expect(describeTask("All day", row("a"), undefined)).toBe("All day");
+  const repeating = row("a", { dueDate: "2027-03-04", occurrenceDate: "2027-03-04", priority: 1 });
+  expect(describeTask("All day", repeating, "Work")).toBe("All day, Repeating, List: Work, Priority: Low");
+  expect(describeTask("All day", { ...repeating, completedAt: context.now }, undefined)).toBe("All day, Completed, Priority: Low");
 });

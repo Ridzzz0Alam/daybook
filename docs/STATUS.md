@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), 004-T10
-  (`feat/004-t10-repeats-on-screen`) and the bug with reload and Back in the calendar (`fix/calendar-back-after-reload`), all Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and the bug with reload and Back in the calendar (`fix/calendar-back-after-reload`), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +33,31 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T10, approved for merge
+- Done: the human read the queries and the actions, and approved the merge. CI run 51668203695 passed: 175 e2e tests, no retries.
+- Next step: `fix/calendar-back-after-reload`, then T11. The human wants T14 (the timeline).
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T10, ready for merge
+- Done: the Repeat dialog with the next three dates; the repeat icon; completing, skipping and "Undo" in lists, boards, the detail and the calendar; later
+  dates in every view of the calendar, with `on=` in the address. The new views of T12 have them too.
+- For the human (rule 4): `findRepeats` in `modules/tasks/db/repeat-queries.ts` is new; `taskFields` in `db/queries.ts` also selects `occurrence_date` and
+  `repeat_of`; `getCalendarTasks` and `getTask` answer with the rules; five new actions in `src/app/app/tasks/repeat-actions.ts`. No schema, dependency or
+  contract changed.
+- Different from `ui.md`: the box of a completed date stays checked until the server has answered, 600 ms at least; the weekday buttons are below "On"; the field for the
+  end is called "Last day".
+- First review (Claude Code): no findings in the code; took in T12.
+- Second review (DeepSeek v4.1 Flash, trial): five findings. Fixed, the first two with unit tests: changing only the end of a rule moved its dates if the first day of the week in
+  the settings had changed; "Next dates" had dates that were missed; stopping a repeat, or completing a date, that another tab had changed left old data. Not
+  right: a second skip within a slow save (the lock waits for the answer).
+- Tests added: unit tests for the store, the dialog's fields, the preview and later dates; more integration tests for the calendar and task pages; `e2e/repeats.spec.ts`.
+- **Found, on `main` too:** after an action that renews the session cookie, Next.js forgets its pages. Opening a task then makes it read the page again,
+  and as the address is not the one it expects, it can load the whole page again. Changes that still wait to be saved are lost. It shows about once in 20 runs of
+  `task-detail.spec.ts:83`. It has the same origin as the bug with reload and Back, and is fixed in `fix/calendar-back-after-reload`.
+- Known: `task-state.ts` and `calendar-view.tsx` are a little over 300 lines. Later dates of 300 repeating tasks take about 140 ms for five weeks.
+- Next step: the human reads the queries and actions, CI, the merge, then the fix above.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T12, approved for merge
 - The human approved the merge, and that the heads scroll away in a window lower than 480px. T12 ticked.

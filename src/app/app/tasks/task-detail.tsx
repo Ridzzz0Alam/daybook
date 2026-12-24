@@ -1,42 +1,49 @@
 "use client";
 
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from "react";
+import type { LocalDate } from "@/lib/dates/local-date";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { CloseIcon } from "../shell/icons";
 import { focusRing, secondaryButton } from "../shell/styles";
 import { fetchTask, NotFoundError } from "./api";
+import { LaterNotice } from "../repeats/later-notice";
 import { receiveDetail } from "./receive";
+import { knownRepeat, occurrenceOf } from "./repeat-state";
 import { TaskFields } from "./task-fields";
 import type { StoredTask } from "./task-state";
-import type { TaskView } from "./task-store";
+import type { TaskStore, TaskView } from "./task-store";
 import { useTasks } from "./tasks-provider";
+
+type DetailStatus = "loading" | "ready" | "failed" | "missing";
+
+function readDetail(store: TaskStore, taskId: string, onStatus: (status: DetailStatus) => void): () => void {
+  const controller = new AbortController();
+  store.read(() => fetchTask(taskId, controller.signal), receiveDetail).then(
+    () => onStatus("ready"),
+    (error: unknown) => {
+      if (controller.signal.aborted) return;
+      if (error instanceof NotFoundError) store.remove(taskId);
+      onStatus(error instanceof NotFoundError ? "missing" : "failed");
+    },
+  );
+  return () => controller.abort();
+}
 
 export type OpenTask = (id: string, how: "pushState" | "replaceState") => void;
 
-/** Reads a task's notes and subtasks when it opens, also when the browser has them: another tab may have changed them. */
-function useTaskDetail(taskId: string) {
+/**
+ * Reads a task's notes, subtasks and repeat when it opens, also when the browser has them: another tab may have changed
+ * them. And once more if the task moved to another occurrence elsewhere, so that its repeat is not known any more.
+ */
+function useTaskDetail(taskId: string, task: StoredTask | undefined) {
   const { store } = useTasks();
-  const [status, setStatus] = useState<"loading" | "ready" | "failed" | "missing">("loading");
+  const [status, setStatus] = useState<DetailStatus>("loading");
   const [attempt, setAttempt] = useState(0);
+  const isOutdated = status === "ready" && task !== undefined && knownRepeat(task) === undefined;
 
-  useEffect(() => {
-    const controller = new AbortController();
-    store
-      .read(
-        () => fetchTask(taskId, controller.signal),
-        (state, { task, subtasks }) => receiveDetail(state, task, subtasks),
-      )
-      .then(
-        () => setStatus("ready"),
-        (error: unknown) => {
-          if (controller.signal.aborted) return;
-          if (error instanceof NotFoundError) store.remove(taskId);
-          setStatus(error instanceof NotFoundError ? "missing" : "failed");
-        },
-      );
-    return () => controller.abort();
-  }, [store, taskId, attempt]);
+  useEffect(() => readDetail(store, taskId, setStatus), [store, taskId, attempt]);
+  useEffect(() => (isOutdated ? readDetail(store, taskId, setStatus) : undefined), [store, taskId, isOutdated]);
 
   function retry() {
     setStatus("loading");
@@ -49,6 +56,7 @@ function useTaskDetail(taskId: string) {
 /** One open task: beside the list on wide screens, and over it on small ones. */
 export function TaskDetail({
   taskId,
+  on,
   view,
   overview,
   tags,
@@ -59,6 +67,8 @@ export function TaskDetail({
   onClose,
 }: {
   taskId: string;
+  /** The original date of a later occurrence, or `null` for the current one. */
+  on: LocalDate | null;
   view: TaskView;
   overview: ListOverview;
   tags: Tag[];
@@ -68,14 +78,21 @@ export function TaskDetail({
   onDelete: (task: StoredTask) => void;
   onClose: () => void;
 }) {
-  const { status, retry } = useTaskDetail(taskId);
+  const task = view.tasks.get(taskId);
+  const { status, retry } = useTaskDetail(taskId, task);
   const closeButton = useRef<HTMLButtonElement>(null);
   /** Saves what is still being typed. False if that did not work. */
   const flushRef = useRef<() => Promise<boolean>>(async () => true);
-  const task = view.tasks.get(taskId);
+  /** With the dates of the occurrence that is open. The rule may still be on its way. */
+  const shown = task && occurrenceOf(task, on);
+  const isDateGone = task !== undefined && !shown && status === "ready" && knownRepeat(task) !== undefined;
   const isMissing = !task && status !== "loading" && status !== "failed";
 
   useEffect(() => closeButton.current?.focus(), []);
+  useEffect(() => {
+    // The fields are gone, and perhaps the focus with them.
+    if (isDateGone && document.activeElement === document.body) closeButton.current?.focus();
+  }, [isDateGone]);
 
   async function close() {
     if (await flushRef.current()) onClose();
@@ -124,16 +141,22 @@ export function TaskDetail({
             </button>
           </div>
         ) : null}
-        {task ? (
+        {task && on ? (
+          <LaterNotice task={task} isGone={isDateGone} onOpen={() => onOpen(taskId, "replaceState")} />
+        ) : null}
+        {task && shown ? (
           <TaskFields
-            task={task}
+            task={shown}
             view={view}
             overview={overview}
             tags={tags}
             listScope={listScope}
             flushRef={flushRef}
             onOpen={onOpen}
-            onDelete={() => onDelete(task)}
+            onDelete={() => onDelete(shown)}
+            onFocusLost={() => closeButton.current?.focus()}
+            // This may be closed by the time that is saved.
+            onSplit={(newId) => closeButton.current && onOpen(newId, "replaceState")}
           />
         ) : null}
         {status === "failed" ? (
@@ -144,7 +167,7 @@ export function TaskDetail({
             </button>
           </div>
         ) : null}
-        {status === "loading" && task?.notes === undefined ? (
+        {!isMissing && !isDateGone && status !== "failed" && (!shown || (status === "loading" && shown.notes === undefined)) ? (
           <div className="space-y-3 py-4">
             <p className="sr-only">Loading details…</p>
             {[1, 2, 3].map((line) => (

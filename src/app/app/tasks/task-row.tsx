@@ -3,10 +3,12 @@ import { type ReactNode, useId } from "react";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { hasDates } from "@/modules/tasks/domain/schedule";
 import { DueBadge } from "../dates/due-badge";
+import { RepeatMark } from "../repeats/repeat-mark";
 import { ActionMenu, type MenuAction } from "../shell/action-menu";
 import { insetFocusRing } from "../shell/styles";
 import { TagPills, tagsOn } from "../tags/tag-pills";
 import { DragHandle } from "./reorder";
+import { isOpenRow } from "./repeat-state";
 import { CompleteCheckbox, pill, PriorityPill, SubtaskProgress } from "./task-parts";
 import type { StoredTask } from "./task-state";
 
@@ -21,6 +23,7 @@ export type RowActions = {
   timeOf?: (task: StoredTask) => ReactNode;
   /** What a screen reader hears after the title, if that is more than the date and the context. */
   descriptionOf?: (task: StoredTask) => string;
+  /** As `isOpenRow` takes it. */
   openId: string | null;
   actionsFor: (task: StoredTask) => MenuAction[];
   onToggle: (task: StoredTask, completed: boolean) => void;
@@ -84,7 +87,7 @@ export function TaskRowContent({
       <CompleteCheckbox task={task} onChange={(completed) => onToggle(task, completed)} />
       <button
         type="button"
-        aria-current={task.id === openId ? "true" : undefined}
+        aria-current={isOpenRow(task, openId) ? "true" : undefined}
         aria-labelledby={hasParts ? titleId : undefined}
         aria-describedby={descriptionOf ? descriptionId : partIds || undefined}
         onClick={() => onOpen(task)}
@@ -104,9 +107,10 @@ export function TaskRowContent({
               {timeOf ? (
                 <span
                   id={dueId}
-                  className="truncate py-0.5 text-xs text-ink-secondary tabular-nums @xl/row:col-start-1 @xl/row:row-start-1 @xl/row:whitespace-normal"
+                  className="flex min-w-0 items-center gap-1 text-xs text-ink-secondary tabular-nums @xl/row:col-start-1 @xl/row:row-start-1"
                 >
-                  {timeOf(task)}
+                  <span className="min-w-0 truncate py-0.5 @xl/row:whitespace-normal">{timeOf(task)}</span>
+                  <RepeatMark task={task} />
                 </span>
               ) : (
                 <DueBadge

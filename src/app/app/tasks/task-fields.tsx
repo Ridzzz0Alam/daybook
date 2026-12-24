@@ -3,10 +3,12 @@
 import { type RefObject, useEffect, useId } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
-import type { Priority } from "@/modules/tasks/domain/tasks";
+import { isRepeating, type Priority } from "@/modules/tasks/domain/tasks";
 import { isNotes, isTitle } from "@/modules/tasks/domain/text-rules";
 import { ColumnOptions, columnFrom, columnValue } from "../board/move-to-column-dialog";
 import { DueField } from "../dates/due-field";
+import { RepeatField } from "../repeats/repeat-field";
+import { keepFocus } from "../shell/keep-focus";
 import { focusRing, secondaryButton } from "../shell/styles";
 import { TagPicker } from "../tags/tag-picker";
 import { Failures } from "./failures";
@@ -53,7 +55,10 @@ export function TaskFields({
   flushRef,
   onOpen,
   onDelete,
+  onFocusLost,
+  onSplit,
 }: {
+  /** With the dates of the occurrence that is open. */
   task: StoredTask;
   view: TaskView;
   overview: ListOverview;
@@ -62,6 +67,10 @@ export function TaskFields({
   flushRef: RefObject<() => Promise<boolean>>;
   onOpen: OpenTask;
   onDelete: () => void;
+  /** What had the focus is gone. */
+  onFocusLost: () => void;
+  /** The occurrence that is open belongs to a new task now. */
+  onSplit: (newId: string) => void;
 }) {
   const { store } = useTasks();
   // Not fixed names: the page of another list may still be in the document, hidden, with a task open.
@@ -104,6 +113,11 @@ export function TaskFields({
   const canRetry = (value: string | undefined, isValid: (value: string) => boolean) =>
     value !== undefined && isValid(value);
 
+  function complete(completed: boolean) {
+    if (completed && isRepeating(task)) keepFocus(() => changes.completeOccurrence(task), onFocusLost);
+    else void changes.setCompleted(task, completed);
+  }
+
   return (
     <div className="space-y-4">
       {parentId ? (
@@ -117,7 +131,7 @@ export function TaskFields({
       ) : null}
       <Failures failures={view.failures} scope={scope} />
       <div className="flex items-start gap-1">
-        <CompleteCheckbox task={task} onChange={(completed) => changes.setCompleted(task, completed)} />
+        <CompleteCheckbox task={task} onChange={complete} />
         <div className="min-w-0 flex-1">
           <label htmlFor={`${id}-title`} className="sr-only">
             Task title
@@ -143,10 +157,19 @@ export function TaskFields({
             message={title.error}
             onRetry={canRetry(title.draft?.trim(), isTitle) ? () => void title.flush() : undefined}
           />
+          {task.isLater ? (
+            <p className="mt-1 text-xs text-ink-secondary">Changes here count for every open date.</p>
+          ) : null}
         </div>
       </div>
       <div className="space-y-2">
         {parentId ? null : <DueField task={task} changes={changes} />}
+        <RepeatField
+          task={task}
+          changes={changes}
+          onSkip={() => keepFocus(() => changes.skipOccurrence(task), onFocusLost)}
+          onSplit={onSplit}
+        />
         <div className={row}>
           <label htmlFor={`${id}-priority`} className={rowLabel}>
             Priority

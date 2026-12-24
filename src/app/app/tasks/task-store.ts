@@ -65,9 +65,13 @@ export class TaskStore {
     const result = await sent;
     this.#pending = this.#pending.filter((other) => other !== change);
     if (result.status === "saved") {
-      const next = change.apply(this.#saved);
-      const placed = result.position ? placeTask(next, change.id, result.position) : next;
-      this.#saved = result.task ? receiveRestored(placed, result.task) : placed;
+      if (change.settle) {
+        this.#saved = change.settle(this.#saved, result);
+      } else {
+        const next = change.apply(this.#saved);
+        const placed = result.position ? placeTask(next, change.id, result.position) : next;
+        this.#saved = result.task ? receiveRestored(placed, result.task) : placed;
+      }
       this.#savedAt.set(change.id, performance.now());
     }
     this.#emit();

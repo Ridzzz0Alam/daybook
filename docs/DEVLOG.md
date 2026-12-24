@@ -14,6 +14,17 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-24: What to show while a repeating task is being completed
+**As a user:** I tick "Water plants". It must feel instant, a double click must not complete two dates, and the message must not promise a date that is wrong.
+**Problem:** completing one date makes two things: the task with its next date, and a completed copy. Only the server knows the id of the copy, and whether another tab
+was faster. Lists do not even have the rule, because sending every rule with every list would make them heavy for a few repeating tasks.
+**Options:** send the rules everywhere and guess the whole result in the browser, with a temporary copy that is exchanged later; wait for the server and show
+nothing until then; or show at once only what is certain.
+**Decision:** the last. The box is checked at once and takes no more presses. After the server's answer, and 600 ms at least, the next date and the copy show together, in one step.
+The store got a second kind of change for this: one whose answer replaces the guess. Skipping makes no copy, so where the rule is known the next date shows at once.
+**Result:** unit tests for two presses, a failure, "Undo", the last date and an answer that differs from the guess. The row keeps its place and the focus.
+**What I'd do at scale:** let the browser choose the id of the copy, as it does for new tasks. Then everything could show at once, also without a connection.
+
 ## 2026-12-24: Seven days side by side, read one after the other
 **As a user:** I see a week as a table: the days on top, all-day tasks below them, then the hours, and only the hours scroll. With a screen reader I want to
 go through it day by day.
