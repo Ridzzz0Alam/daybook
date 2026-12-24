@@ -102,7 +102,8 @@ for (const screen of SCREENS) {
         await expect(titlesIn(page, /1 April 2027/)).toHaveText(["Rent"]);
         await section(page, /1 April 2027/).getByRole("button", { name: "Rent", exact: true }).click();
       }
-      await expect(detail(page)).toBeVisible();
+      // From then on it listens for Escape.
+      await expect(detail(page).getByRole("button", { name: "Close task details" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(detail(page)).toHaveCount(0);
       await expectView(page, "Month");
