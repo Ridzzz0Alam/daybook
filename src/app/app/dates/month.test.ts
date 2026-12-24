@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayForKey, hasMonthBeside, stepMonths, weeksOf } from "./month";
+import { dayForKey, fullWeeksOf, hasMonthBeside, stepMonths, weeksOf } from "./month";
 
 const numbers = (weeks: (string | null)[][]) =>
   weeks.map((week) => week.map((day) => (day ? String(Number(day.slice(8))) : ".")).join(" "));
@@ -25,6 +25,20 @@ describe("the weeks of a month", () => {
   it("are there for the first and the last month", () => {
     expect(weeksOf("1970-01-01", 1).flat().filter(Boolean)).toHaveLength(31);
     expect(weeksOf("2099-12-31", 1).flat().filter(Boolean)).toHaveLength(31);
+  });
+});
+
+describe("the full weeks of a month", () => {
+  it("have the days of the months beside it", () => {
+    const weeks = fullWeeksOf("2027-03-17", 0);
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0]?.[0]).toBe("2027-02-28");
+    expect(weeks[4]?.[6]).toBe("2027-04-03");
+  });
+
+  it("have no days that a task cannot have", () => {
+    expect(fullWeeksOf("1970-01-01", 1)[0]).toEqual([null, null, null, "1970-01-01", "1970-01-02", "1970-01-03", "1970-01-04"]);
+    expect(fullWeeksOf("2099-12-31", 1).at(-1)).toEqual(["2099-12-28", "2099-12-29", "2099-12-30", "2099-12-31", null, null, null]);
   });
 });
 
