@@ -56,7 +56,8 @@ describe("“Keep as text” for a new task with a typed date", () => {
 
     expect(await undoDates(userId, { id, changeId })).toEqual({ ok: true, dates: NO_DATES });
 
-    expect(await rowsOf(userId)).toEqual([{ ...before, title: TYPED, dueDate: null, updatedAt: expect.any(Date) }]);
+    const search = expect.stringContaining("friday");
+    expect(await rowsOf(userId)).toEqual([{ ...before, title: TYPED, dueDate: null, search, updatedAt: expect.any(Date) }]);
     expect(await undosOf(userId)).toEqual([]);
     expect(await undoDates(userId, { id, changeId })).toEqual(outOfDate);
   });

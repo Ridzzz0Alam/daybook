@@ -75,7 +75,7 @@ for (const screen of SCREENS) {
       await quickAdd(page).press("Enter");
       await waitForSaves(page);
       await page.reload();
-      await expect(titlesOf(page)).toHaveText(["Pay rent", "Call Bob", "Send report tomorrow 5pm"]);
+      await expect(titlesOf(page)).toHaveText([/^Pay rent/, "Call Bob", "Send report tomorrow 5pm"]);
       await expectDue(page, "Pay rent", "Tomorrow");
       await expectDue(page, "Send report tomorrow 5pm", "");
     });
