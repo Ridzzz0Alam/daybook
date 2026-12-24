@@ -7,7 +7,6 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
 - **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T5 (`feat/004-t5-month-and-day`), both Claude Code.
-  Open: 004-T0 part D, due before 004-T12.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +33,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T0, part D approved
+- Done: part D of `ui.md`: week, three days, dragging, timeline (T12 to T14). Written by Claude Code, approved by the human with its 8 choices. T0 is done.
+- Tests added: none (docs only).
+- For T12 to T14: section D6 says which functions of T5 to use again. T13 starts with a trial of dragging by touch on a real phone.
+- Next step: 004-T12.
+- Commands to verify: none.
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T4, approved for merge
 - Gemini Neon approved it at `24fab7f`. The human read both queries (rule 4) and approved the merge. T4 ticked.
