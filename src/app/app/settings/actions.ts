@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { requireSession } from "@/modules/auth/service/session";
 import { saveDetectedTimeZone, updateSettings } from "@/modules/settings/service/settings";
 import {
@@ -7,19 +8,27 @@ import {
   type SaveSettingsResult,
 } from "./save-settings-result";
 
+/** Refreshes the page, because every date on it depends on the zone. */
 export async function detectTimeZone(timeZone: string): Promise<void> {
   const { userId } = await requireSession();
   await saveDetectedTimeZone(userId, timeZone);
+  refresh();
 }
 
-/** Unexpected errors are thrown, not returned, so `onRequestError` reports them; the form shows the message. */
+/**
+ * Refreshes the page, because every date depends on the settings, also on the pages that Next.js keeps in the document.
+ * Unexpected errors are thrown, not returned, so `onRequestError` reports them; the form shows the message.
+ */
 export async function saveSettings(formData: FormData): Promise<SaveSettingsResult> {
   const { userId } = await requireSession();
   const result = await updateSettings(userId, {
     timeZone: formData.get("timeZone"),
     weekStart: formData.get("weekStart"),
   });
-  if (result.ok) return { status: "saved" };
+  if (result.ok) {
+    refresh();
+    return { status: "saved" };
+  }
   return {
     status: "invalid",
     fieldErrors: {

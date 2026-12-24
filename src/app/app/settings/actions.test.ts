@@ -1,9 +1,11 @@
+import { refresh } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireSession } from "@/modules/auth/service/session";
 import { saveDetectedTimeZone, updateSettings } from "@/modules/settings/service/settings";
 import { detectTimeZone, saveSettings } from "./actions";
 import { SETTINGS_VALIDATION_MESSAGES } from "./save-settings-result";
 
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/modules/auth/service/session", () => ({ requireSession: vi.fn() }));
 vi.mock("@/modules/settings/service/settings", () => ({
   saveDetectedTimeZone: vi.fn(),
@@ -18,6 +20,7 @@ function form(timeZone = "Europe/Paris", weekStart = "1"): FormData {
 }
 
 beforeEach(() => {
+  vi.mocked(refresh).mockReset();
   vi.mocked(requireSession).mockReset();
   vi.mocked(requireSession).mockResolvedValue({ userId: "user-1" });
   vi.mocked(updateSettings).mockReset();
@@ -25,7 +28,7 @@ beforeEach(() => {
 });
 
 describe("saveSettings", () => {
-  it("saves the form values for the signed-in user", async () => {
+  it("saves the form values for the signed-in user, and refreshes the page", async () => {
     vi.mocked(updateSettings).mockResolvedValue({
       ok: true,
       settings: { timeZone: "Europe/Paris", weekStart: 1, timeZoneStored: true },
@@ -37,6 +40,7 @@ describe("saveSettings", () => {
       timeZone: "Europe/Paris",
       weekStart: "1",
     });
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("maps invalid time zone and week start to the exact messages", async () => {
@@ -52,6 +56,7 @@ describe("saveSettings", () => {
         weekStart: SETTINGS_VALIDATION_MESSAGES.weekStart,
       },
     });
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("maps a single invalid week start", async () => {
@@ -81,13 +86,14 @@ describe("saveSettings", () => {
 });
 
 describe("detectTimeZone", () => {
-  it("saves the zone for the signed-in user", async () => {
+  it("saves the zone for the signed-in user, and refreshes the page", async () => {
     vi.mocked(saveDetectedTimeZone).mockResolvedValue({ ok: true });
 
     await detectTimeZone("Europe/Paris");
 
     expect(requireSession).toHaveBeenCalledOnce();
     expect(saveDetectedTimeZone).toHaveBeenCalledWith("user-1", "Europe/Paris");
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("checks the session first", async () => {
