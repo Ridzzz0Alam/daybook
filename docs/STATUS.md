@@ -35,6 +35,22 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T6 (second half, on screen), ready for review
+- Done: "Add a task" in lists and on boards recognises a date while typing, quotes it with the full date, and × keeps the words as text. After saving, "Keep as text"
+  puts back what was typed and removes the date. The date picker reads the same phrases. Subtasks and changed titles never get a date.
+- **For the human (rule 4):** one new query, `replaceTitle` in `tasks/db/schedule-queries.ts`. It is scoped by `userId`. No migration, nothing in `contracts/`.
+- How "Keep as text" is safe: `createTask` saves the usual snapshot with both titles, and `undoDates` changes the title and the date in one transaction. It answers
+  `out_of_date` if the title, date, repeat or list changed since, or if the task is in the trash.
+- The branch stands on 004-T3 and has `fix/task-added-before-ready` in it. A date in a task that is added before the page is ready is found too.
+- Tests added: `keep-as-text.integration.test.ts`, `e2e/typed-dates.spec.ts`, and unit tests for the picker, dismissing and the store.
+- Checks: CI passed on `e746517` (run `51612217515`, 138 e2e tests, no retries). Since then T3's changes and the fix came in: lint, typecheck and 1941 unit tests
+  pass; e2e and integration tests run again in CI.
+- Choices: dismissing "tomorrow 5pm" also covers "tomorrow"; when the last phrase is dismissed, an earlier one does not take its place; a time from a phrase goes away
+  with the phrase, unless the user changed it; "Start date" takes only YYYY-MM-DD.
+- Not done: a check on a real phone. On a board, the message with "Keep as text" may cover the field for up to 8 seconds.
+- Next step: Gemini Neon's review, the human reads the query, then the merge after 004-T3 and the fix.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T3, changes after the second review, ready for another look
 - Gemini Neon asked for changes. I agree with every finding, and all are done:
   - A date for a task that is gone is no longer announced as saved. `setDates` answers `saved`, `gone` or `failed`.
