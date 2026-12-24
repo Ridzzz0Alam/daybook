@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
+import { NO_DATES } from "@/modules/tasks/domain/schedule";
+import * as schedule from "@/modules/tasks/service/schedule";
 import * as taskTags from "@/modules/tasks/service/task-tags";
 import * as tasks from "@/modules/tasks/service/tasks";
 import * as actions from "./actions";
 
 vi.mock("@/modules/auth/service/session", () => ({ requireSession: vi.fn() }));
+vi.mock("@/modules/tasks/service/schedule");
 vi.mock("@/modules/tasks/service/tasks");
 vi.mock("@/modules/tasks/service/task-tags");
 
@@ -21,6 +24,9 @@ describe.each([
   ["addTask", actions.addTask, tasks.createTask, { id, listId: "l", title: "A" }, added, "a1"],
   ["addSubtask", actions.addSubtask, tasks.createSubtask, { id, parentId: "p", title: "A" }, added, "a1"],
   ["changeTask", actions.changeTask, tasks.editTask, { id, title: "A", priority: 2 }, { ok: true }, undefined],
+  ["changeTaskDates", actions.changeTaskDates, schedule.setDates, { id, ...NO_DATES, dueDate: "2027-03-05" }, { ok: true }, undefined],
+  ["removeTaskDates", actions.removeTaskDates, schedule.removeDates, { id, changeId: "c" }, { ok: true }, undefined],
+  ["undoTaskDates", actions.undoTaskDates, schedule.undoDates, { id, changeId: "c" }, { ok: true, dates: NO_DATES }, undefined],
   ["markCompleted", actions.markCompleted, tasks.completeTask, { id }, { ok: true }, undefined],
   ["markOpen", actions.markOpen, tasks.reopenTask, { id }, { ok: true }, undefined],
   ["changeTaskPlace", actions.changeTaskPlace, tasks.moveTask, { id, target: { place: "after", id: "n" } }, { ok: true, position: "a2" }, "a2"],
@@ -55,7 +61,7 @@ describe.each([
   });
 });
 
-it("says invalid for an occurrence that is out of date", async () => {
-  vi.mocked(tasks.completeTask).mockResolvedValueOnce({ ok: false, error: "out_of_date" });
-  expect(await actions.markCompleted({ id })).toEqual({ status: "invalid" });
+it("says that an “Undo” is out of date", async () => {
+  vi.mocked(schedule.undoDates).mockResolvedValueOnce({ ok: false, error: "out_of_date" });
+  expect(await actions.undoTaskDates({ id, changeId: "c" })).toEqual({ status: "out_of_date" });
 });
