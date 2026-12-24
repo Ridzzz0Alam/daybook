@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T8 (`feat/004-t8-occurrences`) and the
+- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T9 (`feat/004-t9-change-occurrences`) and the
   parser of 004-T6 (`feat/004-t6-typed-dates`), all Claude Code; 004-T0 part A (Gemini Neon, due before 004-T3).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -34,6 +34,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T8, approved for merge
+- Gemini Neon reviewed `e80790b`: approved, no findings. The human read migration `0006` and the new queries (rule 4) and approved the merge. CI passed
+  on that commit without retries (run `51587500791`), e2e included. T8 ticked.
+- Tests added: none (docs only).
+- Problem noticed: all branches share the `test` database, so `0006` was there before the other branches knew it, and CI of 004-T6 failed on an older
+  test (run `51586473305`). Taking `main` in after this merge fixes that.
+- Next step: apply `0006` to `dev`, check CI on `main` and production, then take `main` into `feat/004-t6-typed-dates` and run its CI again.
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T8, ready for review
 - Done: starting and removing a repeat; completing, completing ahead and skipping an occurrence; undo and reopening; completed copies with their subtasks,
