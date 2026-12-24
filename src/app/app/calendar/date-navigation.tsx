@@ -4,10 +4,16 @@ import type { LocalDate } from "@/lib/dates/local-date";
 import { iconButton } from "../dates/date-field";
 import { ChevronIcon } from "../shell/icons";
 import { Segmented } from "../shell/segmented";
-import { secondaryButton } from "../shell/styles";
+import { focusRing, secondaryButton } from "../shell/styles";
 import { type CalendarViewName, stepFrom } from "./address";
 
-const STEPS: Record<CalendarViewName, string> = { agenda: "period", month: "month", day: "day" };
+const STEPS: Record<CalendarViewName, string> = {
+  agenda: "period",
+  month: "month",
+  week: "week",
+  "three-days": "three days",
+  day: "day",
+};
 
 /** "Previous", "Today" and "Next". `onMove` gets the new date, or `null` for today. */
 export function DateNavigation({
@@ -49,19 +55,38 @@ export function DateNavigation({
 const OPTIONS = [
   ["agenda", "Agenda"],
   ["month", "Month"],
+  ["week", "Week"],
+  ["three-days", "Three days"],
   ["day", "Day"],
 ] as const;
 
-/** In a narrow bar it has a line of its own, which is all buttons. */
+/** Buttons, or a list to choose from where they do not fit. In a narrow bar that has a line of its own. */
 export function ViewSwitcher({ view, onChange }: { view: CalendarViewName; onChange: (view: CalendarViewName) => void }) {
   return (
-    <Segmented
-      label="Calendar view"
-      options={OPTIONS}
-      value={view}
-      onChange={onChange}
-      className="order-last w-full @2xl/bar:order-none @2xl/bar:w-auto"
-      buttonStyle="h-11 flex-1 lg:h-8"
-    />
+    <>
+      <Segmented
+        label="Calendar view"
+        options={OPTIONS}
+        value={view}
+        onChange={onChange}
+        className="max-lg:hidden @max-4xl/bar:hidden"
+        buttonStyle="h-8"
+      />
+      <select
+        aria-label="Calendar view"
+        value={view}
+        onChange={(event) => {
+          const chosen = OPTIONS.find(([option]) => option === event.target.value);
+          if (chosen) onChange(chosen[0]);
+        }}
+        className={`order-last h-11 w-full rounded-lg border border-border-control bg-surface-card px-3 text-sm @xl/bar:order-none @xl/bar:w-auto lg:h-9 lg:@4xl/bar:hidden ${focusRing}`}
+      >
+        {OPTIONS.map(([option, name]) => (
+          <option key={option} value={option}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </>
   );
 }

@@ -13,7 +13,7 @@ const bar = "rounded-lg bg-surface-active";
 
 const pulse = "animate-pulse motion-reduce:animate-none";
 
-export function AgendaSkeleton() {
+function AgendaSkeleton() {
   return (
     <div>
       <p className="sr-only">Loading calendar…</p>
@@ -30,7 +30,7 @@ export function AgendaSkeleton() {
   );
 }
 
-export function MonthSkeleton() {
+function MonthSkeleton() {
   return (
     <div className="lg:h-full">
       <p className="sr-only">Loading calendar…</p>
@@ -43,7 +43,7 @@ export function MonthSkeleton() {
   );
 }
 
-export function DaySkeleton() {
+function DaySkeleton() {
   return (
     <div className="p-4 sm:px-6">
       <p className="sr-only">Loading calendar…</p>
@@ -59,6 +59,32 @@ export function DaySkeleton() {
     </div>
   );
 }
+
+function DaysSkeleton({ count }: { count: number }) {
+  return (
+    <div className="p-4 sm:px-6">
+      <p className="sr-only">Loading calendar…</p>
+      <div aria-hidden="true" className={`flex gap-1 ${pulse}`}>
+        {Array.from({ length: count }, (_, index) => (
+          <div key={index} className="flex-1 space-y-6">
+            <div className={`h-11 ${bar}`} />
+            <div className={`h-15 ${bar}`} />
+            <div className={`h-15 ${bar}`} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** For each view, what is there before its tasks are. */
+export const SKELETONS = {
+  agenda: <AgendaSkeleton />,
+  month: <MonthSkeleton />,
+  week: <DaysSkeleton count={7} />,
+  "three-days": <DaysSkeleton count={3} />,
+  day: <DaySkeleton />,
+};
 
 export const agendaWidth = "mx-auto w-full max-w-3xl px-4 py-4 sm:px-6";
 

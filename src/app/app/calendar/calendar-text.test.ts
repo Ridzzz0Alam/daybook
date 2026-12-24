@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { localToInstant } from "@/lib/dates/zoned";
 import { row } from "../tasks/test-tasks";
+import type { CalendarViewName } from "./address";
 import {
   announcement,
+  continuesText,
   dayHeading,
   dayNumber,
   describeTask,
@@ -32,6 +34,10 @@ describe("a range", () => {
     expect(rangeText({ from, to }, context)).toBe(short);
     expect(fullRangeText({ from, to }, context)).toBe(full);
   });
+
+  it("of one day has its date only once", () => {
+    expect(fullRangeText({ from: "2099-12-31", to: "2099-12-31" }, context)).toBe("31 December 2099");
+  });
 });
 
 describe("the heading of a day", () => {
@@ -55,7 +61,7 @@ describe("the heading of a day", () => {
 const plain = (text: string) => text.replaceAll(/(day|\b\w{3}), (\d)/g, "$1 $2");
 
 describe("the title of a view", () => {
-  const titleOf = (view: "agenda" | "month" | "day", day: string, to = day) => {
+  const titleOf = (view: CalendarViewName, day: string, to = day) => {
     const { text, short, spoken } = rangeTitle(view, day, { from: day, to }, context);
     return [text, short, spoken].map(plain);
   };
@@ -66,10 +72,22 @@ describe("the title of a view", () => {
     expect(titleOf("day", "2027-03-03")).toEqual(["Wednesday 3 Mar 2027", "Wed 3 Mar 2027", "Wednesday 3 March 2027"]);
   });
 
+  it.each(["week", "three-days"] as const)("%s: names both ends, with what they share once", (view) => {
+    expect(titleOf(view, "2027-03-01", "2027-03-07")).toEqual(["1 – 7 Mar 2027", "1 – 7 Mar 2027", "1 March to 7 March 2027"]);
+    expect(titleOf(view, "2027-03-29", "2027-04-04")[0]).toBe("29 Mar – 4 Apr 2027");
+    expect(titleOf(view, "2026-12-28", "2027-01-03")).toEqual([
+      "28 Dec 2026 – 3 Jan 2027",
+      "28 Dec 2026 – 3 Jan 2027",
+      "28 December 2026 to 3 January 2027",
+    ]);
+  });
+
   it("is announced, with the view if that changed", () => {
     const title = rangeTitle("month", "2027-03-31", { from: "2027-03-01", to: "2027-04-04" }, context);
     expect(announcement("month", title, false)).toBe("March 2027.");
     expect(announcement("month", title, true)).toBe("Month view, March 2027.");
+    expect(announcement("week", title, true)).toBe("Week view, March 2027.");
+    expect(announcement("three-days", title, true)).toBe("Three days view, March 2027.");
   });
 });
 
@@ -151,6 +169,15 @@ describe("the time of a task on a day", () => {
     expect(spoken("2027-03-06")).toBe("Continues from Fri 5 Mar, 22:00 to Sun 7 Mar, 10:00");
     expect(spoken("2027-03-07")).toBe("Ends at 10:00, started Fri 5 Mar, 22:00");
   });
+});
+
+it("says to which day a bar goes on, if the time does not say it already", () => {
+  const trip = row("a", { startDate: "2027-03-04", dueDate: "2027-03-06" });
+  expect(continuesText(trip, "2027-03-04", context)?.replace(",", "")).toBe("Continues to Saturday 6 March");
+  expect(continuesText(trip, "2027-03-06", context)).toBeNull();
+  expect(continuesText(row("a", { dueDate: "2027-03-04" }), "2027-03-04", context)).toBeNull();
+  const night = row("a", { startAt: at("2027-03-04 22:00"), dueAt: at("2027-03-07 10:00"), timeZone: BUDAPEST });
+  expect(continuesText(night, "2027-03-05", context)).toBeNull();
 });
 
 it("describes a task with its list, and what else there is to say", () => {
