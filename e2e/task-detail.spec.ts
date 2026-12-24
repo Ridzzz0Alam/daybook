@@ -117,7 +117,7 @@ test("moves a task to another list with its subtasks", async ({ page }) => {
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByRole("textbox", { name: "List name" }).fill("Work");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
   await addTasks(page, "Goes");
   await titleIn(page, "Goes").click();
   await field(page, "Add a subtask").fill("Too");

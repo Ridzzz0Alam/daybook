@@ -19,7 +19,7 @@ test("signed out, /app/settings redirects to /", async ({ page }) => {
 test("signed in, / redirects to /app", async ({ page, signedInUser }) => {
   await page.goto("/");
 
-  await expect(page).toHaveURL("/app", { timeout: 15_000 });
+  await expect(page).toHaveURL("/app", { timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   expect(signedInUser.id).toBeTruthy();

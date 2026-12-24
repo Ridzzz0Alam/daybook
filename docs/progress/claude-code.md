@@ -7,7 +7,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - **Updated:** 2026-12-24 11:03 (UTC)
 - **Task:** 003-T11b, fewer and faster browser tests, from `docs/specs/003-core-tasks/tasks.md`
 - **Branch:** `chore/003-t11b-e2e-trim` (pushed)
-- **Why paused:** the new count stopped at run 1 with another flaky test; the human decides about the time limits
+- **Why paused:** not paused; three clean CI runs are counted again, from the commit "give every browser test more time in CI"
 
 ### Done so far
 - `playwright.config.ts`: CI prints every browser test with its time (`list` reporter).
@@ -42,12 +42,11 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 - `docs/specs/003-core-tasks/plan.md`, Testing, says "at 360px and desktop width": change it with the tests.
 
 ### Next step
-1. Three CI runs in a row without retries. The human approved the longer wait, two workers, and the merge after that (2026-12-24).
+1. Three CI runs in a row without retries. The human approved 90 s for a test and 20 s for a check in CI, two workers, and the merge after that
+   (2026-12-24). They also allowed the sidebar's counts to read the whole table; that goes into the spec with T12.
 2. Handoff in `STATUS.md` with the times, tick T11b, merge into `main`. Then T12 takes `main` in.
 
 ### Open questions / blockers
-- For the human: the same limits (90 s and 20 s) for all browser tests in CI, and two workers? Or one worker?
-- For the human: may the sidebar's counts read the whole table when Postgres prefers it?
 - For the human, when there is time: on production, search "eggs" for a task "milk/eggs", and drag a card on a real phone.
 
 ### Commands to get back to a working state
