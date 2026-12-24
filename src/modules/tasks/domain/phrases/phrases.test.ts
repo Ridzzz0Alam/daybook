@@ -13,8 +13,8 @@ const contexts: fc.Arbitrary<PhraseContext> = fc.record({
 });
 /** Words that phrases are made of, so that random texts have many phrases and near misses. */
 const words = fc.constantFrom(
-  ..."today tomorrow noon next in on at last every week month day days weeks minute minutes friday sun may march feb".split(" "),
-  ..."0 1 2 5 29 31 999 1970 2027 2099 5pm 12am 9:00 24:00 5/3 2027-03-05 2100-01-01 am pm , . call Bob İ 🎂".split(" "),
+  ..."today tomorrow noon next in on at last every week month day days weeks minute minutes friday sun tues thurs sept may march feb".split(" "),
+  ..."0 1 2 5 29 31 999 1970 2027 2099 5pm 5:30pm 12am 12:30 9:00 24:00 5/3 2027-03-05 2100-01-01 am pm , . call Bob İ 🎂".split(" "),
 );
 const spaces = fc.constantFrom(" ", " ", "  ", "\t", "\u00a0", ", ", "");
 const phraseLike = fc
@@ -56,7 +56,7 @@ describeInMachineZones("date phrases", () => {
     );
   });
 
-  it.each(["every friday", "every fri and mon", "every weekday at 8:30", "every 2 weeks 5pm", "every last friday", "every day until 30 june"])(
+  it.each(["every friday", "every fri and mon", "every tues", "every thurs 5pm", "every weekday at 8:30", "every 2 weeks 5pm", "every last friday", "every day until 30 june"])(
     "leaves a repeat alone: %s",
     (repeat) => {
       expect(findPhrase(`Water plants ${repeat}`, WEDNESDAY)).toBeNull();
@@ -64,7 +64,7 @@ describeInMachineZones("date phrases", () => {
     },
   );
 
-  it.each(["at 5", "30 feb", "5:30pm", "5 pm", "in 2 hours", "last friday", "sun 5pm", "friday 5 march", "5pm tomorrow", "tomorrow."])(
+  it.each(["at 5", "30 feb", "in 2 hours", "last friday", "sun 5pm", "friday 5 march", "tues", "5pm tomorrow 6pm", "tomorrow."])(
     "refuses a date field that is not one phrase: %s",
     (text) => {
       expect(readDates(text, WEDNESDAY)).toBeNull();
@@ -74,6 +74,7 @@ describeInMachineZones("date phrases", () => {
   it.each([
     ["words", "tomorrow ".repeat(55)],
     ["impossible dates", "31 april ".repeat(55)],
+    ["times and days", "at 5:30 pm on thurs ".repeat(25)],
     ["numbers", "1".repeat(500)],
     ["punctuation in one word", `${"!".repeat(499)}x`],
     ["spaces", `x${" ".repeat(498)}x`],

@@ -1,5 +1,6 @@
 import { addDays, addMonths, daysBetween, isValidDate, startOfWeek, type LocalDate } from "@/lib/dates/local-date";
 import type { WeekStart } from "@/modules/settings/domain/settings";
+import { isHalf } from "./time-words";
 
 /** How many words belong together, and the day they mean: `null` if they look like a date but do not clearly mean one. */
 export type DayMatch = { length: number; date: LocalDate | null };
@@ -13,9 +14,17 @@ const MONTHS = [
 /** Leap years are at most this far apart in the years that Daybook allows. */
 const LEAP_YEARS_APART = 4;
 
-/** The place of a full name in the list, or of its first three letters. -1 if it is neither. */
+/** Short names that are not the first three letters. */
+const LONGER_SHORT_NAMES = ["sept", "tues", "thurs"];
+
+/** The place in the list of a name, in full or short. -1 if it is not there. */
 const placeOf = (names: string[], word: string | undefined) =>
-  names.findIndex((name) => name === word || name.slice(0, 3) === word);
+  names.findIndex(
+    (name) =>
+      name === word ||
+      name.slice(0, 3) === word ||
+      (word !== undefined && LONGER_SHORT_NAMES.includes(word) && name.startsWith(word)),
+  );
 
 /** Sunday is 0, as in the settings. Short names count too. */
 export const weekdayOf = (word: string | undefined): number => placeOf(WEEKDAYS, word);
@@ -57,8 +66,8 @@ function matchCalendarDate(words: string[], today: LocalDate): DayMatch | null {
   if (isYear(words[2])) return { length: 3, date: dateOf(day, month, words[2], today) };
   // "march 5, 2028": without the year this would be a wrong date.
   if (words[2] === "," && isYear(words[3])) return { length: 4, date: null };
-  // "march 5 april" has two readings.
-  if (monthFirst >= 0 && placeOf(MONTHS, words[2]) >= 0) return { length: 3, date: null };
+  // "march 5 april" and "march 5 pm" have two readings.
+  if (monthFirst >= 0 && (placeOf(MONTHS, words[2]) >= 0 || isHalf(words[2]))) return { length: 3, date: null };
   return { length: 2, date: dateOf(day, month, undefined, today) };
 }
 

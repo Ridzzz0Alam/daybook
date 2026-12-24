@@ -53,19 +53,30 @@ function partAt(tokens: Token[], from: number, today: LocalDate, context: Phrase
   const minutes = words[0] === "in" ? countOf(words[1], words[2], "minute") : null;
   if (minutes !== null) return { from, to: from + 3, dates: datesInMinutes(minutes, context), isTimeOnly: false };
 
-  const day = matchDay(words, today, context.weekStart);
-  if (day === null) {
-    const time = matchTime(words);
-    return time && { from, to: from + time.length, dates: datesOfTime(time.time, today, context), isTimeOnly: true };
+  const timeBefore = matchTime(words);
+  const dayFrom = from + (timeBefore?.length ?? 0);
+  const dayAt = (index: number) => matchDay(wordsFrom(index), today, context.weekStart);
+  const day = dayAt(dayFrom);
+  if (day === null || day.date === null) {
+    if (timeBefore) return { from, to: dayFrom, dates: datesOfTime(timeBefore.time, today, context), isTimeOnly: true };
+    return day && { from, to: from + day.length, dates: null, isTimeOnly: false };
   }
-  const to = from + day.length;
-  if (day.date === null) return { from, to, dates: null, isTimeOnly: false };
 
-  const timeFrom = tokens[to]?.text === "," ? to + 1 : to;
-  const time = matchTime(wordsFrom(timeFrom));
-  if (time === null) return { from, to, dates: allDay(day.date), isTimeOnly: false };
-  const { instant } = localToInstant({ date: day.date, time: time.time }, context.timeZone);
-  return { from, to: timeFrom + time.length, dates: timed(instant, context.timeZone), isTimeOnly: false };
+  const dayTo = dayFrom + day.length;
+  const afterFrom = tokens[dayTo]?.text === "," ? dayTo + 1 : dayTo;
+  const timeAfter = matchTime(wordsFrom(afterFrom));
+  const to = timeAfter ? afterFrom + timeAfter.length : dayTo;
+  if (timeAfter) {
+    // "5pm tomorrow 6pm" has two times for one day, and "friday 5pm tomorrow" two days for one time.
+    const nextDay = dayAt(to);
+    const nextLength = nextDay?.date ? nextDay.length : 0;
+    if (timeBefore || nextLength > 0) return { from, to: to + nextLength, dates: null, isTimeOnly: false };
+  }
+
+  const time = (timeBefore ?? timeAfter)?.time;
+  if (time === undefined) return { from, to, dates: allDay(day.date), isTimeOnly: false };
+  const { instant } = localToInstant({ date: day.date, time }, context.timeZone);
+  return { from, to, dates: timed(instant, context.timeZone), isTimeOnly: false };
 }
 
 /** "every friday", "every 2 weeks" and so on. A date from part of a repeat would be wrong, so such a text is left alone. */
