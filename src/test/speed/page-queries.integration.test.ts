@@ -26,7 +26,7 @@ beforeAll(async () => {
     // What autovacuum does after such a change. New rows wait in a part of the search index that is slow to read, and
     // Postgres would count that against the index.
     await client.query("select gin_clean_pending_list('tasks_search_idx')");
-    await client.query("analyze lists, tags, tasks, task_tags");
+    await client.query("analyze lists, list_columns, tags, tasks, task_tags");
 
     const user = await findSpeedUser(db, emails[0]);
     if (!user) throw new Error("expected a user");

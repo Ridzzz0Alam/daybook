@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LISTS, makeUserRows, WORDS } from "./rows";
+import { COLUMNS, LISTS, makeUserRows, WORDS } from "./rows";
 
 const COUNT = 10_000;
 const rows = makeUserRows("0199b2c0-0000-7000-8000-000000000000", COUNT);
@@ -11,6 +11,14 @@ describe("makeUserRows", () => {
     const big = rows.tasks.filter((task) => task.listId === listId(LISTS.big));
     expect(big).toHaveLength(5_000);
     expect(big.every((task) => !task.parentId && !task.completedAt && !task.deletedAt)).toBe(true);
+  });
+
+  it("spreads the big list evenly over its columns and \"No column\", and no other list", () => {
+    const inColumn = (id: string | undefined) =>
+      rows.tasks.filter((task) => task.listId === listId(LISTS.big) && (task.columnId ?? undefined) === id).length;
+    expect(rows.columns.map(({ name }) => name)).toEqual([...COLUMNS]);
+    expect([undefined, ...rows.columns.map(({ id }) => id)].map(inColumn)).toEqual([1_000, 1_000, 1_000, 1_000, 1_000]);
+    expect(rows.tasks.filter((task) => task.columnId && task.listId !== listId(LISTS.big))).toEqual([]);
   });
 
   it("has completed tasks, subtasks, and tasks deleted alone and with their list", () => {

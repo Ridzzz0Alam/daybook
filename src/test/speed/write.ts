@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { users } from "@/modules/auth/db/schema";
-import { lists } from "@/modules/lists/db/schema";
+import { listColumns, lists } from "@/modules/lists/db/schema";
 import { tags } from "@/modules/tags/db/schema";
 import { tasks, taskTags } from "@/modules/tasks/db/schema";
 import { LISTS, makeUserRows, TAGS } from "./rows";
@@ -20,6 +20,7 @@ export async function writeUsers(tx: Db, emails: readonly string[], count: numbe
   await tx.insert(users).values(saved);
   const all = saved.map(({ id }) => makeUserRows(id, count));
   await tx.insert(lists).values(all.flatMap((rows) => rows.lists));
+  await tx.insert(listColumns).values(all.flatMap((rows) => rows.columns));
   await tx.insert(tags).values(all.flatMap((rows) => rows.tags));
   // In turns, so that the rows of the users are mixed in the table, as in real use.
   for (let from = 0; from < count; from += BATCH) {

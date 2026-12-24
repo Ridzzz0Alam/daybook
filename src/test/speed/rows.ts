@@ -1,11 +1,13 @@
 import { generateNKeysBetween } from "fractional-indexing";
 import { createUuidV7Generator } from "@/lib/ids/uuidv7";
-import type { lists } from "@/modules/lists/db/schema";
+import type { listColumns, lists } from "@/modules/lists/db/schema";
 import type { tags } from "@/modules/tags/db/schema";
 import type { tasks, taskTags } from "@/modules/tasks/db/schema";
 
 export const LISTS = { inbox: "Inbox", big: "Everything", done: "Finished", home: "Home", old: "Old project" } as const;
 export const TAGS = { big: "often", small: "seldom" } as const;
+/** The board columns of the list `big`. One task in five is in none, and as many in each of these. */
+export const COLUMNS = ["Next", "Doing", "Waiting", "Review"] as const;
 /** Words to search for. `most` is in every title; `some` finds 4 in 100 tasks, and `few` 1 in 200. */
 export const WORDS = { most: "task", some: "invoice", few: "passport" } as const;
 
@@ -56,6 +58,7 @@ function stateOf(state: State, n: number, id: string, listId: string) {
 
 export type UserRows = {
   lists: (typeof lists.$inferInsert)[];
+  columns: (typeof listColumns.$inferInsert)[];
   tags: (typeof tags.$inferInsert)[];
   /** Subtasks come last, so that their tasks are there before them. */
   tasks: (typeof tasks.$inferInsert)[];
@@ -80,6 +83,15 @@ export function makeUserRows(userId: string, count: number): UserRows {
     ...(key === "old" && { deletedAt: LIST_DELETED, deletionId: listIds.old }),
   }));
 
+  const columnPositions = generateNKeysBetween(null, null, COLUMNS.length);
+  const columnRows = COLUMNS.map((name, index) => ({
+    id: nextId(),
+    userId,
+    listId: listIds.big,
+    name,
+    position: columnPositions[index],
+  }));
+
   // One run of keys for all lists: within each list they are in order, and no two are the same.
   const positions = generateNKeysBetween(null, null, count);
   const places = PARTS.flatMap((part) => Array.from({ length: Math.round(count * part.share) }, () => part));
@@ -88,7 +100,8 @@ export function makeUserRows(userId: string, count: number): UserRows {
     const { list, state } = places[place];
     const id = nextId();
     const listId = listIds[list];
-    const row = { id, userId, listId, position: positions[place], priority: priorityOf(n), ...textOf(n) };
+    const columnId = list === "big" ? columnRows[n % (COLUMNS.length + 1)]?.id : undefined;
+    const row = { id, userId, listId, columnId, position: positions[place], priority: priorityOf(n), ...textOf(n) };
     return { list, state, row: { ...row, ...stateOf(state, n, id, listId) } };
   });
   const parents = made.filter(({ list, state }) => list === "home" && state === "open").map(({ row }) => row);
@@ -116,7 +129,7 @@ export function makeUserRows(userId: string, count: number): UserRows {
     return own.flatMap((tag) => (tag ? [{ userId, tagId: tag.id, taskId }] : []));
   });
 
-  return { lists: listRows, tags: tagRows, tasks: taskRows, taskTags: tagged };
+  return { lists: listRows, columns: columnRows, tags: tagRows, tasks: taskRows, taskTags: tagged };
 }
 
 const priorityOf = (n: number) => (n % 4) as 0 | 1 | 2 | 3;
