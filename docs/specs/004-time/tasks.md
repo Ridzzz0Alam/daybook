@@ -38,7 +38,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests for each rule and constraint, trash and restore with dates, `explain` for a range.
   - Depends on: T1.
 
-- [ ] **T3: Dates on screen**
+- [x] **T3: Dates on screen**
   - Do: the date picker and time field in the detail, "Change date" in the task menu, date text on rows, cards and results, overdue, and "Today" that
     changes at midnight.
   - Acceptance: spec "Dates on a task".
