@@ -1,3 +1,5 @@
+import { type CalendarTasks, type DayRange, isOnDays, isOverdue } from "@/modules/tasks/domain/calendar";
+import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import type { ListedTask, Task, TaskDetail } from "@/modules/tasks/domain/tasks";
 import type { ColumnStart } from "@/modules/tasks/service/board";
 import type { CompletedCursor, OpenCursor, TaggedCursor, TaskPage } from "@/modules/tasks/service/task-pages";
@@ -232,6 +234,26 @@ export function receiveTasks(state: TaskState, found: StoredTask[]): TaskState {
   const tasks = new Map(state.tasks);
   for (const task of found) tasks.set(task.id, { ...tasks.get(task.id), ...task });
   return { ...state, tasks };
+}
+
+/** What the calendar read. `overdue`, with the moment that it asked about, is `null` if it did not ask for that. */
+export type CalendarAnswer = {
+  range: DayRange;
+  inRange: CalendarTasks;
+  overdue: (CalendarTasks & { now: Date }) | null;
+};
+
+/**
+ * Both answers are complete. So a task that the browser has on those days, or as overdue, and that neither of them has, was
+ * changed elsewhere. It may well be in its list still, so it only loses its dates. The zone and "now" are those of
+ * the answers: a task right at an edge must not lose its dates because the settings or the time went on meanwhile.
+ */
+export function receiveCalendar(state: TaskState, { range, inRange, overdue }: CalendarAnswer): TaskState {
+  const wasExpected = (task: StoredTask) =>
+    isOnDays(task, range, inRange.timeZone) || (overdue !== null && isOverdue(task, overdue));
+  const found = [...inRange.tasks, ...(overdue?.tasks ?? [])];
+  const withoutDates = (task: StoredTask) => ({ ...task, ...NO_DATES });
+  return { ...state, tasks: mergePage(state, found, wasExpected, NOTHING_NEWER, withoutDates) };
 }
 
 export function receiveDetail(state: TaskState, task: TaskDetail, subtasks: Task[]): TaskState {

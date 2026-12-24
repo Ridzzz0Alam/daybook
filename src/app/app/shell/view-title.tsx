@@ -8,6 +8,7 @@ import type { Tag } from "@/modules/tags/domain/tags";
 export function ViewTitle({ lists, tags }: { lists: List[]; tags: Tag[] }) {
   const pathname = usePathname();
   if (pathname === "/app") return "Inbox";
+  if (pathname === "/app/calendar") return "Calendar";
   if (pathname === "/app/search") return "Search";
   if (pathname === "/app/settings") return "Settings";
   if (pathname === "/app/trash") return "Trash";

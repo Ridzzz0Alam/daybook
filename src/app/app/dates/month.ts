@@ -2,8 +2,8 @@ import { addDays, addMonths, type LocalDate, startOfWeek } from "@/lib/dates/loc
 import type { WeekStart } from "@/modules/settings/domain/settings";
 
 /** The first and the last day that a task can have. */
-const FIRST_DAY = "1970-01-01";
-const LAST_DAY = "2099-12-31";
+export const FIRST_DAY = "1970-01-01";
+export const LAST_DAY = "2099-12-31";
 
 const within = (date: LocalDate): LocalDate => (date < FIRST_DAY ? FIRST_DAY : date > LAST_DAY ? LAST_DAY : date);
 

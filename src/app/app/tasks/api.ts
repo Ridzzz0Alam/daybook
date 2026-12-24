@@ -1,3 +1,4 @@
+import type { CalendarTasks, DayRange } from "@/modules/tasks/domain/calendar";
 import type { SearchCursor, SearchPage } from "@/modules/tasks/domain/search";
 import type { Task, TaskDetail } from "@/modules/tasks/domain/tasks";
 import type { CompletedCursor, OpenCursor, TaggedCursor, TaskPage } from "@/modules/tasks/service/task-pages";
@@ -48,6 +49,12 @@ export const fetchTask = (id: string, signal: AbortSignal) =>
 
 export const fetchSearch = (query: string, after: SearchCursor | null, signal: AbortSignal) =>
   get<SearchPage>(`/api/web/search?${new URLSearchParams({ q: query, ...after })}`, signal);
+
+export const fetchCalendar = (range: DayRange, signal: AbortSignal) =>
+  get<CalendarTasks>(`/api/web/calendar?${new URLSearchParams(range)}`, signal);
+
+export const fetchOverdue = (now: Date, signal: AbortSignal) =>
+  get<CalendarTasks>(`/api/web/calendar?${new URLSearchParams({ state: "overdue", now: now.toISOString() })}`, signal);
 
 export const fetchTrash = (after: TrashPage["next"]) =>
   get<TrashPage>(

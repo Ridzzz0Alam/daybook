@@ -19,9 +19,21 @@ export function preferredLocale(acceptLanguage: string | null): string {
   }
 }
 
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+/** Making one takes far longer than using it, and a calendar needs the same few for hundreds of tasks. */
+function formatIn(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = JSON.stringify([locale, options]);
+  const known = formats.get(key);
+  if (known) return known;
+  const format = new Intl.DateTimeFormat(locale, options);
+  formats.set(key, format);
+  return format;
+}
+
 /** A calendar date has no zone. As noon in UTC, shown in UTC, it cannot become another day. */
 export const formatDate = (date: LocalDate, locale: string, options: Intl.DateTimeFormatOptions): string =>
-  new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+  formatIn(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
 /** Nothing for a day that has no name of its own. */
 export function dayName(date: LocalDate, today: LocalDate): "Today" | "Tomorrow" | "Yesterday" | null {
@@ -39,7 +51,7 @@ function dayText(date: LocalDate, today: LocalDate, locale: string): string {
 }
 
 export const timeText = (at: Date, { timeZone, locale }: DateContext): string =>
-  new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(at);
+  formatIn(locale, { timeStyle: "short", timeZone }).format(at);
 
 type Point = { date: LocalDate; text: string };
 
