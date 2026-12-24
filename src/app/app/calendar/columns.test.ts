@@ -153,6 +153,18 @@ describe("where the hours open", () => {
   });
 });
 
+it("the hours open at 08:00 of the side where the clocks change", () => {
+  const now = at("2027-01-01 12:00");
+  for (const from of ["2027-03-22", "2027-10-25"]) {
+    const { hours } = week(from);
+    const sunday = (time: string) => hours.map((_, column) => (column === 6 ? [timed("a", at(`${addDays(from, 6)} ${time}`))] : []));
+    expect(firstMinuteOf(hours, [], now)).toBe(8 * 60);
+    expect(firstMinuteOf(hours, sunday("09:30"), now)).toBe(8 * 60);
+  }
+  const early = week("2027-03-22").hours.map((_, column) => (column === 6 ? [timed("a", at("2027-03-28 06:00"))] : []));
+  expect(firstMinuteOf(week("2027-03-22").hours, early, now)).toBe(5 * 60);
+});
+
 describe("the keys in the hours", () => {
   const { hours } = week("2027-10-25");
   const spring = week("2027-03-22").hours;

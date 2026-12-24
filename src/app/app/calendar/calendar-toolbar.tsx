@@ -37,7 +37,7 @@ export function CalendarToolbar({
         id={titleId}
         tabIndex={-1}
         suppressHydrationWarning
-        className="line-clamp-2 min-w-0 flex-[1_1_0] text-base leading-tight font-semibold tracking-tight outline-none sm:text-xl"
+        className="line-clamp-2 min-w-0 flex-[1_1_0] text-base leading-tight font-semibold tracking-tight outline-none sm:text-xl @max-md/bar:text-base"
       >
         {/* The server may know other short names of months than the browser. Then the server's stay. */}
         {title.short === title.text ? (
@@ -58,9 +58,9 @@ export function CalendarToolbar({
       </p>
       <DateNavigation view={view} day={day} onMove={onMove} />
       <ViewSwitcher view={view} onChange={onView} />
-      <button type="button" onClick={onAdd} className={`${primaryButton} shrink-0 gap-1.5 max-sm:w-11 max-sm:px-0`}>
+      <button type="button" onClick={onAdd} className={`${primaryButton} shrink-0 gap-1.5 max-sm:w-11 max-sm:px-0 @max-md/bar:w-11 @max-md/bar:px-0`}>
         <PlusIcon />
-        <span className="max-sm:sr-only">Add task</span>
+        <span className="max-sm:sr-only @max-md/bar:sr-only">Add task</span>
       </button>
     </CalendarHeader>
   );

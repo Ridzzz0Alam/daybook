@@ -21,13 +21,14 @@ export function sizesOf(bars: Bar[], hidden: number[], isWide: boolean): Sizes {
   return { head: isWide ? 32 : 48, row, allDay: rows * row + 4 };
 }
 
-/** One of several days: its head and its all-day tasks, which stay in place, and below them its hours, the `children`. */
+/** One of several days: its head and its all-day tasks, and below them its hours, the `children`. */
 export function DaySection({
   day,
   count,
   bars,
   hiddenCount,
   sizes,
+  stays,
   layer,
   onAdd,
   onList,
@@ -42,6 +43,8 @@ export function DaySection({
   bars: Bar[];
   hiddenCount: number;
   sizes: Sizes;
+  /** Whether the head and the all-day tasks stay in place while the hours scroll. */
+  stays: boolean;
   layer: number;
   onAdd: () => void;
   onList: () => void;
@@ -56,9 +59,9 @@ export function DaySection({
     <section aria-labelledby={id} className="min-w-0 flex-1">
       <div
         style={{ zIndex: layer }}
-        className="group/day relative border-b border-l border-border-hairline bg-surface-card [@media(min-height:30rem)]:sticky [@media(min-height:30rem)]:top-0"
+        className={`group/day border-b border-l border-border-hairline bg-surface-card ${stays ? "sticky top-0" : "relative"}`}
       >
-        <div style={{ height: sizes.head }} className="flex items-center">
+        <div style={{ height: sizes.head }} className="relative flex items-center">
           <h2 id={id} className="min-w-0 flex-1 self-stretch text-xs font-medium">
             <button
               type="button"
@@ -68,16 +71,16 @@ export function DaySection({
               className={`flex h-full w-full items-center rounded-lg px-0.5 hover:bg-surface-hover ${insetFocusRing}`}
             >
               <span
-                className={`flex min-w-0 gap-x-1 rounded-md px-1 py-0.5 tabular-nums max-lg:flex-col max-lg:items-center ${isToday ? "font-semibold ring-1 ring-date-today-ink ring-inset" : ""}`}
+                className={`flex gap-x-1 rounded-md px-1 py-0.5 tabular-nums max-lg:flex-col max-lg:items-center lg:flex-wrap lg:leading-3.5 ${isToday ? "font-semibold ring-1 ring-date-today-ink ring-inset" : ""}`}
               >
-                <span className="truncate">{formatDate(day, context.locale, { weekday: "short" })}</span>
+                <span>{formatDate(day, context.locale, { weekday: "short" })}</span>
                 <span>{dayNumber(day, false, context)}</span>
               </span>
             </button>
           </h2>
           <AddButton
             label={`Add task on ${date}`}
-            className="size-11 group-hover/day:opacity-100 focus-visible:opacity-100 lg:size-6 lg:pointer-fine:opacity-0"
+            className="size-11 bg-surface-card group-hover/day:opacity-100 focus-visible:opacity-100 lg:absolute lg:right-0.5 lg:size-6 lg:pointer-fine:opacity-0"
             onClick={onAdd}
           />
         </div>
@@ -112,7 +115,7 @@ export function DaySection({
               aria-label={`Show ${hiddenCount} more ${hiddenCount === 1 ? "task" : "tasks"} on ${date}`}
               onClick={onList}
               style={{ top: (ROWS - 1) * sizes.row + 1 }}
-              className={`absolute left-0.5 z-10 h-11 rounded px-1.5 text-xs text-ink-secondary hover:bg-surface-active hover:text-ink-primary lg:h-6 ${insetFocusRing}`}
+              className={`absolute left-0.5 z-10 h-11 rounded px-1.5 text-xs whitespace-nowrap text-ink-secondary hover:bg-surface-active hover:text-ink-primary lg:h-6 ${insetFocusRing}`}
             >
               +{hiddenCount} more
             </button>

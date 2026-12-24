@@ -20,8 +20,8 @@ export function useSlotFocus(days: DayHours[]) {
   const { now } = useDates();
   const root = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<HourPlace | null>(null);
-  // Tab starts where the hours open, not at midnight.
-  const active = chosen ?? openingHour(days, now);
+  // Tab starts where the hours open, not at midnight. In another zone, a chosen hour may be gone.
+  const active = chosen && days[chosen.column]?.hours[chosen.index] ? chosen : openingHour(days, now);
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;

@@ -41,6 +41,8 @@ export function DayColumns({
 }: DaysActions & { range: DayRange; onOpenDay: (day: LocalDate) => void }) {
   const { now, timeZone } = useDates();
   const isWide = useMedia(WIDE, true);
+  // In a very low window, what stays would leave no room for the hours. Then it scrolls away with them.
+  const isTall = useMedia("(min-height: 30rem)", true);
   const scroller = useRef<HTMLDivElement>(null);
   const days = useMemo(
     () => daysIn({ from, to }).map((day) => ({ day, hours: hoursOf(day, timeZone) })),
@@ -53,11 +55,13 @@ export function DayColumns({
   const allHours = days.map(({ hours }) => hours);
   const side = sideHours(allHours);
   const { root, focusOf } = useSlotFocus(allHours);
-  useOpeningHour(scroller, firstMinuteOf(allHours, columns.map(({ timed }) => timed), now), `${from} ${scrolls}`);
 
   const allDay = new Map(columns.map((column) => [column.day, column.allDay]));
   const { bars, hidden } = weekSlots([...allDay.keys()], (day) => allDay.get(day) ?? [], timeZone);
   const sizes = sizesOf(bars, hidden, isWide);
+  const top = sizes.head + sizes.allDay;
+  const first = firstMinuteOf(allHours, columns.map(({ timed }) => timed), now);
+  useOpeningHour(scroller, isTall ? first : first + top, `${from} ${scrolls}`);
 
   return (
     <>
@@ -69,14 +73,14 @@ export function DayColumns({
       <div
         ref={scroller}
         // What gets the focus must not be behind the part that stays.
-        style={{ scrollPaddingTop: sizes.head + sizes.allDay }}
+        style={{ scrollPaddingTop: isTall ? top : 0 }}
         className="isolate min-h-0 flex-1 overflow-y-auto px-2 sm:px-6"
       >
         <div ref={root} className="flex pb-2">
           <div aria-hidden="true" className={gutter}>
             <div
               style={{ paddingTop: sizes.head }}
-              className="relative z-50 border-b border-border-hairline bg-surface-card [@media(min-height:30rem)]:sticky [@media(min-height:30rem)]:top-0"
+              className={`z-50 border-b border-border-hairline bg-surface-card ${isTall ? "sticky top-0" : "relative"}`}
             >
               <div style={{ height: sizes.allDay }}>
                 <p style={{ height: sizes.row }} className="flex items-center justify-end pr-2">
@@ -97,6 +101,7 @@ export function DayColumns({
               bars={bars.filter((bar) => bar.column === column)}
               hiddenCount={hidden[column] ?? 0}
               sizes={sizes}
+              stays={isTall}
               // A bar over several days is above the days that it goes on to.
               layer={40 - column}
               onAdd={() => onAdd({ ...NO_DATES, dueDate: day })}

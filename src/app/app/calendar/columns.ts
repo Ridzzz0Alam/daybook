@@ -17,8 +17,10 @@ export function dayWhileLoading(day: LocalDate, asked: DayRange, shown: DayRange
 const isOrdinary = ({ hours }: DayHours): boolean =>
   hours.length === 24 && hours.every(({ time }, index) => time === `${String(index).padStart(2, "0")}:00`);
 
-/** The hours at the side, for all days: those of a day on which the clocks do not change. */
-export const sideHours = (days: DayHours[]): Hour[] => (days.find(isOrdinary) ?? days[0])?.hours ?? [];
+/** The day whose hours are at the side, for all days: one on which the clocks do not change. */
+const sideDay = (days: DayHours[]): DayHours | undefined => days.find(isOrdinary) ?? days[0];
+
+export const sideHours = (days: DayHours[]): Hour[] => sideDay(days)?.hours ?? [];
 
 /** Whether a day needs its own hours in its column, because those at the side are not right for all of it. */
 export const hasOwnHours = ({ hours }: DayHours, side: Hour[]): boolean =>
@@ -26,9 +28,15 @@ export const hasOwnHours = ({ hours }: DayHours, side: Hour[]): boolean =>
 
 /** The minute at the top when the hours open. `timed` has the tasks in the hours of each day. */
 export function firstMinuteOf(days: DayHours[], timed: StoredTask[][], now: Date): number {
-  const minutes = days.map((day, column) => firstMinute(day, now, timed[column] ?? []));
-  const today = days.findIndex((day) => isIn(day, now));
-  return minutes[today] ?? Math.min(...minutes);
+  const day = days.find((day) => isIn(day, now)) ?? sideDay(days);
+  if (!day) return 0;
+  const opening = firstMinute(day, now, []);
+  if (isIn(day, now)) return opening;
+  // 08:00 has another place on a day on which the clocks change, so only days with an earlier task count.
+  const earlier = days
+    .map((other, column) => ({ first: firstMinute(other, now, timed[column] ?? []), morning: firstMinute(other, now, []) }))
+    .filter(({ first, morning }) => first < morning);
+  return Math.min(opening, ...earlier.map(({ first }) => first));
 }
 
 /** An hour in one of the days, by their numbers. */

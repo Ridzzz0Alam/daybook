@@ -61,7 +61,7 @@ export function DayColumn({
                   type="button"
                   aria-label={`Show ${box.hiddenCount} more overlapping ${box.hiddenCount === 1 ? "task" : "tasks"} at ${timeText(box.at, context)}`}
                   onClick={() => onList(box.tasks)}
-                  className={`h-full w-full rounded-lg border border-border-control bg-surface-card px-1 text-xs font-medium hover:bg-surface-hover ${insetFocusRing}`}
+                  className={`h-full w-full overflow-hidden rounded-lg border border-border-control bg-surface-card px-1 text-xs font-medium hover:bg-surface-hover ${insetFocusRing}`}
                 >
                   +{box.hiddenCount} more
                 </button>
