@@ -14,7 +14,10 @@
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "speed:seed": "node --import ./scripts/resolve-src.mts scripts/seed-tasks.mts seed",
+    "speed:clean": "node --import ./scripts/resolve-src.mts scripts/seed-tasks.mts clean",
+    "speed:explain": "node --import ./scripts/resolve-src.mts scripts/explain-tasks.mts"
   },
   "dependencies": {
     "@hello-pangea/dnd": "18.0.1",

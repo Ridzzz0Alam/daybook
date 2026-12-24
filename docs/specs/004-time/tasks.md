@@ -11,7 +11,7 @@ Unless a task says otherwise: **Owner** is Claude Code, **Reviewers** are Claude
 Every new service function gets a case in `describeIsolation` and a test that another user's id gives `not_found`.
 
 - [ ] **T0: UI design**
-  - Owner: Gemini Neon (`ui.md` only, no code)
+  - Owner: Gemini Neon (`ui.md` only, no code); part C by Claude Code, decided by the human on 2026-12-24 to save Gemini Neon's limit
   - Reviewers: Claude Code, then the human approves the design
   - Do: write `ui.md` in four parts, with 360px and desktop, light and dark, keyboard, screen reader text, empty, loading and error states.
     A: dates on rows, cards and the detail, the date picker, typed dates in "Add a task". B: calendar frame, agenda, month, day.
@@ -47,7 +47,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 ### Calendar, first part
 
-- [ ] **T4: Calendar data and agenda**
+- [x] **T4: Calendar data and agenda**
   - Reviewers: also the human reads the new `userId`-scoped queries (rule 4)
   - Do: `service/calendar.ts`, the route, the calendar frame with view and date in the address, and the agenda.
   - Acceptance: spec "Calendar views" for the agenda; a range over 366 days is refused.

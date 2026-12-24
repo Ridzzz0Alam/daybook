@@ -1,13 +1,13 @@
 # 004: Time — UI design
 
-- **Status:** Part A reviewed by Claude Code and approved by human, 2026-12-24; Part B reviewed by Claude Code and approved by human, 2026-12-24; Parts C and D to follow
+- **Status:** Part A reviewed by Claude Code and approved by human, 2026-12-24; Part B reviewed by Claude Code and approved by human, 2026-12-24; Part C written by Claude Code and approved by human, 2026-12-24; Part D to follow
 - **Spec:** [spec.md](./spec.md)
 - **Plan:** [plan.md](./plan.md)
-- **Author:** Gemini Neon
+- **Author:** Gemini Neon (Parts A and B), Claude Code (Part C, decided by the human on 2026-12-24)
 - **Structure:**
   - **Part A** (sections 1–5, needed before T3): routes & rollout, tokens, date formatting & midnight clock, dates on rows/cards/search/detail, the date picker, and typed dates in "Add a task" (T3, T6).
   - **Part B** (sections B1–B11, needed before T4): calendar frame, agenda, month, day (T4, T5).
-  - **Part C** *(to be added before T10)*: repeat picker, skip, "Only this one" / "This and all later ones", delete choices, undo (T10, T11).
+  - **Part C** (sections C1–C13, needed before T10): repeat picker, skip, "Only this one" / "This and all later ones", delete choices, undo (T10, T11).
   - **Part D** *(to be added before T12)*: week, three days, calendar dragging, timeline (T12–T14).
 
 ---
@@ -704,3 +704,265 @@ Single timed column with hours at both `360px` and `1280px`.
 9. **Repeated-hour labels on 25-hour fall-back days:** Append the short UTC offset (e.g. `02:00 GMT+2`, `02:00 GMT+1`) only on the two rows of the repeated hour in Day view so the user can tell them apart.
 10. **No date in the address means today:** the calendar then follows midnight by itself. With a date it stays on that date. `"Today"` takes the date out of the address.
 11. **Adding from the calendar comes with T5,** as `tasks.md` says. In T4 the agenda shows, opens, completes and changes tasks.
+
+---
+
+# Part C — Repeating tasks (T10, T11)
+
+Examples assume Wednesday 3 March 2027 in Budapest, a week that starts on Monday, and the task "Water plants", due Thu 4 Mar.
+The services behind every action exist (T8, T9). Words as in the spec: an **occurrence** is one date of a repeating task, and the **current** one is the
+one that lists show.
+
+## C1. Where it is, and what comes when
+
+No new page. In `/app/calendar`, `on=<original date>` beside `task=<id>` says which later occurrence is open (section C6).
+
+| Task | What the user gets |
+|---|---|
+| **T10** | "Repeat" in the task detail and the task menu, the Repeat dialog, the repeat icon, completing, "Skip this one", "Undo", later occurrences in the calendar |
+| **T11** | "Change date…" on repeating tasks with its question, "Delete…" with its choices, "every …" in typed dates |
+
+In T10, a repeating task has no "Change date…" yet: the due date in the detail is plain text with its "×", and the menu leaves the action out. "Delete"
+moves the whole task to the Trash, as it does today. No control is shown that does not work yet.
+
+**Menu of a repeating task:** `Change date…` (T11), `Repeat…`, `Skip this one`, then the actions for column and list, and `Delete…` (T11; `Delete` in T10).
+Other open tasks with a due date get `Repeat…` after `Change date…`. Tasks without a due date, completed tasks and subtasks do not.
+
+## C2. How a repeating task looks
+
+No new colours. Text pairs are those of sections 2 and B2, all at least 4.5:1.
+
+- **Rows, cards, search:** the repeat icon (two arrows in a circle, `14×14`, `--ink-secondary`, `aria-hidden`) directly after the due date, with `sr-only`
+  "Repeating". It keeps its place at 360px: the date is cut off before the icon is.
+- **Calendar:** as in B4 to B6. Only open occurrences have the icon. A completed one is a task of its own that does not repeat.
+- **Task detail:** a line "Repeat" below "Due":
+
+```
+┌ Task details ─────────────────────── [×] ┐
+│ [ ] Water plants                         │
+│                                          │
+│ Due      [ Tomorrow                ] [×] │
+│ Repeat   [ ⟳ Every week on Thursday    ] │
+│          Next: Thu 11 Mar, Thu 18 Mar    │
+│          [ Skip this one ]               │
+└──────────────────────────────────────────┘
+```
+
+  - The button has the look of the "Due" button, `aria-haspopup="dialog"` and the name `Repeat, every week on Thursday`. Long rules wrap to a second line.
+  - A task with a due date that does not repeat says `Does not repeat` in `--ink-secondary`. Without a due date the line is not there.
+  - "Next" shows the two occurrences after this one, or `This is the last one.`
+
+## C3. The Repeat dialog
+
+Uses `Modal`, `w-[min(calc(100vw-2rem),22rem)]`, like the date picker. It scrolls on low screens, and a click beside it does nothing. The focus starts on
+the first field.
+
+```
+┌──────────────────────────────────────┐
+│ Repeat                           [×] │
+│ Repeats   [ Custom                ▾] │
+│ Every     [ 2 ]  [ weeks          ▾] │
+│ On        [Mo][Tu][We][TH][Fr][Sa][Su]│
+│ Ends      [ On a date             ▾] │
+│           [ 2027-06-30             ] │
+│ ──────────────────────────────────── │
+│ Every 2 weeks on Thursday,           │
+│ until 30 June 2027                   │
+│ Next dates: Thu 4 Mar, Thu 18 Mar,   │
+│ Thu 1 Apr                            │
+│ ──────────────────────────────────── │
+│ [Stop repeating]    [Cancel] [Save]  │
+└──────────────────────────────────────┘
+```
+
+1. **Repeats** (`<select>`). The choices come from the due date, so most repeats need one choice and "Save":
+   `Every day`, `Monday to Friday`, `Every week on Thursday` (chosen at first), `Every month on the 4th`, `Every year on 4 March`, `Custom`.
+   A stored rule that is none of these opens as `Custom`. One that the fields below cannot show (it can only come from another app) is a first choice of its own, in words.
+2. **Every** (only with `Custom`): a number from 1 to 999 (`inputMode="numeric"`) and a `<select>` with days, weeks, months, years.
+   - **Weeks:** seven toggle buttons, `40×40px`, in the order of the user's week, `aria-pressed`, with the full name of the day, in a group named "On". The last
+     one that is pressed cannot be released (`aria-disabled`).
+   - **Months:** a radio group "On": `Day [4] of the month`, `The [first ▾] [Thursday ▾]` (first to fourth, last), `The last day`, `The last working day`
+     with the line "Monday to Friday. Public holidays are not known." For day 29, 30 or 31: "Shorter months use their last day."
+   - **Years:** the date of the task. For 29 February: "Other years use 28 February."
+3. **Ends** (`<select>`): `Never`, `On a date` (one `DateField`, that day included), `After a number of times` (1 to 999, "The first date counts").
+4. **Preview,** always there: the rule in words (`describeRule`) and the next three dates, with the time if the task has one, or fewer with "Then it ends."
+   - **The date does not fit the rule:** "The due date moves from Thu 4 Mar to Mon 8 Mar, the first date that fits." It is ordinary text above the dates.
+   - A screen reader hears rule and dates once, 400 ms after the last change (`role="status"`).
+5. **Errors,** at their field with `role="alert"`; the focus goes to the first one on "Save":
+   "Enter a number from 1 to 999." / "Enter a day from 1 to 31." / "Enter a valid date between 1970 and 2099." / "The end must be on or after the first date."
+6. **Save** stays in the dialog until it is saved, as in the date picker, then says "“Water plants” repeats every week on Thursday." The focus goes back to what
+   opened it. Failure: "Could not save the repeat. Please try again."
+
+**Changing a rule** opens the same dialog with the rule filled in. It counts from the occurrence that is open, and a line says so: "Changes this one and all
+later ones." An end after a number of times shows the times that are left. "Next dates" starts with this occurrence.
+
+**Stop repeating** (left, danger text, only for a task that repeats) asks first, because it has no "Undo": title "Stop repeating?", text "“Water plants”
+stays, due Thu 4 Mar. Its later dates go away. Completed ones stay.", buttons "Cancel" and "Stop repeating".
+
+## C4. Completing, undoing, reopening
+
+- **Completing the current one** by its checkbox, in every view. The box is checked for 600 ms and ignores further presses. Then the row shows the next
+  date, with an open box, in the same place. So a double click cannot complete two of them. The focus stays on the box.
+- The message with "Undo" (8 s) says what happened, because the row looks open again:
+  - "Completed “Water plants”. Next: Thu 11 Mar."
+  - Missed dates are passed over: "Next: Today."
+  - The last one: "Completed “Water plants”. It was the last one." The task then goes to "Completed", like any task.
+- **"Undo"** puts back the date, the ticked subtasks and the row: "“Water plants” is due Thu 4 Mar again." If something changed since: "Could not undo: the task
+  changed since."
+- **The completed one** is in the "Completed" section with its date. Reopening it makes a task of its own, just above the repeating one: "Reopened
+  “Water plants” as a task that does not repeat."
+- **Subtasks** are open again for the next date. Ticking all of them does not complete the task.
+- **Failure:** the row goes back, with "Could not complete “Water plants”. Please try again."
+
+## C5. Skipping
+
+`Skip this one`, in the menu and in the detail, without a question, because it can be undone.
+
+- "Skipped Thu 4 Mar. Next: Thu 11 Mar." with "Undo". After "Undo": "“Water plants” is due Thu 4 Mar again."
+- The last one completes the task: "Skipped Thu 4 Mar. It was the last one, so “Water plants” is completed."
+- The focus stays on the button that was pressed. If the row is gone, it goes to the next row.
+
+## C6. Later occurrences in the calendar
+
+From today on, every view shows them like other tasks, with the icon. The checkbox completes only that date: "Completed “Water plants” for Thu 18 Mar." with
+"Undo". The ones before it stay open.
+
+Opening one shows the same task detail, with that date and this box on top (`--priority-low-bg`, `--priority-low-ink`):
+
+```
+│ ┌────────────────────────────────────┐ │
+│ │ A later date of a repeating task.  │ │
+│ │ The current one is due Thu 4 Mar.  │ │
+│ │ [ Open the current one ]           │ │
+│ └────────────────────────────────────┘ │
+```
+
+- Title, notes, priority, tags and list belong to the whole task. Below the title: "Changes here count for every open date."
+- Subtasks are listed without checkboxes, with "Subtasks can be ticked on the current date."
+- "Due" has no "×" here, and the date picker no "Remove": both would remove the date of the whole task.
+- If the date is over or gone, because of another tab for example: "This date is no longer there." and "Open the current one". Nothing else is shown.
+- Closing takes `task` and `on` out of the address and gives the focus back to the row that was opened.
+
+## C7. Changing a date (T11)
+
+"Change date…" opens the date picker as for any task. "Save" with a changed date or time does not save yet. The same dialog then asks, with "Back" to
+what was typed:
+
+```
+┌──────────────────────────────────────┐
+│ Which dates should change?       [×] │
+│ Water plants                         │
+│ Thu 4 Mar → Fri 5 Mar                │
+│                                      │
+│ [ Only this one                    ] │
+│   The others stay as they are.       │
+│ [ This and all later ones          ] │
+│   2 dates that you moved one by one  │
+│   go back to the rule.               │
+│                                      │
+│ [Back]                      [Cancel] │
+└──────────────────────────────────────┘
+```
+
+- The two answers are buttons over the full width, with their explanation as `aria-describedby`. The focus starts on the heading (`tabIndex={-1}`), so that an
+  Enter too many does nothing.
+- The line about moved dates is there only if there are any (`countMovedOccurrences`). Otherwise: "Completed ones stay." While it is being counted, the
+  second button is busy. If that fails: "Could not check the later dates. Please try again."
+- For the last occurrence there is no question. Only that one changes.
+- **Only this one:** "Only Thu 4 Mar moved, to Fri 5 Mar." If another date is now the earliest, the row shows that one: "Next: Thu 11 Mar."
+- **This and all later ones,** when only the time changed or the rule has the new day: it is saved at once. "“Water plants” changed from Fri 5 Mar on."
+- **When the rule does not have the new day,** one more step comes before saving, with "Back" and "Save":
+
+```
+┌──────────────────────────────────────┐
+│ New repeat                       [×] │
+│ Friday is not in the repeat, so the  │
+│ repeat changes too.                  │
+│ On        [Mo][Tu][We][Th][FR][Sa][Su]│
+│ Every week on Friday                 │
+│ Next dates: Fri 5 Mar, Fri 12 Mar,   │
+│ Fri 19 Mar                           │
+│ [Back]              [Cancel]  [Save] │
+└──────────────────────────────────────┘
+```
+
+  - One weekday in the rule: the new one takes its place, and no buttons for the days are shown.
+  - Several: the buttons are shown, with the old day exchanged for the new one. The new day stays pressed, because it is the first date.
+  - Months and years keep their kind: the 4th becomes the 5th, the first Thursday the first Friday. A fifth weekday becomes the last one. The last day
+    becomes a day of the month.
+- **From a later occurrence,** "all later ones" makes a second task. The message says so: "“Water plants” now has two tasks: one until Thu 11 Mar, and one from Fri 19 Mar on."
+- None of these has "Undo". The question, the preview and "Back" come before saving instead.
+- **"×" beside "Due" and "Remove" in the picker** take away the date and the repeat: "Removed due date and repeat." with "Undo", which brings back both.
+- Dragging in the calendar (Part D) will ask the same question.
+
+## C8. Deleting (T11)
+
+`Delete…` on a repeating task opens "Delete “Water plants”?", with the choices as buttons over the full width, like in C7. The focus starts on "Cancel".
+
+| Choice | Shown for | Explanation | Then |
+|---|---|---|---|
+| `Skip this one` | every occurrence | `Only Thu 18 Mar goes away.` | as in C5 |
+| `End before this one` | later occurrences | `The last one is Thu 11 Mar.` | "“Water plants” ends on Thu 11 Mar." with "Undo" |
+| `Delete the task` (danger) | every occurrence | `Every open date goes to the Trash.` | "Moved “Water plants” to Trash." with "Undo", as today |
+
+Below them: "Completed ones stay." Restoring the task from the Trash brings back its repeat. Subtasks and completed tasks are deleted as today, without a question.
+
+## C9. "Every …" in typed dates (T11)
+
+- **"Add a task"** (sections 6 and B7) recognises the phrases of the spec. The chip shows rule and first date:
+  `“every mon and thu” → Every week on Monday and Thursday, from Thu 4 March 2027`. It wraps at 360px.
+  - Screen reader: "Repeat detected: every week on Monday and Thursday, from Thu 4 March 2027. To keep it as text, press Tab, then Enter."
+  - After saving: "Due Thu 4 Mar, every week on Monday and Thursday." with "Keep as text", which removes the date and the repeat.
+- **The date picker** understands them for a task that does not repeat. The line below the field shows rule and first date, and "Save" sets both. The grid and the
+  time show the first date.
+- For a task that repeats already, the picker does not take the phrase: "To change the repeat, use “Repeat”." So one dialog never asks two questions.
+
+## C10. Keyboard, screen reader, states
+
+- Everything works with Tab, Enter, Space and Escape. In the Repeat dialog each weekday is a Tab stop, as with other toggle buttons. Radio groups use the arrow keys.
+- "Escape" closes the dialog without saving, also in the second and third step. When a step changes, the focus goes to its heading.
+- Targets are at least `44×44px` below 1024px, except the seven weekdays (`40×40px`, like the days of the date picker, so that a week fits at 360px).
+- **Row for a screen reader:** "Water plants, Due: Tomorrow, Repeating". In the calendar as in B4.
+- **Loading the rule:** the button "Repeat" in the detail shows a bar like the other fields of the detail. The menu's "Repeat…" opens the dialog with "Loading…"; its
+  first field gets the focus once it is there.
+- **Changed elsewhere** (`out_of_date`), for every action here: "This repeating task changed meanwhile. Please try again.", and the page reads it again. Nothing is saved.
+- **Gone** (`not_found`): "That task no longer exists."
+- Light and dark mode use the same tokens. Nothing moves except what `motion-reduce` already turns off.
+
+## C11. Notes for the code
+
+- The browser does not have the rule yet. Lists need only "repeats" and the original date; the detail, the dialog and the calendar also need the rule and the
+  touched occurrences. The browser works out the next date itself with the shared engine (ADR 0014).
+- Date and "every" in one step (C9) need the service to save both in one transaction, for a new and for an existing task. `startRepeat` alone needs a date that is saved.
+- `ActionMenu`, `Modal`, `DateField`, `useUndo` and the weekday names exist. New: `RepeatDialog`, `WeekdayButtons` (C3, C7) and `ChoiceButtons` (C7, C8, Part D).
+
+## C12. Where each criterion of the spec is
+
+| Criterion | Section |
+|---|---|
+| Every N days, weeks, months, years; weekdays; days of the month; ends | C3 |
+| Rule in words, next three dates, a due date that moves | C3 |
+| Day 29 to 31, 29 February | C3 |
+| One task in lists; later ones in the calendar | C2, C6 |
+| Completing, the next date, ahead of time, twice, the last one | C4, C6 |
+| "Undo", reopening | C4 |
+| "Skip" | C5 |
+| "Only this one", "This and all later ones", splitting, weekdays, moved dates | C7 |
+| Title, notes, tags and list for every open occurrence | C6 |
+| "Skip this one", "End before this one", "Delete the task" | C8 |
+| Removing the repeat; removing the date with it | C3, C7 |
+| Subtasks per occurrence | C4, C6 |
+| "Every …" phrases | C9 |
+
+## C13. Choices (approved by the human, 2026-12-24)
+
+1. **"Repeat" is a dialog of its own,** not part of the date picker. The picker stays short, and each dialog saves one thing.
+2. **Ready-made choices first:** most repeats take one choice and "Save". Everything else is under "Custom".
+3. **"Repeat" is there only for tasks with a due date,** because the due date is the first occurrence.
+4. **A completed box stays checked for 600 ms** before the next date shows, so that a double click does not complete two dates.
+5. **"Skip this one" asks nothing,** because it has "Undo". **"Stop repeating" asks,** because it has none.
+6. **Changing dates has no "Undo",** as the plan says. The question, the preview and "Back" take its place.
+7. **A later occurrence says that it is one,** and that title and notes count for every open date.
+8. **Moving to another day changes monthly and yearly rules too,** not only weekdays: the 4th becomes the 5th. The spec names only weekdays.
+9. **"Every …" is not read in the date picker of a task that repeats already.** Its rule is changed in the Repeat dialog.
+10. **T10 leaves "Change date…" out for repeating tasks** until T11 brings the question.

@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`) and 004-T4 (`feat/004-t4-calendar-agenda`), both Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T5 (`feat/004-t5-month-and-day`), both Claude Code.
+  Open: 004-T0 part D, due before 004-T12.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +35,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T4, approved for merge
+- Gemini Neon approved it at `24fab7f`. The human read both queries (rule 4) and approved the merge. T4 ticked.
+- CI passed on `b6e5e96` (run `51630990109`): 153 e2e tests, no retries. After that only `main` came in.
+- Tests added: none (docs only).
+- Next step: 004-T5, on top of this.
+- Commands to verify: `corepack pnpm check`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T4, ready for review
 - Done: `/app/calendar` with its link in the sidebar, the frame (the range as heading, Previous, Today, Next) and the agenda: overdue tasks first, then 30 days
   of tasks from every list, "Load 30 more days" up to 366. Opening, completing, changing the date, moving and deleting go through the task store.
@@ -52,6 +60,29 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   Second look at `24fab7f`: approved, no findings.
 - Next step: CI, then the merge.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T0, part C approved
+- Done: part C of `ui.md`, the screens for repeating tasks (T10, T11). The human asked Claude Code to write it, and approved it with its 10 choices.
+- Tests added: none (docs only).
+- For T10 and T11: section C11 says what the code still needs. The browser does not have the rule yet, and a date with "every …" must be saved in one transaction.
+- Next step: part D before 004-T12.
+- Commands to verify: none.
+
+### 2026-12-24, Claude Opus 5.6, task 003-T12, the query plans, ready for review
+- Done: `pnpm speed:seed` writes two users with 10,000 tasks each to the `test` database, `speed:explain` prints the plans, `speed:clean` deletes both users.
+  The plans are in `docs/specs/003-core-tasks/speed.md`, measured again after `main` came in: every query under 13 ms (limit 50), none reads the whole table.
+- **For the human (rule 4):** one changed query, `countTagged` in `tasks/db/tag-queries.ts`. It gives the same number without reading the whole `tasks` table, and
+  is scoped by `userId` as before. `main` had changed it too: both changes are kept, so completed copies of repeating tasks are still left out. The human asked
+  for the merge on 2026-12-24.
+- The branch had loosened the spec for the sidebar's counts. That is taken back: in both measurements they use an index only (1.1 ms).
+- Tests added: `page-queries.integration.test.ts` (the named queries use their index), and unit tests for the seed script, its rows and reading a plan.
+- Checks: lint, typecheck, 1987 unit and 499 integration tests pass. The seeded users are deleted.
+- **Not done, so T12 stays open:** the frame times while dragging in the 5,000-task list, by hand on a quiet laptop. Then the check of every criterion, and
+  closing the spec.
+- Second review (Gemini Neon, 2026-12-24): approve. It asked for the human's approval of the changed spec, which is why that is taken back. Two nits are left
+  for later: measure a later page of a board column, and name the index of three more queries in the test.
+- Next step: CI, the merge.
+- Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T6, approved for merge
 - Gemini Neon approved the second half; both nits are applied. The human read `replaceTitle` (rule 4) and approved the merge. T6 ticked.
