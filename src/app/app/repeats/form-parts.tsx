@@ -6,7 +6,7 @@ export const select = `${field} w-full border-border-control`;
 
 /** A name on the left and its fields beside it. `htmlFor` is the first of them; a group has a name of its own. */
 export function Line({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
-  const style = "w-16 shrink-0 pt-3 text-sm font-medium lg:pt-2.5";
+  const style = "w-20 shrink-0 pt-3 text-sm font-medium lg:pt-2.5";
   return (
     <div className="flex items-start gap-2">
       {htmlFor ? (

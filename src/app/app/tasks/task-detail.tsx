@@ -89,6 +89,10 @@ export function TaskDetail({
   const isMissing = !task && status !== "loading" && status !== "failed";
 
   useEffect(() => closeButton.current?.focus(), []);
+  useEffect(() => {
+    // The fields are gone, and perhaps the focus with them.
+    if (isDateGone && document.activeElement === document.body) closeButton.current?.focus();
+  }, [isDateGone]);
 
   async function close() {
     if (await flushRef.current()) onClose();
@@ -151,6 +155,8 @@ export function TaskDetail({
             onOpen={onOpen}
             onDelete={() => onDelete(shown)}
             onFocusLost={() => closeButton.current?.focus()}
+            // This may be closed by the time that is saved.
+            onSplit={(newId) => closeButton.current && onOpen(newId, "replaceState")}
           />
         ) : null}
         {status === "failed" ? (

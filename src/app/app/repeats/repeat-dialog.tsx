@@ -12,23 +12,25 @@ import { Modal } from "../shell/modal";
 import { knownRepeat, occurrenceOf } from "../tasks/repeat-state";
 import type { StoredTask } from "../tasks/task-state";
 import { useKnownTasks } from "../tasks/tasks-provider";
-import type { RuleOutcome } from "../tasks/use-repeat-changes";
+import type { RuleOutcome, SavedRule } from "../tasks/use-repeat-changes";
 import type { TaskChanges } from "../tasks/use-task-changes";
 import { RepeatForm } from "./repeat-form";
 
 /**
- * The dialog that makes a task repeat, and changes or removes its rule. Nothing is saved before "Save". `onClose` gets the id
- * of the new task if the later occurrences became one.
+ * The dialog that makes a task repeat, and changes or removes its rule. Nothing is saved before "Save". `onSplit` gets the
+ * id of the new task if the later occurrences became one.
  */
 export function RepeatDialog({
   task: opened,
   changes,
   onClose,
+  onSplit,
 }: {
   /** With a later occurrence, the rule changes from that one on. */
   task: StoredTask;
   changes: TaskChanges;
-  onClose: (newId?: string) => void;
+  onClose: () => void;
+  onSplit?: (newId: string) => void;
 }) {
   const id = useId();
   const announce = useAnnounce();
@@ -52,10 +54,9 @@ export function RepeatDialog({
     if (isGone) closeGone();
   }, [isGone]);
 
-  function close(outcome: RuleOutcome | null) {
-    const isSaved = outcome?.status === "saved";
-    onClose(isSaved ? outcome.newId : undefined);
-    if (isSaved) announce(outcome.message);
+  function handleSaved({ message, newId }: SavedRule) {
+    if (newId) onSplit?.(newId);
+    announce(message);
   }
 
   return (
@@ -63,14 +64,14 @@ export function RepeatDialog({
       <Modal
         labelledBy={`${id}-title`}
         initialFocus={closeButton}
-        onClose={() => onClose()}
+        onClose={onClose}
         className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-2rem),22rem)] overflow-y-auto p-4"
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 id={`${id}-title`} className="text-base font-semibold">
             Repeat
           </h2>
-          <button ref={closeButton} type="button" aria-label="Close" onClick={() => onClose()} className={iconButton}>
+          <button ref={closeButton} type="button" aria-label="Close" onClick={onClose} className={iconButton}>
             <CloseIcon />
           </button>
         </div>
@@ -83,8 +84,8 @@ export function RepeatDialog({
             task={task}
             stored={repeat}
             changes={changes}
-            onDone={close}
-            onCancel={() => onClose()}
+            onSaved={handleSaved}
+            onClose={onClose}
             onStop={() => setAsking(true)}
           />
         )}
@@ -94,10 +95,11 @@ export function RepeatDialog({
           title={known.title}
           due={weekdayText(known, context)}
           onStop={(showError) => changes.stopRepeat(known, showError)}
-          onClose={(outcome) => {
+          onSaved={handleSaved}
+          onClose={(isDone) => {
             // It gives the focus back to its button first, and then the other dialog to what opened that.
             flushSync(() => setAsking(false));
-            if (outcome) close(outcome);
+            if (isDone) onClose();
           }}
         />
       ) : null}
@@ -109,12 +111,15 @@ function StopDialog({
   title,
   due,
   onStop,
+  onSaved,
   onClose,
 }: {
   title: string;
   due: string;
   onStop: (showError: (message: string) => boolean) => Promise<RuleOutcome>;
-  onClose: (outcome?: RuleOutcome) => void;
+  onSaved: (outcome: SavedRule) => void;
+  /** `isDone` is for the other dialog, which then closes too. */
+  onClose: (isDone: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,9 +139,11 @@ function StopDialog({
       if (isOpen.current) setError(message);
       return isOpen.current;
     });
-    if (!isOpen.current) return;
-    setBusy(false);
-    if (outcome.status !== "failed") onClose(outcome);
+    if (isOpen.current) {
+      setBusy(false);
+      if (outcome.status !== "failed") onClose(true);
+    }
+    if (outcome.status === "saved") onSaved(outcome);
   }
 
   return (
@@ -147,7 +154,7 @@ function StopDialog({
       busy={busy}
       error={error}
       onConfirm={() => void stop()}
-      onClose={() => onClose()}
+      onClose={() => onClose(false)}
     >
       “{title}” stays, due {due}. Its later dates go away. Completed ones stay.
     </Dialog>

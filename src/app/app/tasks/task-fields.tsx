@@ -56,6 +56,7 @@ export function TaskFields({
   onOpen,
   onDelete,
   onFocusLost,
+  onSplit,
 }: {
   /** With the dates of the occurrence that is open. */
   task: StoredTask;
@@ -68,6 +69,8 @@ export function TaskFields({
   onDelete: () => void;
   /** What had the focus is gone. */
   onFocusLost: () => void;
+  /** The occurrence that is open belongs to a new task now. */
+  onSplit: (newId: string) => void;
 }) {
   const { store } = useTasks();
   // Not fixed names: the page of another list may still be in the document, hidden, with a task open.
@@ -165,7 +168,7 @@ export function TaskFields({
           task={task}
           changes={changes}
           onSkip={() => keepFocus(() => changes.skipOccurrence(task), onFocusLost)}
-          onSplit={(newId) => onOpen(newId, "replaceState")}
+          onSplit={onSplit}
         />
         <div className={row}>
           <label htmlFor={`${id}-priority`} className={rowLabel}>

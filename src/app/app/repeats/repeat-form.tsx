@@ -12,7 +12,7 @@ import { useDates } from "../dates/dates-provider";
 import { usePausedStatus } from "../dates/use-paused-status";
 import { busyStyle, primaryButton, secondaryButton } from "../shell/styles";
 import type { StoredTask } from "../tasks/task-state";
-import type { RuleOutcome } from "../tasks/use-repeat-changes";
+import type { SavedRule } from "../tasks/use-repeat-changes";
 import type { TaskChanges } from "../tasks/use-task-changes";
 import { checkDraft, type Choice, choicesFor, draftOf, FIELDS, newDraft, type RepeatDraft, type RepeatErrors, toggleWeekday, type Unit } from "./draft";
 import { FieldError, Line, Note, NumberField, select } from "./form-parts";
@@ -37,22 +37,23 @@ const datesText = ({ dates }: Preview, context: DateContext) =>
   `Next dates: ${dateList(dates, context)}${dates.length < 3 ? ". Then it ends." : ""}`;
 
 /**
- * The fields of the Repeat dialog. `stored` is what the task repeats by, or `null`. The dialog closes with `onDone` once
- * the rule is saved, or if there was nothing to change.
+ * The fields of the Repeat dialog. `stored` is what the task repeats by, or `null`. The dialog closes with `onClose` once
+ * the rule is saved, or if there was nothing to change. `onSaved` also comes if the dialog is gone by then: the date it was
+ * opened for may be part of another task now.
  */
 export function RepeatForm({
   task,
   stored,
   changes,
-  onDone,
-  onCancel,
+  onSaved,
+  onClose,
   onStop,
 }: {
   task: StoredTask;
   stored: StoredRepeat | null;
   changes: TaskChanges;
-  onDone: (outcome: RuleOutcome | null) => void;
-  onCancel: () => void;
+  onSaved: (outcome: SavedRule) => void;
+  onClose: () => void;
   onStop: () => void;
 }) {
   const context = useDates();
@@ -113,16 +114,18 @@ export function RepeatForm({
       return;
     }
     // Another first day of the week in the settings is no change to the rule.
-    if (rule && writeRule({ ...next, weekStart: rule.weekStart }) === writeRule(rule)) return onDone(null);
+    if (rule && writeRule({ ...next, weekStart: rule.weekStart }) === writeRule(rule)) return onClose();
     setBusy(true);
     setSaveError(null);
     const outcome = await changes.saveRule(task, next, (message) => {
       if (isOpen.current) setSaveError(message);
       return isOpen.current;
     });
-    if (!isOpen.current) return;
-    setBusy(false);
-    if (outcome.status !== "failed") onDone(outcome);
+    if (isOpen.current) {
+      setBusy(false);
+      if (outcome.status !== "failed") onClose();
+    }
+    if (outcome.status === "saved") onSaved(outcome);
   }
 
   const { choice, unit, end } = draft;
@@ -260,7 +263,7 @@ export function RepeatForm({
             Stop repeating
           </button>
         ) : null}
-        <button type="button" onClick={onCancel} className={`${secondaryButton} px-3`}>
+        <button type="button" onClick={onClose} className={`${secondaryButton} px-3`}>
           Cancel
         </button>
         <button

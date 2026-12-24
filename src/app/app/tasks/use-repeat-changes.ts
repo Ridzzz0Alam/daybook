@@ -30,8 +30,10 @@ const HELD_MS = 600;
 
 type Refusal = Exclude<Awaited<ReturnType<ReturnType<typeof useTasks>["save"]>>, "saved">;
 
-/** Answers to a dialog that stays open until its change is saved, and then says `message`. `newId` is the task with the later occurrences after a split. */
-export type RuleOutcome = { status: "saved"; message: string; newId?: string } | { status: "gone" | "failed" };
+/** For the dialog to say `message`. `newId` is the task with the later occurrences after a split. */
+export type SavedRule = { status: "saved"; message: string; newId?: string };
+/** Answers to a dialog that stays open until its change is saved. */
+export type RuleOutcome = SavedRule | { status: "gone" | "failed" };
 
 /** What the task and, after a split, the new one repeat by with another rule. The dates completed long ago are missing. */
 function expectedRepeats(task: StoredTask, stored: StoredRepeat | null | undefined, rule: RepeatRule, timeZone: string) {

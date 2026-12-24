@@ -80,10 +80,8 @@ export function RepeatField({
         <RepeatDialog
           task={task}
           changes={changes}
-          onClose={(newId) => {
-            setChoosing(false);
-            if (newId) onSplit(newId);
-          }}
+          onClose={() => setChoosing(false)}
+          onSplit={onSplit}
         />
       ) : null}
     </div>
