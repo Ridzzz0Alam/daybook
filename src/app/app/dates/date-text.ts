@@ -1,0 +1,60 @@
+import { addDays, type LocalDate } from "@/lib/dates/local-date";
+import { instantToLocal, todayIn } from "@/lib/dates/zoned";
+import type { WeekStart } from "@/modules/settings/domain/settings";
+import type { TaskDates } from "@/modules/tasks/domain/schedule";
+
+/** What the texts of dates depend on. The zone and the week start are those in the user's settings. */
+export type DateContext = { now: Date; timeZone: string; weekStart: WeekStart; locale: string };
+
+const FALLBACK_LOCALE = "en-GB";
+
+/** The language that the browser asks for first, which is the one it formats dates in. */
+export function preferredLocale(acceptLanguage: string | null): string {
+  const first = acceptLanguage?.split(/[,;]/)[0]?.trim() ?? "";
+  try {
+    return Intl.DateTimeFormat.supportedLocalesOf(first)[0] ?? FALLBACK_LOCALE;
+  } catch {
+    return FALLBACK_LOCALE;
+  }
+}
+
+/** A calendar date has no zone. As noon in UTC, shown in UTC, it cannot become another day. */
+export const formatDate = (date: LocalDate, locale: string, options: Intl.DateTimeFormatOptions): string =>
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+
+/** "Today", "Tomorrow", "Yesterday", or a short date, with the year if it is not this one. */
+function dayText(date: LocalDate, today: LocalDate, locale: string): string {
+  if (date === today) return "Today";
+  if (date === addDays(today, 1)) return "Tomorrow";
+  if (date === addDays(today, -1)) return "Yesterday";
+  const year = date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric";
+  return formatDate(date, locale, { day: "numeric", month: "short", year });
+}
+
+type Point = { date: LocalDate; text: string };
+
+function pointOf(date: LocalDate | null, at: Date | null, { now, timeZone, locale }: DateContext): Point | null {
+  const today = todayIn(now, timeZone);
+  if (date) return { date, text: dayText(date, today, locale) };
+  if (!at) return null;
+  const day = instantToLocal(at, timeZone).date;
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(at);
+  return { date: day, text: `${dayText(day, today, locale)}, ${time}` };
+}
+
+export type DueText = { text: string; look: "overdue" | "today" | "plain" };
+
+/** When a task is due, as rows, cards and the detail show it. `null` without a due date. */
+export function dueText(task: TaskDates & { completedAt: Date | null }, context: DateContext): DueText | null {
+  const due = pointOf(task.dueDate, task.dueAt, context);
+  if (!due) return null;
+  if (task.completedAt) return { text: due.text, look: "plain" };
+  const today = todayIn(context.now, context.timeZone);
+  // A timed task is due at a full minute, and `now` may leave out the seconds: from that minute on, it is overdue.
+  const isOverdue = task.dueAt ? task.dueAt <= context.now : due.date < today;
+  if (isOverdue) return { text: `Overdue · ${due.text}`, look: "overdue" };
+  return { text: due.text, look: due.date === today ? "today" : "plain" };
+}
+
+export const startText = (task: TaskDates, context: DateContext): string | null =>
+  pointOf(task.startDate, task.startAt, context)?.text ?? null;
