@@ -51,7 +51,7 @@ async function titlesFrom(userId: string, from: string, to = from) {
 }
 
 async function overdueAt(userId: string, now: string) {
-  const answer = await getOverdueTasks(userId, new Date(now));
+  const answer = await getOverdueTasks(userId, { now: new Date(now) });
   if (!answer.ok) throw new Error(answer.error);
   return answer.tasks.map(({ title }) => title);
 }
@@ -224,6 +224,12 @@ describe("what is overdue", () => {
     ]);
   });
 
+  it("needs a moment", async () => {
+    const userId = await newUser();
+    expect(await getOverdueTasks(userId, { now: null })).toEqual(invalid("now"));
+    expect(await getOverdueTasks(userId, { now: "2027-03-04" })).toEqual(invalid("now"));
+  });
+
   it("begins at midnight in the user's zone", async () => {
     const { userId, listId } = await newUserIn("Pacific/Auckland");
     await seedDated(userId, listId, { day: { dueDate: "2027-03-04" } });
@@ -251,7 +257,7 @@ describe("the queries", () => {
   });
 
   const range = () => getCalendarTasks(userId, { from: "2027-03-01", to: "2027-03-07" });
-  const overdue = () => getOverdueTasks(userId, new Date("2027-01-08T12:00Z"));
+  const overdue = () => getOverdueTasks(userId, { now: "2027-01-08T12:00:00.000Z" });
 
   /** What `read` sends to the database. */
   async function queriesOf(read: () => Promise<unknown>) {
@@ -313,7 +319,7 @@ describeIsolation(calendar, {
   },
   getOverdueTasks: {
     seed: seedSecret,
-    call: (fn, otherUserId) => fn(otherUserId, new Date("2027-04-01T12:00Z")),
+    call: (fn, otherUserId) => fn(otherUserId, { now: new Date("2027-04-01T12:00Z") }),
     snapshot: rowsOf,
   },
 });

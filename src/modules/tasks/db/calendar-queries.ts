@@ -11,8 +11,8 @@ import { tasks } from "./schema";
  * Open and completed tasks outside the trash that are on any of these days, in no order. `instants` is the same range for
  * timed tasks, in the user's zone. Subtasks have no dates, so none is found.
  *
- * Each part of the `or` has an index of its own: two for tasks that are due in the range, and the one for tasks with a start
- * for those that are due on its last day or later. Comparing a column says that it is set, as those indexes need.
+ * Each part of the `or` can use an index: those on the due date and time for tasks that are due in the range, and the ones
+ * for tasks with a start for those that go on after it. Comparing a column says that it is set, as those indexes need.
  */
 export async function findTasksOnDays(
   db: Db,

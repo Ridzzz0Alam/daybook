@@ -1,9 +1,13 @@
+import { z } from "zod";
 import { rangeOfDays, todayIn } from "@/lib/dates/zoned";
 import { getDb } from "@/lib/db/client";
 import { invalidInput, type ServiceResult } from "@/lib/service-result";
 import { getSettings } from "@/modules/settings/service/settings";
 import { findOverdueTasks, findTasksOnDays } from "../db/calendar-queries";
-import { type CalendarTasks, dayRangeSchema, type OverdueTasks, overdueTasks, tasksByDay } from "../domain/calendar";
+import { type CalendarTasks, dayRangeSchema, overdueTasks, tasksByDay } from "../domain/calendar";
+import { instantSchema } from "../domain/schedule";
+
+const momentSchema = z.object({ now: instantSchema });
 
 /**
  * Every task with a date from `from` to `to`, both included, in the user's zone: open and completed, from every list, and
@@ -22,9 +26,16 @@ export async function getCalendarTasks(userId: string, input: unknown): Promise<
   return { ok: true, tasks: [...inOrder], timeZone };
 }
 
-/** Every open task that is overdue at `now`, from every list, the oldest date first. */
-export async function getOverdueTasks(userId: string, now = new Date()): Promise<ServiceResult<OverdueTasks>> {
+/**
+ * Every open task that is overdue at `now`, from every list, the oldest date first. The moment comes from the browser, so
+ * that both draw the line at the same minute.
+ */
+export async function getOverdueTasks(userId: string, input: unknown): Promise<ServiceResult<CalendarTasks>> {
+  const parsed = momentSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { now } = parsed.data;
+
   const { timeZone } = await getSettings(userId);
   const found = await findOverdueTasks(getDb(), userId, { today: todayIn(now, timeZone), now });
-  return { ok: true, tasks: overdueTasks(found, { now, timeZone }), timeZone, now };
+  return { ok: true, tasks: overdueTasks(found, { now, timeZone }), timeZone };
 }

@@ -25,9 +25,6 @@ export const dayRangeSchema = z
 /** Tasks with the zone that decided on which days they are. */
 export type CalendarTasks = { tasks: ListedTask[]; timeZone: string };
 
-/** The same with the moment that decided which tasks are overdue. */
-export type OverdueTasks = CalendarTasks & { now: Date };
-
 type DatedTask = TaskDates & { id: string };
 type Clock = { now: Date; timeZone: string };
 

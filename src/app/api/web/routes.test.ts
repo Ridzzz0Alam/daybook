@@ -129,13 +129,13 @@ describe("GET /api/web/calendar", () => {
     ]);
   });
 
-  it("gives what is overdue now, whatever else is asked", async () => {
-    const now = new Date("2027-03-04T11:00:00Z");
-    vi.mocked(getOverdueTasks).mockResolvedValue({ ok: true, tasks: [], timeZone: "UTC", now });
+  it("gives what is overdue at a moment", async () => {
+    const answer = { ok: true as const, tasks: [], timeZone: "UTC" };
+    vi.mocked(getOverdueTasks).mockResolvedValue(answer);
 
-    expect(await (await calendar("?state=overdue&now=2000-01-01")).json()).toMatchObject({ now: now.toISOString() });
+    expect(await (await calendar("?state=overdue&now=2027-03-04T11:00:00.000Z")).json()).toEqual(answer);
 
-    expect(vi.mocked(getOverdueTasks).mock.calls).toEqual([["user-1"]]);
+    expect(getOverdueTasks).toHaveBeenCalledExactlyOnceWith("user-1", { now: "2027-03-04T11:00:00.000Z" });
     expect(getCalendarTasks).not.toHaveBeenCalled();
   });
 });
