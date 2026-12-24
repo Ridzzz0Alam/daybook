@@ -16,16 +16,28 @@ export const stepMonths = (date: LocalDate, months: number): LocalDate => within
 export const hasMonthBeside = (date: LocalDate, side: -1 | 1): boolean =>
   monthOf(date) !== monthOf(side === -1 ? FIRST_DAY : LAST_DAY);
 
-/** The weeks of the month that `date` is in, seven days each, with `null` for days of other months. */
-export function weeksOf(date: LocalDate, weekStart: WeekStart): (LocalDate | null)[][] {
+/** The whole weeks around the month of `date`, with the days of other months that they have. */
+function weeksAround(date: LocalDate, weekStart: WeekStart): LocalDate[][] {
   const month = monthOf(date);
-  const weeks: (LocalDate | null)[][] = [];
+  const weeks: LocalDate[][] = [];
   for (let day = startOfWeek(`${month}-01`, weekStart); monthOf(day) <= month; day = addDays(day, 7)) {
-    const week = Array.from({ length: 7 }, (_, index) => addDays(day, index));
-    weeks.push(week.map((other) => (monthOf(other) === month ? other : null)));
+    weeks.push(Array.from({ length: 7 }, (_, index) => addDays(day, index)));
   }
   return weeks;
 }
+
+const keep = (weeks: LocalDate[][], isKept: (day: LocalDate) => boolean): (LocalDate | null)[][] =>
+  weeks.map((week) => week.map((day) => (isKept(day) ? day : null)));
+
+export const isSameMonth = (a: LocalDate, b: LocalDate): boolean => monthOf(a) === monthOf(b);
+
+/** The weeks of the month that `date` is in, seven days each, with `null` for days of other months. */
+export const weeksOf = (date: LocalDate, weekStart: WeekStart): (LocalDate | null)[][] =>
+  keep(weeksAround(date, weekStart), (day) => isSameMonth(day, date));
+
+/** The same weeks with the days of other months, and `null` only for days that no task can have. */
+export const fullWeeksOf = (date: LocalDate, weekStart: WeekStart): (LocalDate | null)[][] =>
+  keep(weeksAround(date, weekStart), (day) => within(day) === day);
 
 /** Where a key moves the focus in the grid, or `undefined` for a key that does not. */
 export function dayForKey(

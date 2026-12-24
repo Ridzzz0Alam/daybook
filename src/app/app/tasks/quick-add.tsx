@@ -1,13 +1,11 @@
 "use client";
 
-import { type Ref, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { type Ref, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { isTitle } from "@/modules/tasks/domain/text-rules";
 import type { TypedDate } from "../dates/typed-date";
 import { useTypedDate } from "../dates/use-typed-date";
-import { CalendarIcon, CloseIcon } from "../shell/icons";
-import { focusRing, secondaryButton } from "../shell/styles";
-
-export const TITLE_ERROR_MESSAGE = "Title must be between 1 and 500 characters.";
+import { secondaryButton } from "../shell/styles";
+import { TitleField } from "./title-field";
 
 const typedIn = (data: FormData) => String(data.get("title") ?? "");
 
@@ -30,8 +28,8 @@ export function QuickAdd({
   onAdd: (text: string, date: TypedDate | null) => void;
   ref?: Ref<HTMLInputElement>;
 }) {
-  const id = useId();
-  const { text, date, status, dateIn, change, dismiss, clear } = useTypedDate(findsDates);
+  const field = useTypedDate(findsDates);
+  const { text, date, dateIn, change, clear } = field;
   const [error, setError] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
@@ -64,68 +62,19 @@ export function QuickAdd({
         add(text, date);
       }}
     >
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      {/* The date is below the field, but comes before "Add" for the Tab key. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2">
-        <input
-          ref={ref}
-          id={id}
-          name="title"
-          value={text}
-          onChange={(event) => change(event.target.value)}
-          placeholder={placeholder}
-          autoComplete="off"
-          enterKeyHint="done"
-          aria-invalid={error ? "true" : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          className={`h-11 min-w-0 rounded-lg border bg-surface-card px-3 text-base placeholder:text-ink-muted lg:text-sm ${focusRing} ${
-            error ? "border-danger-border" : "border-border-control"
-          }`}
-        />
-        {date ? (
-          <RecognisedDate
-            date={date}
-            onDismiss={() => {
-              document.getElementById(id)?.focus();
-              dismiss();
-            }}
-          />
-        ) : null}
-        <button type="submit" className={`${secondaryButton} col-start-2 row-start-1 lg:h-11`}>
-          Add
-        </button>
-      </div>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-danger-ink">
-          {TITLE_ERROR_MESSAGE}
-        </p>
-      ) : null}
-      {findsDates ? (
-        <p role="status" className="sr-only">
-          {status}
-        </p>
-      ) : null}
+      <TitleField
+        ref={ref}
+        label={label}
+        placeholder={placeholder}
+        field={field}
+        findsDates={findsDates}
+        hasError={error}
+        action={
+          <button type="submit" className={`${secondaryButton} col-start-2 row-start-1 lg:h-11`}>
+            Add
+          </button>
+        }
+      />
     </form>
-  );
-}
-
-function RecognisedDate({ date: { phrase, fullText }, onDismiss }: { date: TypedDate; onDismiss: () => void }) {
-  return (
-    <div className="col-span-2 row-start-2 mt-2 flex max-w-full items-center gap-2 justify-self-start rounded-lg bg-priority-low-bg pl-3 text-sm text-priority-low-ink">
-      <CalendarIcon />
-      <p className="min-w-0 py-1 break-words">
-        “{phrase}” <span aria-hidden="true">→</span> {fullText}
-      </p>
-      <button
-        type="button"
-        aria-label={`Keep “${phrase}” as text`}
-        onClick={onDismiss}
-        className={`flex size-11 shrink-0 items-center justify-center rounded-lg lg:size-9 ${focusRing}`}
-      >
-        <CloseIcon />
-      </button>
-    </div>
   );
 }

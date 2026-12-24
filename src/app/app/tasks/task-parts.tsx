@@ -94,5 +94,29 @@ export function ListOptions({ inbox, folders, lists }: ListOverview) {
   );
 }
 
+/** The field that chooses a list. Its label is beside it. */
+export function ListSelect({
+  id,
+  overview,
+  value,
+  onChange,
+}: {
+  id: string;
+  overview: ListOverview;
+  value: string;
+  onChange: (listId: string) => void;
+}) {
+  return (
+    <select
+      id={id}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`mt-2 h-11 w-full rounded-lg border border-border-control bg-surface-card px-3 text-ink-primary ${focusRing}`}
+    >
+      <ListOptions {...overview} />
+    </select>
+  );
+}
+
 export const findListIn = ({ inbox, lists }: ListOverview, id: string) =>
   [inbox, ...lists].find((list) => list.id === id);

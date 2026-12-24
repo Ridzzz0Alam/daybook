@@ -131,7 +131,7 @@ export function Board({
                       ) : undefined
                     }
                     onMove={changes.moveTask}
-                    onAdd={(text, date) => changes.addTask(listId, text, date, column.id)}
+                    onAdd={(text, date) => changes.addTask(listId, text, date, { columnId: column.id })}
                   />
                 );
               })}

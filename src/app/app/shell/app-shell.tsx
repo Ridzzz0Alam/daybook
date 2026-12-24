@@ -9,13 +9,10 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { focusRing } from "./styles";
-
-/** Tailwind's `lg`: from here on the sidebar is always on the page. */
-const WIDE = "(min-width: 64rem)";
+import { useMedia, WIDE } from "./use-media";
 
 export const MAIN_CONTENT = "main-content";
 
@@ -31,22 +28,12 @@ export const useAnnounce = () => useContext(Announce);
 
 const SetCovered = createContext<(isCovered: boolean) => void>(() => {});
 
-function subscribeToWide(listener: () => void) {
-  const wide = window.matchMedia(WIDE);
-  wide.addEventListener("change", listener);
-  return () => wide.removeEventListener("change", listener);
-}
-
 /**
  * For something in the page that covers everything else on small screens. While `isOpen` is true there, this makes the
  * bar at the top `inert`, and returns true so that the page can do the same with the rest of itself.
  */
 export function useCover(isOpen: boolean): boolean {
-  const isWide = useSyncExternalStore(
-    subscribeToWide,
-    () => window.matchMedia(WIDE).matches,
-    () => true,
-  );
+  const isWide = useMedia(WIDE, true);
   const setCovered = useContext(SetCovered);
   const isCovered = isOpen && !isWide;
   useLayoutEffect(() => {

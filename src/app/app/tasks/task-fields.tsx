@@ -10,13 +10,14 @@ import { DueField } from "../dates/due-field";
 import { focusRing, secondaryButton } from "../shell/styles";
 import { TagPicker } from "../tags/tag-picker";
 import { Failures } from "./failures";
-import { QuickAdd, TITLE_ERROR_MESSAGE } from "./quick-add";
+import { QuickAdd } from "./quick-add";
 import { Subtasks } from "./subtasks";
 import { isPlainEnter, type OpenTask } from "./task-detail";
 import { CompleteCheckbox, findListIn, ListOptions, PRIORITY_NAMES } from "./task-parts";
 import type { StoredTask } from "./task-state";
 import type { TaskView } from "./task-store";
 import { useTasks } from "./tasks-provider";
+import { TITLE_ERROR_MESSAGE } from "./title-field";
 import { useSavedText } from "./use-saved-text";
 import { useTaskChanges } from "./use-task-changes";
 
