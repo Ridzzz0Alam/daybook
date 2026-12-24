@@ -111,12 +111,27 @@ export async function moveDeletedBeforeList(tx: Db, userId: string, fromId: stri
     .where(own(userId, eq(tasks.listId, fromId), isNotNull(tasks.deletedAt), ne(tasks.deletionId, fromId)));
 }
 
+/** Completed copies stay when their repeating task is deleted. They can be in any list, and in the trash. */
+async function clearRepeatOf(tx: Db, userId: string, toDelete: SQL | undefined): Promise<void> {
+  // An array, as in `findFirstOfColumns`, so that Postgres looks the copies up in their index.
+  const ids = tx.select({ id: tasks.id }).from(tasks).where(toDelete);
+  for (const which of [isNull(tasks.parentId), isNotNull(tasks.parentId)]) {
+    await tx
+      .update(tasks)
+      .set({ repeatOf: null })
+      .where(own(userId, sql`${tasks.repeatOf} = any(array(${ids}))`, which));
+  }
+}
+
 export async function deleteDeletedWith(tx: Db, userId: string, deletionId: string): Promise<void> {
+  await clearRepeatOf(tx, userId, deletedWith(userId, deletionId));
   await tx.delete(tasks).where(deletedWith(userId, deletionId));
 }
 
 export async function deleteAllDeleted(tx: Db, userId: string): Promise<void> {
-  await tx.delete(tasks).where(own(userId, isNotNull(tasks.deletedAt)));
+  const allDeleted = own(userId, isNotNull(tasks.deletedAt));
+  await clearRepeatOf(tx, userId, allDeleted);
+  await tx.delete(tasks).where(allDeleted);
 }
 
 /** What the user deleted as a task or subtask, most recently deleted first. */

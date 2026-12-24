@@ -45,7 +45,7 @@ service interfaces.
 | `auth` | users, sessions, accounts, verifications | Better Auth; Google provider (section 3a) |
 | `settings` | user_settings (time zone, week start) | one row per user, keyed by `user_id` |
 | `lists` | folders, lists (with the Inbox), board columns | ordering via fractional index (ADR 0010) |
-| `tasks` | tasks, subtasks, their dates, task_tags, search; tables for repeats; later attachments metadata | core aggregate |
+| `tasks` | tasks, subtasks, their dates and repeats, task_tags, search; later attachments metadata | core aggregate |
 | `tags` | tags | which tasks have a tag is in `task_tags`, because a tag page reads both in one query |
 | `recurrence` | RRULE parsing, occurrence expansion | pure domain logic, heavily tested |
 | `reminders` | reminders, jobs, deliveries, push subscriptions | job pipeline (section 6) |
@@ -161,6 +161,13 @@ new task: its place in the text, its dates and the title without it. `readDates`
 `day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
 such as "every friday", gives no date.
 
+Repeating tasks (ADR 0014): `domain/repeats.ts` decides, without a database, which occurrence comes next. `service/repeats.ts` has `startRepeat`, `removeRepeat`,
+`completeOccurrence` and `skipOccurrence`; `completeTask` hands a repeating task to it. A request always names the original date of the occurrence, so the same one twice
+does one thing. `saveRepeat` (`db/repeat-queries.ts`) is the only place that writes the rule, the touched occurrences and the dates on the task's row, all together. Until
+004-T9, `setDates` refuses a repeating task. A completed occurrence is a copy with `repeat_of`, just before the task; tag pages and search leave copies out. Reopening
+one makes it an ordinary task. When nothing is left, the task itself is completed and its rule deleted. `service/undo-schedule.ts` saves and restores the dates,
+the rule, the touched occurrences, the ticked subtasks and the copy.
+
 In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`task-store.ts`), which lives in the layout, so
 lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes
 that are still being saved. The screen shows the second applied to the first, so undoing a change that failed means leaving it out.
@@ -215,9 +222,11 @@ generated `search` column (ADR 0011; its words must be split as `toTsQuery` spli
 and `task_tags (task_id)`.
 
 Dates on `tasks` (ADR 0013): `due_date date` or `due_at timestamptz`, never both, `start_date` or `start_at` of the same kind, and `time_zone` (IANA) with a timed
-date. A `date` is text in the code, never a JavaScript `Date`, which would depend on the server's zone. For repeats (ADR 0014) the tables are there, and
-the code follows in 004-T8: `occurrence_date` and `repeat_of` on `tasks`, and in `db/schedule-schema.ts` `task_repeats` (the rule), `task_occurrences` (occurrences
-that were moved, skipped or completed ahead) and `schedule_undos`. Rows of these three go with their task.
+date. A `date` is text in the code, never a JavaScript `Date`, which would depend on the server's zone. For repeats (ADR 0014) there are
+`occurrence_date` and `repeat_of` on `tasks`, and in `db/schedule-schema.ts` `task_repeats` (the rule), `task_occurrences` (occurrences
+that were moved, skipped or completed ahead) and `schedule_undos`. Rows of these three go with their task. An open task has an `occurrence_date` only while it repeats. Occurrences
+from before `repeats_from` are over, except those with a `moved` row. `task_repeats` also has the clock time, the zone and the start that every occurrence has unless it
+was moved: the task's row cannot say that, because its current occurrence can be a moved one.
 
 The database keeps these rules itself, whatever the code does:
 

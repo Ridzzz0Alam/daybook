@@ -26,13 +26,15 @@ export async function countTagged(db: Db, userId: string, tagId: string): Promis
     .select({ count: count() })
     .from(taskTags)
     .innerJoin(tasks, and(eq(tasks.id, taskTags.taskId), eq(tasks.userId, userId)))
-    .where(and(eq(taskTags.userId, userId), eq(taskTags.tagId, tagId), isNull(tasks.deletedAt)));
+    .where(
+      and(eq(taskTags.userId, userId), eq(taskTags.tagId, tagId), isNull(tasks.deletedAt), isNull(tasks.repeatOf)),
+    );
   return row?.count ?? 0;
 }
 
 /**
- * Tasks and subtasks with a tag, newest first. A UUIDv7 starts with the time it was made, so the order of the ids is
- * that order, and the primary key of `task_tags` has it.
+ * Tasks and subtasks with a tag, newest first, without the completed copies of a repeating task. A UUIDv7 starts with the
+ * time it was made, so the order of the ids is that order, and the primary key of `task_tags` has it.
  */
 export async function findTaggedTasks(
   db: Db,
@@ -48,6 +50,7 @@ export async function findTaggedTasks(
         eq(taskTags.tagId, tagId),
         eq(tasks.userId, userId),
         isNull(tasks.deletedAt),
+        isNull(tasks.repeatOf),
         after && lt(taskTags.taskId, after.id),
       ),
     )

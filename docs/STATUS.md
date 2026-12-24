@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T8 (`feat/004-t8-occurrences`) and the
+- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T9 (`feat/004-t9-change-occurrences`) and the
   parser of 004-T6 (`feat/004-t6-typed-dates`), all Claude Code; 004-T0 part A (Gemini Neon, due before 004-T3).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -43,7 +43,33 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Checks: lint, typecheck and 1719 unit tests passed before `main` was merged in. CI runs the rest.
 - **Please check, the human too (rule 4):** `contracts/` 0.5.0, with the choices in `test-vectors/README.md`, "Phrases". What is not clear gives no date:
   "5pm tomorrow 6pm", "friday 5pm tomorrow", "march 5 pm", "12am".
+- CI failed on `aa38081` (run `51586473305`): migration `0006` of 004-T8 was on the shared `test` database already, and an older test did not know it.
+  `main` with 004-T8 is merged in now. The parser did not change.
 - Next step: Gemini Neon's review, the human reads `contracts/`, CI. Then the merge.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T8, approved for merge
+- Gemini Neon reviewed `e80790b`: approved, no findings. The human read migration `0006` and the new queries (rule 4) and approved the merge. CI passed
+  on that commit without retries (run `51587500791`), e2e included. T8 ticked.
+- Tests added: none (docs only).
+- Problem noticed: all branches share the `test` database, so `0006` was there before the other branches knew it, and CI of 004-T6 failed on an older
+  test (run `51586473305`). Taking `main` in after this merge fixes that.
+- Next step: apply `0006` to `dev`, check CI on `main` and production, then take `main` into `feat/004-t6-typed-dates` and run its CI again.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T8, ready for review
+- Done: starting and removing a repeat; completing, completing ahead and skipping an occurrence; undo and reopening; completed copies with their subtasks,
+  left out of tag pages and search. Services only, nothing on screen. Rules in `domain/repeats.ts`, use cases in `service/repeats.ts` and `undo-schedule.ts`.
+- Migration `0006_repeat_shape.sql`, approved by the human: `time_zone`, `start_days_before` and `start_time` on `task_repeats`, all nullable, with
+  checks. It is applied on `test` only. ADR 0014 now says that a moved occurrence stays open.
+- Tests added: tables of "what happens next" and of the dates after a moved occurrence; integration tests for two completions at once, a failure halfway,
+  undo giving back exactly the same rows, deleting for good, and isolation between users.
+- Checks: lint, typecheck, 1217 unit and 447 integration tests pass with `main` merged in. CI runs the end-to-end tests.
+- **Please check, the human too (rule 4):** `drizzle/0006_repeat_shape.sql`; `db/repeat-queries.ts` and `db/copy-queries.ts` (new), and the changes in
+  `queries.ts`, `schedule-queries.ts`, `tag-queries.ts`, `search-queries.ts` and `trash-queries.ts`, all under `src/modules/tasks/db/`.
+- Choices to check: `setDates` on a repeating task answers `out_of_date` until 004-T9; `completeTask` on a repeating task needs the occurrence's date;
+  removing only the repeat has no undo; skipping the current occurrence reopens the subtasks; undo is refused once the completed copy was reopened or deleted.
+- Next step: Gemini Neon's review, the human's read, CI. Then the merge, and `dev` is migrated. 004-T9 starts on top of this branch meanwhile.
 - Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T2, approved for merge

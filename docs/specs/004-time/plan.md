@@ -73,7 +73,8 @@ Our own engine has not been written or measured.
 
 ## Data changes
 
-One migration, only adding things (ADR 0005). It creates everything, so later tasks change no schema.
+Two migrations, only adding things (ADR 0005). 0005 (T2) creates everything except three columns of `task_repeats`, which 0006 (T8) adds: the
+task's row can have the dates of a moved occurrence, so it cannot say what the later ones are like. No other task changes the schema.
 
 New columns on `tasks`, all nullable:
 
@@ -87,7 +88,8 @@ set; subtasks have no dates. `(repeat_of, user_id)` is a foreign key to `tasks` 
 New tables. Each has `user_id`, a key to `tasks (id, user_id)` that includes it, and goes with its task (cascade):
 
 - `task_repeats`: `task_id` (primary key), `rule text`, `starts_on date`, `clock_time time null`, `repeats_from date`. `clock_time` is kept
-  because a time in a gap cannot be read back from `due_at`. The zone is the task's.
+  because a time in a gap cannot be read back from `due_at`. From 0006, all nullable: `time_zone text` (exactly when `clock_time` is set),
+  `start_days_before integer` (not negative) and `start_time time` (exactly when the task is timed and has a start).
 - `task_occurrences`: `(task_id, original_date)` (primary key), `state` (`moved`, `skipped`, `completed`), and for `moved` the same date columns as a task.
 - `schedule_undos`: `task_id` (primary key), `change_id uuid`, `snapshot jsonb`, `created_at`. The snapshot is checked with Zod when it is read.
 

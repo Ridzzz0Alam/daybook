@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type Db, getDb } from "@/lib/db/client";
 import { moveTargetSchema } from "@/lib/db/ordering";
-import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
+import { invalidInput, notFound, type OutOfDate, type ServiceResult } from "@/lib/service-result";
 import { hasColumn, lockLists } from "@/modules/lists/service/in-transaction";
 import {
   completeOpenSubtasks,
@@ -17,6 +17,7 @@ import {
 import { dateFields, refuseWrongDates } from "../domain/schedule";
 import { notesSchema, prioritySchema, type Task, titleSchema } from "../domain/tasks";
 import { withLockedTask } from "./locked-task";
+import { completeOccurrence } from "./repeats";
 
 const columnSchema = z.uuidv7().nullable();
 const createSchema = z
@@ -39,6 +40,7 @@ const editSchema = z
   })
   .refine(({ title, notes, priority }) => title !== undefined || notes !== undefined || priority !== undefined);
 const idSchema = z.object({ id: z.uuidv7() });
+const completeSchema = z.object({ id: z.uuidv7(), occurrenceDate: z.unknown().optional() });
 const moveSchema = z
   .object({ id: z.uuidv7(), target: moveTargetSchema.optional(), columnId: columnSchema.optional() })
   .refine(({ target, columnId }) => target !== undefined || columnId !== undefined);
@@ -90,11 +92,16 @@ export async function editTask(userId: string, input: unknown): Promise<ServiceR
   return (await updateTask(getDb(), userId, id, change)) ? { ok: true } : notFound;
 }
 
-/** Completes a task and its open subtasks. Does nothing to a task that is already completed. */
-export async function completeTask(userId: string, input: unknown): Promise<ServiceResult> {
-  const parsed = idSchema.safeParse(input);
+/**
+ * Completes a task and its open subtasks. Does nothing to a task that is already completed. For a repeating task, the
+ * input must say which occurrence, as for `completeOccurrence`: without that, a request that arrives twice would complete
+ * two of them.
+ */
+export async function completeTask(userId: string, input: unknown): Promise<ServiceResult | OutOfDate> {
+  const parsed = completeSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  const { id } = parsed.data;
+  const { id, occurrenceDate } = parsed.data;
+  if (occurrenceDate !== undefined) return completeOccurrence(userId, input);
 
   return getDb().transaction(async (tx) => {
     const now = new Date();
@@ -103,15 +110,21 @@ export async function completeTask(userId: string, input: unknown): Promise<Serv
       await completeOpenSubtasks(tx, userId, id, now);
       return { ok: true };
     }
-    return (await findTask(tx, userId, id)) ? { ok: true } : notFound;
+    const task = await findTask(tx, userId, id);
+    if (!task) return notFound;
+    return task.completedAt ? { ok: true } : { ok: false, error: "invalid", fields: ["occurrenceDate"] };
   });
 }
 
-/** Reopens a task, at the place it had. Its subtasks stay completed. */
+/**
+ * Reopens a task, at the place it had. Its subtasks stay completed. A completed occurrence becomes an ordinary task with
+ * its date, which does not repeat.
+ */
 export async function reopenTask(userId: string, input: unknown): Promise<ServiceResult> {
   const parsed = idSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  return (await reopenTaskRow(getDb(), userId, parsed.data.id)) ? { ok: true } : notFound;
+  const { id } = parsed.data;
+  return getDb().transaction(async (tx) => ((await reopenTaskRow(tx, userId, id)) ? { ok: true } : notFound));
 }
 
 /**

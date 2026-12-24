@@ -79,7 +79,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: shared cases first; property tests; random rules against `rrule-temporal`.
   - Depends on: T1.
 
-- [ ] **T8: Completing and skipping occurrences**
+- [x] **T8: Completing and skipping occurrences**
   - Reviewers: also the human reads the diff (rule 4: new `userId`-scoped queries)
   - Do: start and remove a repeat; complete, complete ahead, skip, undo, reopen; copies with subtasks; tag pages and search without copies; deleting for good.
     Services only, nothing on screen.
