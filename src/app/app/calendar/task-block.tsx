@@ -63,7 +63,7 @@ export function TaskBlock({
         >
           {isPoint ? <span className="mr-1 inline-block size-1.5 rounded-full bg-current align-middle" /> : null}
           {time}
-          {isRepeating(task) ? <RepeatIcon className="ml-1 inline size-3.5 align-text-bottom" /> : null}
+          {isRepeating(task) ? <RepeatIcon className="ml-1 inline size-3.5 align-text-bottom text-ink-secondary" /> : null}
         </span>
       </button>
       <span id={`${id}-description`} hidden>

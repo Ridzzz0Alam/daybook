@@ -148,7 +148,7 @@ function TaskBar({
             {task.title}
           </span>
         </span>
-        {isRepeating(task) ? <RepeatIcon className="size-3" /> : null}
+        {isRepeating(task) ? <RepeatIcon className="size-3 text-ink-secondary" /> : null}
       </button>
       <span id={`${id}-description`} hidden>
         {description}

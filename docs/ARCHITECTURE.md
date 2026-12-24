@@ -160,7 +160,9 @@ snapshot of a task is kept, and any later change of its dates deletes it, so an 
 The calendar reads through `service/calendar.ts`: `getCalendarTasks` has every task on the days of a range (366 at most), open and completed, with those that began
 before it or end after it, and `getOverdueTasks` has every open task that is overdue at a moment. Each runs two queries, one for the settings and one for the tasks
 (`db/calendar-queries.ts`), however long the range is. `domain/calendar.ts` says which days a task is on, how a day is sorted and what is overdue. The browser
-uses the same functions. A repeating task is there with its current occurrence and its completed copies; later occurrences come with 004-T10.
+uses the same functions. A repeating task is there with its current occurrence and its completed copies. For later occurrences the answer has the rules (`findRepeats`)
+of the tasks that may have one in the range, and the tasks themselves if they are not on these days otherwise. That makes four queries, or five. The browser works out the
+dates.
 
 Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never reads a phrase. `findPhrase` finds the phrase in the title of a
 new task: its place in the text, its dates and the title without it. `readDates` reads a date field. `tokens.ts` splits the text into words, and
@@ -200,6 +202,13 @@ refresh both, so a renamed or deleted tag needs no change to the tasks. `use-ope
 in the address, and where the focus goes when a row leaves. `use-task-page.tsx` adds what pages with tasks from many lists share (tags, search and the
 calendar): the menu of a row, the task detail and the dialogs.
 
+Repeating tasks in the browser use the functions of `domain/repeats.ts`, `domain/change-repeats.ts` and `domain/later-occurrences.ts`, as the server does. Lists only
+know that a task repeats (`occurrenceDate`). The calendar and the task detail also bring its rule, which the store keeps with the task as `repeat`. It counts only while it is
+about the occurrence that the task has now (`knownRepeat` in `tasks/repeat-state.ts`); otherwise the detail and the dialog read the task again. `use-repeat-changes.ts` has the
+changes, sent through `tasks/repeat-actions.ts`. The actions answer with the task and with the one that was made, because only the server knows its id. `settle` of a `Change` puts that answer
+into the store in place of the change. While an occurrence is being completed only its box is checked, for at least 600 ms. The Repeat dialog is in `src/app/app/repeats/`:
+`draft.ts` turns a rule into fields and back, and `preview.ts` works out the next dates.
+
 The calendar, `/app/calendar`, is in `src/app/app/calendar/`, with the views agenda, month and day. The address has the view and a date
 (`?view=month&date=YYYY-MM-DD`); without a date it is today, also after midnight. `use-calendar-address.ts` changes it: buttons make a new entry in the
 history, moving from day to day in the month replaces the entry once the moving pauses. `address.ts` works out the days that a view shows.
@@ -207,6 +216,10 @@ history, moving from day to day in the month replaces the entry once the moving 
 the store has completely. Each view then picks its tasks from the store, so a change shows at once. A task that the store has on those days, but the answer has not,
 loses its dates in the store (`receiveCalendar`). In the agenda and the day, the days from before stay on the page until the new ones are there; a new month
 appears at once and gets its tasks when they are loaded, because the focus is on one of its days.
+
+Later occurrences are rows that are made while drawing (`later-rows.ts`) and never go into the store: the task with other dates and `isLater`. Since a task can have several
+rows, `rowKey` names each by the task and its original date. A completed occurrence keeps that name, and with it its place and the focus. The address says which later
+occurrence is open, as `?task=<id>&on=<original date>`.
 
 Which day has which task comes from `domain/calendar.ts` for every view. Where a task is drawn is worked out by pure functions: `month-slots.ts` gives a week
 its bars and the number of tasks behind "+N more", and `day-hours.ts` gives a day its hours and each task its minutes and column. A minute is counted from

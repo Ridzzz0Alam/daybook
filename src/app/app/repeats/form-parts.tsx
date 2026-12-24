@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { focusRing } from "../shell/styles";
 
-export const field = `h-11 min-w-0 rounded-lg border bg-surface-card px-3 text-base lg:h-10 lg:text-sm ${focusRing}`;
-export const select = `${field} w-full border-border-control`;
+export const field = `h-11 min-w-0 rounded-lg border bg-surface-card px-2 text-base lg:h-10 lg:px-3 lg:text-sm ${focusRing}`;
+export const select = `${field} w-full border-border-control pr-1`;
 
 /** A name on the left and its fields beside it. `htmlFor` is the first of them; a group has a name of its own. */
 export function Line({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {

@@ -1,7 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ListedTask } from "@/modules/tasks/domain/tasks";
 import { allDay, BUDAPEST, on, stored } from "@/modules/tasks/domain/repeat-test-data";
-import { beforePassing, completing, isCompleting, knownRepeat, passing, restoring } from "./repeat-state";
+import {
+  beforePassing,
+  changingRule,
+  completing,
+  isCompleting,
+  isOpenRow,
+  knownRepeat,
+  occurrenceOf,
+  passing,
+  restoring,
+  rowKey,
+  stoppingRepeat,
+} from "./repeat-state";
 import type { SaveResult } from "./save-result";
 import { completedTasks, openTasks, type StoredTask, taggedTasks, type TaskState } from "./task-state";
 import { TaskStore } from "./task-store";
@@ -192,4 +204,50 @@ it("puts back the ticks of the subtasks with an undo", () => {
   const back = restoring("r", before, undefined).apply(passed);
   expect(ticksIn(back)).toEqual([true, false]);
   expect(taskIn(back)).toEqual(taskIn(state));
+});
+
+describe("a later occurrence", () => {
+  it("is the task with other dates and open subtasks", () => {
+    const task = taskIn(known());
+    expect(occurrenceOf(task, null)).toBe(task);
+    expect(occurrenceOf(task, on(1))).toBe(task);
+    expect(occurrenceOf(task, on(8))).toMatchObject({ id: "r", dueDate: on(8), isLater: true, completedSubtaskCount: 0 });
+    // Not in the rule, over, or not known.
+    expect(occurrenceOf(task, on(9))).toBeNull();
+    expect(occurrenceOf(taskIn(pass(8, "skipped").apply(known())), on(8))).toBeNull();
+    expect(occurrenceOf({ ...task, repeat: undefined }, on(8))).toBeNull();
+  });
+
+  it("has a row of its own, which only it marks as open", () => {
+    const task = taskIn(known());
+    const later = occurrenceOf(task, on(8)) as StoredTask;
+    expect([rowKey(task), rowKey(later), rowKey(copy(8)), rowKey(row("a"))]).toEqual([
+      `r ${on(1)}`,
+      `r ${on(8)}`,
+      `r ${on(8)}`,
+      "a",
+    ]);
+    expect([task, later].map((each) => isOpenRow(each, "r"))).toEqual([true, false]);
+    expect([task, later].map((each) => isOpenRow(each, rowKey(later)))).toEqual([false, true]);
+  });
+});
+
+describe("the rule", () => {
+  const daily = stored("FREQ=DAILY");
+
+  it("changes once that is saved, and a split adds the new task", () => {
+    const made = row("n", { ...allDay(on(8)), occurrenceDate: on(8) });
+    const change = changingRule("r", { task: daily, made: { ...daily, occurrenceDate: on(8) } });
+    const state = known();
+    expect(change.apply(state)).toBe(state);
+    const next = change.settle?.(state, saved(repeating(1), made)) ?? state;
+    expect(knownRepeat(taskIn(next))).toBe(daily);
+    expect(knownRepeat(taskIn(next, "n"))).toMatchObject({ rule: "FREQ=DAILY" });
+  });
+
+  it("goes away, and the date stays", () => {
+    const state = known();
+    const next = stoppingRepeat("r").settle?.(state, { status: "saved" }) ?? state;
+    expect(taskIn(next)).toMatchObject({ ...allDay(on(1)), occurrenceDate: null, repeat: null });
+  });
 });

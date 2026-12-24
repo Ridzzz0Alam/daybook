@@ -39,6 +39,11 @@ for (const screen of SCREENS) {
       await expect(repeatDialog(page)).toContainText("Next dates: Thu 4 Mar, Thu 11 Mar, Thu 18 Mar");
       await expect(repeatButton(page, "Stop repeating")).toHaveCount(0);
       expect(await page.evaluate(widthOf)).toBe(width);
+      // A week of days fits beside each other.
+      await repeatSelect(page, "Repeats").selectOption("Custom");
+      const [monday, sunday] = await Promise.all(["Monday", "Sunday"].map((day) => repeatButton(page, day).boundingBox()));
+      expect(sunday?.y).toBe(monday?.y);
+      await repeatSelect(page, "Repeats").selectOption("Every week on Thursday");
       await saveRepeat(page);
       await says(page, "“Water plants” repeats every week on Thursday.");
       const menu = page.getByRole("button", { name: "Actions for Water plants", exact: true });

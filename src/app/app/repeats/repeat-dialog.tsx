@@ -65,7 +65,7 @@ export function RepeatDialog({
         labelledBy={`${id}-title`}
         initialFocus={closeButton}
         onClose={onClose}
-        className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-2rem),22rem)] overflow-y-auto p-4"
+        className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-2rem),22rem)] max-w-none overflow-y-auto p-4"
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 id={`${id}-title`} className="text-base font-semibold">

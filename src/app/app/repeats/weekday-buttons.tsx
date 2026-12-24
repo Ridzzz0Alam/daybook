@@ -16,7 +16,7 @@ export const WEEKDAY_NAMES: Record<Weekday, string> = {
 /** The days in the order of the user's week. */
 export const weekFrom = (weekStart: WeekStart): Weekday[] => [...WEEKDAYS.slice(weekStart), ...WEEKDAYS.slice(0, weekStart)];
 
-/** Seven buttons to press and release. The last one that is pressed stays so. */
+/** Seven buttons to press and release, which fit beside each other at 360px. The last one that is pressed stays so. */
 export function WeekdayButtons({
   weekStart,
   pressed,
@@ -27,7 +27,7 @@ export function WeekdayButtons({
   onToggle: (weekday: Weekday) => void;
 }) {
   return (
-    <div role="group" aria-label="On" className="flex flex-wrap gap-1">
+    <div role="group" aria-label="On" className="flex flex-wrap gap-0.5 sm:gap-1">
       {weekFrom(weekStart).map((weekday) => {
         const isPressed = pressed.includes(weekday);
         return (
@@ -38,7 +38,7 @@ export function WeekdayButtons({
             aria-pressed={isPressed}
             aria-disabled={isPressed && pressed.length === 1 ? "true" : undefined}
             onClick={() => onToggle(weekday)}
-            className={`flex size-10 items-center justify-center rounded-lg text-sm ${focusRing} ${
+            className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-sm ${focusRing} ${
               isPressed
                 ? "bg-accent-primary font-medium text-accent-primary-ink aria-disabled:cursor-default"
                 : "border border-border-control hover:bg-surface-hover"
