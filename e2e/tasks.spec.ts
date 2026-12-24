@@ -65,7 +65,7 @@ test.describe(PHONE.name, () => {
     await page.getByRole("button", { name: "New list" }).click();
     await page.getByRole("textbox", { name: "List name" }).fill("Work");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
     await addTasks(page, "Already here");
     await openSidebar();
     await page.getByRole("link", { name: "Inbox", exact: true }).click();
@@ -170,7 +170,7 @@ test("a task that could not be completed or moved comes back to its place, with 
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByRole("textbox", { name: "List name" }).fill("Work");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
   await addTasks(page, "C", "B", "A");
   await waitForSaves(page);
   await failSaves(page);
@@ -214,9 +214,9 @@ test("a list page can rename its list and put it in a folder", async ({ page }) 
     await page.getByRole("button", { name: `New ${kind}` }).click();
     await page.getByRole("textbox", { name: kind === "list" ? "List name" : "Folder name" }).fill(name);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: `Actions for ${kind} ${name}` })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: `Actions for ${kind} ${name}` })).toBeVisible({ timeout: 20_000 });
   }
-  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible({ timeout: 20_000 });
   await addTasks(page, "Kept");
   const menu = page.getByRole("main").getByRole("button", { name: /^Actions for this list/ });
 

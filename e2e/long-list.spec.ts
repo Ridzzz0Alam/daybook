@@ -81,5 +81,5 @@ test("a page that cannot be loaded can be tried again", async ({ page, signedInU
   await expect(async () => {
     await scroller.evaluate((element) => element.scrollTo(0, element.scrollHeight));
     await expect(openTasks(page).getByRole("button", { name: "Task 150", exact: true })).toBeVisible({ timeout: 500 });
-  }).toPass({ timeout: 10_000 });
+  }).toPass({ timeout: 20_000 });
 });

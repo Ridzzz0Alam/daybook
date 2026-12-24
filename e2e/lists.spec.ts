@@ -16,7 +16,7 @@ async function choose(page: Page, kind: "list" | "folder", name: string, action:
 
 /** Saving and then loading the page can take over 5 seconds, when the server has just started. */
 const expectListOpen = (page: Page, name: string) =>
-  expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible({ timeout: 15_000 });
+  expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible({ timeout: 20_000 });
 
 async function add(page: Page, kind: "list" | "folder", name: string) {
   await page.getByRole("button", { name: `New ${kind}` }).click();

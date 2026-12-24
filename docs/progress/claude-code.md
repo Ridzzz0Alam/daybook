@@ -4,40 +4,8 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-24 09:53 (UTC)
-- **Task:** 003-T11b, fewer and faster browser tests, from `docs/specs/003-core-tasks/tasks.md`
-- **Branch:** `chore/003-t11b-e2e-trim` (work commit `9a517eb`, pushed; only checkpoints after it)
-- **Why paused:** not paused; the trim is measured in CI with one worker
-
-### Done so far
-- `playwright.config.ts`: CI prints every browser test with its time (`list` reporter).
-- **Before:** CI run `51442098334` on `9a517eb`, one worker, passed without retries: 134 tests, 24.2 minutes of test time. The jobs took 11.2, 7.0
-  and 12.0 minutes (1/3, 2/3, 3/3), with setup and build.
-- The trim is done as in the list: 119 tests. The test names before and after were compared: only the approved runs are gone.
-
-### The list, approved by the human on 2026-12-24 and done: 15 test runs fewer, about 4.4 minutes (18%) of test time
-- **Run at 1280px only** (the 360px run goes): `long-list` 5,000 tasks (66 s); `board` columns (24.7), keyboard (11.6), menu and detail (15.7);
-  `reorder` keyboard (11.6); `tasks` completes and reopens (16.7).
-- **Run at 360px only** (the 1280px run goes): `reorder` menu (9.9), subtasks (11.9); `task-detail` subtasks (21.1); `tasks` moves to another list
-  (17.8); `trash` for good and empty (25.5), open list (30.4).
-- **Drop:** `home` "home page renders" (0.2; `sign-in` "shows the sign-in card"); `sign-in` "unknown callback error" (0.1; `sign-in-error.test.ts`, and
-  "access_denied" shows the message on the page); `settings` "session ended (cookie gone)" (3.2; "session deleted" stays, `actions.test.ts`,
-  `session.integration.test.ts`, and the same case in `lists` and `tasks`).
-- **Everything else stays**, the main path, layout and mouse drag of each feature at both sizes.
-- `docs/specs/003-core-tasks/plan.md`, Testing, says "at 360px and desktop width": change it with the tests.
-
-### Next step
-1. Read the times of the trim with one worker (CI run of the commit "run 12 browser tests at one size").
-2. Measure `workers: 2` in CI as its own commit. The tests mostly wait for the far database, so it may save more than the trim.
-   Keep it only if no test gets flaky.
-3. Three CI runs in a row without retries, a handoff in `STATUS.md` with the times before and after, Gemini Neon's review, the merge. Then T12.
-
-### Open questions / blockers
-- None. For the human, when there is time: on production, search "eggs" for a task "milk/eggs", and drag a card on a real phone.
-
-### Commands to get back to a working state
-- `git switch chore/003-t11b-e2e-trim && corepack pnpm install`
-- Do not push while a run that should finish is going on this branch: a push cancels it, unless the commit message has `[skip ci]`.
+Idle: no task in progress on this branch. Last task: 003-T11b (branch chore/003-t11b-e2e-trim). 003-T12 goes on in the worktree `daybook-t12`
+(`feat/003-t12-speed-proof`): take `main` in, then measure the frame times on a quiet laptop.
 
 ### Commands on this machine
 - `cd /c/Users/ridz/Desktop/Projects/daybook` with a capital P: from `projects`, every Vitest suite fails with "failed to

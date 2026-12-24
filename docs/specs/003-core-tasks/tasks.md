@@ -113,7 +113,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: integration tests for these cases.
   - Depends on: T9, T10, T11 merged.
 
-- [ ] **T11b: Fewer and faster browser tests** (asked for by the human: they take most of CI's time)
+- [x] **T11b: Fewer and faster browser tests** (asked for by the human: they take most of CI's time)
   - Reviewers: also the human approves the list of tests to drop, before any is removed
   - Do: record how long each e2e test takes in CI. List the tests to drop, to run at one size only, or to move to a unit or
     integration test, each with the test that still covers it. Layout, dragging and the main path of each feature keep both sizes.
