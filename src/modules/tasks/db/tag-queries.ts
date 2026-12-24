@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, lt } from "drizzle-orm";
+import { and, count, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import type { ListedTask } from "../domain/tasks";
 import { liveTask, selectListed } from "./queries";
@@ -20,13 +20,19 @@ export async function deleteTaskTag(db: Db, userId: string, taskId: string, tagI
     .where(and(eq(taskTags.userId, userId), eq(taskTags.taskId, taskId), eq(taskTags.tagId, tagId)));
 }
 
-/** How many tasks and subtasks `findTaggedTasks` finds in all. */
+/**
+ * How many tasks and subtasks `findTaggedTasks` finds in all. The ids go in an array, as in `findFirstOfColumns`: with a join,
+ * Postgres reads the whole `tasks` table for a tag on many tasks.
+ */
 export async function countTagged(db: Db, userId: string, tagId: string): Promise<number> {
+  const tagged = db
+    .select({ id: taskTags.taskId })
+    .from(taskTags)
+    .where(and(eq(taskTags.userId, userId), eq(taskTags.tagId, tagId)));
   const [row] = await db
     .select({ count: count() })
-    .from(taskTags)
-    .innerJoin(tasks, and(eq(tasks.id, taskTags.taskId), eq(tasks.userId, userId)))
-    .where(and(eq(taskTags.userId, userId), eq(taskTags.tagId, tagId), isNull(tasks.deletedAt)));
+    .from(tasks)
+    .where(and(eq(tasks.userId, userId), isNull(tasks.deletedAt), sql`${tasks.id} = any(array(${tagged}))`));
   return row?.count ?? 0;
 }
 

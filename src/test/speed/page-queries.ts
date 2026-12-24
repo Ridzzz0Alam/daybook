@@ -112,7 +112,12 @@ export const PAGE_QUERIES: PageQuery[] = [
     name: "tag on 1 in 10 tasks, from the middle",
     run: (db, { userId, bigTag, middle }) => findTaggedTasks(db, userId, bigTag, middle.tagged, LIMIT),
   },
-  { page: "Tag", name: "number of tasks, tag on 1 in 10", run: (db, { userId, bigTag }) => countTagged(db, userId, bigTag) },
+  {
+    page: "Tag",
+    name: "number of tasks, tag on 1 in 10",
+    index: "tasks_id_user_id_key",
+    run: (db, { userId, bigTag }) => countTagged(db, userId, bigTag),
+  },
   {
     page: "Search",
     name: "word in 1 in 200 tasks",
