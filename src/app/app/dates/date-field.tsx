@@ -15,6 +15,7 @@ export function DateField({
   placeholder,
   value,
   error,
+  note,
   onChange,
   remove,
   isStacked = false,
@@ -24,11 +25,14 @@ export function DateField({
   placeholder: string;
   value: string;
   error: string | undefined;
+  /** What the text means, below the field. */
+  note?: string;
   onChange: (value: string) => void;
   remove?: { label: string; onClick: () => void };
   /** The label is above the field, not beside it. */
   isStacked?: boolean;
 }) {
+  const describedBy = [error && `${id}-error`, note && `${id}-note`].filter(Boolean).join(" ");
   return (
     <div>
       <div className={`flex gap-x-2 gap-y-1 ${isStacked ? "flex-col" : "items-center"}`}>
@@ -43,7 +47,7 @@ export function DateField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={error ? "true" : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={describedBy || undefined}
           className={`h-11 w-full min-w-0 rounded-lg border bg-surface-card px-3 text-base placeholder:text-ink-muted lg:h-10 lg:text-sm ${focusRing} ${error ? "border-danger-border" : "border-border-control"}`}
         />
         {remove ? (
@@ -52,6 +56,11 @@ export function DateField({
           </button>
         ) : null}
       </div>
+      {note ? (
+        <p id={`${id}-note`} className="mt-1 text-sm text-ink-secondary">
+          {note}
+        </p>
+      ) : null}
       {error ? (
         <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-danger-ink">
           {error}

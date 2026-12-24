@@ -31,15 +31,33 @@ function dayText(date: LocalDate, today: LocalDate, locale: string): string {
   return formatDate(date, locale, { day: "numeric", month: "short", year });
 }
 
+const timeText = (at: Date, { timeZone, locale }: DateContext): string =>
+  new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(at);
+
 type Point = { date: LocalDate; text: string };
 
-function pointOf(date: LocalDate | null, at: Date | null, { now, timeZone, locale }: DateContext): Point | null {
+function pointOf(date: LocalDate | null, at: Date | null, context: DateContext): Point | null {
+  const { now, timeZone, locale } = context;
   const today = todayIn(now, timeZone);
   if (date) return { date, text: dayText(date, today, locale) };
   if (!at) return null;
   const day = instantToLocal(at, timeZone).date;
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(at);
-  return { date: day, text: `${dayText(day, today, locale)}, ${time}` };
+  return { date: day, text: `${dayText(day, today, locale)}, ${timeText(at, context)}` };
+}
+
+/** When something is due, without "Today" and the like: "Thu 4 Mar, 17:00", or with `isFull` the whole month and the year. */
+export function weekdayText({ dueDate, dueAt }: TaskDates, context: DateContext, isFull = false): string {
+  const { now, timeZone, locale } = context;
+  const date = dueAt ? instantToLocal(dueAt, timeZone).date : dueDate;
+  if (!date) return "";
+  const isThisYear = date.slice(0, 4) === todayIn(now, timeZone).slice(0, 4);
+  const day = formatDate(date, locale, {
+    weekday: "short",
+    day: "numeric",
+    month: isFull ? "long" : "short",
+    year: isFull || !isThisYear ? "numeric" : undefined,
+  });
+  return dueAt ? `${day}, ${timeText(dueAt, context)}` : day;
 }
 
 export type DueText = { text: string; look: "overdue" | "today" | "plain" };

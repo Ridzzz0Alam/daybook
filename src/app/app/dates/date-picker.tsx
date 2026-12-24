@@ -11,20 +11,24 @@ import { busyStyle, focusRing, primaryButton, secondaryButton } from "../shell/s
 import type { StoredTask } from "../tasks/task-state";
 import type { TaskChanges } from "../tasks/use-task-changes";
 import { DateField, iconButton } from "./date-field";
-import { dueText } from "./date-text";
+import { dueText, weekdayText } from "./date-text";
 import { useDates } from "./dates-provider";
 import {
   checkDraft,
   type DateDraft,
   type DateErrors,
   type DateField as FieldName,
-  dateIn,
   draftOf,
+  dueDayOf,
   isSameDates,
+  phraseDates,
+  pickDueDay,
   startTimeOf,
+  typeDueDate,
   withoutTime,
 } from "./draft";
 import { MonthGrid } from "./month-grid";
+import { usePausedStatus } from "./use-paused-status";
 
 const FIELDS: FieldName[] = ["dueDate", "dueTime", "startDate", "startTime"];
 
@@ -40,15 +44,21 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
   const [saved] = useState(task);
   const [draft, setDraft] = useState(() => draftOf(saved, timeZone));
   /** The day in the grid that the keys move from. */
-  const [active, setActive] = useState(() => dateIn(draft.dueDate) ?? today);
+  const [active, setActive] = useState(() => dueDayOf(draft) ?? today);
   const [errors, setErrors] = useState<DateErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { status, sayAfterPause } = usePausedStatus();
   const activeDay = useRef<HTMLButtonElement>(null);
   const isOpen = useRef(false);
   const { dates, errors: wrong, skipped } = checkDraft(draft, saved, timeZone);
   const { dueTime, start } = draft;
-  const hasDueDate = dateIn(draft.dueDate) !== undefined;
+  const dueDay = dueDayOf(draft);
+  /** The date that a phrase means, in full. */
+  const noteOf = (value: DateDraft) => {
+    const phrase = phraseDates(value, saved, timeZone);
+    return phrase ? weekdayText(phrase, context, true) : "";
+  };
 
   useEffect(() => {
     isOpen.current = true;
@@ -60,15 +70,20 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
   const focusOn = (name: string) => document.getElementById(`${id}-${name}`)?.focus();
 
   function change(next: Partial<DateDraft>) {
-    setDraft({ ...draft, ...next });
+    const changed = { ...draft, ...next };
+    setDraft(changed);
     setErrors({});
     setSaveError(null);
+    sayAfterPause(noteOf(changed));
   }
 
-  function changeDueDate(text: string) {
-    change({ dueDate: text });
-    setActive(dateIn(text) ?? active);
+  /** The grid goes to the new day, if there is one. */
+  function changeDue(next: DateDraft) {
+    change(next);
+    setActive(dueDayOf(next) ?? active);
   }
+
+  const pickDay = (day: LocalDate) => changeDue(pickDueDay(draft, day));
 
   /** For a button that goes away when it is pressed: the focus moves to what takes its place. */
   function swap(next: Partial<DateDraft>, focusName: string) {
@@ -132,13 +147,14 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
           {...field("dueDate")}
           isStacked
           label="Due date"
-          placeholder="YYYY-MM-DD"
+          placeholder="e.g. tomorrow 5pm or 2027-03-05"
           value={draft.dueDate}
-          onChange={changeDueDate}
+          note={noteOf(draft)}
+          onChange={(text) => changeDue(typeDueDate(draft, text, context))}
         />
         <div className="grid grid-cols-3 gap-2">
           {presets.map(([label, date]) => (
-            <button key={label} type="button" onClick={() => changeDueDate(date)} className={presetButton}>
+            <button key={label} type="button" onClick={() => pickDay(date)} className={presetButton}>
               {label}
             </button>
           ))}
@@ -147,9 +163,9 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
           id={id}
           active={active}
           activeRef={activeDay}
-          selected={dateIn(draft.dueDate)}
+          selected={dueDay}
           onActive={setActive}
-          onSelect={changeDueDate}
+          onSelect={pickDay}
         />
         <div className="space-y-2">
           {dueTime === null ? (
@@ -169,8 +185,8 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
           {start === null ? (
             <AddButton
               id={`${id}-add-start`}
-              isDisabled={!hasDueDate}
-              onClick={() => swap({ start: { date: draft.dueDate.trim(), time: null } }, "startDate")}
+              isDisabled={!dueDay}
+              onClick={() => swap({ start: { date: dueDay ?? "", time: null } }, "startDate")}
             >
               + Add start
             </AddButton>
@@ -197,6 +213,7 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
           )}
         </div>
         <div role="status" className="text-sm text-ink-secondary">
+          <p className="sr-only">{status}</p>
           {skipped.map(({ entered, savedAs }) => (
             <p key={entered}>
               Clocks skip {entered} on this day in {timeZone}. It will be saved as {savedAs}.
