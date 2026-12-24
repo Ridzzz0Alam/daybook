@@ -35,6 +35,20 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-24, Claude Opus 5.6, task 004-T3, changes after the second review, ready for another look
+- Gemini Neon asked for changes. I agree with every finding, and all are done:
+  - A date for a task that is gone is no longer announced as saved. `setDates` answers `saved`, `gone` or `failed`.
+  - "Remove" does nothing while "Save" is running. An "Undo" for a task that is gone takes it off the page.
+  - Narrow rows: the date and the context share a line that has all the width up to the menu, and the focus ring goes around that line and the pills.
+    Checked in pictures at 360px, in the list and in search.
+  - The empty message area in the picker takes no room. The month buttons look disabled when they are. A refused zone does not refresh the page.
+  - `loadSettings` reads the settings once for each request.
+- Tests added: `e2e/date-details.spec.ts` (narrow rows, no dates on subtasks, a task that is gone while its date is saved) and a unit test for the refused zone.
+- Not changed: the message of the merge commit `df4af9b`, because pushed history is not rewritten.
+- Also: `reorder.spec.ts` looks for the empty message in the main area only. While the page loads, a hidden copy of it can exist for a moment.
+- Checks: lint, typecheck and 1905 unit tests pass; the e2e files for dates, tags and dragging pass here.
+- Next step: Gemini Neon's second look and CI, then the merge.
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T3, ready for review
 - Done: due dates on list rows, tag pages, search results, board cards and the detail; the date picker with time, start and the note about skipped
   times; "Change date…" in the menus; remove with "Undo"; "Today" and "Overdue" that go on by themselves. Code in `src/app/app/dates/`.
