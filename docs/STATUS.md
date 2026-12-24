@@ -41,14 +41,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   `userId`. Read and approved on 2026-12-24. No migration, nothing in `contracts/`.
 - The tag page, the search and the calendar now share `tasks/use-task-page.tsx` (menu, detail, date picker, move dialog).
 - Tests added: `calendar.integration.test.ts` with isolation, `e2e/calendar.spec.ts`, and unit tests for days, order, texts, the address and merging.
-- Checks: lint, typecheck and unit tests pass. The 20 new integration tests pass. 7 of the 8 new e2e tests pass; the one about midnight moved a clock that both
-  of its tabs share twice. It is changed and has to run again, with the whole suite in CI.
+- Checks: lint, typecheck and unit tests pass. The 20 new integration tests pass, and so do the e2e tests of the
+  calendar, the tags and the search. The whole suite runs in CI.
 - Choices: the browser reads the first days itself, as in the search; loading more reads the whole longer range again; a missing `view` stays missing in the
   address, as a missing date does; if another period cannot be loaded, the old days are hidden, because the heading names the new ones.
 - Not done, as planned: adding tasks, month, day and the view switcher (T5); later occurrences of repeating tasks (T10); query plans on 10,000 tasks (T15).
 - Known: the agenda draws every row, so a range with thousands of tasks may be slow. T15 measures it.
 - Second review (Gemini Neon, 2026-12-24): changes requested. A task from 22:00 to 00:00 was also on the next day, against section B6 of `ui.md`. Fixed in
   `daysOf`, which every view uses, with unit and integration tests. The queries did not change. The sentence in DEVLOG is corrected too.
+  Second look at `24fab7f`: approved, no findings.
 - Next step: CI, then the merge.
 - Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
