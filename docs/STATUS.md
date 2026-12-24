@@ -40,12 +40,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **For the human (rule 4):** one changed query, `countTagged` in `tasks/db/tag-queries.ts`. It gives the same number without reading the whole `tasks` table, and
   is scoped by `userId` as before. `main` had changed it too: both changes are kept, so completed copies of repeating tasks are still left out. The human asked
   for the merge on 2026-12-24.
-- The spec now allows the sidebar's counts to read the whole table, because they need most of a user's tasks anyway.
+- The branch had loosened the spec for the sidebar's counts. That is taken back: in both measurements they use an index only (1.1 ms).
 - Tests added: `page-queries.integration.test.ts` (the named queries use their index), and unit tests for the seed script, its rows and reading a plan.
 - Checks: lint, typecheck, 1987 unit and 499 integration tests pass. The seeded users are deleted.
 - **Not done, so T12 stays open:** the frame times while dragging in the 5,000-task list, by hand on a quiet laptop. Then the check of every criterion, and
   closing the spec.
-- Next step: Gemini Neon's review, CI, the merge.
+- Second review (Gemini Neon, 2026-12-24): approve. It asked for the human's approval of the changed spec, which is why that is taken back. Two nits are left
+  for later: measure a later page of a board column, and name the index of three more queries in the test.
+- Next step: CI, the merge.
 - Commands to verify: `corepack pnpm check`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T6, approved for merge
