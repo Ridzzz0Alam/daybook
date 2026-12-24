@@ -1,4 +1,4 @@
-import { navigation, openCalendar, rangeHeading, section, sections, seedCalendar, timed, titlesIn } from "./fixtures/calendar";
+import { addButton, navigation, openCalendar, rangeHeading, section, sections, seedCalendar, timed, titlesIn } from "./fixtures/calendar";
 import { expect as baseExpect, test } from "./fixtures/auth";
 import { BROWSER, chooseChangeDate, openInboxAt, picker, pickerButton, pickerField, savePicker } from "./fixtures/dates";
 import { allowSaves, detail, DESKTOP, failSaves, PHONE, SCREENS, waitForSaves } from "./fixtures/tasks";
@@ -136,7 +136,7 @@ test("goes through the periods with the keyboard only, and Back returns", async 
   await expect(rangeHeading(page)).toHaveText("4 Mar – 2 Apr");
 
   // From the bar to the first task, its checkbox before its title.
-  await navigation(page, "Next period").focus();
+  await addButton(page).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("checkbox", { name: "Complete Pay electricity bill" })).toBeFocused();
   await page.keyboard.press("Space");
@@ -245,7 +245,7 @@ test.describe(PHONE.name, () => {
     await page.unroute(/\/api\/web\/calendar/);
     await alert.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByText("No tasks scheduled in this range.")).toBeVisible();
-    await expect(page.getByText("Move to another date.")).toBeVisible();
+    await expect(page.getByText("Add a task for this period, or move to another date.")).toBeVisible();
 
     await page.goto("/app/calendar?date=2099-12-20");
     await expect(rangeHeading(page)).toHaveText("20 Dec – 31 Dec 2099");
