@@ -3,7 +3,9 @@
 import type { MoveTarget } from "@/lib/db/ordering";
 import type { OutOfDate, ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
+import type { TaskDates } from "@/modules/tasks/domain/schedule";
 import type { Priority } from "@/modules/tasks/domain/tasks";
+import { removeDates, setDates, undoDates } from "@/modules/tasks/service/schedule";
 import { addTagToTask, removeTagFromTask } from "@/modules/tasks/service/task-tags";
 import {
   completeTask,
@@ -25,9 +27,7 @@ async function save(
 ): Promise<SaveResult> {
   const { userId } = await requireSession();
   const result = await run(userId);
-  if (result.ok) return { status: "saved", position: result.position };
-  // No screen names an occurrence yet, so none has a message of its own for one that is out of date.
-  return { status: result.error === "out_of_date" ? "invalid" : result.error };
+  return result.ok ? { status: "saved", position: result.position } : { status: result.error };
 }
 
 const positionOf = <Data extends { task: { position: string } }>(
@@ -55,6 +55,20 @@ export async function changeTask(input: {
   priority?: Priority;
 }): Promise<SaveResult> {
   return save((userId) => editTask(userId, input));
+}
+
+/** Gives a task these dates in place of all it had. */
+export async function changeTaskDates(input: { id: string } & TaskDates): Promise<SaveResult> {
+  return save((userId) => setDates(userId, input));
+}
+
+export async function removeTaskDates(input: { id: string; changeId: string }): Promise<SaveResult> {
+  return save((userId) => removeDates(userId, input));
+}
+
+/** Undoes the removal with the same `changeId`. */
+export async function undoTaskDates(input: { id: string; changeId: string }): Promise<SaveResult> {
+  return save((userId) => undoDates(userId, input));
 }
 
 export async function markCompleted(input: { id: string }): Promise<SaveResult> {

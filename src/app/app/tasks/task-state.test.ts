@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import { receiveCompletedPage, receiveSnapshot } from "./receive";
 import {
   addingSubtask,
@@ -53,6 +54,37 @@ describe("adding", () => {
     expect(titles(openTasks(state, LIST))).toBe("AB");
     expect(countsOf(state)).toEqual([2, 0]);
     expect(state.tasks.get("a")).toMatchObject({ subtaskCount: 2, completedSubtaskCount: 0 });
+  });
+});
+
+describe("dates", () => {
+  const dates = { ...NO_DATES, dueDate: "2027-03-05", startDate: "2027-03-01" };
+  const datesOf = (state: TaskState, id = "a") => {
+    const { dueDate, dueAt, startDate, startAt, timeZone } = state.tasks.get(id) ?? row("?");
+    return { dueDate, dueAt, startDate, startAt, timeZone };
+  };
+
+  it("replace all that the task had, and leave its place alone", () => {
+    const before = stateWith([row("a", dates), row("b")]);
+    const timed = { ...NO_DATES, dueAt: now, timeZone: "Europe/Budapest" };
+    const state = editing("a", timed).apply(before);
+    expect(datesOf(state)).toEqual(timed);
+    expect(titles(openTasks(state, LIST))).toBe("AB");
+    expect(datesOf(editing("a", NO_DATES).apply(before))).toEqual(NO_DATES);
+  });
+
+  it("stay when a task is completed, reopened, or moved in its list, to a column or to another list", () => {
+    const changes = [
+      completing("a", now),
+      completing("a", null),
+      moving("a", { place: "after", id: "b" }, "column-1"),
+      movingToList("a", OTHER),
+    ];
+    let state = start(row("a", dates), row("b"));
+    for (const change of changes) {
+      state = change.apply(state);
+      expect(datesOf(state)).toEqual(dates);
+    }
   });
 });
 

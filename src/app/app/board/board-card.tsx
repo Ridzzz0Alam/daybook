@@ -1,4 +1,5 @@
 import type { DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
+import { DueBadge } from "../dates/due-badge";
 import { ActionMenu } from "../shell/action-menu";
 import { insetFocusRing } from "../shell/styles";
 import { TagPills, tagsOn } from "../tags/tag-pills";
@@ -37,10 +38,13 @@ export function BoardCardContent({
       >
         <span className="line-clamp-2 break-words">{task.title}</span>
       </button>
-      <div className="col-start-2 row-start-2 flex min-w-0 items-center gap-1 overflow-hidden">
-        <SubtaskProgress completed={task.completedSubtaskCount} total={task.subtaskCount} />
-        <PriorityPill priority={task.priority} />
-        <TagPills tags={tagsOn(task, tags)} isNarrow />
+      <div className="col-start-2 row-start-2 flex min-w-0 flex-col gap-0.5 overflow-hidden">
+        <DueBadge task={task} className="max-w-full self-start" />
+        <div className="flex min-w-0 items-center gap-1 empty:hidden">
+          <SubtaskProgress completed={task.completedSubtaskCount} total={task.subtaskCount} />
+          <PriorityPill priority={task.priority} />
+          <TagPills tags={tagsOn(task, tags)} isNarrow />
+        </div>
       </div>
       <div className="col-start-3 row-start-2">
         <ActionMenu id={`task-actions-${task.id}`} label={`Actions for ${task.title}`} actions={actionsFor(task)} />

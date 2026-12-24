@@ -14,6 +14,18 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-24: What time is it, according to whom?
+**As a user:** "Today" must be right when the page appears, and still right when I open my laptop the next morning.
+**Problem:** the server renders the page a moment before the browser does, in another zone and perhaps on the other side of midnight. If each asks its
+own clock, React finds two different texts. And a timer for midnight does not run while a laptop sleeps.
+**Options:** show dates only in the browser, so that they appear late; let the server's time count for ever, which goes wrong in an open tab; or start
+with the server's time and then go over to the browser's.
+**Decision:** the last, with `useSyncExternalStore`: it has one value for the HTML and the first render, and another one after that. Dates of tasks have no
+seconds, so the clock ticks at full minutes. Midnight is one of those, and so is the moment when a task becomes overdue. It also looks at the time
+when the page or the window comes back.
+**Result:** unit tests for the clock and the texts around midnight, and an e2e test with the browser in Los Angeles and the user in Budapest.
+**What I'd do at scale:** the same. It costs the server nothing. I would measure how far browsers' clocks are off, because now they are trusted.
+
 ## 2026-12-24: What "this and all later ones" means after one was moved
 **As a user:** I moved Monday's report to Friday of the next week. Now I end the task before that Friday, and the Monday in between must stay.
 **Problem:** an occurrence is identified by the date the rule gave it. Cutting the rule at that date also cut the Monday in between, which

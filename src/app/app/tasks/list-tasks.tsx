@@ -7,6 +7,7 @@ import { Board } from "../board/board";
 import { MoveToColumnDialog } from "../board/move-to-column-dialog";
 import { useListView } from "../board/use-list-view";
 import { ViewToggle } from "../board/view-toggle";
+import { useDatePicker } from "../dates/use-date-picker";
 import { ChevronIcon } from "../shell/icons";
 import { insetFocusRing } from "../shell/styles";
 import { Failures } from "./failures";
@@ -39,6 +40,7 @@ export function ListTasks({
   const view = useTaskView(snapshot);
   const scope = `list:${list.id}`;
   const changes = useTaskChanges(scope);
+  const { dateActions, datePicker } = useDatePicker(changes);
   const morePages = { open: usePages(view, list.id, "open"), completed: usePages(view, list.id, "completed") };
   const [showCompleted, setShowCompleted] = useState(false);
   const [moving, setMoving] = useState<{ task: StoredTask; to: "list" | "column" } | null>(null);
@@ -70,6 +72,7 @@ export function ListTasks({
       ...(task.completedAt || columns.length === 0
         ? []
         : [{ label: "Move to column…", onSelect: () => setMoving({ task, to: "column" }) }]),
+      ...dateActions(task),
       { label: "Move to list…", onSelect: () => setMoving({ task, to: "list" }) },
       { label: "Delete", onSelect: () => remove(task, rowsWith(task)) },
     ],
@@ -165,6 +168,7 @@ export function ListTasks({
           onClose={closeTask}
         />
       ) : null}
+      {datePicker}
       {moving?.to === "column" ? (
         <MoveToColumnDialog
           task={moving.task}

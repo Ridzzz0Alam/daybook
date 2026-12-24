@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (Claude Code, `feat/003-t12-speed-proof`), 004-T3 (`feat/004-t3-dates-on-screen`), both
-  Claude Code; the second half of 004-T6 (on screen) waits for 004-T3; 004-T0 part B (Gemini Neon, due before 004-T4).
+- **Active tasks:** 003-T12 (`feat/003-t12-speed-proof`), the second half of 004-T6 (`feat/004-t6-typed-dates-on-screen`), 004-T4
+  (`feat/004-t4-calendar-agenda`) and the fix `fix/task-added-before-ready`, all Claude Code. Next for Gemini Neon: 004-T0 part C, due before 004-T10.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +34,45 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-24, Claude Opus 5.6, task 004-T3, approved for merge
+- Gemini Neon reviewed the fixes at `3ed3f6c`: approved, no findings. The human approved the merge. T3 ticked.
+- CI passed on `3ed3f6c` (run `51617644816`), e2e included. `task-detail.spec.ts:142` needed a second try: the first task it added right after the page opened did
+  not appear. That fits the bug that `fix/task-added-before-ready` fixes, which is merged next. If it still happens after that, it has another cause.
+- Tests added: none (docs only).
+- Next step: the fix, then 004-T6.
+- Commands to verify: `corepack pnpm check`
+
+### 2026-12-24, Claude Opus 5.6, task 004-T3, changes after the second review, ready for another look
+- Gemini Neon asked for changes. I agree with every finding, and all are done:
+  - A date for a task that is gone is no longer announced as saved. `setDates` answers `saved`, `gone` or `failed`.
+  - "Remove" does nothing while "Save" is running. An "Undo" for a task that is gone takes it off the page.
+  - Narrow rows: the date and the context share a line that has all the width up to the menu, and the focus ring goes around that line and the pills.
+    Checked in pictures at 360px, in the list and in search.
+  - The empty message area in the picker takes no room. The month buttons look disabled when they are. A refused zone does not refresh the page.
+  - `loadSettings` reads the settings once for each request.
+- Tests added: `e2e/date-details.spec.ts` (narrow rows, no dates on subtasks, a task that is gone while its date is saved) and a unit test for the refused zone.
+- Not changed: the message of the merge commit `df4af9b`, because pushed history is not rewritten.
+- Also: `reorder.spec.ts` looks for the empty message in the main area only. While the page loads, a hidden copy of it can exist for a moment.
+- Checks: lint, typecheck and 1905 unit tests pass; the e2e files for dates, tags and dragging pass here.
+- Next step: Gemini Neon's second look and CI, then the merge.
+
+### 2026-12-24, Claude Opus 5.6, task 004-T3, ready for review
+- Done: due dates on list rows, tag pages, search results, board cards and the detail; the date picker with time, start and the note about skipped
+  times; "Change date…" in the menus; remove with "Undo"; "Today" and "Overdue" that go on by themselves. Code in `src/app/app/dates/`.
+- Tests added: unit tests for the texts, the clock, the picker's logic and the store; 10 e2e tests in `e2e/dates.spec.ts`.
+- Checks: lint, typecheck and 1904 unit tests pass. CI passed on `36ecc01` (run `51604090105`), e2e included, with one retry, see below.
+- Different from `ui.md`: the date goes below the title by the width of the row, not of the screen; one timer for each minute instead of one for midnight and
+  one for overdue; "Could not undo" shows in the floating message; the time field does not ask for the number keyboard.
+- Also changed: saving the settings, and the first detection of the zone, refresh the page. Time limits of integration tests are higher (45 s, and 150 s for
+  the longest), because a slow CI run went over the old ones in tests of 004-T9.
+- **Found, older than this task, not fixed:** a task that is added before the page is ready (hydrated) is lost: the browser submits the form itself and loads the
+  page again. Shown on the code before T3: 4 of 4. With the browser slowed six times, the field is visible but not ready for a median of 0.75 s before T3 and 0.95 s with it.
+  It explains the retry in the second CI run (`51607429652`, `tasks.spec.ts:121`, whose log shows the page load), and probably the one in the first
+  (`task-detail.spec.ts:142`). Both runs passed. It needs its own small task, with an e2e test that submits early.
+- Not done: a check by hand on a real phone and with a screen reader; dates in a language other than English on screen.
+- Next step: Gemini Neon's review and the second CI run. Then the merge, 004-T4 and the second half of 004-T6.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-24, Claude Opus 5.6, task 004-T9, approved for merge
 - Gemini Neon reviewed `6bfcd7e`: approved, no findings. The human read `copy-queries.ts` (rule 4) and approved the merge. After that only `main` was

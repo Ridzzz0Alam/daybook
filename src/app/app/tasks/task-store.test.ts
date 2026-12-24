@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import { receiveOpenPage } from "./receive";
 import type { SaveResult } from "./save-result";
 import { addingTask, completing, editing, moving, openTasks } from "./task-state";
@@ -52,6 +53,43 @@ describe("save", () => {
     failing.reject(new Error("offline"));
     expect(await Promise.all(outcomes)).toEqual(["failed", "saved"]);
     expect(shown()).toBe("ACB");
+  });
+
+  it("shows new dates at once, and the ones from before when they cannot be saved", async () => {
+    const answers = [deferred<SaveResult>(), deferred<SaveResult>()] as const;
+    const dueOf = () => store.getView().tasks.get("a")?.dueDate;
+    const due = (dueDate: string) => ({ ...NO_DATES, dueDate });
+    const first = store.save(editing("a", due("2027-03-05")), () => answers[0].promise);
+    const second = store.save(editing("a", due("2027-03-09")), () => answers[1].promise);
+    expect(dueOf()).toBe("2027-03-09");
+
+    answers[0].resolve(saved);
+    await first;
+    answers[1].resolve({ status: "out_of_date" });
+    expect(await second).toBe("out_of_date");
+    expect(dueOf()).toBe("2027-03-05");
+  });
+
+  it("removes dates, and brings them back with an undo that is sent after the removal", async () => {
+    const dates = { ...NO_DATES, dueDate: "2027-03-05", startDate: "2027-03-01" };
+    const removal = deferred<SaveResult>();
+    const sent: string[] = [];
+    await store.save(editing("a", dates), async () => saved);
+    const removing = store.save(editing("a", NO_DATES), () => {
+      sent.push("remove");
+      return removal.promise;
+    });
+    expect(store.getView().tasks.get("a")).toMatchObject(NO_DATES);
+    const undoing = store.save(editing("a", dates), async () => {
+      sent.push("undo");
+      return saved;
+    });
+    expect(store.getView().tasks.get("a")).toMatchObject(dates);
+
+    removal.resolve(saved);
+    expect(await Promise.all([removing, undoing])).toEqual(["saved", "saved"]);
+    expect(sent).toEqual(["remove", "undo"]);
+    expect(store.getView().tasks.get("a")).toMatchObject(dates);
   });
 
   it("sends one change at a time, in order, and goes on after one that failed", async () => {

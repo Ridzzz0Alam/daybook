@@ -45,7 +45,7 @@ export function useNewTag() {
       last.current = null;
       return tag;
     }
-    setError(MESSAGES[outcome]);
+    setError(MESSAGES[outcome === "out_of_date" ? "failed" : outcome]);
     return undefined;
   }
 
