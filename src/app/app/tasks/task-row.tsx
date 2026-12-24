@@ -18,7 +18,7 @@ export type RowActions = {
   /** A second line in every row. It also says what is a subtask, so there is no label for that. */
   contextOf?: (task: StoredTask) => ReactNode;
   /** For a page that shows a day: when the task is on it. This takes the place of the due date, and comes before the title. */
-  timeOf?: (task: StoredTask) => string;
+  timeOf?: (task: StoredTask) => ReactNode;
   /** What a screen reader hears after the title, if that is more than the date and the context. */
   descriptionOf?: (task: StoredTask) => string;
   openId: string | null;

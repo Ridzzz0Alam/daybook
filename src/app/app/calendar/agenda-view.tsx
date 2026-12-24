@@ -1,75 +1,60 @@
 "use client";
 
 import { type ReactNode, useId } from "react";
-import type { ListOverview } from "@/modules/lists/domain/lists";
-import type { Tag } from "@/modules/tags/domain/tags";
+import type { LocalDate } from "@/lib/dates/local-date";
 import { dueText } from "../dates/date-text";
 import { useDates } from "../dates/dates-provider";
-import type { MenuAction } from "../shell/action-menu";
-import { findListIn } from "../tasks/task-parts";
-import { type RowActions, TaskRowContent, taskRow } from "../tasks/task-row";
+import { busyStyle, secondaryButton } from "../shell/styles";
 import type { StoredTask } from "../tasks/task-state";
+import { AddButton } from "./add-button";
+import { PERIOD_DAYS } from "./address";
 import type { Agenda } from "./agenda";
-import { dayHeading, describeTask, timeOnDay } from "./calendar-text";
+import { describeTask, fullDate } from "./calendar-text";
+import { DayHeadingText, DayRows, type TaskActions, TaskRowList } from "./day-rows";
 
 /** The tasks as headings and lists: what is overdue, and then the days that have tasks. */
 export function AgendaView({
   agenda,
-  overview,
-  tags,
-  openId,
-  actionsFor,
-  onOpen,
   onToggleOverdue,
-  onToggle,
-}: {
+  onAdd,
+  ...actions
+}: TaskActions & {
   agenda: Agenda;
-  overview: ListOverview;
-  tags: Tag[];
-  openId: string | null;
-  actionsFor: (task: StoredTask) => MenuAction[];
-  onOpen: (task: StoredTask) => void;
   onToggleOverdue: (task: StoredTask, completed: boolean) => void;
-  onToggle: (task: StoredTask, completed: boolean) => void;
+  onAdd: (day: LocalDate) => void;
 }) {
   const context = useDates();
-  const listNameOf = (task: StoredTask) => findListIn(overview, task.listId)?.name;
-  const rowProps = { tags, listNameOf, openId, actionsFor, onOpen };
+  const { overdue, days } = agenda;
+  const { listNameOf } = actions;
 
   return (
     <div className="space-y-6">
-      {agenda.overdue.length > 0 ? (
-        <Section
-          {...rowProps}
-          heading={`Overdue (${agenda.overdue.length})`}
-          look="text-danger-ink"
-          tasks={agenda.overdue}
-          descriptionOf={(task) => describeTask(`Due: ${dueText(task, context)?.text}`, task, listNameOf(task))}
-          onToggle={onToggleOverdue}
-        />
-      ) : null}
-      {agenda.days.map(({ day, tasks }) => {
-        const { text, spoken } = dayHeading(day, tasks.length, context);
-        return (
-          <Section
-            {...rowProps}
-            key={day}
-            heading={
-              <>
-                <span className="sr-only normal-case">{spoken}</span>
-                <span aria-hidden="true">
-                  {text} <span className="font-normal text-ink-secondary">({tasks.length})</span>
-                </span>
-              </>
-            }
-            look={day === context.today ? "text-date-today-ink" : "text-ink-primary"}
-            tasks={tasks}
-            timeOf={(task) => timeOnDay(task, day, context).text}
-            descriptionOf={(task) => describeTask(timeOnDay(task, day, context).spoken, task, listNameOf(task))}
-            onToggle={onToggle}
+      {overdue.length > 0 ? (
+        <Section heading={`Overdue (${overdue.length})`} look="text-danger-ink">
+          <TaskRowList
+            {...actions}
+            tasks={overdue}
+            descriptionOf={(task) => describeTask(`Due: ${dueText(task, context)?.text}`, task, listNameOf(task))}
+            onToggle={onToggleOverdue}
           />
-        );
-      })}
+        </Section>
+      ) : null}
+      {days.map(({ day, tasks }) => (
+        <Section
+          key={day}
+          heading={<DayHeadingText day={day} count={tasks.length} />}
+          look={day === context.today ? "text-date-today-ink" : "text-ink-primary"}
+          action={
+            <AddButton
+              label={`Add task on ${fullDate(day, context)}`}
+              className="size-11 lg:size-9"
+              onClick={() => onAdd(day)}
+            />
+          }
+        >
+          <DayRows {...actions} day={day} tasks={tasks} />
+        </Section>
+      ))}
     </div>
   );
 }
@@ -77,26 +62,62 @@ export function AgendaView({
 function Section({
   heading,
   look,
-  tasks,
-  ...actions
-}: RowActions & { heading: ReactNode; look: string; tasks: StoredTask[] }) {
+  action,
+  children,
+}: {
+  heading: ReactNode;
+  look: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className={`py-1 text-xs font-semibold tracking-wider uppercase ${look}`}>
-        {heading}
-      </h2>
-      <ul role="list">
-        {tasks.map((task) => (
-          <li
-            key={task.id}
-            data-task={task.id}
-            className={`h-12 ${taskRow} ${task.id === actions.openId ? "bg-surface-active" : "hover:bg-surface-hover"}`}
-          >
-            <TaskRowContent {...actions} task={task} />
-          </li>
-        ))}
-      </ul>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id={id} className={`py-1 text-xs font-semibold tracking-wider uppercase ${look}`}>
+          {heading}
+        </h2>
+        {action}
+      </div>
+      {children}
     </section>
+  );
+}
+
+export function EmptyAgenda({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="py-16 text-center text-sm">
+      <p>No tasks scheduled in this range.</p>
+      <p className="mt-1 text-ink-secondary">Add a task for this period, or move to another date.</p>
+      <button type="button" onClick={onAdd} className={`${secondaryButton} mt-4`}>
+        Add a task
+      </button>
+    </div>
+  );
+}
+
+/** One button in all its states, so that it keeps the focus. */
+export function LoadMore({ status, onLoad }: { status: "loading" | "ready" | "failed"; onLoad: () => void }) {
+  const isLoading = status === "loading";
+  const label = { loading: "Loading more days…", ready: `Load ${PERIOD_DAYS} more days`, failed: "Try again" }[status];
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
+      {status === "failed" ? (
+        <p role="alert" className="text-danger-ink">
+          Could not load more days.
+        </p>
+      ) : null}
+      <button
+        type="button"
+        aria-disabled={isLoading ? "true" : undefined}
+        aria-busy={isLoading ? "true" : undefined}
+        onClick={() => {
+          if (!isLoading) onLoad();
+        }}
+        className={`${secondaryButton} ${busyStyle}`}
+      >
+        {label}
+      </button>
+    </div>
   );
 }

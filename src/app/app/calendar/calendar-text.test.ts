@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { localToInstant } from "@/lib/dates/zoned";
 import { row } from "../tasks/test-tasks";
-import { dayHeading, describeTask, fullRangeText, rangeText, timeOnDay } from "./calendar-text";
+import {
+  announcement,
+  dayHeading,
+  dayNumber,
+  describeTask,
+  fullRangeText,
+  hourText,
+  rangeText,
+  rangeTitle,
+  taskCount,
+  taskOnDay,
+  timeOnDay,
+} from "./calendar-text";
+import { hoursOf } from "./day-hours";
 
 const BUDAPEST = "Europe/Budapest";
 const at = (text: string) => {
@@ -35,6 +48,61 @@ describe("the heading of a day", () => {
       spoken: spoken.replace(/(day), (\d)/, "$1 $2"),
     });
     expect(plain(dayHeading(day, count, context))).toEqual({ text, spoken });
+  });
+});
+
+/** Some versions of the language data have a comma after the weekday. */
+const plain = (text: string) => text.replaceAll(/(day|\b\w{3}), (\d)/g, "$1 $2");
+
+describe("the title of a view", () => {
+  const titleOf = (view: "agenda" | "month" | "day", day: string, to = day) => {
+    const { text, short, spoken } = rangeTitle(view, day, { from: day, to }, context);
+    return [text, short, spoken].map(plain);
+  };
+
+  it("names the days, the month or the day", () => {
+    expect(titleOf("agenda", "2027-03-03", "2027-04-01")).toEqual(["3 Mar – 1 Apr", "3 Mar – 1 Apr", "3 March to 1 April 2027"]);
+    expect(titleOf("month", "2027-03-31")).toEqual(["March 2027", "March 2027", "March 2027"]);
+    expect(titleOf("day", "2027-03-03")).toEqual(["Wednesday 3 Mar 2027", "Wed 3 Mar 2027", "Wednesday 3 March 2027"]);
+  });
+
+  it("is announced, with the view if that changed", () => {
+    const title = rangeTitle("month", "2027-03-31", { from: "2027-03-01", to: "2027-04-04" }, context);
+    expect(announcement("month", title, false)).toBe("March 2027.");
+    expect(announcement("month", title, true)).toBe("Month view, March 2027.");
+  });
+});
+
+it("says nothing about the number of tasks before it is known", () => {
+  expect(plain(dayHeading("2027-03-06", null, context).spoken)).toBe("Saturday 6 March 2027");
+});
+
+it("names the month only where the next one begins", () => {
+  expect(dayNumber("2027-04-01", true, context)).toBe("1 Apr");
+  expect(dayNumber("2027-04-02", true, context)).toBe("2");
+  expect(dayNumber("2027-04-01", false, context)).toBe("1");
+});
+
+it("counts tasks in words", () => {
+  expect([0, 1, 2].map(taskCount)).toEqual(["no tasks", "1 task", "2 tasks"]);
+});
+
+it("tells the two hours apart that happen twice", () => {
+  const texts = hoursOf("2027-10-31", BUDAPEST).hours.map((hour) => hourText(hour, context));
+  expect(texts.slice(1, 5)).toEqual(["01:00", "02:00 GMT+2", "02:00 GMT+1", "03:00"]);
+});
+
+it("says that a task is overdue on its day", () => {
+  const late = row("a", { dueAt: at("2027-03-04 09:00"), timeZone: BUDAPEST });
+  expect(taskOnDay(late, "2027-03-04", "Work", context)).toEqual({
+    time: "Overdue · 09:00",
+    isLate: true,
+    description: "Overdue, 09:00, List: Work",
+  });
+  expect(taskOnDay({ ...late, completedAt: context.now }, "2027-03-04", "Work", context)).toEqual({
+    time: "09:00",
+    isLate: false,
+    description: "09:00, Completed, List: Work",
   });
 });
 

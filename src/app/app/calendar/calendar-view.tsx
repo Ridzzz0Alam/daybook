@@ -1,98 +1,126 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { LocalDate } from "@/lib/dates/local-date";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import { tasksByDay } from "@/modules/tasks/domain/calendar";
+import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { useDates } from "../dates/dates-provider";
+import type { TypedDate } from "../dates/typed-date";
 import { useAnnounce } from "../shell/app-shell";
-import { busyStyle, secondaryButton } from "../shell/styles";
-import { changeAddress } from "../tasks/address";
+import { primaryButton, secondaryButton } from "../shell/styles";
+import { useMedia, WIDE } from "../shell/use-media";
 import { Failures } from "../tasks/failures";
+import { findListIn } from "../tasks/task-parts";
 import type { StoredTask } from "../tasks/task-state";
 import { useKnownTasks } from "../tasks/tasks-provider";
 import { useTaskPage } from "../tasks/use-task-page";
-import { moreDays, PERIOD_DAYS, periodFrom, readAddress } from "./address";
+import { CalendarAddModal } from "./add-modal";
+import { type Address, moreDays, PERIOD_DAYS, periodOf } from "./address";
 import { agendaOf } from "./agenda";
-import { AgendaView } from "./agenda-view";
-import { AgendaSkeleton, agendaWidth, CalendarHeader } from "./calendar-frame";
-import { fullRangeText, rangeText } from "./calendar-text";
-import { DateNavigation } from "./date-navigation";
+import { AgendaView, EmptyAgenda, LoadMore } from "./agenda-view";
+import { agendaWidth, AgendaSkeleton, DaySkeleton, MonthSkeleton } from "./calendar-frame";
+import { announcement, rangeTitle } from "./calendar-text";
+import { CalendarToolbar } from "./calendar-toolbar";
+import { DayTasksModal } from "./day-tasks-modal";
+import { DayView } from "./day-view";
+import { LoadError } from "./load-error";
+import { MonthView } from "./month-view";
 import { useCalendar } from "./use-calendar";
+import { useCalendarAddress } from "./use-calendar-address";
+import { useSlow } from "./use-slow";
 
 const SCOPE = "calendar";
-const SLOW_MS = 400;
-
-/** True once `isOn` has been true for a moment, so that a quick answer shows no message. */
-function useSlow(isOn: boolean): boolean {
-  const [isSlow, setSlow] = useState(false);
-  useEffect(() => {
-    if (!isOn) return;
-    const timer = setTimeout(() => setSlow(true), SLOW_MS);
-    return () => {
-      clearTimeout(timer);
-      setSlow(false);
-    };
-  }, [isOn]);
-  return isOn && isSlow;
-}
+const SKELETONS = { agenda: <AgendaSkeleton />, month: <MonthSkeleton />, day: <DaySkeleton /> };
 
 /** The calendar: the tasks of a period from every list, and the open task beside them (over them on small screens). */
 export function CalendarView({ overview, tags, version }: { overview: ListOverview; tags: Tag[]; version: string }) {
-  const view = useKnownTasks();
+  const known = useKnownTasks();
   const context = useDates();
-  const { today, timeZone } = context;
+  const { today, timeZone, weekStart } = context;
   const announce = useAnnounce();
+  const titleId = useId();
   const scroller = useRef<HTMLDivElement>(null);
-
-  const { date, wrong } = readAddress(useSearchParams());
-  const wrongNames = wrong.join(" ");
-  useEffect(() => {
-    if (!wrongNames) return;
-    changeAddress(Object.fromEntries(wrongNames.split(" ").map((name) => [name, null])), "replaceState");
-  }, [wrongNames]);
+  const isWide = useMedia(WIDE, true);
+  const { view, date, go, walkTo } = useCalendarAddress();
+  const day = date ?? today;
 
   /** It belongs to the date in the address: another one starts with 30 days again. */
   const [length, setLength] = useState({ date, days: PERIOD_DAYS });
   const days = length.date === date ? length.days : PERIOD_DAYS;
-  const from = date ?? today;
-  const period = periodFrom(from, days);
-  const longer = moreDays(from, days);
-  const { status, shown, isExtending, again } = useCalendar(period, today, version);
+  const period = periodOf(view, day, { days, weekStart });
+  const longer = view === "agenda" ? moreDays(day, days) : null;
+  const { status, isLoaded, loaded, again } = useCalendar(period, view, today, version);
+  const last = loaded?.view === view ? loaded.range : null;
+  /** The agenda has the beginning of what was asked for, and the rest is on its way or failed. */
+  const isExtending = view === "agenda" && !isLoaded && last?.from === period.from;
+  /**
+   * The days on the page: those asked for or, until they are there, the ones from before. A month is there at once, without
+   * its tasks, because the focus goes from day to day in it. `null` until there is something.
+   */
+  const shown = isLoaded || (view === "month" && loaded) ? period : last;
   const isSlow = useSlow(status === "loading" && shown !== null && !isExtending);
 
   const minute = context.now.getTime();
-  const shownFrom = shown?.from;
-  const shownTo = shown?.to;
-  const agenda = useMemo(
-    () =>
-      shownFrom && shownTo
-        ? agendaOf(view.tasks.values(), { from: shownFrom, to: shownTo }, { now: new Date(minute), today, timeZone })
-        : { overdue: [], days: [] },
-    [view.tasks, shownFrom, shownTo, minute, today, timeZone],
-  );
-  const rows = [...new Set([...agenda.overdue, ...agenda.days.flatMap(({ tasks }) => tasks)])];
-  const page = useTaskPage({ view, scope: SCOPE, overview, tags, rows });
+  const { from: shownFrom, to: shownTo } = shown ?? {};
+  const agenda = useMemo(() => {
+    if (!shownFrom || !shownTo) return { overdue: [], days: [] };
+    const range = { from: shownFrom, to: shownTo };
+    const tasks = known.tasks.values();
+    if (view === "agenda") return agendaOf(tasks, range, { now: new Date(minute), today, timeZone });
+    return { overdue: [], days: tasksByDay(tasks, range, timeZone) };
+  }, [known.tasks, shownFrom, shownTo, view, minute, today, timeZone]);
+  const byDay = useMemo(() => new Map(agenda.days.map(({ day: on, tasks }) => [on, tasks])), [agenda]);
+  const tasksOn = (on: LocalDate) => byDay.get(on) ?? [];
+  const isList = view === "month" && !isWide;
+  const rows = isList ? tasksOn(day) : [...new Set([...agenda.overdue, ...agenda.days.flatMap(({ tasks }) => tasks)])];
+
+  const page = useTaskPage({ view: known, scope: SCOPE, overview, tags, rows });
   const { root, heading, openId, isCovered, openRow, focusRow, leaveRow, changes, actionsFor, panels } = page;
 
-  const shownKey = shown ? `${shown.from} ${shown.to}` : null;
-  const lastShown = useRef(shown);
+  /** The dates of the task that is being added. */
+  const [adding, setAdding] = useState<TaskDates | null>(null);
+  /** The day whose tasks are in a dialog, or only some of them. */
+  const [listed, setListed] = useState<{ day: LocalDate; ids?: string[] } | null>(null);
+  const listedDay = listed && shown && listed.day >= shown.from && listed.day <= shown.to ? listed.day : null;
+  const [scrolls, setScrolls] = useState(0);
+
+  const title = rangeTitle(view, day, period, context);
+  const spoken = shown && rangeTitle(view, view === "month" ? day : shown.from, shown, context);
+  const lastSaid = useRef<{ view: Address["view"]; from: LocalDate } | null>(null);
   const handleNewRange = useEffectEvent(() => {
-    const last = lastShown.current;
-    lastShown.current = shown;
-    if (!last || !shown) return;
-    announce(`${fullRangeText(shown, context)}.`);
-    if (last.from !== shown.from) scroller.current?.scrollTo({ top: 0 });
+    if (!spoken || !shown) return;
+    const before = lastSaid.current;
+    lastSaid.current = { view, from: shown.from };
+    if (!before) return;
+    announce(announcement(view, spoken, before.view !== view));
+    if (before.view !== view || before.from !== shown.from) scroller.current?.scrollTo({ top: 0 });
     // What had the focus went away with the days from before.
     if (document.activeElement === document.body) heading.current?.focus();
   });
-  useEffect(() => handleNewRange(), [shownKey]);
+  const saidKey = spoken && `${view} ${spoken.spoken}`;
+  useEffect(() => handleNewRange(), [saidKey]);
 
   function moveTo(next: LocalDate | null) {
-    if (next !== date) changeAddress({ view: "agenda", date: next }, "pushState");
-    else scroller.current?.scrollTo({ top: 0 });
+    if (next === null) {
+      setScrolls(scrolls + 1);
+      scroller.current?.scrollTo({ top: 0 });
+    }
+    go({ date: next });
+  }
+
+  const addOn = (on: LocalDate) => setAdding({ ...NO_DATES, dueDate: on });
+
+  /** The dialog gives the focus back to its button. If that is gone, because there are tasks now, the heading takes it. */
+  function add(dates: TaskDates, listId: string, text: string, typed: TypedDate | null) {
+    flushSync(() => {
+      setAdding(null);
+      changes.addTask(listId, text, typed, { dates });
+    });
+    announce(`Added “${typed?.title ?? text}”.`);
+    if (document.activeElement === document.body) heading.current?.focus();
   }
 
   /** A completed task stays where it is. One that is overdue once it is open again goes up, and the focus with it. */
@@ -101,116 +129,147 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
     if (document.activeElement === document.body) focusRow([task.id], "checkbox");
   }
 
+  const actions = {
+    tags,
+    listNameOf: (task: StoredTask) => findListIn(overview, task.listId)?.name,
+    openId,
+    actionsFor,
+    onOpen: openRow,
+    onToggle: toggle,
+  };
+
   const hasFailed = status === "failed" && !isExtending;
   // The days from before are not those that the heading names.
-  const isHidden = !shown || (hasFailed && shown.from !== from);
+  const isHidden = !shown || (hasFailed && shown.from !== period.from);
 
   return (
     <div ref={root} className="flex h-[calc(100dvh-3.5rem)] lg:h-full">
       <div inert={isCovered} className="flex min-w-0 flex-1 flex-col">
-        <CalendarHeader>
-          {/* The server may know other short names of months than the browser. Then the server's stay. */}
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            suppressHydrationWarning
-            className="line-clamp-2 min-w-0 text-base leading-tight font-semibold tracking-tight outline-none sm:text-xl"
-          >
-            {rangeText(period, context)}
-          </h1>
-          <p role="status" className="shrink-0 text-xs text-ink-secondary">
-            {isSlow ? "Loading…" : ""}
-          </p>
-          <DateNavigation from={from} onMove={moveTo} />
-        </CalendarHeader>
+        <CalendarToolbar
+          titleId={titleId}
+          title={title}
+          headingRef={heading}
+          isSlow={isSlow}
+          view={view}
+          day={day}
+          onMove={moveTo}
+          onView={(next) => go({ view: next })}
+          onAdd={() => addOn(day)}
+        />
         <div className="px-4 sm:px-6">
-          <Failures failures={view.failures} scope={SCOPE} />
+          <Failures failures={known.failures} scope={SCOPE} />
         </div>
         <div
           ref={scroller}
           aria-busy={status === "loading" ? "true" : undefined}
-          className="min-h-0 flex-1 overflow-y-auto"
+          className={`min-h-0 flex-1 ${view === "day" ? "flex flex-col" : "overflow-y-auto"}`}
         >
-          <div className={agendaWidth}>
-            {hasFailed ? (
-              <div role="alert" className="flex flex-wrap items-center justify-center gap-3 py-8 text-sm text-danger-ink">
-                Could not load calendar tasks. Please try again.
-                <button
-                  type="button"
-                  onClick={() => {
-                    // The button is about to go.
-                    heading.current?.focus();
-                    again();
+          {hasFailed ? (
+            <LoadError
+              onRetry={() => {
+                // The button is about to go.
+                heading.current?.focus();
+                again();
+              }}
+            />
+          ) : null}
+          {!shown && !hasFailed ? (
+            <div className={view === "agenda" ? agendaWidth : "h-full"}>{SKELETONS[view]}</div>
+          ) : null}
+          {isHidden ? null : view === "month" ? (
+            <MonthView
+              {...actions}
+              day={day}
+              titleId={titleId}
+              tasksOn={tasksOn}
+              isKnown={isLoaded}
+              isWide={isWide}
+              onWalk={walkTo}
+              onList={(on) => setListed({ day: on })}
+              onAdd={addOn}
+              onOpenDay={(on) => go({ view: "day", date: on })}
+            />
+          ) : view === "day" ? (
+            <DayView
+              {...actions}
+              key={shown.from}
+              day={shown.from}
+              tasks={tasksOn(shown.from)}
+              scrolls={scrolls}
+              onAdd={setAdding}
+              onList={(tasks) => setListed({ day: shown.from, ids: tasks.map(({ id }) => id) })}
+            />
+          ) : (
+            <div className={agendaWidth}>
+              {rows.length === 0 ? (
+                <EmptyAgenda onAdd={() => addOn(day)} />
+              ) : (
+                <AgendaView
+                  {...actions}
+                  agenda={agenda}
+                  onAdd={addOn}
+                  onToggleOverdue={(task, completed) =>
+                    leaveRow(task, agenda.overdue, "checkbox", () => changes.setCompleted(task, completed))
+                  }
+                />
+              )}
+              {isExtending || longer ? (
+                <LoadMore
+                  status={isExtending ? status : "ready"}
+                  onLoad={() => {
+                    if (isExtending) again();
+                    else if (longer) setLength({ date, days: longer });
                   }}
-                  className={`${secondaryButton} text-ink-primary`}
-                >
-                  Try again
-                </button>
-              </div>
-            ) : null}
-            {!shown && !hasFailed ? <AgendaSkeleton /> : null}
-            {isHidden ? null : (
-              <>
-                {rows.length === 0 ? (
-                  <div className="py-16 text-center text-sm">
-                    <p>No tasks scheduled in this range.</p>
-                    <p className="mt-1 text-ink-secondary">Move to another date.</p>
-                  </div>
-                ) : (
-                  <AgendaView
-                    agenda={agenda}
-                    overview={overview}
-                    tags={tags}
-                    openId={openId}
-                    actionsFor={actionsFor}
-                    onOpen={openRow}
-                    onToggle={toggle}
-                    onToggleOverdue={(task, completed) =>
-                      leaveRow(task, agenda.overdue, "checkbox", () => changes.setCompleted(task, completed))
-                    }
-                  />
-                )}
-                {isExtending || longer ? (
-                  <LoadMore
-                    status={isExtending ? status : "ready"}
-                    onLoad={() => {
-                      if (isExtending) again();
-                      else if (longer) setLength({ date, days: longer });
-                    }}
-                  />
-                ) : null}
-              </>
-            )}
-          </div>
+                />
+              ) : null}
+            </div>
+          )}
         </div>
       </div>
       {panels}
-    </div>
-  );
-}
-
-/** One button in all its states, so that it keeps the focus. */
-function LoadMore({ status, onLoad }: { status: "loading" | "ready" | "failed"; onLoad: () => void }) {
-  const isLoading = status === "loading";
-  const label = { loading: "Loading more days…", ready: `Load ${PERIOD_DAYS} more days`, failed: "Try again" }[status];
-  return (
-    <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
-      {status === "failed" ? (
-        <p role="alert" className="text-danger-ink">
-          Could not load more days.
-        </p>
+      {listed && listedDay ? (
+        <DayTasksModal
+          {...actions}
+          day={listedDay}
+          tasks={tasksOn(listedDay).filter(({ id }) => !listed.ids || listed.ids.includes(id))}
+          isKnown={isLoaded}
+          onClose={() => setListed(null)}
+          footer={
+            listed.ids ? null : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setListed(null);
+                    go({ view: "day", date: listedDay });
+                  }}
+                  className={secondaryButton}
+                >
+                  Open day view
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setListed(null);
+                    addOn(listedDay);
+                  }}
+                  className={primaryButton}
+                >
+                  + Add task
+                </button>
+              </>
+            )
+          }
+        />
       ) : null}
-      <button
-        type="button"
-        aria-disabled={isLoading ? "true" : undefined}
-        aria-busy={isLoading ? "true" : undefined}
-        onClick={() => {
-          if (!isLoading) onLoad();
-        }}
-        className={`${secondaryButton} ${busyStyle}`}
-      >
-        {label}
-      </button>
+      {adding ? (
+        <CalendarAddModal
+          dates={adding}
+          overview={overview}
+          onAdd={(listId, text, typed) => add(adding, listId, text, typed)}
+          onClose={() => setAdding(null)}
+        />
+      ) : null}
     </div>
   );
 }
