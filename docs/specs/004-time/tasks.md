@@ -109,7 +109,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
 
 ### Calendar, second part
 
-- [ ] **T12: Week and three days**
+- [x] **T12: Week and three days**
   - Do: both views, sharing the hours of the day view.
   - Acceptance: spec "Calendar views" for these two.
   - Test: unit tests for tasks at the same time and over midnight; e2e at both sizes.
