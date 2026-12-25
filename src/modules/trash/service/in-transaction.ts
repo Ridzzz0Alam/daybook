@@ -28,7 +28,9 @@ export async function setTaskTrashed(
   if (isTrashed) {
     if (place.deletionId) {
       // It went there with something else, and now stays when that comes back.
-      if (place.deletionId !== id) await splitFromTrash(tx, userId, id, place.deletionId);
+      if (place.deletionId === id) return;
+      await splitFromTrash(tx, userId, id, place.deletionId);
+      await stampTrashedWith(tx, userId, id, hlc);
       return;
     }
     await moveTaskToTrash(tx, userId, id, at);

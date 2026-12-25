@@ -202,6 +202,9 @@ describe("the trash", () => {
       { trashed: true, trashedWith: taskId },
       { trashed: true, trashedWith: taskId },
     ]);
+    // Older than what took it along.
+    await a.push(a.set(4, "task", sub, { trashed: false }));
+    expect(await task(sub)).toMatchObject({ trashed: true, trashedWith: taskId });
   });
 
   it("does not let a task go from one list in the trash to another one there", async () => {
