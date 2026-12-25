@@ -26,7 +26,7 @@ const wordsOf = (phrase: string) => ` ${phrase.toLowerCase().split(/[\s,]+/).joi
 export function findTypedDate(text: string, dismissed: readonly string[], context: DateContext): TypedDate | null {
   // A text that is too long cannot be saved, and "Keep as text" could not put it back.
   const found = isTitle(text.trim()) ? findPhrase(text, context) : null;
-  if (!found) return null;
+  if (!found || found.rule) return null;
   const { start, end, title, dates } = found;
   const phrase = text.slice(start, end);
   if (dismissed.some((other) => wordsOf(other).includes(wordsOf(phrase)))) return null;

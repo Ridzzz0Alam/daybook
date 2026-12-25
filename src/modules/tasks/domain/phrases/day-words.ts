@@ -52,7 +52,7 @@ function dateOf(day: string, month: number, year: string | undefined, today: Loc
 }
 
 /** "5 march", "march 5", both perhaps with a year, and "2027-03-05". */
-function matchCalendarDate(words: string[], today: LocalDate): DayMatch | null {
+export function matchCalendarDate(words: string[], today: LocalDate): DayMatch | null {
   const [first, second] = words;
   if (/^\d{4}-\d{2}-\d{2}$/.test(first)) return { length: 1, date: allowed(first) };
 

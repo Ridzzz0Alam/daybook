@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { expect, it } from "vitest";
 import { describeInMachineZones } from "@/test/machine-zones";
 import { wrongDateFields } from "../schedule";
-import { findPhrase, readDates, type PhraseContext } from "./phrases";
+import { findPhrase, readDates, readPhrase, type PhraseContext } from "./phrases";
 
 const WEDNESDAY: PhraseContext = { now: new Date("2027-03-03T09:00:00Z"), timeZone: "Europe/Budapest", weekStart: 1 };
 
@@ -13,7 +13,7 @@ const contexts: fc.Arbitrary<PhraseContext> = fc.record({
 });
 /** Words that phrases are made of, so that random texts have many phrases and near misses. */
 const words = fc.constantFrom(
-  ..."today tomorrow noon next in on at last every week month day days weeks minute minutes friday sun tues thurs sept may march feb".split(" "),
+  ..."today tomorrow noon next in on at last every every every and the until for times weekday year 31st 2nd week month day days weeks minute minutes friday sun tues thurs sept may march feb".split(" "),
   ..."0 1 2 5 29 31 999 1970 2027 2099 5pm 5:30pm 12am 12:30 9:00 24:00 5/3 2027-03-05 2100-01-01 am pm , . call Bob İ 🎂".split(" "),
 );
 const spaces = fc.constantFrom(" ", " ", "  ", "\t", "\u00a0", ", ", "");
@@ -50,19 +50,11 @@ describeInMachineZones("date phrases", () => {
         if (field !== null) expect(wrongDateFields(field)).toEqual([]);
 
         const found = findPhrase(text, context);
-        if (found !== null) expect(readDates(text.slice(found.start, found.end), context)).toEqual(found.dates);
+        if (found !== null) expect(readPhrase(text.slice(found.start, found.end), context)).toEqual({ dates: found.dates, rule: found.rule });
       }),
       { numRuns: 2000 },
     );
   });
-
-  it.each(["every friday", "every fri and mon", "every tues", "every thurs 5pm", "every weekday at 8:30", "every 2 weeks 5pm", "every last friday", "every day until 30 june"])(
-    "leaves a repeat alone: %s",
-    (repeat) => {
-      expect(findPhrase(`Water plants ${repeat}`, WEDNESDAY)).toBeNull();
-      expect(readDates(repeat, WEDNESDAY)).toBeNull();
-    },
-  );
 
   it.each(["at 5", "30 feb", "in 2 hours", "last friday", "sun 5pm", "friday 5 march", "tues", "5pm tomorrow 6pm", "tomorrow."])(
     "refuses a date field that is not one phrase: %s",
@@ -79,6 +71,9 @@ describeInMachineZones("date phrases", () => {
     ["punctuation in one word", `${"!".repeat(499)}x`],
     ["spaces", `x${" ".repeat(498)}x`],
     ["the start of a phrase", "in 1 ".repeat(100)],
+    ["repeats", "every mon and thu until 30 june ".repeat(16)],
+    ["repeats that go on", "every mon and ".repeat(36)],
+    ["repeats that never fit", "every 999 years on 29 feb until 1 jan ".repeat(13)],
   ])("is quick for a title of 500 characters: %s", (_what, long) => {
     const text = long.slice(0, 500);
     const times = Array.from({ length: 10 }, () => {

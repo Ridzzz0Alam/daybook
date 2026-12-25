@@ -1,8 +1,10 @@
 import { addDays, isValidDate, type LocalDate } from "@/lib/dates/local-date";
 import { instantToLocal, localToInstant, todayIn, type LocalTime } from "@/lib/dates/zoned";
+import type { RepeatRule } from "@/modules/recurrence/domain/rule";
 import type { WeekStart } from "@/modules/settings/domain/settings";
 import type { TaskDates } from "../schedule";
-import { countOf, matchDay, weekdayOf } from "./day-words";
+import { countOf, matchDay } from "./day-words";
+import { beginsRepeat, matchRepeat } from "./repeat-words";
 import { matchTime } from "./time-words";
 import { tokenize, type Token } from "./tokens";
 
@@ -13,13 +15,15 @@ export type TitlePhrase = {
   /** The phrase is `text.slice(start, end)` of the text as it was typed. */
   start: number;
   end: number;
+  /** With `rule`, the dates of the first occurrence. */
   dates: TaskDates;
+  rule: RepeatRule | null;
   /** The text without the phrase. */
   title: string;
 };
 
 /** Tokens `from` up to `to`. `dates` is `null` if they look like a date but do not clearly mean one. */
-type Part = { from: number; to: number; dates: TaskDates | null; isTimeOnly: boolean };
+type Part = { from: number; to: number; dates: TaskDates | null; rule?: RepeatRule; isTimeOnly: boolean };
 
 /** No phrase looks at more words than this. */
 const LONGEST = 5;
@@ -45,6 +49,25 @@ function datesInMinutes(minutes: number, { now, timeZone }: PhraseContext): Task
   return isValidDate(instantToLocal(instant, timeZone).date) ? timed(instant, timeZone) : null;
 }
 
+/** The repeat that starts with "every" at `everyAt`, perhaps with a time before it. */
+function repeatAt(
+  tokens: Token[],
+  { from, everyAt, time: timeBefore }: { from: number; everyAt: number; time: LocalTime | null },
+  today: LocalDate,
+  { now, timeZone, weekStart }: PhraseContext,
+): Part {
+  const unclear: Part = { from, to: everyAt + 1, dates: null, isTimeOnly: false };
+  const match = matchRepeat(tokens.slice(everyAt).map((token) => token.text), today, weekStart);
+  if (!match || (timeBefore !== null && match.time !== null)) return unclear;
+  const time = timeBefore ?? match.time;
+  const instantOn = (date: LocalDate) => (time === null ? null : localToInstant({ date, time }, timeZone).instant);
+  const start = match.startOn((date) => (instantOn(date) ?? Infinity) <= now);
+  if (!start) return unclear;
+  const instant = instantOn(start.date);
+  const dates = instant ? timed(instant, timeZone) : allDay(start.date);
+  return { from, to: everyAt + match.length, dates, rule: start.rule, isTimeOnly: false };
+}
+
 /** The part that starts at the token `from`, if one does. */
 function partAt(tokens: Token[], from: number, today: LocalDate, context: PhraseContext): Part | null {
   const wordsFrom = (index: number) => tokens.slice(index, index + LONGEST).map((token) => token.text);
@@ -55,6 +78,7 @@ function partAt(tokens: Token[], from: number, today: LocalDate, context: Phrase
 
   const timeBefore = matchTime(words);
   const dayFrom = from + (timeBefore?.length ?? 0);
+  if (beginsRepeat(wordsFrom(dayFrom))) return repeatAt(tokens, { from, everyAt: dayFrom, time: timeBefore?.time ?? null }, today, context);
   const dayAt = (index: number) => matchDay(wordsFrom(index), today, context.weekStart);
   const day = dayAt(dayFrom);
   if (day === null || day.date === null) {
@@ -79,18 +103,11 @@ function partAt(tokens: Token[], from: number, today: LocalDate, context: Phrase
   return { from, to, dates: timed(instant, context.timeZone), isTimeOnly: false };
 }
 
-/** "every friday", "every 2 weeks" and so on. A date from part of a repeat would be wrong, so such a text is left alone. */
-function hasRepeat(tokens: Token[]): boolean {
-  const units = ["day", "weekday", "week", "month", "year", "last", "other"];
-  return tokens.some(({ text }, index) => {
-    const next = tokens[index + 1]?.text;
-    return text === "every" && next !== undefined && (units.includes(next) || /^\d+$/.test(next) || weekdayOf(next) >= 0);
-  });
-}
-
-/** The last phrase counts. A time next to something unclear does not: "5/3 5pm" is not today. */
-function lastPhrase(tokens: Token[], context: PhraseContext): { from: number; to: number; dates: TaskDates } | null {
-  if (hasRepeat(tokens)) return null;
+/**
+ * The last phrase counts. A time next to something unclear does not: "5/3 5pm" is not today. A text with a repeat that is
+ * not understood is left alone, because a date from part of it would be wrong.
+ */
+function lastPhrase(tokens: Token[], context: PhraseContext): (Part & { dates: TaskDates }) | null {
   const today = todayIn(context.now, context.timeZone);
   const parts: Part[] = [];
   for (let index = 0; index < tokens.length; ) {
@@ -101,6 +118,10 @@ function lastPhrase(tokens: Token[], context: PhraseContext): { from: number; to
 
   const touch = (left: Part | undefined, right: Part | undefined) =>
     left !== undefined && right !== undefined && tokens.slice(left.to, right.from).every((token) => token.isPunctuation);
+  const isRepeat = (part: Part) => part.rule !== undefined;
+  if (parts.some((part) => part.dates === null && tokens.slice(part.from, part.to).some(({ text }) => text === "every"))) return null;
+  // "tomorrow every day" has two first dates.
+  if (parts.some((part, index) => isRepeat(part) && touch(parts[index - 1], part))) return null;
   const isUnclear = (part: Part | undefined) => part !== undefined && part.dates === null;
   for (let index = parts.length - 1; index >= 0; index--) {
     const [before, part, after] = [parts[index - 1], parts[index], parts[index + 1]];
@@ -126,12 +147,18 @@ export function findPhrase(text: string, context: PhraseContext): TitlePhrase | 
   const next = before === "" && tokens[phrase.to]?.isPunctuation ? tokens[phrase.to].end : end;
   const after = text.slice(next).trimEnd();
   const gap = before !== "" && /^\s/.test(after) ? " " : "";
-  return { start, end, dates: phrase.dates, title: before + gap + after.trimStart() };
+  return { start, end, dates: phrase.dates, rule: phrase.rule ?? null, title: before + gap + after.trimStart() };
 }
 
-/** What a date field with this text means. `null` if the whole text is not one phrase. */
-export function readDates(text: string, context: PhraseContext): TaskDates | null {
+/** What a date field with this text means. `null` if the whole text is not one phrase. With `rule`, the dates are those of the first occurrence. */
+export function readPhrase(text: string, context: PhraseContext): { dates: TaskDates; rule: RepeatRule | null } | null {
   const tokens = tokenize(text);
   const phrase = lastPhrase(tokens, context);
-  return phrase !== null && phrase.from === 0 && phrase.to === tokens.length ? phrase.dates : null;
+  return phrase !== null && phrase.from === 0 && phrase.to === tokens.length ? { dates: phrase.dates, rule: phrase.rule ?? null } : null;
+}
+
+/** As `readPhrase`, for a field that takes one date only. */
+export function readDates(text: string, context: PhraseContext): TaskDates | null {
+  const phrase = readPhrase(text, context);
+  return phrase && !phrase.rule ? phrase.dates : null;
 }

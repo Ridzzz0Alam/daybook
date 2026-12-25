@@ -4,6 +4,8 @@ Newest first. Every change to `contracts/` gets an entry.
 
 ## Unreleased (0.x, drafts)
 
+- 2026-12-25, 0.6.0: shared cases for typed repeats, such as "every mon and thu until 30 june", in `test-vectors/phrases/repeats.json` and `repeat-titles.json`, with their rules in
+  the README. `nothing.json` got new cases for repeats that are not understood. No case changed, but a text with "every" that gave nothing before can give a date and a rule now.
 - 2026-12-24, 0.5.0: shared cases for typed dates in `test-vectors/phrases/`: what each phrase means, the title without it, and texts that give no
   date. The table of phrases in spec 004 grew first, with a time before the day, "5:30pm", "5 pm", "sept", "tues" and "thurs". Phrases with "every" follow
   later. No other file changed its cases.

@@ -83,8 +83,7 @@ Rules are RFC 5545 text without `RRULE:` in front. The supported parts are in th
 
 ## Phrases
 
-Dates typed in English. The phrases are in the table under "Typing dates" in `docs/specs/004-time/spec.md`. The ones with "every" have no cases yet: until
-then, a text with such a repeat gives no date. This folder has no `example.json`.
+Dates and repeats typed in English. The phrases are in the table under "Typing dates" in `docs/specs/004-time/spec.md`. This folder has no `example.json`.
 
 Every `input` has `text`, `now` (UTC), `tz` and `weekStart` (0 is Sunday, 1 Monday, 6 Saturday).
 
@@ -92,6 +91,8 @@ Every `input` has `text`, `now` (UTC), `tz` and `weekStart` (0 is Sunday, 1 Mond
 |---|---|
 | `dates.json` | `dueDate`, or `dueAt` with `timeZone`, as in `sync-protocol.md`. The whole text is the phrase, as in a date field |
 | `titles.json` | the same, with `phrase`, as it was typed, and `title`. Without a phrase, `phrase` is null and `title` is the text |
+| `repeats.json` | as `dates.json`, for phrases with "every": the dates are those of the first occurrence, and `rrule` is the canonical rule |
+| `repeat-titles.json` | as `titles.json`, with `rrule`, which is null if the phrase is a date only |
 | `nothing.json` | `phrase`, always null: no date, neither from a title nor from a date field |
 
 - Only what the table shows is understood, in upper or lower case. The words of a phrase have only spaces between them; a comma may stand between a day and the time after it.
@@ -110,3 +111,15 @@ Every `input` has `text`, `now` (UTC), `tz` and `weekStart` (0 is Sunday, 1 Mond
   not understood: `5/3`, `5th`, "sun", "thurs", "may", "last friday", "next year", "in 2 months", "yesterday", "tonight", "midnight".
 - The last phrase in a title counts. The spaces around it go, with one left between two words. At the start of a title, the punctuation after it goes too.
 - If only punctuation would be left, there is no phrase.
+
+Phrases with "every":
+
+- After "every" comes "weekday" (Monday to Friday), one or more weekdays with a comma or "and" between them, "last" and a weekday (of the month), or a unit: "day",
+  "week", "month", "year", or 1 to 999 of them. "on" may follow a unit: weekdays after weeks, "the 31st" after months, a date without a year after years.
+- Then a time, and an end ("until" and a day, "for 10 times"), in either order. The time may also stand before "every".
+- The first occurrence is the first date from today on that fits, or the next one if its time has passed. So "every wednesday" can start today, although "wednesday"
+  alone never means today. "every 2 weeks", "every month" and "every year" repeat on the day on which they start.
+- From the 29th on, shorter months use their last day, and 29 February becomes the last day of February.
+- `WKST` is `weekStart` if weeks are left out (`INTERVAL` above 1), otherwise the default.
+- A repeat that is not understood, that goes on in a way that is not ("every day except sunday", "every monday or tuesday"), that ends before it starts, or that is directly next to another date gives
+  nothing for the whole text. A date from part of it would be wrong.

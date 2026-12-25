@@ -1,0 +1,46 @@
+{
+  "description": "The phrase of a repeat in the title of a new task, and the title without it. rrule is null when the phrase is a date only.",
+  "contractsVersion": "0.6.0",
+  "cases": [
+    {
+      "name": "at-the-end",
+      "input": { "text": "Water plants every mon and thu", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "every mon and thu", "title": "Water plants", "rrule": "FREQ=WEEKLY;BYDAY=MO,TH", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "in-the-middle",
+      "input": { "text": "Water every day the plants", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "every day", "title": "Water the plants", "rrule": "FREQ=DAILY", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "at-the-start-with-a-comma",
+      "input": { "text": "Every day, stretch", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "Every day", "title": "stretch", "rrule": "FREQ=DAILY", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "for-somebody",
+      "input": { "text": "Cook every day for Bob", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "every day", "title": "Cook for Bob", "rrule": "FREQ=DAILY", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "on-something",
+      "input": { "text": "Call every week on Zoom", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "every week", "title": "Call on Zoom", "rrule": "FREQ=WEEKLY;BYDAY=WE", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "last-phrase-counts",
+      "input": { "text": "Move every friday meeting to monday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "monday", "title": "Move every friday meeting to", "rrule": null, "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "repeat-after-a-date",
+      "input": { "text": "Move friday meeting to every monday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": "every monday", "title": "Move friday meeting to", "rrule": "FREQ=WEEKLY;BYDAY=MO", "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "only-the-phrase",
+      "input": { "text": "every day", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null, "title": "every day", "rrule": null, "dueDate": null, "dueAt": null, "timeZone": null }
+    }
+  ]
+}

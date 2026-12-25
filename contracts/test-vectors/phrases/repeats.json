@@ -1,0 +1,191 @@
+{
+  "description": "Phrases that make a task repeat: the rule, and the dates of the first occurrence.",
+  "contractsVersion": "0.6.0",
+  "cases": [
+    {
+      "name": "every-day",
+      "input": { "text": "every day", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=DAILY", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-weekday-with-time",
+      "input": { "text": "every weekday at 8:30", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "dueDate": null, "dueAt": "2027-03-04T07:30:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "every-weekday-on-a-saturday",
+      "input": { "text": "every weekday", "now": "2027-03-06T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-monday",
+      "input": { "text": "every monday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO", "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-monday-in-a-week-from-sunday",
+      "input": { "text": "every monday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 0 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO", "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-mon-and-thu",
+      "input": { "text": "every mon and thu", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO,TH", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-thu-and-mon",
+      "input": { "text": "every thu and mon", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO,TH", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "three-weekdays",
+      "input": { "text": "every mon, wed and fri", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO,WE,FR", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "todays-weekday-is-today",
+      "input": { "text": "every wednesday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=WE", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "todays-weekday-with-a-passed-time",
+      "input": { "text": "every wednesday 9:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=WE", "dueDate": null, "dueAt": "2027-03-10T08:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "tues",
+      "input": { "text": "every tues", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=TU", "dueDate": "2027-03-09", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-2-weeks",
+      "input": { "text": "every 2 weeks", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=WE", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-2-weeks-from-sunday",
+      "input": { "text": "every 2 weeks", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 0 },
+      "expected": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=WE;WKST=SU", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-2-weeks-on-weekdays",
+      "input": { "text": "every 2 weeks on mon and thu", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH", "dueDate": "2027-03-04", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-week-on-a-weekday",
+      "input": { "text": "every week on fri", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=FR", "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-1-day",
+      "input": { "text": "every 1 day", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=DAILY", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-3-days",
+      "input": { "text": "every 3 days", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=DAILY;INTERVAL=3", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-month",
+      "input": { "text": "every month", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=3", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-month-from-the-31st",
+      "input": { "text": "every month", "now": "2027-03-31T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "dueDate": "2027-03-31", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-month-on-the-31st",
+      "input": { "text": "every month on the 31st", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "dueDate": "2027-03-31", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-month-on-the-2nd",
+      "input": { "text": "every month on the 2nd", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=2", "dueDate": "2027-04-02", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-3-months-on-the-15th",
+      "input": { "text": "every 3 months on the 15th", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=15", "dueDate": "2027-03-15", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-last-friday",
+      "input": { "text": "every last friday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=MONTHLY;BYDAY=-1FR", "dueDate": "2027-03-26", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-year",
+      "input": { "text": "every year", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=YEARLY", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-year-on-a-date",
+      "input": { "text": "every year on 5 mar", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=YEARLY", "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-year-month-first",
+      "input": { "text": "every year on march 2", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=YEARLY", "dueDate": "2028-03-02", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "every-year-on-29-feb",
+      "input": { "text": "every year on 29 feb", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1", "dueDate": "2028-02-29", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "until",
+      "input": { "text": "every day until 30 june", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=DAILY;UNTIL=20270630", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "until-the-first-day",
+      "input": { "text": "every day until today", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=DAILY;UNTIL=20270303", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "for-10-times",
+      "input": { "text": "every day for 10 times", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=DAILY;COUNT=10", "dueDate": "2027-03-03", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "for-1-time",
+      "input": { "text": "every friday for 1 time", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=FR;COUNT=1", "dueDate": "2027-03-05", "dueAt": null, "timeZone": null }
+    },
+    {
+      "name": "time-before-every",
+      "input": { "text": "5pm every day", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=DAILY", "dueDate": null, "dueAt": "2027-03-03T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "passed-time",
+      "input": { "text": "every day at 9:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=DAILY", "dueDate": null, "dueAt": "2027-03-04T08:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "every-month-with-a-passed-time",
+      "input": { "text": "every month at 9:00", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=MONTHLY;BYMONTHDAY=4", "dueDate": null, "dueAt": "2027-03-04T08:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "time-and-end",
+      "input": { "text": "every friday at 5pm until 30 april", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=FR;UNTIL=20270430", "dueDate": null, "dueAt": "2027-03-05T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "end-and-time",
+      "input": { "text": "every friday for 3 times at 5pm", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=FR;COUNT=3", "dueDate": null, "dueAt": "2027-03-05T16:00:00Z", "timeZone": "Europe/Budapest" }
+    },
+    {
+      "name": "upper-case",
+      "input": { "text": "Every Mon And Thu 5PM", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO,TH", "dueDate": null, "dueAt": "2027-03-04T16:00:00Z", "timeZone": "Europe/Budapest" }
+    }
+  ]
+}
