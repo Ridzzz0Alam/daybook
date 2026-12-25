@@ -1,5 +1,5 @@
 // Prints how Postgres runs the queries behind the pages, measured on the users of seed-tasks.mts, as Markdown for
-// docs/specs/003-core-tasks/speed.md. It only reads. Refuses any database but the Neon `test` branch.
+// docs/specs/003-core-tasks/speed.md and docs/specs/004-time/speed.md. It only reads. Refuses any database but the Neon `test` branch.
 //   pnpm speed:seed, then: pnpm --silent speed:explain
 import { existsSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -22,8 +22,8 @@ export async function run(env: Readonly<Record<string, string | undefined>>): Pr
 
     const summary: string[] = [];
     const plans: string[] = [];
-    for (const { page, name, run: query } of PAGE_QUERIES) {
-      const plan = await explain(client, (tx) => query(tx, target), { analyze: true });
+    for (const { page, name, statement, run: query } of PAGE_QUERIES) {
+      const plan = await explain(client, (tx) => query(tx, target), { analyze: true, statement });
       const { indexes, scansTasks, milliseconds } = readPlan(plan);
       const time = milliseconds === undefined ? "unknown" : `${milliseconds.toFixed(1)} ms`;
       summary.push(`| ${page}: ${name} | ${indexes.join(", ") || "none"} | ${scansTasks ? "**yes**" : "no"} | ${time} |`);

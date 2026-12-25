@@ -4,6 +4,7 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import { users } from "@/modules/auth/db/schema";
 import { listColumns, lists } from "@/modules/lists/db/schema";
 import { tags } from "@/modules/tags/db/schema";
+import { taskOccurrences, taskRepeats } from "@/modules/tasks/db/schedule-schema";
 import { tasks, taskTags } from "@/modules/tasks/db/schema";
 import { LISTS, makeUserRows, TAGS } from "./rows";
 
@@ -26,6 +27,8 @@ export async function writeUsers(tx: Db, emails: readonly string[], count: numbe
   for (let from = 0; from < count; from += BATCH) {
     for (const rows of all) await tx.insert(tasks).values(rows.tasks.slice(from, from + BATCH));
   }
+  await tx.insert(taskRepeats).values(all.flatMap((rows) => rows.repeats));
+  await tx.insert(taskOccurrences).values(all.flatMap((rows) => rows.occurrences));
   const tagged = all.flatMap((rows) => rows.taskTags);
   for (let from = 0; from < tagged.length; from += BATCH) {
     await tx.insert(taskTags).values(tagged.slice(from, from + BATCH));

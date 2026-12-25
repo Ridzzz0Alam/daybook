@@ -15,6 +15,7 @@ const target: Target = {
   middle: { open: { position: "a0", id }, completed: { completedAt: now, id }, tagged: { id }, trash: { deletedAt: now, id } },
   foundIds: [id],
   trashedIds: [id],
+  repeatingIds: [id],
 };
 
 /** A connection that answers every query without rows, and an explained one with a plan. */
@@ -26,13 +27,14 @@ function fakeClient() {
 }
 
 describe("explain", () => {
-  it.each(PAGE_QUERIES)("explains the one statement that the app sends, with its values: $page, $name", async ({ run }) => {
+  it.each(PAGE_QUERIES)("explains the one statement that the app sends, with its values: $page, $name", async ({ run, statement }) => {
     const { query, client } = fakeClient();
 
-    expect(await explain(client, (db) => run(db, target), { analyze: true })).toBe("Limit\n  ->  Sort");
+    expect(await explain(client, (db) => run(db, target), { analyze: true, statement })).toBe("Limit\n  ->  Sort");
 
-    expect(query).toHaveBeenCalledTimes(2);
-    const [[sent, params], [explained, explainedParams]] = query.mock.calls;
+    if (statement === undefined) expect(query).toHaveBeenCalledTimes(2);
+    const [sent, params] = query.mock.calls[statement ?? 0];
+    const [explained, explainedParams] = query.mock.calls.at(-1) ?? [];
     expect(explained).toBe(`explain (analyze, buffers) ${typeof sent === "string" ? sent : sent.text}`);
     expect(explainedParams).toEqual(params);
   });

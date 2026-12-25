@@ -1,7 +1,9 @@
 import { generateNKeysBetween } from "fractional-indexing";
+import { addDays, type LocalDate } from "@/lib/dates/local-date";
 import { createUuidV7Generator } from "@/lib/ids/uuidv7";
 import type { listColumns, lists } from "@/modules/lists/db/schema";
 import type { tags } from "@/modules/tags/db/schema";
+import type { taskOccurrences, taskRepeats } from "@/modules/tasks/db/schedule-schema";
 import type { tasks, taskTags } from "@/modules/tasks/db/schema";
 
 export const LISTS = { inbox: "Inbox", big: "Everything", done: "Finished", home: "Home", old: "Old project" } as const;
@@ -10,6 +12,11 @@ export const TAGS = { big: "often", small: "seldom" } as const;
 export const COLUMNS = ["Next", "Doing", "Waiting", "Review"] as const;
 /** Words to search for. `most` is in every title; `some` finds 4 in 100 tasks, and `few` 1 in 200. */
 export const WORDS = { most: "task", some: "invoice", few: "passport" } as const;
+
+/** The day on which the calendar is measured. A year of dates is before it, and one after it. */
+export const TODAY: LocalDate = "2026-12-01";
+const FIRST_DUE: LocalDate = "2025-12-01";
+const DAYS_WITH_DUE = 730;
 
 type ListKey = keyof typeof LISTS;
 type State = "open" | "completed" | "deleted" | "deleted with its list";
@@ -56,6 +63,61 @@ function stateOf(state: State, n: number, id: string, listId: string) {
   }
 }
 
+/** One task in three that is not a subtask has a date: all-day or at a time, and one in five of them a start too. */
+function datesOf(n: number) {
+  if (n % 3 !== 0) return undefined;
+  const nth = n / 3;
+  // 13 has no factor in common with the days, so they all get as many.
+  const day = addDays(FIRST_DUE, (nth * 13) % DAYS_WITH_DUE);
+  const hasStart = nth % 5 === 0;
+  return nth % 2 === 0 ? allDay(day, hasStart) : timed(day, hasStart);
+}
+
+const START_DAYS = 3;
+const allDay = (day: LocalDate, hasStart: boolean) => ({ dueDate: day, startDate: hasStart ? addDays(day, -START_DAYS) : null });
+const timed = (day: LocalDate, hasStart: boolean) => ({
+  dueAt: new Date(`${day}T09:00:00Z`),
+  startAt: hasStart ? new Date(`${day}T08:00:00Z`) : null,
+  timeZone: "UTC",
+});
+
+const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+
+/** The rule of a task that is due on this day, with the next date skipped and the one after it moved by a day. */
+function repeatOf(row: { id: string; userId: string } & NonNullable<ReturnType<typeof datesOf>>, nth: number) {
+  const isTimed = "dueAt" in row;
+  const day = isTimed ? row.dueAt.toISOString().slice(0, 10) : row.dueDate;
+  const hasStart = Boolean(isTimed ? row.startAt : row.startDate);
+  const weekday = WEEKDAYS[new Date(day).getUTCDay()];
+  const [rule, days] = (
+    [
+      ["FREQ=DAILY", 1],
+      [`FREQ=WEEKLY;BYDAY=${weekday}`, 7],
+      [`FREQ=WEEKLY;INTERVAL=2;BYDAY=${weekday}`, 14],
+      ["FREQ=DAILY;INTERVAL=30", 30],
+    ] as const
+  )[nth % 4];
+  const own = { taskId: row.id, userId: row.userId };
+  const moved = addDays(day, 2 * days + 1);
+  return {
+    day,
+    repeat: {
+      ...own,
+      rule,
+      startsOn: day,
+      repeatsFrom: day,
+      clockTime: isTimed ? "09:00" : null,
+      timeZone: isTimed ? "UTC" : null,
+      startDaysBefore: hasStart ? (isTimed ? 0 : START_DAYS) : null,
+      startTime: isTimed && hasStart ? "08:00" : null,
+    },
+    occurrences: [
+      { ...own, originalDate: addDays(day, days), state: "skipped" as const },
+      { ...own, originalDate: addDays(day, 2 * days), state: "moved" as const, ...(isTimed ? timed(moved, false) : allDay(moved, false)) },
+    ],
+  };
+}
+
 export type UserRows = {
   lists: (typeof lists.$inferInsert)[];
   columns: (typeof listColumns.$inferInsert)[];
@@ -63,6 +125,8 @@ export type UserRows = {
   /** Subtasks come last, so that their tasks are there before them. */
   tasks: (typeof tasks.$inferInsert)[];
   taskTags: (typeof taskTags.$inferInsert)[];
+  repeats: (typeof taskRepeats.$inferInsert)[];
+  occurrences: (typeof taskOccurrences.$inferInsert)[];
 };
 
 /** Everything one user has: `count` tasks and subtasks, half of them open tasks in one list. Only the ids are random. */
@@ -102,8 +166,15 @@ export function makeUserRows(userId: string, count: number): UserRows {
     const listId = listIds[list];
     const columnId = list === "big" ? columnRows[n % (COLUMNS.length + 1)]?.id : undefined;
     const row = { id, userId, listId, columnId, position: positions[place], priority: priorityOf(n), ...textOf(n) };
-    return { list, state, row: { ...row, ...stateOf(state, n, id, listId) } };
+    return { list, state, dates: datesOf(n), row: { ...row, ...stateOf(state, n, id, listId) } };
   });
+  // 3 in 100 tasks repeat, taken evenly from the open ones with a date.
+  const repeating = made
+    .flatMap(({ state, dates, row }) => (state === "open" && dates ? [{ id: row.id, userId, ...dates }] : []))
+    .filter((_, index) => index % 6 === 0)
+    .slice(0, Math.round(count * 0.03))
+    .map(repeatOf);
+  const occurrenceDates = new Map(repeating.map(({ day, repeat }) => [repeat.taskId, day]));
   const parents = made.filter(({ list, state }) => list === "home" && state === "open").map(({ row }) => row);
   const subtasks = Array.from({ length: count - made.length }, (_, index) => {
     const n = made.length + index;
@@ -119,7 +190,8 @@ export function makeUserRows(userId: string, count: number): UserRows {
       ...stateOf(index % 2 === 0 ? "completed" : "open", n, "", ""),
     };
   });
-  const taskRows = [...made.map(({ row }) => row), ...subtasks];
+  const dated = made.map(({ row, dates }) => ({ ...row, ...dates, occurrenceDate: occurrenceDates.get(row.id) }));
+  const taskRows = [...dated, ...subtasks];
 
   // `often` is on 1 in 10 tasks, `seldom` on 1 in 200, and the others on 1 in 40 each.
   const tagRows = [TAGS.big, TAGS.small, "work", "family", "waiting", "money"].map((name) => ({ id: nextId(), userId, name }));
@@ -129,7 +201,15 @@ export function makeUserRows(userId: string, count: number): UserRows {
     return own.flatMap((tag) => (tag ? [{ userId, tagId: tag.id, taskId }] : []));
   });
 
-  return { lists: listRows, columns: columnRows, tags: tagRows, tasks: taskRows, taskTags: tagged };
+  return {
+    lists: listRows,
+    columns: columnRows,
+    tags: tagRows,
+    tasks: taskRows,
+    taskTags: tagged,
+    repeats: repeating.map(({ repeat }) => repeat),
+    occurrences: repeating.flatMap(({ occurrences }) => occurrences),
+  };
 }
 
 const priorityOf = (n: number) => (n % 4) as 0 | 1 | 2 | 3;
