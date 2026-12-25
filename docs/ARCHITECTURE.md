@@ -170,8 +170,8 @@ dates.
 
 Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never reads a phrase. `findPhrase` finds the phrase in the title of a
 new task: its place in the text, its dates and the title without it. `readPhrase` reads a date field. `tokens.ts` splits the text into words, and
-`day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
-such as "every friday", gives no date.
+`day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. `repeat-words.ts`
+reads "every …": the phrase then has a rule too, and the dates of its first occurrence. A repeat that is not understood gives no date at all.
 
 "Keep as text", after adding a task with a typed date, is an undo too. `createTask` then also gets `typed`: the whole title as it was typed, and a change id. In the
 same transaction it saves a snapshot of the task as it would be without the date, with both titles. `undoDates` puts back the typed title and removes the
