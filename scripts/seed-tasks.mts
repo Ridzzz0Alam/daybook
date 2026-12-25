@@ -1,4 +1,5 @@
 // Seeds the Neon `test` branch for the speed proof (003-T12): one user with 10,000 tasks, 5,000 of them in one list,
+// 3,000 with a date and 300 of them repeating (004-T15),
 // next to a second user with as many. Refuses any other database (src/test/speed/connect.ts).
 //   pnpm speed:seed    writes both users, in place of those of an earlier run
 //   pnpm speed:clean   deletes both users with everything they own, and nobody else
@@ -21,7 +22,7 @@ export async function run(command: string | undefined, env: Readonly<Record<stri
       await writeUsers(tx, SEED_EMAILS, TASKS_PER_USER);
     });
     // Autovacuum does this too, some time later. Until then Postgres plans with numbers from before the seed.
-    await client.query("vacuum (analyze) lists, list_columns, tags, tasks, task_tags");
+    await client.query("vacuum (analyze) lists, list_columns, tags, tasks, task_tags, task_repeats, task_occurrences");
     console.log(`Saved ${SEED_EMAILS.join(" and ")}, each with ${TASKS_PER_USER} tasks. Delete them with "clean".`);
   });
 }

@@ -1,8 +1,14 @@
+import { addDays, type LocalDate } from "@/lib/dates/local-date";
+import { rangeOfDays } from "@/lib/dates/zoned";
 import type { Db } from "@/lib/db/client";
 import type { DeletionCursor } from "@/lib/db/deletion";
 import { findTrashedLists } from "@/modules/lists/db/trash-queries";
+import { findSettings } from "@/modules/settings/db/queries";
+import { DEFAULT_TIME_ZONE } from "@/modules/settings/domain/settings";
+import { findOverdueTasks, findTasksOnDays } from "@/modules/tasks/db/calendar-queries";
 import { countOpenByColumn, findFirstOfColumns } from "@/modules/tasks/db/board-queries";
 import { countCompleted, countOpenByList, findCompletedTasks, findOpenTasks } from "@/modules/tasks/db/queries";
+import { findRepeats } from "@/modules/tasks/db/repeat-queries";
 import { findListedTasks, findMatches } from "@/modules/tasks/db/search-queries";
 import { countTagged, findTaggedTasks } from "@/modules/tasks/db/tag-queries";
 import { countDeletedWith, findTrashedTasks } from "@/modules/tasks/db/trash-queries";
@@ -10,7 +16,7 @@ import { toTsQuery } from "@/modules/tasks/domain/search";
 import { FIRST_IN_COLUMN } from "@/modules/tasks/service/board";
 import { PAGE_SIZE } from "@/modules/tasks/service/task-pages";
 import { TRASH_PAGE_SIZE } from "@/modules/trash/service/trash-page";
-import { WORDS } from "./rows";
+import { TODAY, WORDS } from "./rows";
 import type { SpeedUser } from "./write";
 
 /** The pages ask for one row more than they show, to know whether there is a next page. */
@@ -23,6 +29,13 @@ export type Target = SpeedUser & {
   /** The tasks on the first page of a search, and of the trash. */
   foundIds: string[];
   trashedIds: string[];
+  /** Every repeating task: the most that the calendar can ask for because of later dates alone. */
+  repeatingIds: string[];
+};
+
+const tasksOn = (db: Db, userId: string, from: LocalDate, days: number) => {
+  const to = addDays(from, days - 1);
+  return findTasksOnDays(db, userId, { from, to }, rangeOfDays(from, to, DEFAULT_TIME_ZONE));
 };
 
 function search(db: Db, userId: string, word: string) {
@@ -50,13 +63,16 @@ export async function findTarget(db: Db, user: SpeedUser, tasksPerUser: number):
       trash: { deletedAt: trash.deletedAt, id: trash.id },
     },
     foundIds: (await search(db, userId, WORDS.some)).slice(0, PAGE_SIZE).map(({ id }) => id),
+    repeatingIds: [...(await findRepeats(db, userId)).keys()],
     trashedIds: trashed.slice(0, TRASH_PAGE_SIZE).map(({ id }) => id),
   };
 }
 
 export type PageQuery = {
-  page: "List" | "Board" | "Tag" | "Search" | "Trash";
+  page: "List" | "Board" | "Tag" | "Search" | "Trash" | "Calendar";
   name: string;
+  /** Which of its statements is measured, if it sends several. */
+  statement?: number;
   /** The index that must find the rows of the page. The integration test checks it. */
   index?: string;
   run: (db: Db, target: Target) => Promise<unknown>;
@@ -145,4 +161,42 @@ export const PAGE_QUERIES: PageQuery[] = [
     name: "number of tasks deleted with each item",
     run: (db, { userId, trashedIds }) => countDeletedWith(db, userId, trashedIds),
   },
+  ...(
+    [
+      ["month, six weeks", 42],
+      ["agenda, 30 days", 30],
+      ["timeline, 28 days", 28],
+      ["week", 7],
+      ["three days", 3],
+      ["day", 1],
+    ] as const
+  ).map(
+    ([name, days]): PageQuery => ({
+      page: "Calendar",
+      name,
+      index: "tasks_due_date_idx",
+      run: (db, { userId }) => tasksOn(db, userId, TODAY, days),
+    }),
+  ),
+  { page: "Calendar", name: "the user's settings", run: (db, { userId }) => findSettings(db, userId) },
+  { page: "Calendar", name: "366 days, the most in one request", run: (db, { userId }) => tasksOn(db, userId, TODAY, 366) },
+  {
+    page: "Calendar",
+    name: "overdue tasks",
+    run: (db, { userId }) => findOverdueTasks(db, userId, { today: TODAY, now: new Date(`${TODAY}T11:00:00Z`) }),
+  },
+  {
+    page: "Calendar",
+    name: "rules of the repeating tasks",
+    index: "tasks_id_user_id_key",
+    statement: 0,
+    run: (db, { userId }) => findRepeats(db, userId),
+  },
+  {
+    page: "Calendar",
+    name: "skipped and moved dates",
+    statement: 1,
+    run: (db, { userId }) => findRepeats(db, userId),
+  },
+  { page: "Calendar", name: "tasks with later dates only, 300 at most", run: (db, { userId, repeatingIds }) => findListedTasks(db, userId, repeatingIds) },
 ];

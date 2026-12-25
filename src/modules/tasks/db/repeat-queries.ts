@@ -76,8 +76,8 @@ export async function findRepeat(tx: Db, userId: string, taskId: string): Promis
 }
 
 /**
- * What every repeating task outside the trash repeats by, for the calendar. The ids go in an array, because
- * `task_occurrences` has no index by user: so its primary key is used.
+ * What every repeating task outside the trash repeats by, for the calendar. The ids go in an array, so that Postgres looks
+ * the rows up by them: `task_occurrences` has no index by user, and of `tasks` it would read the whole table.
  */
 export async function findRepeats(db: Db, userId: string): Promise<Map<string, StoredRepeat>> {
   const own = db.select({ id: taskRepeats.taskId }).from(taskRepeats).where(eq(taskRepeats.userId, userId));
@@ -86,7 +86,7 @@ export async function findRepeats(db: Db, userId: string): Promise<Map<string, S
       .select({ ...repeatFields, taskId: taskRepeats.taskId })
       .from(taskRepeats)
       .innerJoin(tasks, and(eq(tasks.id, taskRepeats.taskId), eq(tasks.userId, userId), isNull(tasks.deletedAt)))
-      .where(eq(taskRepeats.userId, userId)),
+      .where(and(eq(taskRepeats.userId, userId), sql`${tasks.id} = any(array(${own}))`)),
     db
       .select({ ...touchedFields, taskId: taskOccurrences.taskId })
       .from(taskOccurrences)

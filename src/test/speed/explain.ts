@@ -6,18 +6,19 @@ type Statement = { text: string; params: unknown[] };
 
 /**
  * Runs a query of the app, and then asks Postgres how it runs exactly that SQL with the same values. With `analyze`,
- * Postgres runs it once more and measures it: what it read is then in memory already.
+ * Postgres runs it once more and measures it: what it read is then in memory already. If the query sends several
+ * statements, `statement` says which one is meant, from 0.
  */
 export async function explain(
   client: PoolClient,
   query: (db: Db) => Promise<unknown>,
-  { analyze = false } = {},
+  { analyze = false, statement: nth }: { analyze?: boolean; statement?: number } = {},
 ): Promise<string> {
   const statements: Statement[] = [];
   const db = drizzle({ client, logger: { logQuery: (text, params) => statements.push({ text, params }) } });
   await query(db);
-  const [statement] = statements;
-  if (!statement || statements.length > 1) throw new Error(`Expected one statement, got ${statements.length}`);
+  const statement = statements[nth ?? 0];
+  if (!statement || (nth === undefined && statements.length > 1)) throw new Error(`Expected one statement, got ${statements.length}`);
   const { rows } = await client.query<{ "QUERY PLAN": string }>(
     `explain ${analyze ? "(analyze, buffers) " : ""}${statement.text}`,
     statement.params,

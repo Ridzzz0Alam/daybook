@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { COLUMNS, LISTS, makeUserRows, WORDS } from "./rows";
+import { isOccurrence } from "@/modules/recurrence/domain/occurrences";
+import { parseRule } from "@/modules/recurrence/domain/rule-text";
+import { COLUMNS, LISTS, makeUserRows, TODAY, WORDS } from "./rows";
 
 const COUNT = 10_000;
 const rows = makeUserRows("0199b2c0-0000-7000-8000-000000000000", COUNT);
@@ -43,6 +45,31 @@ describe("makeUserRows", () => {
     const found = (word: string) =>
       rows.tasks.filter(({ title, notes }) => `${title} ${notes}`.toLowerCase().includes(word)).length;
     expect([found(WORDS.few), found(WORDS.some), found(WORDS.most)]).toEqual([50, 400, COUNT]);
+  });
+
+  it("has 3,000 tasks with a date, half of them at a time, and none on a subtask", () => {
+    const dated = rows.tasks.filter((task) => task.dueDate || task.dueAt);
+    expect(dated).toHaveLength(3_000);
+    expect(dated.filter((task) => task.dueAt)).toHaveLength(1_500);
+    expect(dated.filter((task) => task.startDate || task.startAt)).toHaveLength(600);
+    expect(dated.some((task) => task.parentId)).toBe(false);
+    // The day that is measured has both kinds.
+    expect(dated.some((task) => task.dueDate === TODAY)).toBe(true);
+    expect(dated.some((task) => task.dueAt?.toISOString().startsWith(TODAY))).toBe(true);
+  });
+
+  it("has 300 open tasks that repeat, by rules that begin on their date", () => {
+    expect(rows.repeats).toHaveLength(300);
+    const byId = new Map(rows.tasks.map((task) => [task.id, task]));
+    for (const { taskId, rule, startsOn } of rows.repeats) {
+      const task = byId.get(taskId);
+      expect(task).toMatchObject({ occurrenceDate: startsOn });
+      expect(task?.completedAt ?? task?.deletedAt).toBeUndefined();
+      const parsed = parseRule(rule);
+      expect(parsed.ok && isOccurrence({ rule: parsed.rule, startsOn }, startsOn)).toBe(true);
+    }
+    expect(rows.tasks.filter((task) => task.occurrenceDate)).toHaveLength(300);
+    expect(rows.occurrences).toHaveLength(600);
   });
 
   it("has a tag on many tasks and one on few", () => {
