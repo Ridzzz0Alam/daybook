@@ -31,11 +31,11 @@ Specify → Plan → Tasks → Implement → Review → Record
    design for any spec with screens). Write `plan.md`: approach,
    affected modules, data and API changes, risks, test strategy. New trade-offs become an ADR.
    **The human reviews the plan before any code.**
-3. **Tasks** (tech lead). Split the plan into `tasks.md`: small, ordered tasks, each finishable in one session,
-   each with acceptance criteria, the test that proves it, an **Owner** and **Reviewers** (see "Team and roles").
+3. **Tasks** (tech lead). Split the plan into `tasks.md`: five or six ordered tasks for a phase, each a part that the human can try
+   or that others build on, not a step of one. Each finishable in one session, each with acceptance criteria, the test that proves it, an **Owner** and **Reviewers** (see "Team and roles").
 4. **Implement** (the task's owner, one task per session). Branch, write the failing test, implement, run `pnpm check`.
-5. **Review** (after every task: Claude Code reviews and fixes, then Gemini Neon reviews the result and
-   suggests changes, then Claude Code applies them and merges the branch into `main`; see "Review rules").
+5. **Review** (Claude Code checks and fixes every branch; a high-risk one also gets a second review and the
+   human's yes; then Claude Code merges it into `main`; see "Review rules").
    Review the branch's diff against `main` (`git diff origin/main...origin/<branch>`) against the task's
    acceptance criteria, AGENTS.md rules and the ADRs. Cross-model review catches blind spots that self-review
    misses. This repo uses no pull requests.
@@ -68,7 +68,18 @@ time unchanged.
 
 ### Review rules
 
-Every task, whoever wrote it, goes through the same two passes before Claude Code merges it:
+How much a branch is checked depends on what can go wrong. A branch is **high-risk** if it changes anything in rule 4. All others are ordinary.
+
+| | Ordinary | High-risk |
+|---|---|---|
+| All tests in CI | yes | yes |
+| Claude Code's own check (rule 1) | yes | yes |
+| Second review (rule 2) | once, when all tasks of the phase are done | before the merge |
+| The human's yes before the merge (rule 4) | no | yes |
+| Entry in `STATUS.md` | five lines at most | what the human has to know |
+
+The human tries out a phase at its end, with one list of what to try, or earlier if they like. What they find is fixed before the next phase.
+If in doubt, a branch is high-risk.
 
 1. **First review and fix (Claude Code).** Claude Code reviews the task branch with the First review prompt
    below and **pushes the fixes itself** to it, one commit per fix or group of related fixes, each message
@@ -76,7 +87,7 @@ Every task, whoever wrote it, goes through the same two passes before Claude Cod
    (findings, what it fixed, what it left and why).
    When Claude Code wrote the task, this pass is a self-check: useful, but it does not count as a review. Claude Code
    now writes all code, so this is the normal case and Gemini Neon's review is the only independent one.
-2. **Second review (Gemini Neon).** Gemini Neon reviews the whole branch, with Claude Code's fixes, using the
+2. **Second review (Gemini Neon, or DeepSeek while it is on trial).** For a high-risk branch, and at the end of a phase for everything in it. It reviews the whole branch, with Claude Code's fixes, using the
    Second review prompt below. It reports findings and suggested changes; it does not push commits or edit
    files. For a task Claude Code wrote, this is the only independent review.
 3. **Apply (Claude Code).** Claude Code applies each suggestion it agrees with as its own commit, and answers
@@ -84,19 +95,20 @@ Every task, whoever wrote it, goes through the same two passes before Claude Cod
    human decides.
 4. **Human reads the diff** and says it may merge when Claude Code wrote a high-risk branch: one that changes the
    database schema or adds a migration; touches auth, sessions, tokens, secrets or permissions (`userId`
-   scoping); touches sync, merge rules, HLC, the job/reminder pipeline or webhooks; changes `contracts/`; or
-   changes the process and permission rules in `AGENTS.md` or `docs/WORKFLOW.md`.
+   scoping); adds or changes a query on user data; touches sync, merge rules, HLC, the job/reminder pipeline or webhooks;
+   changes `contracts/`; deletes data or costs money; or changes the process and permission rules in `AGENTS.md` or
+   `docs/WORKFLOW.md`. For a new query that only reads and has a case in the two-user isolation test, the phase's review is enough.
 5. Disagreement between Claude Code and Gemini Neon: the human decides. If it is a design trade-off, it becomes
    an ADR or DEVLOG entry.
-6. **Merge (Claude Code).** Claude Code merges the branch into `main` once all of these hold: both passes
-   are done and rule 3 is applied; `pnpm check` passes on the merged result; no question is waiting for the
-   human (rules 3 and 5); for a rule 4 branch, the human has said it may merge. Check that the branch head is
-   the commit that was reviewed. A fix pushed after the second review needs a new second review unless it only
+6. **Merge (Claude Code).** Claude Code merges the branch into `main` once all of these hold: the passes that the
+   branch needs are done and rule 3 is applied; CI passed on the branch with the newest `main` in it; no question is waiting
+   for the human (rules 3 and 5); for a rule 4 branch, the human has said it may merge. Check that the branch head is
+   the commit that was checked, apart from `docs/`. After the merge, look at production's `/api/health`; if it fails, revert the merge. A fix pushed after the second review needs a new second review unless it only
    applies that review's own suggestions. Commands:
    ```
    git fetch origin && git switch main && git pull --ff-only
    git merge --no-ff origin/<branch> -m "merge: <branch> (<task id>)"
-   pnpm check && git push origin main && git push origin --delete <branch>
+   git push origin main && git push origin --delete <branch>
    ```
    On a conflict, resolve it on `main`, keeping both sides' STATUS.md entries in date order, and run
    `pnpm check` again before pushing.
