@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T13 (dragging in the calendar, written), all Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T14 (timeline), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -33,6 +33,10 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-25, Claude Opus 5.6, task 004-T13, approved for merge
+- The human said yes to the merge. CI run 51792448260 passed: 2975 unit and integration tests, 196 e2e tests.
+- Next step: T14 (timeline).
 
 ### 2026-12-25, Claude Opus 5.6, task 004-T13, ready for the human
 - Done: tasks in the month, week, three days and day can be dragged to another day or time in steps of 15 minutes, by mouse or by holding a finger for 250 ms. "Undo" for ordinary tasks; repeating

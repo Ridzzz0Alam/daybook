@@ -5,17 +5,17 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-25, noon
-- **Task:** 004-T13 (several agents at once are allowed by the human until 2026-12-27 00:00 local; after that one task at a time)
+- **Task:** 004-T14 (several agents at once are allowed by the human until 2026-12-27 00:00 local; after that one task at a time)
 
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
-| 004-T13 | `feat/004-t13-calendar-drag`, worktree `daybook-004-t13` | Written and reviewed. Waits for CI and the human's yes to the merge. The trial page is on `chore/004-t13-touch-trial`, never merged |
+| 004-T14 | `feat/004-t14-timeline`, worktree `daybook-004-t14` | Started |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of
   DeepSeek v4.1 Flash (read-only, a trial) and the tests run at the same time. Everything is fixed in one go. No Sonnet.
-- **Next step:** finishing T13.
-- **After that:** T14 (the human wants it), T15.
+- **Next step:** T14.
+- **After that:** T15.
 
 ### Moving to another computer
 Everything in git is on GitHub. These are not, because the repository is public, and the human copies them by hand:

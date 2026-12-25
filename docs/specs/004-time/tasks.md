@@ -115,7 +115,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: unit tests for tasks at the same time and over midnight; e2e at both sizes.
   - Depends on: T5, T0 part D.
 
-- [ ] **T13: Dragging in the calendar**
+- [x] **T13: Dragging in the calendar**
   - Do: drag to another day or time by mouse and touch, in steps of 15 minutes; repeating tasks ask the question of T11. Starts with a trial on touch.
   - Acceptance: the spec's criterion on dragging, and a failed save that goes back.
   - Test: unit tests from pointer to date, also on days when the clocks change; e2e by mouse and touch.
