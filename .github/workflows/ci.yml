@@ -15,10 +15,57 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  tested:
+    name: Tested before?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      by: ${{ steps.find.outputs.by }}
+    steps:
+      # A merge into main that has exactly the files of a run that passed needs no second run (ADR 0016). `docs/` may differ:
+      # nothing that is tested or built reads it.
+      - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: find
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=100" --jq '.workflow_runs[].head_sha')" || passed=""
+          for sha in $passed; do
+            git cat-file -e "$sha^{commit}" 2>/dev/null || continue
+            if git diff --quiet "$sha" HEAD -- . ':!docs'; then
+              echo "The same files passed as $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "by=$sha" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No run that passed had the same files" | tee -a "$GITHUB_STEP_SUMMARY"
+
   check:
     name: Lint, typecheck, test
+    needs: tested
+    # Also if the search itself failed: then everything runs.
+    if: ${{ !cancelled() && needs.tested.outputs.by == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Every job has a database of its own (ADR 0016): the version and the text order of Neon, empty, and gone with the job.
+    services:
+      postgres: &postgres
+        image: postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+        env:
+          POSTGRES_DB: daybook
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --locale=C.UTF-8
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres -d daybook" --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,24 +80,28 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      # Integration tests migrate and use the Neon `test` branch (see src/test/test-database.ts).
+      # Integration tests migrate the database first (src/test/global-setup.ts).
       - run: pnpm test
         env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/daybook
 
   e2e:
     name: End-to-end (production build, ${{ matrix.shard }}/3)
-    # After `check`: its integration setup migrates the `test` branch that e2e reads, and a failing lint or
-    # unit test skips the slower e2e run.
-    needs: check
+    needs: tested
+    # Also if the search itself failed: then everything runs.
+    if: ${{ !cancelled() && needs.tested.outputs.by == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Each part runs on its own machine with its own build. Every test makes its own user, so they do not meet in the
-    # database. If one part fails, the others still finish and show their own failures.
+    # Each part runs on its own machine with its own build and database. If one part fails, the others still finish and
+    # show their own failures.
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
+    services:
+      postgres: *postgres
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/daybook
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +114,7 @@ jobs:
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
       - run: pnpm exec playwright install --with-deps chromium
       # A fresh session secret for each run: the app and the signed-in fixture (e2e/fixtures/auth.ts) share it
       # through the job's environment, and it signs nothing outside this run.
@@ -71,11 +123,9 @@ jobs:
           secret="$(openssl rand -hex 32)"
           echo "::add-mask::$secret"
           echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
-      # Playwright builds and starts the app (playwright.config.ts). The app talks to the Neon `test` branch,
-      # never `dev` or production. Google is never called, so its values are placeholders.
+      # Playwright builds and starts the app (playwright.config.ts). Google is never called, so its values are placeholders.
       - run: pnpm test:e2e --shard=${{ matrix.shard }}/3
         env:
-          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
           BETTER_AUTH_URL: http://localhost:3000
           GOOGLE_CLIENT_ID: e2e-placeholder-client-id
           GOOGLE_CLIENT_SECRET: e2e-placeholder-client-secret
@@ -85,3 +135,26 @@ jobs:
           name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  neon:
+    name: Neon (migrations, search, indexes)
+    # What could differ on the real thing: every migration, the text search, the indexes that are chosen, and transactions.
+    # Only on main, so that a branch cannot change the schema of the shared `test` branch under another one.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --project integration src/lib src/modules/tasks/db src/modules/tasks/service/search src/modules/tasks/service/repeats src/modules/lists/service src/test/speed
+        env:
+          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}

@@ -12,7 +12,7 @@ offline sync and integrations. Built from scratch as a learning and portfolio pr
 
 - **Node.js 24** (pinned in `.nvmrc`; with nvm run `nvm use`)
 - **pnpm 11** (pinned in `packageManager`). Run `corepack enable` once to put it on your PATH; without it, prefix commands with `corepack` (`corepack pnpm install`). `pnpm check` and `pnpm test:e2e` call `pnpm` internally, so enable Corepack before using them.
-- A **Neon** project (the free plan is enough) with branches `dev` (local development) and `test` (integration tests), plus the default `main` branch for production. Other Postgres servers are not tested.
+- A **Neon** project (the free plan is enough) with branches `dev` (local development) and `test` (integration tests), plus the default `main` branch for production. CI tests against a plain Postgres of the same version.
 
 ## Setup
 
@@ -79,11 +79,11 @@ Copy `.env.example` to `.env.local` (not committed) and fill in:
 | `pnpm db:generate` | Generate a Drizzle migration into `drizzle/` from changes in `src/lib/db/schema.ts` |
 | `pnpm db:migrate` | Apply pending migrations to `DATABASE_URL` |
 
-`pnpm test` (and so `pnpm check`) runs the integration tests, which need `TEST_DATABASE_URL` set to the Neon `test` branch; they refuse a URL on the same branch as `DATABASE_URL`. `pnpm test:e2e` does not read `TEST_DATABASE_URL`: locally it drives the app on your `DATABASE_URL` (the `dev` branch), and in CI `DATABASE_URL` is set to the `test` branch. Never point either at production.
+`pnpm test` (and so `pnpm check`) runs the integration tests, which need `TEST_DATABASE_URL` set to the Neon `test` branch; they refuse a URL on the same branch as `DATABASE_URL`. `pnpm test:e2e` does not read `TEST_DATABASE_URL`: locally it drives the app on your `DATABASE_URL` (the `dev` branch), and in CI on a database of the job's own. Never point either at production.
 
 ## CI and deploys
 
-- **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to every branch, `main` included: `check` runs lint, typecheck and tests against the Neon `test` branch (via the `TEST_DATABASE_URL` secret), then `e2e` runs Playwright, split over three parallel jobs, against a production build with `DATABASE_URL` set to the same test branch.
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to every branch, `main` included: `check` runs lint, typecheck and tests, and at the same time `e2e` runs Playwright against a production build, split over three jobs. Each job has a Postgres of its own. On `main`, both are left out if the same files already passed on a branch, and `neon` runs the migrations and some of the tests against the Neon `test` branch (`TEST_DATABASE_URL` secret) ([ADR 0016](docs/adr/0016-database-in-ci.md)).
 - **Deploys:** Vercel builds a preview for every pushed branch; `main` deploys to production. Vercel env vars (Preview and Production) hold `DATABASE_URL`, `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`.
 - **Migrations:** generated into `drizzle/` with `pnpm db:generate` and applied with `pnpm db:migrate` to the branch in `DATABASE_URL`; never edit an applied migration. Production builds on Vercel run `pnpm vercel-build`, which applies pending migrations to Neon `main` before `next build` (a failed migration fails the deploy); preview, CI and local builds never migrate. Migrations must be expand/contract, since they run while the previous deployment still serves ([ADR 0005](docs/adr/0005-production-migrations.md)).
 

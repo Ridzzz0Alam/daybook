@@ -68,13 +68,16 @@ export async function findTarget(db: Db, user: SpeedUser, tasksPerUser: number):
   };
 }
 
+/** Postgres takes either to look up tasks by their ids. */
+const BY_ID = ["tasks_id_user_id_key", "tasks_pkey"];
+
 export type PageQuery = {
   page: "List" | "Board" | "Tag" | "Search" | "Trash" | "Calendar";
   name: string;
   /** Which of its statements is measured, if it sends several. */
   statement?: number;
-  /** The index that must find the rows of the page. The integration test checks it. */
-  index?: string;
+  /** The index that must find the rows of the page, or several that are as good. The integration test checks it. */
+  index?: string | string[];
   run: (db: Db, target: Target) => Promise<unknown>;
 };
 
@@ -131,7 +134,7 @@ export const PAGE_QUERIES: PageQuery[] = [
   {
     page: "Tag",
     name: "number of tasks, tag on 1 in 10",
-    index: "tasks_id_user_id_key",
+    index: BY_ID,
     run: (db, { userId, bigTag }) => countTagged(db, userId, bigTag),
   },
   {
@@ -188,7 +191,7 @@ export const PAGE_QUERIES: PageQuery[] = [
   {
     page: "Calendar",
     name: "rules of the repeating tasks",
-    index: "tasks_id_user_id_key",
+    index: BY_ID,
     statement: 0,
     run: (db, { userId }) => findRepeats(db, userId),
   },

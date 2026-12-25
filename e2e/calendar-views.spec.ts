@@ -149,6 +149,7 @@ for (const screen of SCREENS) {
       const title = block(page, "Call clinic").getByRole("button", { name: "Call clinic", exact: true });
       await title.click();
       await expect(detail(page).getByRole("textbox", { name: "Task title" })).toHaveValue("Call clinic");
+      await expect(detail(page).getByRole("button", { name: "Close task details" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(title).toBeFocused();
 
