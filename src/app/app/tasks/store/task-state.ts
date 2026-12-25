@@ -165,7 +165,7 @@ function lastPosition(state: TaskState, listId: string): string {
   return generateKeyBetween(last?.position ?? null, null);
 }
 
-type NewTask = { id: string; title: string } & Partial<TaskDates>;
+type NewTask = { id: string; title: string } & Partial<TaskDates & Pick<StoredTask, "occurrenceDate" | "repeat">>;
 
 const blank = {
   columnId: null,

@@ -58,7 +58,7 @@ export async function removeDates(userId: string, input: unknown): Promise<Servi
 /**
  * Puts back what the task was before `changeId`, a call of `removeDates`, `completeOccurrence`, `skipOccurrence` or
  * `endBeforeOccurrence`, and answers with its dates. For a `createTask` with a typed date, this is "Keep as text": the title
- * as it was typed, and no date. `out_of_date` if the dates or that title changed since, if the task went to another list or
+ * as it was typed, no date, and no repeat. `out_of_date` if the dates or that title changed since, if the task went to another list or
  * to the trash, if the completed copy was reopened, or if this was undone already.
  */
 export async function undoDates(

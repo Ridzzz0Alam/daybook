@@ -10,6 +10,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
 | Folders and guides | `chore/folders-and-guides` | Done. Waits for the human's review; do not merge without it |
+| 004-T11 | `feat/004-t11-change-repeats`, on top of the folders | Started. Done: "every …" in the parser with shared cases (contracts 0.6.0), a typed repeat is saved with its task, "Keep as text" removes both. Not run yet: its integration tests. Left: the date picker (C9), the question for a changed date (C7), deleting (C8), e2e, both reviews |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of

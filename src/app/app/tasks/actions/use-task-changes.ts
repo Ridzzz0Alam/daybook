@@ -3,6 +3,7 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import { newRepeat, startOfRepeat } from "@/modules/tasks/domain/repeats";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { isRepeating, type Priority } from "@/modules/tasks/domain/tasks";
 import type { TypedDate } from "../../dates/typed-date";
@@ -61,7 +62,7 @@ export function useTaskChanges(scope: string) {
     void attempt();
   }
 
-  /** Offers to turn the typed date of a new task back into text. The title and the date go back together, or neither does. */
+  /** Offers to turn the typed date of a new task back into text. The title, the date and its repeat go back together, or none does. */
   function offerKeepingText(id: string, { changeId, title }: { changeId: string; title: string }, dateText: string) {
     return (isAdded: () => boolean) =>
       offer({
@@ -69,7 +70,7 @@ export function useTaskChanges(scope: string) {
         label: "Keep as text",
         undo: async () => {
           // This waits until the task was sent. If that failed there is nothing to change, and the page says so already.
-          const outcome = await save(editing(id, { title, ...NO_DATES }), async () =>
+          const outcome = await save(editing(id, { title, ...NO_DATES, occurrenceDate: null, repeat: null }), async () =>
             isAdded() ? actions.undoTaskDates({ id, changeId }) : { status: "not_found" },
           );
           if (outcome === "saved") return { ok: true, message: "Kept as text." };
@@ -99,12 +100,14 @@ export function useTaskChanges(scope: string) {
       { columnId, dates }: { columnId?: string | null; dates?: TaskDates } = {},
     ) {
       const task = { id: uuidv7(), title: date?.title ?? text, ...(date?.dates ?? dates) };
+      const start = date?.rule && startOfRepeat(date.rule, date.dates);
+      const repeat = date?.rule && start ? newRepeat(date.rule, start) : null;
       const place = columnId === undefined ? {} : { columnId, place: "end" as const };
       const typed = date ? { changeId: uuidv7(), title: text } : undefined;
       add(
         task,
-        addingTask(listId, task, columnId),
-        () => actions.addTask({ ...task, listId, ...place, typed }),
+        addingTask(listId, repeat ? { ...task, occurrenceDate: repeat.occurrenceDate, repeat } : task, columnId),
+        () => actions.addTask({ ...task, listId, ...place, typed, rule: repeat?.rule }),
         date && typed ? offerKeepingText(task.id, typed, date.shortText) : undefined,
       );
     },

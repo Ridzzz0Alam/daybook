@@ -28,7 +28,16 @@ describe("a date in the title of a new task", () => {
     expect(find("Move friday call to tomorrow")).toMatchObject({ phrase: "tomorrow", title: "Move friday call to" });
   });
 
-  it.each(["", "Send report", "tomorrow", "Pay 5/3", "Water plants every friday"])("is not in “%s”", (text) => {
+  it("can be the first one of a repeat", () => {
+    const date = find("Water plants every mon and thu");
+    expect(date).toMatchObject({ phrase: "every mon and thu", title: "Water plants", dates: { ...NO_DATES, dueDate: "2027-03-04" } });
+    expect(date?.rule).toMatchObject({ freq: "weekly", weekdays: ["MO", "TH"], interval: 1 });
+    expect(date?.fullText).toMatch(/^Every week on Monday and Thursday, from Thu,? 4 March 2027$/);
+    expect(date?.shortText).toMatch(/^Thu,? 4 Mar, every week on Monday and Thursday$/);
+    expect(find("Water plants every mon and thu", "every mon and thu")).toBeNull();
+  });
+
+  it.each(["", "Send report", "tomorrow", "Pay 5/3", "Water plants every other day"])("is not in “%s”", (text) => {
     expect(find(text)).toBeNull();
   });
 

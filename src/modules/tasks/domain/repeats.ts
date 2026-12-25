@@ -3,7 +3,7 @@ import { addDays, daysBetween, type LocalDate } from "@/lib/dates/local-date";
 import { instantToLocal, localToInstant, type LocalTime } from "@/lib/dates/zoned";
 import { firstFittingDate, firstOccurrenceFrom, isOccurrence, type Repeat } from "@/modules/recurrence/domain/occurrences";
 import type { RepeatRule } from "@/modules/recurrence/domain/rule";
-import { parseRule } from "@/modules/recurrence/domain/rule-text";
+import { parseRule, writeRule } from "@/modules/recurrence/domain/rule-text";
 import { NO_DATES, type TaskDates } from "./schedule";
 
 /*
@@ -105,6 +105,16 @@ export function startOfRepeat(
   if (!startsOn || !isOccurrence({ rule, startsOn }, startsOn)) return null;
   return { startsOn, shape: first.shape, dates: datesOn(first.shape, startsOn) };
 }
+
+/** What is stored for a task that begins to repeat. */
+export const newRepeat = (rule: RepeatRule, { startsOn, shape }: { startsOn: LocalDate; shape: Shape }): StoredRepeat => ({
+  rule: writeRule(rule),
+  startsOn,
+  ...shape,
+  repeatsFrom: startsOn,
+  occurrenceDate: startsOn,
+  touched: [],
+});
 
 /** `over` is completed, skipped or passed over. `unknown` is a date that the rule does not give. */
 export function findOccurrence(series: Series, originalDate: LocalDate): Occurrence | "over" | "unknown" {

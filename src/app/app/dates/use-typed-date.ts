@@ -28,7 +28,8 @@ export function useTypedDate(isOn: boolean) {
       setText(typed);
       setDismissed(without);
       const next = findNow(typed, without);
-      sayAfterPause(next ? `Date detected: ${next.fullText}. To keep it as text, press Tab, then Enter.` : "");
+      const what = next?.rule ? "Repeat detected: " + next.fullText.charAt(0).toLowerCase() + next.fullText.slice(1) : `Date detected: ${next?.fullText}`;
+      sayAfterPause(next ? `${what}. To keep it as text, press Tab, then Enter.` : "");
     },
     /** Keeps the words as text, for as long as the field is not empty. */
     dismiss() {

@@ -6,7 +6,7 @@ import type { RepeatRule } from "@/modules/recurrence/domain/rule";
 import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { endBefore, startAgain } from "@/modules/tasks/domain/change-repeats";
 import { lastOccurrenceBefore } from "@/modules/tasks/domain/later-occurrences";
-import { startOfRepeat, type StoredRepeat } from "@/modules/tasks/domain/repeats";
+import { newRepeat, startOfRepeat, type StoredRepeat } from "@/modules/tasks/domain/repeats";
 import { useDates } from "../../dates/dates-provider";
 import { completedMessage, dueAgainMessage, repeatsMessage, skippedMessage, splitMessage } from "../../repeats/repeat-text";
 import { useUndo } from "../../shell/undo";
@@ -39,9 +39,7 @@ export type RuleOutcome = SavedRule | { status: "gone" | "failed" };
 function expectedRepeats(task: StoredTask, stored: StoredRepeat | null | undefined, rule: RepeatRule, timeZone: string) {
   if (!stored || !task.occurrenceDate) {
     const start = startOfRepeat(rule, task);
-    if (!start) return {};
-    const { startsOn, shape } = start;
-    return { task: { rule: writeRule(rule), startsOn, ...shape, repeatsFrom: startsOn, occurrenceDate: startsOn, touched: [] } };
+    return start ? { task: newRepeat(rule, start) } : {};
   }
   const from = { originalDate: task.occurrenceDate, dates: task };
   const again = startAgain(stored, { from, dates: task, rule, completed: [] }, timeZone)?.repeat;

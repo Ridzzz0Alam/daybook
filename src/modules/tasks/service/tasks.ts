@@ -14,7 +14,9 @@ import {
   updateTask,
   updateTaskList,
 } from "../db/queries";
-import { dateFields, NO_DATES, refuseWrongDates } from "../domain/schedule";
+import { saveRepeat } from "../db/repeat-queries";
+import { newRepeat, ruleSchema, startOfRepeat, type StoredRepeat } from "../domain/repeats";
+import { dateFields, hasDates, NO_DATES, refuseWrongDates } from "../domain/schedule";
 import { notesSchema, prioritySchema, type Task, titleSchema } from "../domain/tasks";
 import { withLockedTask } from "./locked-task";
 import { completeOccurrence } from "./repeats";
@@ -31,6 +33,8 @@ const createSchema = z
     columnId: columnSchema.default(null),
     place: z.enum(["start", "end"]).default("start"),
     typed: typedSchema.optional(),
+    /** RFC 5545 text, for a task that repeats from its due date on. */
+    rule: ruleSchema.optional(),
     ...dateFields,
   })
   .superRefine(refuseWrongDates);
@@ -53,18 +57,23 @@ const moveToListSchema = z.object({ id: z.uuidv7(), listId: z.uuidv7() });
 /**
  * Adds a task, with or without dates, at the top of a list or, as a board does, at its end and in a column. The id comes
  * from the client, so sending the same request twice adds one task. With `typed`, `undoDates` can turn the date back into text.
+ * With a `rule`, the task repeats. Its due date moves to the first one that fits, as in `startRepeat`.
  */
 export async function createTask(userId: string, input: unknown): Promise<ServiceResult<{ task: Task }>> {
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  const { place, typed, ...task } = parsed.data;
+  const { place, typed, rule, ...task } = parsed.data;
   const { listId, columnId } = task;
+  const dates = { ...NO_DATES, ...task };
+  const start = rule ? startOfRepeat(rule, dates) : null;
+  if (rule && !start) return { ok: false, error: "invalid", fields: [hasDates(dates) ? "rule" : "dueDate"] };
+  const repeat = rule && start ? newRepeat(rule, start) : null;
 
   return getDb().transaction(async (tx) => {
     if (!(await lockLists(tx, userId, [listId]))) return notFound;
     if (columnId && !(await hasColumn(tx, userId, listId, columnId))) return notFound;
     const position = await findTaskPosition(tx, userId, { listId, parentId: null }, { place });
-    return position ? addTask(tx, userId, { ...task, parentId: null, position }, typed) : notFound;
+    return position ? addTask(tx, userId, { ...task, ...start?.dates, parentId: null, position }, { typed, repeat }) : notFound;
   });
 }
 
@@ -86,15 +95,16 @@ async function addTask(
   tx: Db,
   userId: string,
   task: Parameters<typeof insertTask>[2],
-  typed?: z.infer<typeof typedSchema>,
+  { typed, repeat }: { typed?: z.infer<typeof typedSchema>; repeat?: StoredRepeat | null } = {},
 ): Promise<ServiceResult<{ task: Task }>> {
   const added = await insertTask(tx, userId, task);
+  if (added && repeat) await saveRepeat(tx, userId, task.id, repeat, { ...NO_DATES, ...added });
   if (added && typed) {
     const titles = { typed: typed.title, saved: added.title };
     const rest = { repeat: null, ticks: null, copyId: null, isFinished: false, titles };
     await saveSnapshot(tx, userId, { ...added, ...NO_DATES }, typed.changeId, rest);
   }
-  const saved = added ?? (await findTask(tx, userId, task.id));
+  const saved = repeat || !added ? await findTask(tx, userId, task.id) : added;
   return saved ? { ok: true, task: saved } : notFound;
 }
 

@@ -2,12 +2,13 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { deleteTask } from "@/modules/trash/service/trash";
+import { saveRepeat } from "../db/repeat-queries";
 import { deleteUndo, saveUndo } from "../db/schedule-queries";
 import { NO_DATES } from "../domain/schedule";
 import { startRepeat } from "./repeats";
 import { removeDates, setDates, undoDates } from "./schedule";
 import { completeTask, createTask, editTask, moveTaskToList } from "./tasks";
-import { db, deleteUsers, everythingOf, invalid, missing, newUser, rowsOf, seedList, undosOf } from "./test-data";
+import { db, deleteUsers, everythingOf, invalid, missing, newUser, repeatsOf, rowsOf, seedList, undosOf } from "./test-data";
 
 vi.mock("@/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/client")>()),
@@ -17,6 +18,11 @@ vi.mock("@/lib/db/client", async (importOriginal) => ({
 vi.mock("../db/schedule-queries", async (importOriginal) => {
   const original = await importOriginal<typeof import("../db/schedule-queries")>();
   return { ...original, deleteUndo: vi.fn(original.deleteUndo), saveUndo: vi.fn(original.saveUndo) };
+});
+
+vi.mock("../db/repeat-queries", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../db/repeat-queries")>();
+  return { ...original, saveRepeat: vi.fn(original.saveRepeat) };
 });
 
 beforeEach(() => {
@@ -60,6 +66,40 @@ describe("“Keep as text” for a new task with a typed date", () => {
     expect(await rowsOf(userId)).toEqual([{ ...before, title: TYPED, dueDate: null, search, updatedAt: expect.any(Date) }]);
     expect(await undosOf(userId)).toEqual([]);
     expect(await undoDates(userId, { id, changeId })).toEqual(outOfDate);
+  });
+
+  it("removes a typed repeat with its date", async () => {
+    const { userId, id, changeId, input } = await newTask();
+    const typed = { changeId, title: "Send report every friday" };
+    const rule = "FREQ=WEEKLY;BYDAY=FR";
+    const added = { ok: true, task: { title: "Send report", dueDate: "2027-03-05", occurrenceDate: "2027-03-05" } };
+    expect(await createTask(userId, { ...input, typed, rule })).toMatchObject(added);
+    // As when the answer was lost.
+    expect(await createTask(userId, { ...input, typed, rule })).toMatchObject(added);
+    expect(await repeatsOf(userId)).toMatchObject([{ rule, startsOn: "2027-03-05" }]);
+
+    expect(await undoDates(userId, { id, changeId })).toEqual({ ok: true, dates: NO_DATES });
+
+    expect(await rowsOf(userId)).toMatchObject([{ title: "Send report every friday", dueDate: null, occurrenceDate: null }]);
+    expect(await repeatsOf(userId)).toEqual([]);
+    expect(await undoDates(userId, { id, changeId })).toEqual(outOfDate);
+  });
+
+  it("moves the first date to one that fits the rule, and refuses a rule without a date", async () => {
+    const { userId, input } = await newTask();
+    expect(await createTask(userId, { ...input, dueDate: null, rule: "FREQ=DAILY" })).toEqual(invalid("dueDate"));
+    expect(await createTask(userId, { ...input, rule: "FREQ=DAILY;UNTIL=20270304" })).toEqual(invalid("rule"));
+    expect(await createTask(userId, { ...input, rule: "FREQ=HOURLY" })).toEqual(invalid("rule"));
+    expect(await rowsOf(userId)).toEqual([]);
+
+    expect(await createTask(userId, { ...input, rule: "FREQ=WEEKLY;BYDAY=MO" })).toMatchObject({ ok: true, task: { dueDate: "2027-03-08" } });
+  });
+
+  it("adds no task when its repeat cannot be saved", async () => {
+    const { userId, input } = await newTask();
+    vi.mocked(saveRepeat).mockRejectedValueOnce(new Error("no connection"));
+    await expect(createTask(userId, { ...input, rule: "FREQ=DAILY" })).rejects.toThrow("no connection");
+    expect(await rowsOf(userId)).toEqual([]);
   });
 
   it("still works after the same request to add arrived twice", async () => {
