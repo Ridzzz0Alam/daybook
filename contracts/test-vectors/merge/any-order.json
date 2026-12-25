@@ -1,0 +1,145 @@
+{
+  "description": "Changes that arrive in any order, also more than once. The end is always the same.",
+  "contractsVersion": "0.7.0",
+  "cases": [
+    {
+      "name": "two-devices-one-task",
+      "input": {
+        "entity": "task",
+        "changes": [
+          {
+            "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "title": "Milk",
+              "dueDate": "2027-03-05",
+              "dueAt": null,
+              "startDate": null,
+              "startAt": null,
+              "timeZone": null
+            }
+          },
+          {
+            "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+            "fields": {
+              "title": "Oat milk"
+            }
+          },
+          {
+            "hlc": "1803902400002-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "dueDate": null,
+              "dueAt": "2027-03-06T16:00:00Z",
+              "startDate": null,
+              "startAt": null,
+              "timeZone": "Europe/Budapest"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "title": "Oat milk",
+          "dueDate": null,
+          "dueAt": "2027-03-06T16:00:00Z",
+          "startDate": null,
+          "startAt": null,
+          "timeZone": "Europe/Budapest"
+        },
+        "tags": {}
+      }
+    },
+    {
+      "name": "same-moment",
+      "input": {
+        "entity": "task",
+        "changes": [
+          {
+            "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "title": "From A"
+            }
+          },
+          {
+            "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000b",
+            "fields": {
+              "title": "From B"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "title": "From B"
+        },
+        "tags": {}
+      }
+    },
+    {
+      "name": "moved-on-both",
+      "input": {
+        "entity": "task",
+        "changes": [
+          {
+            "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "listId": "01939f5e-8c00-7000-8000-000000000101",
+              "parentId": null,
+              "columnId": "01939f5e-8c00-7000-8000-000000000201",
+              "position": "a1"
+            }
+          },
+          {
+            "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+            "fields": {
+              "listId": "01939f5e-8c00-7000-8000-000000000102",
+              "parentId": null,
+              "columnId": null,
+              "position": "a0"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "listId": "01939f5e-8c00-7000-8000-000000000102",
+          "parentId": null,
+          "columnId": null,
+          "position": "a0"
+        },
+        "tags": {}
+      }
+    },
+    {
+      "name": "tag-on-and-off",
+      "input": {
+        "entity": "task",
+        "changes": [
+          {
+            "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "tags": {
+                "01939f5e-8c00-7000-8000-000000000301": true
+              }
+            }
+          },
+          {
+            "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+            "fields": {
+              "tags": {
+                "01939f5e-8c00-7000-8000-000000000301": false,
+                "01939f5e-8c00-7000-8000-000000000302": true
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "fields": {},
+        "tags": {
+          "01939f5e-8c00-7000-8000-000000000301": false,
+          "01939f5e-8c00-7000-8000-000000000302": true
+        }
+      }
+    }
+  ]
+}

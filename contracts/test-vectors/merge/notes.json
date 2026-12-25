@@ -1,0 +1,125 @@
+{
+  "description": "The text to keep as an earlier version when notes change, or null. `basedOn` is the clock of the notes that the user had when they wrote.",
+  "contractsVersion": "0.7.0",
+  "cases": [
+    {
+      "name": "one-after-the-other",
+      "input": {
+        "current": {
+          "text": "One",
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "text": "Two",
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "basedOn": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        }
+      },
+      "expected": {
+        "keep": null
+      }
+    },
+    {
+      "name": "both-without-knowing-the-later-arrives-last",
+      "input": {
+        "current": {
+          "text": "From A",
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "text": "From B",
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "basedOn": null
+        }
+      },
+      "expected": {
+        "keep": "From A"
+      }
+    },
+    {
+      "name": "both-without-knowing-the-earlier-arrives-last",
+      "input": {
+        "current": {
+          "text": "From B",
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "change": {
+          "text": "From A",
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "basedOn": null
+        }
+      },
+      "expected": {
+        "keep": "From A"
+      }
+    },
+    {
+      "name": "the-same-text",
+      "input": {
+        "current": {
+          "text": "Same",
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "text": "Same",
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "basedOn": null
+        }
+      },
+      "expected": {
+        "keep": null
+      }
+    },
+    {
+      "name": "nothing-to-keep",
+      "input": {
+        "current": {
+          "text": "",
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "text": "From B",
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "basedOn": null
+        }
+      },
+      "expected": {
+        "keep": null
+      }
+    },
+    {
+      "name": "the-same-change-again",
+      "input": {
+        "current": {
+          "text": "From A",
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "text": "From A",
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "basedOn": null
+        }
+      },
+      "expected": {
+        "keep": null
+      }
+    },
+    {
+      "name": "two-changes-of-one-device",
+      "input": {
+        "current": {
+          "text": "One",
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "text": "Two",
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "basedOn": "1803988800000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        }
+      },
+      "expected": {
+        "keep": null
+      }
+    }
+  ]
+}

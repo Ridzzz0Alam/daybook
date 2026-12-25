@@ -1,0 +1,130 @@
+{
+  "description": "Changes that are refused as invalid. Nothing of them is applied.",
+  "contractsVersion": "0.7.0",
+  "cases": [
+    {
+      "name": "part-of-the-dates",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "title": "Milk",
+            "dueDate": "2027-03-05"
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "part-of-the-place",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "position": "a1"
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "unknown-field",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "title": "Milk",
+            "userId": "01939f5e-8c00-7000-8000-00000000000a"
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "field-of-something-else",
+      "input": {
+        "entity": "tag",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "title": "Milk"
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "no-fields",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {}
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "tags-on-a-list",
+      "input": {
+        "entity": "list",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "tags": {
+              "01939f5e-8c00-7000-8000-000000000301": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "tag-that-is-neither-on-nor-off",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "tags": {
+              "01939f5e-8c00-7000-8000-000000000301": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "no-clock",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "yesterday",
+          "fields": {
+            "title": "Milk"
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    }
+  ]
+}

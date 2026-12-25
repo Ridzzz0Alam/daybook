@@ -1,0 +1,253 @@
+{
+  "description": "One change applied to something with these clocks. `fields` and `tags` are what the change sets, `lost` the groups for which something later was there.",
+  "contractsVersion": "0.7.0",
+  "cases": [
+    {
+      "name": "later-title-wins",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "title": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "fields": {
+            "title": "Buy oat milk"
+          }
+        }
+      },
+      "expected": {
+        "fields": {
+          "title": "Buy oat milk"
+        },
+        "tags": {},
+        "clocks": {
+          "title": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "lost": []
+      }
+    },
+    {
+      "name": "earlier-title-loses",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "title": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "title": "Buy milk"
+          }
+        }
+      },
+      "expected": {
+        "fields": {},
+        "tags": {},
+        "clocks": {
+          "title": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "lost": [
+          "title"
+        ]
+      }
+    },
+    {
+      "name": "never-changed-field-is-the-oldest",
+      "input": {
+        "entity": "task",
+        "clocks": {},
+        "change": {
+          "hlc": "0000000000001-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "priority": 3
+          }
+        }
+      },
+      "expected": {
+        "fields": {
+          "priority": 3
+        },
+        "tags": {},
+        "clocks": {
+          "priority": "0000000000001-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "lost": []
+      }
+    },
+    {
+      "name": "each-group-by-itself",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "title": "1803902400005-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "notes": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "change": {
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "title": "Old",
+            "notes": "New"
+          }
+        }
+      },
+      "expected": {
+        "fields": {
+          "notes": "New"
+        },
+        "tags": {},
+        "clocks": {
+          "title": "1803902400005-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "notes": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "lost": [
+          "title"
+        ]
+      }
+    },
+    {
+      "name": "dates-change-together",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "dates": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "fields": {
+            "dueDate": null,
+            "dueAt": "2027-03-06T16:00:00Z",
+            "startDate": null,
+            "startAt": null,
+            "timeZone": "Europe/Budapest"
+          }
+        }
+      },
+      "expected": {
+        "fields": {
+          "dueDate": null,
+          "dueAt": "2027-03-06T16:00:00Z",
+          "startDate": null,
+          "startAt": null,
+          "timeZone": "Europe/Budapest"
+        },
+        "tags": {},
+        "clocks": {
+          "dates": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "lost": []
+      }
+    },
+    {
+      "name": "dates-lose-together",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "dates": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "dueDate": "2027-03-05",
+            "dueAt": null,
+            "startDate": null,
+            "startAt": null,
+            "timeZone": null
+          }
+        }
+      },
+      "expected": {
+        "fields": {},
+        "tags": {},
+        "clocks": {
+          "dates": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "lost": [
+          "dates"
+        ]
+      }
+    },
+    {
+      "name": "the-same-change-again",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "title": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "title": "Buy milk"
+          }
+        }
+      },
+      "expected": {
+        "fields": {},
+        "tags": {},
+        "clocks": {
+          "title": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "lost": []
+      }
+    },
+    {
+      "name": "each-tag-by-itself",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "tag:01939f5e-8c00-7000-8000-000000000301": "1803902400005-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "tags": {
+              "01939f5e-8c00-7000-8000-000000000301": true,
+              "01939f5e-8c00-7000-8000-000000000302": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "fields": {},
+        "tags": {
+          "01939f5e-8c00-7000-8000-000000000302": true
+        },
+        "clocks": {
+          "tag:01939f5e-8c00-7000-8000-000000000301": "1803902400005-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "tag:01939f5e-8c00-7000-8000-000000000302": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "lost": [
+          "tag:01939f5e-8c00-7000-8000-000000000301"
+        ]
+      }
+    },
+    {
+      "name": "folder-and-order-of-a-list",
+      "input": {
+        "entity": "list",
+        "clocks": {
+          "name": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "folderId": null,
+            "position": "a1"
+          }
+        }
+      },
+      "expected": {
+        "fields": {
+          "folderId": null,
+          "position": "a1"
+        },
+        "tags": {},
+        "clocks": {
+          "name": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "place": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "lost": []
+      }
+    }
+  ]
+}

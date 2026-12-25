@@ -330,7 +330,10 @@ to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `t
 - **Database driver:** `pg` with a small pool for each function instance, through Neon's pooled address. Migrations use
   the direct address in `DATABASE_URL` (ADR 0009).
 
-## 5. Sync design (planned, Phase 4)
+## 5. Sync design (Phase 4, being built)
+
+ADR 0003 and `docs/specs/005-offline-sync/plan.md` are newer than the outline below, which 005-T2 replaces. Built so far, both pure:
+`src/modules/sync/domain/hlc.ts` (clocks) and `merge.ts` (which change wins, for each group of fields). The messages are in `contracts/sync-protocol.md`.
 
 ```mermaid
 sequenceDiagram

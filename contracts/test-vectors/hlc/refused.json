@@ -1,0 +1,78 @@
+{
+  "description": "Texts that are not a clock.",
+  "contractsVersion": "0.7.0",
+  "cases": [
+    {
+      "name": "empty",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "time-too-short",
+      "input": {
+        "text": "180390240000-0000-01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "counter-too-short",
+      "input": {
+        "text": "1803902400000-000-01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "no-device",
+      "input": {
+        "text": "1803902400000-0000-"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "capital-letters",
+      "input": {
+        "text": "1803902400000-0000-01939F5E-8C00-7000-8000-00000000000A"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "space-at-the-end",
+      "input": {
+        "text": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a "
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "line-break-at-the-end",
+      "input": {
+        "text": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a\n"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "negative-time",
+      "input": {
+        "text": "-1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "ok": false
+      }
+    }
+  ]
+}
