@@ -4,7 +4,7 @@ import { type DayRange, MAX_DAYS } from "@/modules/tasks/domain/calendar";
 import { FIRST_DAY, fullWeeksOf, hasMonthBeside, LAST_DAY, stepMonths } from "../dates/month";
 
 /** The views that the calendar has. The first is the one without a view in the address. */
-const VIEWS = ["agenda", "month", "week", "three-days", "day"] as const;
+const VIEWS = ["agenda", "month", "week", "three-days", "day", "timeline"] as const;
 export type CalendarViewName = (typeof VIEWS)[number];
 
 /** How many days the agenda shows at first, how many "Previous" and "Next" move it, and how many "Load more" adds. */
@@ -34,7 +34,13 @@ export function periodFrom(from: LocalDate, days: number): DayRange {
 }
 
 /** How many days a view has, and how far "Previous" and "Next" move it. A month goes by months. */
-const LENGTHS: Record<Exclude<CalendarViewName, "month">, number> = { agenda: PERIOD_DAYS, week: 7, "three-days": 3, day: 1 };
+const LENGTHS: Record<Exclude<CalendarViewName, "month">, number> = {
+  agenda: PERIOD_DAYS,
+  week: 7,
+  "three-days": 3,
+  day: 1,
+  timeline: 28,
+};
 
 /** The days that a view shows. A month has whole weeks, and `days` is the length of an agenda. */
 export function periodOf(
@@ -43,8 +49,8 @@ export function periodOf(
   { days, weekStart }: { days: number; weekStart: WeekStart },
 ): DayRange {
   if (view === "agenda") return periodFrom(day, days);
-  if (view === "week") {
-    const { from, to } = periodFrom(startOfWeek(day, weekStart), LENGTHS.week);
+  if (view === "week" || view === "timeline") {
+    const { from, to } = periodFrom(startOfWeek(day, weekStart), LENGTHS[view]);
     return { from: from < FIRST_DAY ? FIRST_DAY : from, to };
   }
   if (view !== "month") return periodFrom(day, LENGTHS[view]);

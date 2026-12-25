@@ -39,9 +39,9 @@ export async function seedCalendar(userId: string, { inbox = {}, work = {} }: Re
 }
 
 export const rangeHeading = (page: Page) => page.getByRole("heading", { level: 1 });
-export const navigation = (page: Page, name: "Today" | `${"Previous" | "Next"} ${"period" | "month" | "week" | "three days" | "day"}`) =>
+export const navigation = (page: Page, name: "Today" | `${"Previous" | "Next"} ${"period" | "month" | "week" | "three days" | "day" | "four weeks"}`) =>
   page.getByRole("group", { name: "Date navigation" }).getByRole("button", { name, exact: true });
-type ViewName = "Agenda" | "Month" | "Week" | "Three days" | "Day";
+type ViewName = "Agenda" | "Month" | "Week" | "Three days" | "Day" | "Timeline";
 export const viewButton = (page: Page, name: ViewName) =>
   page.getByRole("group", { name: "Calendar view" }).getByRole("button", { name, exact: true });
 /** What there is instead of the buttons where they do not fit: on small screens, and beside an open task. */

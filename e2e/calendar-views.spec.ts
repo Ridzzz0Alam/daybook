@@ -233,7 +233,7 @@ test.describe(DESKTOP.name, () => {
     await expect(dayInMonth(page, "4 March 2027")).toHaveAccessibleName(/, 5 tasks$/);
 
     // Past the other views and "Add task", the whole grid is one stop.
-    for (let times = 0; times < 5; times++) await page.keyboard.press("Tab");
+    for (let times = 0; times < 6; times++) await page.keyboard.press("Tab");
     await expect(dayInMonth(page, "4 March 2027")).toBeFocused();
     await expect(page.getByRole("grid").locator("[tabindex='0']")).toHaveCount(1);
     for (const [key, date] of [

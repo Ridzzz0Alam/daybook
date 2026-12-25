@@ -17,7 +17,7 @@ describe("the address", () => {
     expect(read(`view=month&date=${date}`)).toEqual({ view: "month", date: null, wrong: ["date"] });
   });
 
-  it.each(["timeline", "three days", "Agenda", ""])("does not take the view %j, which is not there", (view) => {
+  it.each(["year", "three days", "Agenda", ""])("does not take the view %j, which is not there", (view) => {
     expect(read(`view=${view}&date=2027-03-05`)).toEqual({ view: "agenda", date: "2027-03-05", wrong: ["view"] });
   });
 });
@@ -106,6 +106,24 @@ describe("three days", () => {
     expect(stepFrom("three-days", "2027-03-04", 1)).toBe("2027-03-07");
     expect(stepFrom("three-days", "1970-01-03", -1)).toBeNull();
     expect(stepFrom("three-days", "2099-12-29", 1)).toBeNull();
+  });
+});
+
+describe("the timeline", () => {
+  const timeline = (day: string, weekStart: 0 | 1 | 6 = 1) => periodOf("timeline", day, { days: 30, weekStart });
+
+  it("has four weeks, from the start of the week", () => {
+    expect(read("view=timeline")).toEqual({ view: "timeline", date: null, wrong: [] });
+    expect(timeline("2027-03-04")).toEqual({ from: "2027-03-01", to: "2027-03-28" });
+    expect(timeline("2027-03-07", 0)).toEqual({ from: "2027-03-07", to: "2027-04-03" });
+    expect(timeline("1970-01-02")).toEqual({ from: "1970-01-01", to: "1970-01-25" });
+    expect(timeline("2099-12-20")).toEqual({ from: "2099-12-14", to: "2099-12-31" });
+  });
+
+  it("goes back and on by as many", () => {
+    expect(stepFrom("timeline", "2027-03-04", -1)).toBe("2027-02-04");
+    expect(stepFrom("timeline", "2027-03-04", 1)).toBe("2027-04-01");
+    expect(stepFrom("timeline", "2099-12-04", 1)).toBeNull();
   });
 });
 
