@@ -2,7 +2,9 @@
 
 import { type ChangeResult, GONE_ERROR_MESSAGE } from "../lists/change-result";
 import { useUndo } from "../shell/undo";
-import { deleting, waitingFor } from "../tasks/store/task-state";
+import { fetchTask } from "../tasks/store/api";
+import { receiveDetail } from "../tasks/store/receive";
+import { deleting, type StoredTask, waitingFor } from "../tasks/store/task-state";
 import { useTasks } from "../tasks/store/tasks-provider";
 import * as actions from "./actions";
 
@@ -17,9 +19,10 @@ export function useDelete() {
   const { offer } = useUndo();
 
   const undoing =
-    ({ id, name }: Named, restore: typeof actions.restoreTask) =>
+    ({ id, name }: Named, restore: typeof actions.restoreTask, onRestored?: () => void) =>
     async () => {
       const outcome = await save(waitingFor(id), () => restore({ id }));
+      if (outcome === "saved") onRestored?.();
       if (outcome === "saved") return { ok: true, message: `Restored “${name}”.` };
       const isGone = outcome === "not_found";
       return { ok: false, message: isGone ? GONE_ERROR_MESSAGE : `Could not restore “${name}”. It is in the Trash.` };
@@ -27,10 +30,14 @@ export function useDelete() {
 
   return {
     /** The task is gone at once, and is back if it could not be deleted. `scope` is the part of the page that says so. */
-    async deleteTask({ id, title }: { id: string; title: string }, scope: string) {
+    async deleteTask({ id, title, occurrenceDate }: Pick<StoredTask, "id" | "title" | "occurrenceDate">, scope: string) {
+      // It comes back without its rule, and the calendar needs that for the later dates.
+      const readRepeat = () => {
+        if (occurrenceDate) store.read(() => fetchTask(id), receiveDetail).catch(() => {});
+      };
       const withdraw = offer({
         message: `Moved “${title}” to Trash.`,
-        undo: undoing({ id, name: title }, actions.restoreTask),
+        undo: undoing({ id, name: title }, actions.restoreTask, readRepeat),
       });
       const outcome = await save(deleting(id), () => actions.deleteTask({ id }));
       if (outcome === "saved") return;

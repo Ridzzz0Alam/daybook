@@ -50,7 +50,7 @@ export const splitMessage = (title: string, last: TaskDates, first: TaskDates, c
 export const changedFromMessage = (title: string, dates: TaskDates, context: DateContext): string =>
   `“${title}” changed from ${weekdayText(dates, context)} on.`;
 
-/** `next` is the task if it shows another occurrence than before. */
+/** `next` is the task if it shows another occurrence now, which is not the one that moved. */
 export const movedMessage = (from: TaskDates, to: TaskDates, next: Task | null, context: DateContext): string =>
   `Only ${weekdayText(from, context)} moved, to ${weekdayText(to, context)}.${next ? ` Next: ${nextText(next, context)}.` : ""}`;
 

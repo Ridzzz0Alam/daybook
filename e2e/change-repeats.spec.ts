@@ -3,7 +3,7 @@ import { expect as baseExpect, test } from "./fixtures/auth";
 import { openCalendar, section, titlesIn } from "./fixtures/calendar";
 import { BROWSER, chooseChangeDate, dueButton, expectDue, openInboxAt, picker, pickerButton, pickerField } from "./fixtures/dates";
 import { chooseAction, repeatField, saveRepeat, says, setDueDate } from "./fixtures/repeats";
-import { addTasks, allowSaves, DESKTOP, detail, failSaves, quickAdd, SCREENS, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
+import { addTasks, allowSaves, DESKTOP, detail, failSaves, PHONE, quickAdd, SCREENS, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and saves go one at a time.
 const expect = baseExpect.configure({ timeout: 20_000 });
@@ -113,7 +113,11 @@ test.describe(DESKTOP.name, () => {
 
     await openCalendar(page);
     for (const day of [/11 March/, /12 March/, /18 March/]) await expect(titlesIn(page, day)).toHaveText(["Water plants"]);
-    // All later ones would lose the date that was moved.
+    await changeLater(page, /18 March/, "2027-03-17");
+    await question(page).getByRole("button", { name: "Only this one", exact: true }).click();
+    await says(page, "Only Thu 18 Mar moved, to Wed 17 Mar.");
+    await waitForSaves(page);
+    // From the 11th on, that move would be lost. The 12th was before it by the rule, so it stays.
     await changeLater(page, /11 March/, "2027-03-10");
     await expect(question(page)).toContainText("1 date that you moved goes back to the rule.");
   });
@@ -144,6 +148,11 @@ test.describe(DESKTOP.name, () => {
     await pickerButton(page, "Save").click();
     await question(page).getByRole("button", { name: "This and all later ones", exact: true }).click();
     const dayButton = (name: string) => newRepeat(page).getByRole("button", { name, exact: true });
+    // A week of days fits beside each other on a phone too.
+    await page.setViewportSize(PHONE.use.viewport);
+    const [monday, sunday] = await Promise.all(["Monday", "Sunday"].map((name) => dayButton(name).boundingBox()));
+    expect(sunday?.y).toBe(monday?.y);
+    await page.setViewportSize(DESKTOP.use.viewport);
     await expect(dayButton("Friday")).toHaveAttribute("aria-pressed", "true");
     await expect(dayButton("Thursday")).toHaveAttribute("aria-pressed", "false");
     await dayButton("Friday").press("Space");

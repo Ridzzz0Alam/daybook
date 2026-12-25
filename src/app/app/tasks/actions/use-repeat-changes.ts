@@ -242,7 +242,8 @@ export function useRepeatChanges(scope: string) {
       if (status !== "saved") return { status };
       void readAgain(id);
       const after = answer?.status === "saved" ? answer.task : undefined;
-      const next = after && after.occurrenceDate !== repeat.occurrenceDate ? after : null;
+      const isOther = after && after.occurrenceDate !== repeat.occurrenceDate && after.occurrenceDate !== occurrenceDate;
+      const next = isOther ? after : null;
       return { status, message: movedMessage(task, dates, next, context) };
     },
     /** Shows the date picker's question how many moved dates the later ones would lose. `null` if that failed. */

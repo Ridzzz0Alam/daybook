@@ -121,5 +121,5 @@ Phrases with "every":
   alone never means today. "every 2 weeks", "every month" and "every year" repeat on the day on which they start.
 - From the 29th on, shorter months use their last day, and 29 February becomes the last day of February.
 - `WKST` is `weekStart`, in every rule.
-- A repeat that is not understood, that goes on in a way that is not ("every day except sunday", "every monday or tuesday"), that ends before it starts, or that is directly next to another date gives
+- A repeat that is not understood, that goes on in a way that is not ("every day except sunday", "every monday or tuesday", "every month on the 1st and the 15th", also after a comma), that ends before it starts, or that is directly next to another date gives
   nothing for the whole text. A date from part of it would be wrong.

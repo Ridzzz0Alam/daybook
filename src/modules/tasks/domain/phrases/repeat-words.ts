@@ -121,13 +121,20 @@ function matchEnd(words: string[], today: LocalDate, weekStart: WeekStart): { le
   return { length: 3, end: count === null ? null : { kind: "count", count } };
 }
 
-/** Words that would change the repeat, but are not understood: "every day except sunday", "every friday or monday". */
+/**
+ * Words that would change the repeat, but are not understood: "every day except sunday", "every friday or monday", and
+ * those after a comma: "every day, until june".
+ */
 function goesOn(words: string[], today: LocalDate, weekStart: WeekStart): boolean {
-  const [first, second] = words;
+  const from = words.findIndex((word) => !["and", "or", "from", ","].includes(word));
+  if (from < 0) return false;
+  const rest = words.slice(from);
+  const [first, second] = rest;
   if (["except", "starting", "until"].includes(first)) return true;
-  if (first === "at" && /^\d/.test(second ?? "")) return true;
-  const rest = ["and", "or", "from", ","].includes(first) ? words.slice(1) : words;
-  return rest.length > 0 && (matchTime(rest) !== null || matchDay(rest, today, weekStart) !== null);
+  if (["at", "for"].includes(first) && /^\d/.test(second ?? "")) return true;
+  // "on the 1st and the 15th", "every monday and every friday".
+  if (from > 0 && (matchOrdinal(rest, 0) !== null || beginsRepeat(rest))) return true;
+  return matchTime(rest) !== null || matchDay(rest, today, weekStart) !== null;
 }
 
 /** The repeat that `words` begins with, where `beginsRepeat` is true. `null` if it is not understood, or not clear. */

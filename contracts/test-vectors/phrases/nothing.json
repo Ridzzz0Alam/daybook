@@ -591,6 +591,51 @@
       "name": "weekdays-without-a-word-between",
       "input": { "text": "Water plants every mon thu", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
       "expected": { "phrase": null }
+    },
+    {
+      "name": "every-day-comma-until",
+      "input": { "text": "Water plants every day, until 30 june", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "every-day-comma-except",
+      "input": { "text": "Water plants every day, except sunday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "every-weekday-comma-except",
+      "input": { "text": "Water plants every mon, except fri", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "every-day-comma-times",
+      "input": { "text": "Water plants every day, for 10 times", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "every-day-with-two-ends",
+      "input": { "text": "Water plants every day until 30 june for 10 times", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "every-month-on-two-days",
+      "input": { "text": "Pay rent every month on the 1st and the 15th", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "every-month-on-two-days-without-the",
+      "input": { "text": "Pay rent every month on the 1st and 15th", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "every-monday-and-every-thursday",
+      "input": { "text": "Water plants every mon and every thu", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
+    },
+    {
+      "name": "every-monday-or-every-thursday",
+      "input": { "text": "Water plants every mon or every thu", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 1 },
+      "expected": { "phrase": null }
     }
   ]
 }

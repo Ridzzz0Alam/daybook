@@ -10,7 +10,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
 | Folders and guides | `chore/folders-and-guides` | Done. Waits for the human's review; do not merge without it |
-| 004-T11 | `feat/004-t11-change-repeats`, on top of the folders | The code of C7, C8 and C9 is done, with unit, integration and e2e tests. Running: integration, e2e, both reviews. Then: the human reads `contracts/` and the services, and says yes to the merge |
+| 004-T11 | `feat/004-t11-change-repeats`, on top of the folders | Done, both reviews too. Waits for CI, and for the human: reading `contracts/` and the three services, and the yes to the merge. The folders go first |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of

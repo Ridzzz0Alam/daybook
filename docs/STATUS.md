@@ -35,6 +35,21 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-25, Claude Opus 5.6, task 004-T11, ready for the human's review
+- Done: "every …" in the title of a new task and in the date picker, saved together with the date; "Keep as text" removes both. A changed date of a repeating
+  task asks "Only this one" or "This and all later ones", and shows the new repeat first if the day is not in the old one. "Delete…" offers to skip, to end the repeat, or to delete the task.
+- For the human (rule 4): `contracts/` 0.6.0 (new shared cases and rules for phrases with "every"; no old case changed), and `rule` in `createTask` and `setDates`, with
+  `undoDates` that removes the repeat. No new query, schema or dependency.
+- To decide: "every wednesday" can start today, unlike "wednesday" alone. Beyond the table of the spec, "every week on fri", "every 3 months on the 15th", "every year on 5 march" and
+  "5pm every day" are understood.
+- Different from `ui.md`: a completed task in the date picker says "A completed task cannot repeat."; if the repeat ends before the new day, "New repeat" says so and has no "Save".
+- First review (Claude Code): the weekday buttons did not fit at 360px; undoing a delete left the later dates out of the calendar. Fixed, with e2e checks.
+- Second review (DeepSeek v4.1 Flash, trial): five findings. Fixed: repeats that go on after a comma or with a second day ("every day, except sunday") gave a wrong rule; "End before this one"
+  went away when the repeat could not be loaded; "Next:" repeated the moved date. The moved date before the change stays, as T8 decided: the test was wrong. One was about the missing tests.
+- Tests added: shared cases, `new-day.test.ts`, `typed-repeat.test.ts`, integration tests for `rule`, and `e2e/change-repeats.spec.ts`.
+- Next step: CI, the human's review, the merge after `chore/folders-and-guides`. Then T13, which starts with a trial on the human's phone.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-25, Claude Opus 5.6, folders and guides, ready for review
 - Done, as the human asked: 66 files of `src/app/app/tasks` and `src/app/app/calendar` are in folders now (`store`, `actions`, `detail`, `rows`; `agenda`, `month`, `days`,
   `shared`). In that commit only import lines changed. Eleven folders have a guide: the text in `AGENTS.md`, and a `CLAUDE.md` that points to it.

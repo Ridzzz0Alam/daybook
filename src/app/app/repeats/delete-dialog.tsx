@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { lastOccurrenceBefore } from "@/modules/tasks/domain/later-occurrences";
+import { currentOf, seriesOf } from "@/modules/tasks/domain/repeats";
 import type { TaskDates } from "@/modules/tasks/domain/schedule";
 import { weekdayText } from "../dates/date-text";
 import { useDates } from "../dates/dates-provider";
@@ -33,14 +34,18 @@ export function DeleteDialog({
   const context = useDates();
   const id = useId();
   const cancel = useRef<HTMLButtonElement>(null);
-  /** Where the repeat would end. `null` if that cannot be said. */
-  const [end, setEnd] = useState<End | "loading" | null>("loading");
+  /** Where the repeat would end. `null` if it cannot end here, because this is the current date by now, or is gone. */
+  const [end, setEnd] = useState<End | "loading" | "failed" | null>("loading");
+  const [attempt, setAttempt] = useState(0);
 
   const load = useEffectEvent(() => changes.occurrenceNow(task));
   const showEnd = useEffectEvent((found: Awaited<ReturnType<typeof load>>) => {
-    if (typeof found === "string" || !found.task.isLater) return setEnd(null);
+    if (found === "failed") return setEnd("failed");
+    if (found === "over" || !found.task.isLater) return setEnd(null);
     const from = { originalDate: found.task.occurrenceDate ?? "", dates: found.task };
-    const last = lastOccurrenceBefore(found.stored, from, context.timeZone);
+    // The current one always stays, also if it was moved behind this one.
+    const last =
+      lastOccurrenceBefore(found.stored, from, context.timeZone) ?? currentOf(seriesOf(found.stored), context.timeZone);
     setEnd(last && { task: found.task, last: last.dates });
   });
   useEffect(() => {
@@ -52,16 +57,21 @@ export function DeleteDialog({
     return () => {
       isGone = true;
     };
-  }, [task.isLater]);
+  }, [task.isLater, attempt]);
 
-  const isLoading = end === "loading";
+  function endHere() {
+    if (end === "failed") {
+      setEnd("loading");
+      setAttempt(attempt + 1);
+    } else if (end && end !== "loading") onEnd(end.task, end.last);
+  }
   return (
     <Modal
       labelledBy={`${id}-title`}
       describedBy={`${id}-text`}
       initialFocus={cancel}
       onClose={onClose}
-      className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-2rem),22rem)] overflow-y-auto p-4"
+      className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-2rem),22rem)] max-w-none overflow-y-auto p-4"
     >
       <div className="space-y-3">
         <h2 id={`${id}-title`} className="text-base font-semibold break-words">
@@ -77,11 +87,16 @@ export function DeleteDialog({
           <ChoiceButton
             id={`${id}-end`}
             label="End before this one"
-            note={isLoading ? "Loading…" : `The last one is ${weekdayText(end.last, context)}.`}
-            busy={isLoading}
-            onClick={() => {
-              if (!isLoading) onEnd(end.task, end.last);
-            }}
+            note={
+              end === "loading"
+                ? "Loading…"
+                : end === "failed"
+                  ? "Could not load the repeat. Please try again."
+                  : `The last one is ${weekdayText(end.last, context)}.`
+            }
+            isWrong={end === "failed"}
+            busy={end === "loading"}
+            onClick={endHere}
           />
         ) : null}
         <ChoiceButton
