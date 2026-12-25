@@ -78,6 +78,9 @@ docs/                  # plans, architecture, ADRs, specs, status
 contracts/             # API spec, sync protocol, native auth, shared test vectors (used by all Daybook apps)
 ```
 
+Some folders have their own `AGENTS.md`: what is where, and the traps. Read it before you change something there, and correct it in the same
+change if it is no longer true. The `CLAUDE.md` beside it only points to it. At most 30 lines, and nothing that the file names already say.
+
 Modules talk to each other only through their `service/` exports. No module imports another module's `db/`.
 One exception: a module's `db/schema.ts` may import another module's table objects, only to declare a foreign
 key with `.references()`, never to query them (ADR 0008).

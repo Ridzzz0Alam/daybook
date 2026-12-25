@@ -1,0 +1,15 @@
+# e2e: browser tests (Playwright)
+
+One file for each feature. `fixtures/` has the signed-in user (`auth.ts`) and helpers by feature. Use them before you write a new locator.
+
+## Traps
+- They use a real database: in CI and on this project's machines the `test` branch of Neon, which integration tests share. Run one at a time, with two workers at most.
+- Test a production build, as CI does. The dev server behaves differently for caching and prefetching.
+- `openInboxAt` sets the browser's clock to 4 March 2027, 12:00 in Budapest, while the browser's zone is Los Angeles. So a date that follows the browser fails.
+- Open `/app` before you write tasks to the database: that creates the Inbox.
+- Call `waitForSaves(page)` before a reload and at the end. Deleting the user while a change is being saved can deadlock.
+- Next.js keeps earlier pages hidden in the document: look in `main` if a text is found twice.
+- Press Escape in the task detail only once its close button has the focus.
+- In CI each save can take over a second. Wait for what the user sees, never for a time.
+- A test for a bug has to fail on the old code. Repeat it (`--repeat-each`) if the bug depends on timing.
+- `SCREENS` runs a test at two sizes. It is for layout and the main path only, because each test takes seconds in CI.
