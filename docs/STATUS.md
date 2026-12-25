@@ -34,6 +34,19 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-25, Claude Opus 5.6, reload and Back in the calendar, approved for merge
+- Done: `src/proxy.ts` gives pages under `/app` the query of their address in a header, so that Next.js never remembers an old one. `useAddressQuery` replaces
+  `useSearchParams` there. An arrow key pressed while the address catches up is no longer lost.
+- The human read the diff of `src/proxy.ts` and approved the merge, once CI is green.
+- Proof: Back after a reload failed in 7 of 8 runs before, and in none of 8 now. The whole page load that lost changes came in 1 of 40 runs of the subtask test before, and
+  in none of 200 now.
+- First review (Claude Code): no findings. Second review (DeepSeek v4.1 Flash, trial): four findings. Tests added for one. Left: Back within 150 ms of an arrow key, to an older entry
+  with the same view and date, moves that entry by the step. Not right: a conditional `use`, which React allows; a waiting step that is written on return to the page.
+- Tests added: `e2e/calendar-address.spec.ts`, and the header in `proxy.test.ts`.
+- Test fix: "saving after the session ended" in `settings.spec.ts` failed in 2 of 40 runs on `main` too. It ended the session while the page was still saving the time zone.
+- Next step: a chore that the human asked for: split `src/app/app/tasks` and `src/app/app/calendar` into folders, and add guide files to about ten folders. Then T11.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
+
 ### 2026-12-24, Claude Opus 5.6, task 004-T10, approved for merge
 - Done: the human read the queries and the actions, and approved the merge. CI run 51668203695 passed: 175 e2e tests, no retries.
 - Next step: `fix/calendar-back-after-reload`, then T11. The human wants T14 (the timeline).

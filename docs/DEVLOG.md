@@ -14,6 +14,19 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-25: The address that Next.js remembered was not the address in the browser
+**As a user:** in the calendar I reload the page, go Back and choose another view. The address changes, but the page does not.
+**Problem:** views, dates and the open task are in the query of the address, and only the browser changes them (`history.pushState`). Next.js remembers the query that
+the server rendered a page with. After a reload and Back, it asked the server for the page again, found another query than it expected, asked a second time, and from then
+on kept the old one. It only shows if the click comes right after Back: in a slow test it was gone.
+**Options:** let Next.js do every change of view with its router, which asks the server each time for data that the browser has; keep the state out of the address, and lose
+it on reload; or never let Next.js see a query that it could remember.
+**Decision:** the last. `src/proxy.ts` rewrites pages under `/app` to the address without the query, and gives the query in a request header. `useAddressQuery` reads
+the header while the server renders and the real address in the browser, so both make the same HTML. The price: a page under `/app` cannot use `searchParams`.
+**Result:** an e2e test that failed in 7 of 8 runs before, and in none of 8 after. A second test found that an arrow key pressed while the address caught up was lost;
+that is fixed too.
+**What I'd do at scale:** the same: it is one rewrite for each page request, and no data more.
+
 ## 2026-12-24: What to show while a repeating task is being completed
 **As a user:** I tick "Water plants". It must feel instant, a double click must not complete two dates, and the message must not promise a date that is wrong.
 **Problem:** completing one date makes two things: the task with its next date, and a completed copy. Only the server knows the id of the copy, and whether another tab

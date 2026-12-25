@@ -4,23 +4,18 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-24, late evening
-- **Task:** the fix for reload and Back, then 004-T11 (several agents at once are allowed by the human until 2026-12-27 00:00 local; after that one task at a time)
-- **Why paused:** the human called it a day. Continue on 2026-12-25, maybe on another computer (Linux): see "Moving to another computer" below.
+- **Updated:** 2026-12-25, noon
+- **Task:** the fix for reload and Back (waits for CI, merge approved), then the folder chore, then 004-T11 (several agents at once are allowed by the human until 2026-12-27 00:00 local; after that one task at a time)
 
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
-| Reload and Back | `fix/calendar-back-after-reload` | Code written, on GitHub. A browser trial (`e2e/zz-trial.spec.ts` on that branch) got stuck on the code of `main` and not with the fix. **Not finished:** see "Next step" |
+| Reload and Back | `fix/calendar-back-after-reload` | Done and reviewed. The human approved the merge once CI is green |
+| Folder chore | none yet | Split `src/app/app/tasks` (store, detail, rows, actions) and `calendar` (agenda, month, days, shared). Guide files, 30 lines at most, in about ten folders: the text in `AGENTS.md`, and a `CLAUDE.md` that only points to it. No change of behaviour |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
-- **The fix:** `src/proxy.ts` takes the query out of the address of `/app` pages and gives it in the header `x-page-query`. Next.js then never remembers a query that we have changed
-  in the browser only. `useAddressQuery` replaces `useSearchParams`. The branch also fixes a lost step when an arrow key is pressed while the address catches up. The human reads
-  the diff before the merge, as it touches the file with the redirect of visitors without a session.
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of
   DeepSeek v4.1 Flash (read-only, a trial) and the tests run at the same time. Everything is fixed in one go. No Sonnet.
-- **Next step:** take `main` into the fix branch (this file: keep the one of `main`; `on=` of T10 has to go through `useAddressQuery` too). Turn the trial into real tests in
-  `calendar.spec.ts` and delete it. The second symptom, a whole page load that loses changes not saved yet, showed on neither version in the trial: repeat
-  `task-detail.spec.ts:83` 20 times or more. Then all e2e tests, STATUS, CI, and the human reads the diff of `src/proxy.ts`.
+- **Next step:** the merge, then the folder chore.
 - **After that:** T11 (the human reads the change of `contracts/`), T13 (starts with a touch trial on the human's phone), T14 (the human wants it), T15.
 
 ### Moving to another computer

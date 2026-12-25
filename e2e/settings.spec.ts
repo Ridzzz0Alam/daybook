@@ -138,8 +138,11 @@ test.describe("settings page (browser zone Europe/Paris)", () => {
     page,
     signedInUser,
   }) => {
+    // Nothing else may ask the server once the session is gone: that would go to the landing before the click.
+    await getAppDb().insert(userSettings).values({ userId: signedInUser.id, timeZone: "Europe/Paris", weekStart: 1 });
     await page.goto("/app/settings");
     await expect(page.getByLabel("Time zone")).toHaveValue("Europe/Paris");
+    await page.waitForLoadState("networkidle");
     await getAppDb().delete(sessions).where(eq(sessions.userId, signedInUser.id));
 
     await page.getByRole("button", { name: "Save settings" }).click();

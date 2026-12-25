@@ -89,12 +89,12 @@ describe("proxy (/app redirect)", () => {
     expect(proxy(action).headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/app");
   });
 
-  it("does not take the header from the browser", () => {
-    const page = new NextRequest("http://localhost:3000/app", {
+  it.each(["", "?task=2"])("does not take the header from the browser, with the query %j", (query) => {
+    const page = new NextRequest(`http://localhost:3000/app${query}`, {
       headers: { cookie: "better-auth.session_token=token", "x-page-query": "?task=1" },
     });
 
-    expect(proxy(page).headers.get("x-middleware-request-x-page-query")).toBe("");
+    expect(proxy(page).headers.get("x-middleware-request-x-page-query")).toBe(query);
   });
 
   it("leaves server actions to their own session check", () => {
