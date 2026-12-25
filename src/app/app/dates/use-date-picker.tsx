@@ -1,7 +1,6 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { isRepeating } from "@/modules/tasks/domain/tasks";
 import type { MenuAction } from "../shell/action-menu";
 import { useLostFocus } from "../shell/use-lost-focus";
 import type { StoredTask } from "../tasks/store/task-state";
@@ -23,8 +22,8 @@ export function useDatePicker(
   useLostFocus(task, onFocusLost);
 
   return {
-    // A subtask has no dates of its own. The dates of a repeating task cannot be changed here.
-    dateActions: (row) => (row.parentId || isRepeating(row) ? [] : [{ label: "Change date…", onSelect: () => setTask(row) }]),
+    // A subtask has no dates of its own.
+    dateActions: (row) => (row.parentId ? [] : [{ label: "Change date…", onSelect: () => setTask(row) }]),
     datePicker: task ? <DatePicker task={task} changes={changes} onClose={() => setTask(null)} /> : null,
   };
 }

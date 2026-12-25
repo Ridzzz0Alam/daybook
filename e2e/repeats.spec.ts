@@ -49,9 +49,6 @@ for (const screen of SCREENS) {
       const menu = page.getByRole("button", { name: "Actions for Water plants", exact: true });
       await expect(menu).toBeFocused();
       await expectDue(page, "Water plants", "Today Repeating");
-      await menu.click();
-      await expect(page.getByRole("menuitem", { name: "Change date…" })).toHaveCount(0);
-      await page.keyboard.press("Escape");
 
       // A double click completes one of them only.
       const box = page.getByRole("checkbox", { name: "Complete Water plants", exact: true });
@@ -67,7 +64,7 @@ for (const screen of SCREENS) {
       await titleIn(page, "Water plants").click();
       await expect(repeatField(page)).toHaveAccessibleName("Repeat, every week on Thursday");
       await expect(detail(page)).toContainText("Next: Thu 11 Mar, Thu 18 Mar");
-      await expect(dueButton(page)).toHaveCount(0);
+      await expect(dueButton(page)).toHaveAccessibleName("Due, Today");
       const skip = detail(page).getByRole("button", { name: "Skip this one", exact: true });
       await skip.click();
       await says(page, "Skipped Thu 4 Mar. Next: Thu 11 Mar.");

@@ -26,11 +26,10 @@ import {
   tagging,
 } from "../store/task-state";
 import { useTasks } from "../store/tasks-provider";
-import { TASK_GONE_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
+import { DATES_ERROR_MESSAGE, TASK_GONE_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
 
 type Titled = { id: string; title: string };
 
-const DATES_ERROR_MESSAGE = "Could not save date. Please try again.";
 const KEEP_TEXT_ERROR_MESSAGE = "Could not keep as text. Please edit the task.";
 
 /** The changes a user can make to tasks. If one is not saved, the part of the page called `scope` says so. */

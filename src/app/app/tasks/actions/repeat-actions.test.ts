@@ -20,6 +20,7 @@ const id = "id-1";
 const occurrence = { id, occurrenceDate: "2027-03-04", changeId: "c" };
 const rule = "FREQ=DAILY";
 const later = { id, occurrenceDate: "2027-03-11", ...NO_DATES, dueDate: "2027-03-11", rule, newTaskId: "n" };
+const moved = { id, occurrenceDate: "2027-03-04", ...NO_DATES, dueDate: "2027-03-05" };
 const [task, made] = [row("a"), row("b")];
 
 describe.each([
@@ -28,6 +29,8 @@ describe.each([
   ["skips an occurrence", actions.skipTaskOccurrence, repeats.skipOccurrence, occurrence, { task }, { task }],
   ["starts a repeat", actions.startTaskRepeat, repeats.startRepeat, { id, rule }, { task }, { task }],
   ["changes a repeat", actions.changeTaskRepeat, changes.changeLaterOccurrences, later, { task, newTask: made }, { task, made }],
+  ["moves an occurrence", actions.moveTaskOccurrence, changes.moveOccurrence, moved, { task }, { task }],
+  ["ends a repeat", actions.endTaskRepeatBefore, changes.endBeforeOccurrence, occurrence, { task }, { task }],
   ["stops a repeat", actions.stopTaskRepeat, repeats.removeRepeat, { id }, {}, {}],
 ])("%s", (_name, action, serviceFunction, input, answer, shown) => {
   const call = () => (action as (input: unknown) => Promise<unknown>)(input);
@@ -48,5 +51,24 @@ describe.each([
     vi.mocked(requireSession).mockRejectedValue(new Error("redirect:/"));
     await expect(call()).rejects.toThrow("redirect:/");
     expect(service).not.toHaveBeenCalled();
+  });
+});
+
+describe("counts the moved dates", () => {
+  it("for the signed-in user", async () => {
+    vi.mocked(changes.countMovedOccurrences).mockResolvedValue({ ok: true, count: 2 });
+    expect(await actions.countMovedDates({ id, occurrenceDate: "2027-03-04" })).toEqual({ status: "counted", count: 2 });
+    expect(changes.countMovedOccurrences).toHaveBeenCalledExactlyOnceWith("user-1", { id, occurrenceDate: "2027-03-04" });
+  });
+
+  it("or says that it could not", async () => {
+    vi.mocked(changes.countMovedOccurrences).mockResolvedValue({ ok: false, error: "out_of_date" });
+    expect(await actions.countMovedDates({ id, occurrenceDate: "2027-03-04" })).toEqual({ status: "failed" });
+  });
+
+  it("or does nothing without a session", async () => {
+    vi.mocked(requireSession).mockRejectedValue(new Error("redirect:/"));
+    await expect(actions.countMovedDates({ id, occurrenceDate: "2027-03-04" })).rejects.toThrow("redirect:/");
+    expect(changes.countMovedOccurrences).not.toHaveBeenCalled();
   });
 });
