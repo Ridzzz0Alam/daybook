@@ -34,50 +34,50 @@ wrong: a task must not move to another day because the user travelled, the clock
 
 ### Dates on a task
 
-- [ ] A task can have a due date, all-day or timed to the minute. It can be set, changed and removed in the task detail,
+- [x] A task can have a due date, all-day or timed to the minute. It can be set, changed and removed in the task detail,
       with the date picker or by typing, and is the same after a reload.
-- [ ] A task with a due date can also have a start, not after the due date. Both are all-day, or both are timed. Removing
+- [x] A task with a due date can also have a start, not after the due date. Both are all-day, or both are timed. Removing
       the due date removes the start and the repeat too, and "Undo" brings all of them back. (Q1)
-- [ ] An impossible date (30 February), a start after the due date, or a year outside 1970 to 2099 is refused with a
+- [x] An impossible date (30 February), a start after the due date, or a year outside 1970 to 2099 is refused with a
       message, nothing is stored, and what the user typed is kept.
-- [ ] Rows, board cards, search results and the task detail show the due date: "Today", "Tomorrow" or "Yesterday" where
+- [x] Rows, board cards, search results and the task detail show the due date: "Today", "Tomorrow" or "Yesterday" where
       they apply, otherwise the date, with the time if it has one.
-- [ ] An open task is overdue when its due moment has passed, or for an all-day date when that day has ended in the
+- [x] An open task is overdue when its due moment has passed, or for an all-day date when that day has ended in the
       user's zone. Overdue is said in words, not only in colour.
-- [ ] "Today" changes at midnight in the user's zone, also in a tab that stays open.
-- [ ] Subtasks have no dates of their own. (Q6)
+- [x] "Today" changes at midnight in the user's zone, also in a tab that stays open.
+- [x] Subtasks have no dates of their own. (Q6)
 
 ### Time zones and daylight saving
 
-- [ ] A timed date is stored as an instant in UTC, together with the IANA zone it was entered in. The server's own time
+- [x] A timed date is stored as an instant in UTC, together with the IANA zone it was entered in. The server's own time
       zone never changes a result: the date tests give the same answers with the server in two different zones.
-- [ ] An all-day date is the same calendar date in every zone. 5 March is still 5 March after a change from Budapest to
+- [x] An all-day date is the same calendar date in every zone. 5 March is still 5 March after a change from Budapest to
       Los Angeles or Auckland.
-- [ ] After the user changes the time zone in the settings, a timed task keeps its moment and is shown in the new zone:
+- [x] After the user changes the time zone in the settings, a timed task keeps its moment and is shown in the new zone:
       17:00 in Budapest becomes 11:00 in New York. "Today", "overdue" and the calendar use the new zone at once. (Q2)
-- [ ] A repeating timed task keeps the clock time of the zone it was entered in, across daylight saving: 09:00 every
+- [x] A repeating timed task keeps the clock time of the zone it was entered in, across daylight saving: 09:00 every
       Monday in Budapest is 08:00 UTC in winter and 07:00 UTC in summer. Editing its time uses the user's present zone. (Q2)
-- [ ] A local time that the clocks skip moves forward by the length of the gap: 02:30 on 28 March 2027 in Budapest becomes
+- [x] A local time that the clocks skip moves forward by the length of the gap: 02:30 on 28 March 2027 in Budapest becomes
       03:30. The user sees the new time before saving. A daily task at 02:30 is at 03:30 on that day only.
-- [ ] A local time that happens twice means the first of the two: 02:30 on 31 October 2027 in Budapest is 00:30 UTC.
-- [ ] A day starts at its first existing moment. In zones where midnight itself is skipped, such as Santiago on
+- [x] A local time that happens twice means the first of the two: 02:30 on 31 October 2027 in Budapest is 00:30 UTC.
+- [x] A day starts at its first existing moment. In zones where midnight itself is skipped, such as Santiago on
       5 September 2027, "today", "overdue" and the calendar still have that day exactly once.
 
 ### Repeating tasks: the rule
 
-- [ ] A task with a due date can repeat every N days, weeks, months or years (N from 1 to 999), and for weeks on chosen
+- [x] A task with a due date can repeat every N days, weeks, months or years (N from 1 to 999), and for weeks on chosen
       weekdays. Months repeat on a day of the month, the last day, a weekday such as "second Tuesday" or "last Friday",
       or the last working day (Monday to Friday; public holidays are not known).
-- [ ] A repeat never ends, ends on a date (that date included), or ends after a number of times (1 to 999). The first date
+- [x] A repeat never ends, ends on a date (that date included), or ends after a number of times (1 to 999). The first date
       counts, and so do skipped ones.
-- [ ] The picker says the rule in words and shows the next three dates before saving. The due date is always the first
+- [x] The picker says the rule in words and shows the next three dates before saving. The due date is always the first
       occurrence. If it does not fit the chosen rule, it moves to the first date that does, and the picker shows this.
-- [ ] Rules are kept as RFC 5545 text, using only the parts in the table below. Any other part or value is refused as
+- [x] Rules are kept as RFC 5545 text, using only the parts in the table below. Any other part or value is refused as
       invalid. It is never ignored and never changed into something close.
-- [ ] A rule set to day 29, 30 or 31 of the month uses the last day in months that are shorter. A yearly rule on
+- [x] A rule set to day 29, 30 or 31 of the month uses the last day in months that are shorter. A yearly rule on
       29 February uses 28 February in other years. After a short month it goes back to its own day: 31 January,
       28 February, 31 March. (Q5)
-- [ ] "Every 2 weeks" on several weekdays counts weeks from the week start in the settings when the rule was made. Changing
+- [x] "Every 2 weeks" on several weekdays counts weeks from the week start in the settings when the rule was made. Changing
       the week start later does not move any date.
 
 | RFC 5545 part | Supported |
@@ -94,55 +94,55 @@ wrong: a task must not move to another day because the user travelled, the clock
 
 ### Repeating tasks: one occurrence and the others
 
-- [ ] A repeating task is one task in lists, boards, tag pages and counts, showing its current occurrence. The calendar
+- [x] A repeating task is one task in lists, boards, tag pages and counts, showing its current occurrence. The calendar
       also shows every later one in the visible range, from today on.
-- [ ] Completing the current occurrence leaves a completed task with that date, its notes and its subtasks as they were.
+- [x] Completing the current occurrence leaves a completed task with that date, its notes and its subtasks as they were.
       The repeating task moves to its next occurrence, and keeps its place in the list and its board column.
-- [ ] The next occurrence is the first one after the completed one that is not before today. A daily task that was due
+- [x] The next occurrence is the first one after the completed one that is not before today. A daily task that was due
       on Tuesday and is completed on Friday is next due on that same Friday. The missed dates are not kept. (Q3)
-- [ ] An occurrence can also be completed ahead of time from the calendar. The occurrences before it stay open.
-- [ ] Completing the same occurrence twice, for example in two tabs, gives one completed task and one step forward.
-- [ ] Completing or skipping the last occurrence of a rule that ends completes the repeating task itself. No extra
+- [x] An occurrence can also be completed ahead of time from the calendar. The occurrences before it stay open.
+- [x] Completing the same occurrence twice, for example in two tabs, gives one completed task and one step forward.
+- [x] Completing or skipping the last occurrence of a rule that ends completes the repeating task itself. No extra
       completed task is made.
-- [ ] "Undo" straight after completing puts everything back as it was. Reopening a completed occurrence later makes it an
+- [x] "Undo" straight after completing puts everything back as it was. Reopening a completed occurrence later makes it an
       ordinary open task with its old date, which does not repeat. The repeating task does not change.
-- [ ] "Skip" passes over one occurrence, offers "Undo", and puts nothing in the trash.
-- [ ] Changing the date or time of a repeating task asks: "Only this one", or "This and all later ones". The first
+- [x] "Skip" passes over one occurrence, offers "Undo", and puts nothing in the trash.
+- [x] Changing the date or time of a repeating task asks: "Only this one", or "This and all later ones". The first
       changes that occurrence alone, and the rule goes on as before. (Q4)
-- [ ] "This and all later ones" from an occurrence that is not the current one splits the task in two: the old one ends
+- [x] "This and all later ones" from an occurrence that is not the current one splits the task in two: the old one ends
       before it, and a new repeating task starts there, with the same title, notes, priority, tags and subtasks.
       If the rule ends after a number of times, the new task gets the times that are left.
-- [ ] If "This and all later ones" moves to a weekday that the rule does not have, the rule changes too. With one weekday in the
+- [x] If "This and all later ones" moves to a weekday that the rule does not have, the rule changes too. With one weekday in the
       rule, Daybook suggests the new one and shows it before saving. With several, the user picks the weekdays.
-- [ ] If changing the rule or time of later occurrences would undo dates that the user moved one by one, the question says
+- [x] If changing the rule or time of later occurrences would undo dates that the user moved one by one, the question says
       how many. An occurrence already completed does not come back.
-- [ ] Title, notes, priority, tags, list, column and place belong to the whole repeating task: changing them asks nothing
+- [x] Title, notes, priority, tags, list, column and place belong to the whole repeating task: changing them asks nothing
       and changes every open occurrence. Completed ones keep what they had. (Q4)
-- [ ] "Delete" offers "Skip this one", "End before this one" (not on the current occurrence) and "Delete the task".
+- [x] "Delete" offers "Skip this one", "End before this one" (not on the current occurrence) and "Delete the task".
       Ending offers "Undo". Completed occurrences stay in every case.
-- [ ] Removing the repeat keeps the task with the date of its current occurrence.
+- [x] Removing the repeat keeps the task with the date of its current occurrence.
 
 ### Repeating tasks with subtasks
 
-- [ ] Ticking a subtask counts for that occurrence only. The next occurrence starts with every subtask open.
-- [ ] Adding, renaming, reordering or deleting a subtask counts for every open occurrence. Completed ones do not change.
-- [ ] Completing an occurrence completes its open subtasks, as for any task. Completing every subtask does not
+- [x] Ticking a subtask counts for that occurrence only. The next occurrence starts with every subtask open.
+- [x] Adding, renaming, reordering or deleting a subtask counts for every open occurrence. Completed ones do not change.
+- [x] Completing an occurrence completes its open subtasks, as for any task. Completing every subtask does not
       complete it.
 
 ### Typing dates
 
-- [ ] In the "Add a task" field of a list, board or calendar, a date phrase is recognised while typing. The words are
+- [x] In the "Add a task" field of a list, board or calendar, a date phrase is recognised while typing. The words are
       quoted below the field, with the date they mean in full ("Thu 4 March 2027, 17:00"). A screen reader hears it once,
       when typing pauses.
-- [ ] Pressing Enter saves the date that is shown and takes the words out of the title. The title "Send report tomorrow
+- [x] Pressing Enter saves the date that is shown and takes the words out of the title. The title "Send report tomorrow
       5pm" becomes "Send report".
-- [ ] A wrong guess can be dismissed before saving, by mouse, touch or keyboard: the words stay in the title, and the same
+- [x] A wrong guess can be dismissed before saving, by mouse, touch or keyboard: the words stay in the title, and the same
       words are not recognised again in that field. After saving, a message offers "Keep as text", which puts the title
       back as typed and removes the date.
-- [ ] If nothing but the phrase was typed, the text is the title and there is no date. If there are several phrases, the
+- [x] If nothing but the phrase was typed, the text is the title and there is no date. If there are several phrases, the
       last one counts and the others stay in the title.
-- [ ] Editing a title later never changes a date. The date field in the task detail understands the same phrases.
-- [ ] The phrases in the table below, in English and in upper or lower case, give these results. What is not understood
+- [x] Editing a title later never changes a date. The date field in the task detail understands the same phrases.
+- [x] The phrases in the table below, in English and in upper or lower case, give these results. What is not understood
       gives no date and no error. (Q8)
 
 The table assumes Wednesday 3 March 2027, 10:00, and a week that starts on Monday.
@@ -175,16 +175,16 @@ Short weekday names, also "tues" and "thurs", count only after "every", "next" o
 
 ### Calendar views
 
-- [ ] The calendar has six views: month, week, day, three days, agenda and timeline. The view and the date are in the
+- [x] The calendar has six views: month, week, day, three days, agenda and timeline. The view and the date are in the
       address, so Back and a reload work. "Today", "Previous" and "Next" are in every view.
-- [ ] Weeks start on the week start in the settings. Days, times and the "now" line use the user's zone.
-- [ ] Each view shows the open and the completed tasks with a date in its range, from every list, and none from the trash.
+- [x] Weeks start on the week start in the settings. Days, times and the "now" line use the user's zone.
+- [x] Each view shows the open and the completed tasks with a date in its range, from every list, and none from the trash.
       All-day tasks come before timed ones; equal times keep the same order on every load.
-- [ ] A task with a start is shown over its whole time. A timed task without a start is shown at its due time. (Q1)
-- [ ] On a day when the clocks change, week, day and three-day views show every task of that day once, at its own time.
-- [ ] No task is silently hidden: a day with more tasks than fit says how many more, and opens them.
-- [ ] A day or time slot can be chosen to add a task there. Opening a task shows the same task detail as elsewhere.
-- [ ] A task can be dragged to another day or, where there are hours, to another time in steps of 15 minutes. Dragging an
+- [x] A task with a start is shown over its whole time. A timed task without a start is shown at its due time. (Q1)
+- [x] On a day when the clocks change, week, day and three-day views show every task of that day once, at its own time.
+- [x] No task is silently hidden: a day with more tasks than fit says how many more, and opens them.
+- [x] A day or time slot can be chosen to add a task there. Opening a task shows the same task detail as elsewhere.
+- [x] A task can be dragged to another day or, where there are hours, to another time in steps of 15 minutes. Dragging an
       all-day task to another day keeps it all-day. If it cannot be saved, it goes back and a message says so. Everything
       that dragging does can also be done with "Change date", without dragging (WCAG 2.2, 2.5.7).
 
@@ -197,8 +197,8 @@ Short weekday names, also "tues" and "thurs", count only after "every", "next" o
 | Agenda | a list: "Overdue" first, then day by day from today, empty days left out | the same |
 | Timeline | days across, a bar for each task from start to due, grouped by list | the same, scrolling sideways inside its own area |
 
-- [ ] Every view works at 360px without the page itself scrolling sideways, in light and dark mode. `ui.md` has the design.
-- [ ] Every view works with the keyboard only. In the month view and the date picker, the arrow keys move by day and week,
+- [x] Every view works at 360px without the page itself scrolling sideways, in light and dark mode. `ui.md` has the design.
+- [x] Every view works with the keyboard only. In the month view and the date picker, the arrow keys move by day and week,
       Home and End to the ends of the week, Page Up and Page Down by month, and Enter chooses, as in the W3C's date picker
       example. The grid is one stop for Tab.
 - [ ] A screen reader hears each day with its full date and number of tasks, and each task with its title, time, and
@@ -207,40 +207,40 @@ Short weekday names, also "tues" and "thurs", count only after "every", "next" o
 
 ### With the rest of the app
 
-- [ ] A date never changes the manual order in a list or board, and moving a task in a list never changes its date.
-- [ ] A task moved to the trash leaves the calendar. Restoring it brings back its dates, its repeat and the occurrences
+- [x] A date never changes the manual order in a list or board, and moving a task in a list never changes its date.
+- [x] A task moved to the trash leaves the calendar. Restoring it brings back its dates, its repeat and the occurrences
       that were changed or skipped. A date that has passed meanwhile is shown as overdue, not changed.
-- [ ] Deleting or restoring a list does the same for all its tasks.
-- [ ] A tag page and the search show a repeating task once, however often it was completed. Its completed occurrences are
+- [x] Deleting or restoring a list does the same for all its tasks.
+- [x] A tag page and the search show a repeating task once, however often it was completed. Its completed occurrences are
       in the list's "Completed" section and in the calendar. Dates are not searchable words.
-- [ ] Tasks from before this phase have no date and work as before.
+- [x] Tasks from before this phase have no date and work as before.
 
 ### Speed
 
 Measured on the data of spec 003, with 3,000 of the 10,000 tasks dated and 300 of them repeating.
 
-- [ ] The database query behind each view runs in under 50 ms and uses an index, with the plan recorded in the repo.
-- [ ] A request asks for at most 366 days, and a rule is never worked out beyond the range asked for. Occurrences in 2099 of
+- [x] The database query behind each view runs in under 50 ms and uses an index, with the plan recorded in the repo.
+- [x] A request asks for at most 366 days, and a rule is never worked out beyond the range asked for. Occurrences in 2099 of
       a daily rule from 2000 take under 50 ms.
 
 ### Isolation and consistency
 
-- [ ] Every new service function takes `userId` and has a case in the two-user isolation test. Another user's id is
+- [x] Every new service function takes `userId` and has a case in the two-user isolation test. Another user's id is
       answered exactly like an id that does not exist.
-- [ ] Completing an occurrence, splitting a repeating task and changing later occurrences are saved completely or not at
+- [x] Completing an occurrence, splitting a repeating task and changing later occurrences are saved completely or not at
       all. A test forces a failure halfway and finds nothing changed.
 
 ### Shared test cases
 
-- [ ] `contracts/test-vectors/timezones/` covers normal, skipped and repeated times in at least Budapest and New York, a
+- [x] `contracts/test-vectors/timezones/` covers normal, skipped and repeated times in at least Budapest and New York, a
       gap at midnight (Santiago), a gap of 30 minutes (Lord Howe Island), and a zone without daylight saving.
-- [ ] `contracts/test-vectors/recurrence/` covers every row of the rule table, all-day and timed; clock changes in both
+- [x] `contracts/test-vectors/recurrence/` covers every row of the rule table, all-day and timed; clock changes in both
       directions; months of 28 to 31 days; 29 February; both kinds of end; `WKST`; a range that starts years after the
       rule; refused rules; and the next occurrence after a late completion.
-- [ ] The phrase table above is a set of shared cases too, each with "now", zone and week start.
-- [ ] The web app's own tests run every shared case. The names of the example cases stay as they are, and
+- [x] The phrase table above is a set of shared cases too, each with "now", zone and week start.
+- [x] The web app's own tests run every shared case. The names of the example cases stay as they are, and
       `contracts/CHANGELOG.md` has the change.
-- [ ] Property-based tests check for random rules, zones and dates: occurrences only go forward, none is given twice, and
+- [x] Property-based tests check for random rules, zones and dates: occurrences only go forward, none is given twice, and
       two neighbouring ranges together give the same as one large range.
 
 ## Notes for the plan

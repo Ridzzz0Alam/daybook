@@ -34,6 +34,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-25, Claude Opus 5.6, task 004-T15, waiting for the human
+- Done: the seed of 003-T12 has dates and repeats, and `speed:explain` measures the calendar. Every query takes 7 ms or less (`docs/specs/004-time/speed.md`). The seeded users are deleted again.
+- **The human reads one changed query (rule 4):** `findRepeats` in `src/modules/tasks/db/repeat-queries.ts` read the whole `tasks` table. It now also asks for the ids of the user's own repeating
+  tasks. The conditions on `userId` and the trash are as before, and so is the result.
+- Every criterion of the spec was compared with the tests and is ticked, except one: nobody has listened to the calendar with a screen reader. The names, headings and messages are checked by e2e tests.
+- Problem noticed: with 300 repeating tasks, the browser takes about 110 ms after each change to work out six weeks. No target is missed; numbers and a way out are in `speed.md`.
+- Not done: the screen reader by hand, then the spec is closed. iPhone and Safari are not tested.
+- Commands to verify: `corepack pnpm check`; `pnpm speed:seed`, `pnpm speed:explain`, `pnpm speed:clean` when no CI runs
+
 ### 2026-12-25, Claude Opus 5.6, task 004-T14, approved for merge
 - The human said yes to the merge. CI run 51804493667 passed: 2988 unit and integration tests, 202 e2e tests.
 - Next step: T15 (speed proof, screen reader, closing the spec).

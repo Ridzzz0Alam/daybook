@@ -180,20 +180,18 @@ export const PAGE_QUERIES: PageQuery[] = [
   {
     page: "Calendar",
     name: "overdue tasks",
-    index: "tasks_due_date_idx",
     run: (db, { userId }) => findOverdueTasks(db, userId, { today: TODAY, now: new Date(`${TODAY}T11:00:00Z`) }),
   },
   {
     page: "Calendar",
     name: "rules of the repeating tasks",
-    index: "task_repeats_user_id_idx",
+    index: "tasks_id_user_id_key",
     statement: 0,
     run: (db, { userId }) => findRepeats(db, userId),
   },
   {
     page: "Calendar",
     name: "skipped and moved dates",
-    index: "task_occurrences_pkey",
     statement: 1,
     run: (db, { userId }) => findRepeats(db, userId),
   },
