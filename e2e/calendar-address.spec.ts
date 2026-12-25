@@ -10,12 +10,18 @@ test.describe.configure({ timeout: 90_000 });
 // It is Thursday, 4 March 2027, 12:00 in Budapest.
 test("changes the view after a reload and then Back", async ({ page, signedInUser }) => {
   await openInboxAt(page, signedInUser.id);
-  await openCalendar(page, "?view=month");
+  // Not opened with a query: the server must not have seen the address that Back goes to.
+  await openCalendar(page);
+  await viewButton(page, "Month").click();
+  await expect(rangeHeading(page)).toHaveText("March 2027");
+  await expect(page).toHaveURL(/view=month/);
   await navigation(page, "Next month").click();
   await expect(rangeHeading(page)).toHaveText("April 2027");
   await expect(page).toHaveURL(/date=2027-04/);
   await page.reload();
   await expect(rangeHeading(page)).toHaveText("April 2027");
+  // Next.js reads the page again on Back, but only if the reload is over. The click has to come right after that.
+  await page.waitForLoadState("networkidle");
   await page.goBack();
   await expect(rangeHeading(page)).toHaveText("March 2027");
 
