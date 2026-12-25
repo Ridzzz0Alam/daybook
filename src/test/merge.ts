@@ -1,4 +1,4 @@
-import { type Clocks, type Entity, type Fields, mergeFields } from "@/modules/sync/domain/merge";
+import { type Clocks, type Fields, mergeFields } from "@/modules/sync/domain/merge";
 
 export type Change = { fields: Fields; hlc: string };
 
@@ -9,7 +9,7 @@ export function orders<Item>(items: readonly Item[]): Item[][] {
 }
 
 /** What is there after changes that arrive in this order. */
-export function applyChanges(entity: Entity, changes: readonly Change[]) {
+export function applyChanges(entity: string, changes: readonly Change[]) {
   let state: { fields: Fields; tags: Record<string, boolean>; clocks: Clocks } = { fields: {}, tags: {}, clocks: {} };
   for (const change of changes) {
     const merged = mergeFields(entity, state.clocks, change);

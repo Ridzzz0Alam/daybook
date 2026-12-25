@@ -13,13 +13,15 @@ Daybook app implements this exactly. Why it is this way: ADR 0003.
 ## Clocks
 
 Each change has a hybrid logical clock (`hlc`): `<milliseconds, 13 digits>-<counter, 4 digits>-<device id>`, for example
-`1734469200000-0003-01939f5e-8c00-7000-8000-00000000000a`. The device id is a lowercase UUID that the app makes once for each installation.
+`1734469200000-0003-01939f5e-8c00-7000-8000-00000000000a`. The device id has 1 to 36 characters
+from `0-9`, `a-z` and `-`. Our apps make a UUID once for each installation.
 
 - Clocks sort by time, then counter, then device id in byte order. That is the same as sorting the text.
 - An app remembers the latest clock that it has made or received. A new change gets the device's time if that is later, and otherwise the time of the latest clock with
   the counter one higher. After 9999 comes the next millisecond.
 - Every answer has the time of the server (`serverTime`). If the device's time differs by more than a minute, the app corrects its own by the difference for new changes.
-- A clock that is still more than five minutes ahead when it arrives gets the time of the server. The device's changes keep their order.
+- The server remembers the latest clock that counted for each user. A clock that is still more than five minutes ahead when it arrives is replaced by the next one after
+  that, at the server's time. So it stays after everything the device had seen, and the device's changes keep their order.
 
 Shared cases: `test-vectors/hlc/`.
 
@@ -42,7 +44,7 @@ Shared cases: `test-vectors/hlc/`.
       "id": "0193a001-0000-7000-8000-000000000002",
       "hlc": "1734469200500-0000-01939f5e-8c00-7000-8000-00000000000a",
       "action": "completeOccurrence",
-      "input": { "taskId": "0193a000-0000-7000-8000-000000000002", "occurrenceDate": "2027-03-05" }
+      "input": { "id": "0193a000-0000-7000-8000-000000000002", "occurrenceDate": "2027-03-05" }
     }
   ]
 }
@@ -53,7 +55,7 @@ Answer: `{ "results": [ { "id", "status", "code"?, "mergedInto"? } ], "serverTim
 | `status` | Meaning | The app |
 |---|---|---|
 | `done` | applied, wholly or in part, or lost against something later | forgets the change after the next pull |
-| `merged` | a new tag had the name of another one. `mergedInto` is that one | uses that id in its waiting changes |
+| `merged` | a new tag had the name of another one. `mergedInto` is that one | uses that id from now on. Changes that still have the old id are understood |
 | `rejected` | not possible any more; `code` says why | takes it off the screen and tells the user what it was |
 
 - Changes are applied in their order, each in a transaction of its own. A rejected one does not stop the next.
@@ -63,41 +65,43 @@ Answer: `{ "results": [ { "id", "status", "code"?, "mergedInto"? } ], "serverTim
 
 ### Changing fields
 
-`fields` has only what the user changed. If there is nothing with this id yet, it is created, and needs all fields without a default.
+`fields` has only what the user changed. If there is nothing with this id yet, it is created.
 
-| Entity | Groups of fields |
-|---|---|
-| `folder` | `name`; place: `position` |
-| `list` | `name`; place: `folderId`, `position`; `view` |
-| `column` | `name`; place: `listId`, `position` |
-| `tag` | `name` |
-| `task` | `title`; `notes`; `priority`; dates: `dueDate`, `dueAt`, `startDate`, `startAt`, `timeZone`; place: `listId`, `parentId`, `columnId`, `position`; each tag |
+| Entity | Groups of fields | Needed to create it |
+|---|---|---|
+| `folder` | `name`; place: `position` | all |
+| `list` | `name`; place: `folderId`, `position`; `view` (`"list"`); trash: `trashed` (`false`) | `name`, place |
+| `column` | `name`; place: `listId`, `position` | all |
+| `tag` | `name` | all |
+| `task` | `title`; `notes` (`""`); `priority` (`0`); `completed` (`false`); dates: `dueDate`, `dueAt`, `startDate`, `startAt`, `timeZone`, `rule` (all `null`); place: `listId`, `parentId`, `columnId`, `position`; trash: `trashed` (`false`); each tag (off) | `title`, place |
+| `noteVersion` | `dismissed` | only the server creates it |
+
+In brackets: what it is if the change that creates it does not say. The clock of a group is under its name: `name`, `place`, `view`, `trash`, `title`, `notes`, `priority`,
+`completed`, `dates`, `dismissed`, and `tag:<tag id>` for each tag.
 
 - **The fields of a group always go together**, all of them or none. A change with a part of a group, or with an unknown field, is `invalid`.
-- The tags of a task are changes to it: `"tags": { "<tag id>": true }` puts one on, `false` takes it off. Each tag has its own clock.
+- `"tags": { "<tag id>": true }` puts a tag on a task, `false` takes it off. A tag that was deleted is left out.
 - A change of notes also has `basedOn`: the clock of the notes that the user had when they wrote, or `null`.
-- `position` is a fractional-index text. Ties go by id. Subtasks follow their task to another list. `parentId` never changes after creating.
-- `folderId`, `listId` of a column, and `parentId` must exist. For the list and the column of a task see "Merge rules".
+- `position` is a fractional-index text that the app makes between the two neighbours. Two may be equal; ties go by id. To put
+  something between two equal ones, the app first gives the second of them, and any others with the same text, new ones.
+- `rule` is RFC 5545 text as in `test-vectors/recurrence/`, or `null`. Setting it starts a repeat at the due date; `null` ends it.
+- `parentId` never changes after creating. The list of a subtask is always that of its task, whatever was sent.
 
 ### Actions
 
-For what touches several things that have to fit together. The server runs them with its own rules.
+For one occurrence of a repeating task, and for deleting what other things refer to. The server runs them with its own rules.
 
 | Action | `input` |
 |---|---|
-| `completeTask`, `reopenTask` | `taskId` |
-| `completeOccurrence`, `skipOccurrence` | `taskId`, `occurrenceDate` |
-| `moveOccurrence` | `taskId`, `occurrenceDate`, the five date fields |
-| `startRepeat` | `taskId`, `rule`, the five date fields |
-| `changeLaterOccurrences` | `taskId`, `occurrenceDate`, `rule`, the five date fields, `newTaskId` for a later occurrence |
-| `endBeforeOccurrence` | `taskId`, `occurrenceDate` |
-| `removeRepeat` | `taskId` |
-| `undo` | `changeId`: one of the device's own changes that can be undone |
-| `trashTask`, `restoreTask` | `taskId` |
-| `trashList`, `restoreList` | `listId` |
-| `deleteFolder`, `deleteColumn`, `deleteTag` | the id |
+| `completeOccurrence`, `skipOccurrence` | `id` of the task, `occurrenceDate` |
+| `moveOccurrence` | `id`, `occurrenceDate`, the date fields without `rule` |
+| `changeLaterOccurrences` | `id`, `occurrenceDate`, the date fields with `rule`, and `newTaskId` if it is not the current occurrence |
+| `endBeforeOccurrence` | `id`, `occurrenceDate` |
+| `undo` | `changeId`: the `id` of a `completeOccurrence`, `skipOccurrence` or `endBeforeOccurrence` |
+| `deleteFolder`, `deleteColumn`, `deleteTag` | `id` |
 
-Deleting for good and emptying the trash are not changes of this kind, because they cannot wait. They need a connection.
+Everything else is undone by setting the fields to what they were. Deleting a task or list for good and emptying the trash cannot wait, so they are not changes of
+this kind and need a connection.
 
 ## Pull
 
@@ -106,22 +110,37 @@ Deleting for good and emptying the trash are not changes of this kind, because t
 Answer: `{ "rows": [ { "entity", "id", "fields", "clocks" } | { "entity", "id", "gone": true } ], "cursor": "text", "hasMore": true, "serverTime": 1734469201000 }`
 
 - A row comes as it is now, once, however often it changed. It takes the place of the row in the copy. `gone` takes it away.
-- Fields that only the server sets come too, such as `completedAt`, `deletedAt` and the repeat rule of a task.
+- Fields that only the server sets come too, such as `completedAt`, `deletedAt` and `occurrenceDate`.
 - Cursors are opaque text. An app stores one together with the rows that came with it, and never reads it.
 - An app pulls until `hasMore` is false. The first time there is no `since`. Rows can refer to others that come later.
 - An app's own changes come back too. A waiting change is forgotten once it was answered and a pull that started after that has ended.
 
 ## Merge rules
 
-- **For each group of fields, the later change wins,** whatever the order in which they arrive. A group that nobody has changed yet counts as the oldest.
-- **Completing and reopening** a task, and **the trash and restoring**, are two more groups like that: the later one wins.
-- **The trash wins over other changes.** They are applied, and show when the task is restored, but do not bring it back.
+**Fields**
+
+- **For each group of fields, the later change wins,** whatever the order in which they arrive. A group that nobody has changed yet counts as the oldest. This also goes for
+  completing and reopening, and for the trash and restoring.
+- **The trash is a group of its own,** so other changes to something in it are applied and show after restoring, but do not bring it back.
+- What the server changes because of a change gets the clock of that change, unless it has a later one. Examples: the subtasks of a completed task; the dates of a repeating
+  task after an occurrence was completed.
+- **Notes:** if the clock of the notes is not `basedOn`, they were written on two devices without knowing of each other. The later text wins, and the other is kept as a
+  `noteVersion` (`taskId`, `text`, `hlc`) until the user dismisses it. Not if it is empty, the same, or from the same device.
+
+**Repeating tasks**
+
+- **An occurrence is completed or skipped once.** If it is over already, the change is `done` and nothing happens.
+- Two devices that move the same occurrence: the later one wins. Its clock is under `occurrence:<date>`.
+- `completed: true` for a task that repeats, and an action on an occurrence that the task no longer has, are rejected as `out_of_date`. So if two devices change "all later
+  ones" from the same date, the first to arrive counts, and the user of the other one is told.
+
+**What is gone**
+
 - **Deleted for good is final:** later changes are rejected as `gone`.
-- **An occurrence is completed once.** If it is over already, the change is `done` and nothing happens.
-- **A list that is gone:** if the list of a task is in the trash or deleted, the task goes to the top of the Inbox. If only its column is gone, it goes to no column.
-- **Notes:** if the clock of the notes is not `basedOn`, they were written on two devices without knowing of each other. The later text wins, and the other is kept as an
-  earlier version (entity `noteVersion`: `taskId`, `text`, `hlc`) until the user dismisses it. Not if it is empty, the same, or from the same device.
-- **A new tag with the name of another one,** in capital or small letters, becomes that one. Renaming to a name that is taken is rejected as `taken`.
+- If the list of a task is in the trash or deleted when the change arrives, the task goes to the top of the Inbox. If its column is gone, it goes to no column. If the folder
+  of a list is gone, it goes to no folder.
+- **A new tag with the name of another one,** in capital or small letters, becomes that one, and the server remembers its id. Renaming to a name that is taken is rejected as
+  `taken`.
 
 Shared cases: `test-vectors/merge/`.
 
@@ -146,8 +165,8 @@ the time zone it was entered in.
   whole minute. `timeZone` is an IANA name, not an offset.
 - The start is not after the due date. It may be the same.
 - Years are 1970 to 2099; for an instant, on the clocks of its `timeZone`.
-- Subtasks have no dates: all five fields are `null`.
-- The five fields are one group. A change of one of them sends all five, with `null` for those not used, so the dates of two devices are never mixed.
+- Subtasks have no dates: all five fields and `rule` are `null`.
+- The five fields and `rule` are one group. A change of one of them sends all six, with `null` for those not used, so the dates of two devices are never mixed.
 - Anything else is `invalid`. It is never changed into something close.
 - Local times that the clocks skip or repeat: `test-vectors/timezones/`.
 

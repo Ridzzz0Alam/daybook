@@ -23,14 +23,17 @@ Option 2:
 
 - **The server merges.** A device shows the confirmed copy with its waiting changes on top, and does not merge by itself. All devices agree because they all take over
   the same result.
-- **Fields** go to the later change, by a hybrid logical clock stored for each field. Dates, place and repeat rule are groups that change as a whole.
-- **Actions** that touch several rows are sent as what the user did, and run by our services. They name the occurrence they are meant for, so doing them twice changes nothing.
+- **Fields** go to the later change, by a hybrid logical clock stored for each field. The dates with the repeat rule, and the place, are groups that
+  change as a whole. Completing and the trash are fields too.
+- **Actions** on one occurrence of a repeating task are sent as what the user did, and run by our services. They name the occurrence, so doing them twice changes nothing.
 - **The change log is one row for each synced row,** with the number of its last change, from a counter for each user that is locked until the commit. Triggers write it.
 - **The trash wins over changes.** They are still applied, and show after restoring. Deleting for good is final.
 - **Notes** that collide keep the losing text as an earlier version.
 
 ## Consequences
 
+- Apps make the position keys themselves, because offline nobody else can. This replaces the rule in ADR 0010 that they only name a neighbour. Two devices can make the same
+  key; the order then goes by id.
 - A device needs the server to see a merge, which it needs anyway to learn of the other change.
 - Writes of one user wait for each other. With one user on a few devices, nobody notices. For shared lists, the counter would belong to the list.
 - The log says what changed last, not the history. An activity feed would need its own table.

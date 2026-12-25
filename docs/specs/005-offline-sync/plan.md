@@ -20,8 +20,8 @@ user changes something
 
 | Kind | Examples | Merged by |
 |---|---|---|
-| Fields | title, notes, priority, completed, dates, place, tag on or off | the later one wins, for each field or group of fields |
-| Actions | complete or skip an occurrence, change a rule from a date on, trash, restore, delete a column | our services, with rules of their own |
+| Fields | title, notes, priority, completed, dates with the repeat rule, place, trash, tag on or off | the later one wins, for each field or group of fields |
+| Actions | complete or skip an occurrence, change a rule from a date on, delete a column | our services, with rules of their own |
 
 An action touches several rows that must fit together, so the server runs it with the code of phases 2 and 3. It names what it was meant for, such as
 the date of the occurrence. If that is over already, it changes nothing.
@@ -40,9 +40,9 @@ of each other, and the text that loses is stored as an earlier version of the ta
 
 | Table | Holds |
 |---|---|
-| `sync_counters` | one row for each user: the last number |
+| `sync_counters` | one row for each user: the last number, and the latest clock that counted |
 | `sync_changes` | one row for each synced row, by user, kind and id: its last number, and whether it is gone. It does not grow with the number of edits |
-| `sync_mutations` | the id of each change that was handled, with its result |
+| `sync_mutations` | the id of each change that was handled, with its result, also which tag a new one became |
 | `note_versions` | text of notes that lost, until dismissed |
 | `field_clocks jsonb` on tasks, lists, folders, columns and tags | the HLC of each field; empty for existing rows, which counts as the oldest |
 

@@ -15,7 +15,8 @@
               "dueAt": null,
               "startDate": null,
               "startAt": null,
-              "timeZone": null
+              "timeZone": null,
+              "rule": null
             }
           },
           {
@@ -31,7 +32,8 @@
               "dueAt": "2027-03-06T16:00:00Z",
               "startDate": null,
               "startAt": null,
-              "timeZone": "Europe/Budapest"
+              "timeZone": "Europe/Budapest",
+              "rule": null
             }
           }
         ]
@@ -43,7 +45,8 @@
           "dueAt": "2027-03-06T16:00:00Z",
           "startDate": null,
           "startAt": null,
-          "timeZone": "Europe/Budapest"
+          "timeZone": "Europe/Budapest",
+          "rule": null
         },
         "tags": {}
       }
@@ -105,6 +108,106 @@
           "parentId": null,
           "columnId": null,
           "position": "a0"
+        },
+        "tags": {}
+      }
+    },
+    {
+      "name": "trash-and-restore",
+      "input": {
+        "entity": "task",
+        "changes": [
+          {
+            "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "trashed": true
+            }
+          },
+          {
+            "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+            "fields": {
+              "trashed": false
+            }
+          },
+          {
+            "hlc": "1803902400002-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "title": "Milk"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "trashed": false,
+          "title": "Milk"
+        },
+        "tags": {}
+      }
+    },
+    {
+      "name": "completed-and-reopened",
+      "input": {
+        "entity": "task",
+        "changes": [
+          {
+            "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "completed": true
+            }
+          },
+          {
+            "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000b",
+            "fields": {
+              "completed": false
+            }
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "completed": true
+        },
+        "tags": {}
+      }
+    },
+    {
+      "name": "repeat-on-one-new-date-on-the-other",
+      "input": {
+        "entity": "task",
+        "changes": [
+          {
+            "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+            "fields": {
+              "dueDate": "2027-03-05",
+              "dueAt": null,
+              "startDate": null,
+              "startAt": null,
+              "timeZone": null,
+              "rule": "FREQ=DAILY"
+            }
+          },
+          {
+            "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+            "fields": {
+              "dueDate": null,
+              "dueAt": "2027-03-06T16:00:00Z",
+              "startDate": null,
+              "startAt": null,
+              "timeZone": "Europe/Budapest",
+              "rule": null
+            }
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "dueDate": null,
+          "dueAt": "2027-03-06T16:00:00Z",
+          "startDate": null,
+          "startAt": null,
+          "timeZone": "Europe/Budapest",
+          "rule": null
         },
         "tags": {}
       }

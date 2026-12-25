@@ -5,8 +5,8 @@ Newest first. Every change to `contracts/` gets an entry.
 ## Unreleased (0.x, drafts)
 
 - 2026-12-25, 0.7.0: the sync protocol as decided in ADR 0003 and spec 005. The clocks and merge rules are final, with real shared cases in `test-vectors/hlc/` and
-  `test-vectors/merge/`. New: groups of fields with one clock each, actions next to changes of fields, tags as part of a task (no `taskTag`), earlier versions of
-  notes, the rule for clocks that are ahead, and `serverTime`. Different from the outline: the trash wins over later changes, the server alone merges, a pull gives rows
+  `test-vectors/merge/`. New: groups of fields with one clock each, `completed`, `trashed` and `rule` as fields, actions for occurrences, tags as part of a task (no `taskTag`), earlier
+  versions of notes, the rule for clocks that are ahead, and `serverTime`. Different from the outline: the trash wins over later changes, the server alone merges, a pull gives rows
   as they are now and not single changes, and the names `changes`, `id`, `results` and `rows` in the messages. The two example cases did not change.
 - 2026-12-25, 0.6.0: shared cases for typed repeats, such as "every mon and thu until 30 june", in `test-vectors/phrases/repeats.json` and `repeat-titles.json`, with their rules in
   the README. `nothing.json` got new cases for repeats that are not understood. No case changed, but a text with "every" that gave nothing before can give a date and a rule now.

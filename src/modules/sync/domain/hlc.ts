@@ -51,7 +51,8 @@ export function nextHlc(latest: Hlc | null, now: number, deviceId: string): Hlc 
 
 /**
  * For the server: the clock that counts for a change. One that is too far ahead would win against everything that others do until then,
- * so it gets the server's time. `latest` is the one that counted for the change before it, which keeps the changes in their order.
+ * so it gets the next one after `latest`: the latest that counted for any change of this user. So it still comes after everything
+ * that the device can have seen, and the device's changes keep their order.
  */
 export function limitHlc(hlc: Hlc, latest: Hlc | null, now: number): Hlc {
   const parts = parseHlc(hlc);

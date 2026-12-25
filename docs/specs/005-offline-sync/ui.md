@@ -13,6 +13,7 @@ Only what is new. Colours, buttons, dialogs and focus are those of `003-core-tas
 |---|---|---|---|
 | Something could not be saved | "1 problem", "2 problems" | triangle with "!" | `danger-ink` on `danger-bg` |
 | The session ended | "Sign in to save" | key | `danger-ink` on `danger-bg` |
+| The page is too old for the server | "Update needed" | arrow in a circle | `danger-ink` on `danger-bg` |
 | No connection, nothing waits | "Offline" | cloud with a line through it | `ink-secondary` |
 | No connection, changes wait | "Offline · 3 waiting" | the same | `ink-secondary` |
 | Connection, changes wait for more than 5 seconds | "Saving 3…" | arrow up | `ink-secondary` |
@@ -33,7 +34,8 @@ From 1024px, in the sidebar, above "Trash":     Below, in the bar at the top, be
 ```
 
 **Screen reader:** the button is called "Sync status: offline, 3 changes waiting". These are announced politely, once each: "You are offline. Changes are kept on this
-device." and "Back online. All changes are saved." A growing number of waiting changes is not announced. A problem is an alert: "Could not save a change to “Buy milk”."
+device." and "Back online. All changes are saved." A growing number of waiting changes is not announced. A problem is announced politely too, so it does not interrupt:
+"Could not save a change to “Buy milk”."
 
 ## 2. The panel "Sync"
 

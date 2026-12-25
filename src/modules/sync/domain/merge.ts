@@ -6,16 +6,19 @@ import { compareHlc, type Hlc, laterHlc, parseHlc } from "./hlc";
  */
 export const FIELD_GROUPS = {
   folder: { name: ["name"], place: ["position"] },
-  list: { name: ["name"], place: ["folderId", "position"], view: ["view"] },
+  list: { name: ["name"], place: ["folderId", "position"], view: ["view"], trash: ["trashed"] },
   column: { name: ["name"], place: ["listId", "position"] },
   tag: { name: ["name"] },
   task: {
     title: ["title"],
     notes: ["notes"],
     priority: ["priority"],
-    dates: ["dueDate", "dueAt", "startDate", "startAt", "timeZone"],
+    completed: ["completed"],
+    dates: ["dueDate", "dueAt", "startDate", "startAt", "timeZone", "rule"],
     place: ["listId", "parentId", "columnId", "position"],
+    trash: ["trashed"],
   },
+  noteVersion: { dismissed: ["dismissed"] },
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
 export type Entity = keyof typeof FIELD_GROUPS;
@@ -35,7 +38,9 @@ export type Merged = {
   lost: readonly string[];
 };
 
-const own = (record: Fields, key: string) => Object.hasOwn(record, key);
+const own = (record: object, key: string) => Object.hasOwn(record, key);
+
+const isEntity = (name: string): name is Entity => own(FIELD_GROUPS, name);
 
 function isTags(value: unknown): value is Record<string, boolean> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
@@ -55,7 +60,8 @@ function groupsOf(entity: Entity, fields: Fields): [string, readonly string[]][]
  * What a change does to something with these clocks: each group goes to the later change. Any order of the same changes leads to the
  * same result, and doing one again changes nothing. `null` if the change is not allowed as it is.
  */
-export function mergeFields(entity: Entity, clocks: Clocks, change: { fields: Fields; hlc: Hlc }): Merged | null {
+export function mergeFields(entity: string, clocks: Clocks, change: { fields: Fields; hlc: Hlc }): Merged | null {
+  if (!isEntity(entity)) return null;
   const { tags, ...rest } = change.fields;
   const hasTags = own(change.fields, "tags");
   if (hasTags && (entity !== "task" || !isTags(tags))) return null;

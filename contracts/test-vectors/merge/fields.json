@@ -119,7 +119,8 @@
             "dueAt": "2027-03-06T16:00:00Z",
             "startDate": null,
             "startAt": null,
-            "timeZone": "Europe/Budapest"
+            "timeZone": "Europe/Budapest",
+            "rule": null
           }
         }
       },
@@ -129,7 +130,8 @@
           "dueAt": "2027-03-06T16:00:00Z",
           "startDate": null,
           "startAt": null,
-          "timeZone": "Europe/Budapest"
+          "timeZone": "Europe/Budapest",
+          "rule": null
         },
         "tags": {},
         "clocks": {
@@ -152,7 +154,8 @@
             "dueAt": null,
             "startDate": null,
             "startAt": null,
-            "timeZone": null
+            "timeZone": null,
+            "rule": null
           }
         }
       },
@@ -219,6 +222,90 @@
         "lost": [
           "tag:01939f5e-8c00-7000-8000-000000000301"
         ]
+      }
+    },
+    {
+      "name": "a-repeat-rule-belongs-to-the-dates",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "dates": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "fields": {
+            "dueDate": "2027-03-05",
+            "dueAt": null,
+            "startDate": null,
+            "startAt": null,
+            "timeZone": null,
+            "rule": "FREQ=WEEKLY"
+          }
+        }
+      },
+      "expected": {
+        "fields": {
+          "dueDate": "2027-03-05",
+          "dueAt": null,
+          "startDate": null,
+          "startAt": null,
+          "timeZone": null,
+          "rule": "FREQ=WEEKLY"
+        },
+        "tags": {},
+        "clocks": {
+          "dates": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "lost": []
+      }
+    },
+    {
+      "name": "a-title-does-not-take-a-task-out-of-the-trash",
+      "input": {
+        "entity": "task",
+        "clocks": {
+          "trash": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "change": {
+          "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b",
+          "fields": {
+            "title": "New"
+          }
+        }
+      },
+      "expected": {
+        "fields": {
+          "title": "New"
+        },
+        "tags": {},
+        "clocks": {
+          "trash": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "title": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000b"
+        },
+        "lost": []
+      }
+    },
+    {
+      "name": "an-earlier-version-of-notes-is-dismissed",
+      "input": {
+        "entity": "noteVersion",
+        "clocks": {},
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "dismissed": true
+          }
+        }
+      },
+      "expected": {
+        "fields": {
+          "dismissed": true
+        },
+        "tags": {},
+        "clocks": {
+          "dismissed": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+        },
+        "lost": []
       }
     },
     {
