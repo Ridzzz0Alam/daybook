@@ -14,6 +14,17 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-25: Numbers for "what changed since" that cannot be missed
+**Problem:** a device asks for everything after the last number it saw. With a `bigserial`, number 8 can be committed before 7. A device that read 8 never asks for 7 again, and
+that change is lost for it without any error.
+**Options:** (1) a time or `bigserial`, and reading a little back: only makes it rarer. (2) A counter for each user, locked when the transaction starts: correct, but it
+turns the order of locks around for services that lock lists first, so two of them can wait for each other. (3) The same counter, locked last.
+**Decision:** (3). Triggers only mark the rows. A deferred trigger takes the number at the commit, when nothing else will be locked. All rows of a transaction get one number,
+so the cursor also says which row of it came last.
+**Result:** a test with 40 overlapping transactions never sees a lower number after a higher one. One change costs about 1 ms more. Changing 10,000 rows at once takes 0.9 s
+instead of 0.4 s on the laptop, which only emptying or moving a huge list does.
+**What I'd do at scale:** read the database's own log (logical replication) instead of triggers, or one counter for each shared list, so that people in different lists do not wait.
+
 ## 2026-12-25: A finger that wants to scroll, on a page full of things to drag
 **As a user:** on my phone I want to move a task to another time by dragging, but scrolling the day must not take tasks along.
 **Problem:** both begin with a finger on a task. Only time tells them apart, and how long is right cannot be found on a desktop.

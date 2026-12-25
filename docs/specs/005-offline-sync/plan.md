@@ -29,8 +29,8 @@ the date of the occurrence. If that is over already, it changes nothing.
 **Later and earlier.** Each change has a hybrid logical clock (HLC): the device's time, a counter, and the device's id. A device that has seen a change
 always makes later ones, even if its clock is behind. If a clock is more than five minutes ahead, the server uses its own time instead.
 
-**What changed since.** Each user has a counter. Every write takes the next number and notes it for the row, in the same transaction. A device
-asks for all rows above its number. The counter is locked until the commit, so numbers become visible in order. A plain `bigserial` would
+**What changed since.** Each user has a counter. Every transaction takes the next number for the rows it changed, as the last thing before the commit. A device
+asks for all rows above its number. The counter is locked until the commit is done, so numbers become visible in order. A plain `bigserial` would
 not do that: number 8 can be committed before 7, and a device that read 8 would never see 7.
 
 **Notes that collide.** A change of notes says which version it started from. If the server has another one, both were written without knowing
@@ -41,12 +41,12 @@ of each other, and the text that loses is stored as an earlier version of the ta
 | Table | Holds |
 |---|---|
 | `sync_counters` | one row for each user: the last number, and the latest clock that counted |
-| `sync_changes` | one row for each synced row, by user, kind and id: its last number, and whether it is gone. It does not grow with the number of edits |
+| `sync_changes` | one row for each synced row, by user, kind and id: its last number. If the row itself is not there, it is gone. It does not grow with the number of edits |
 | `sync_mutations` | the id of each change that was handled, with its result, also which tag a new one became |
 | `note_versions` | text of notes that lost, until dismissed |
 | `field_clocks jsonb` on tasks, lists, folders, columns and tags | the HLC of each field; empty for existing rows, which counts as the oldest |
 
-Database triggers write `sync_changes`, once for each statement. A service that is added later cannot forget it. The cost is logic that
+Database triggers mark rows in `sync_changes`, once for each statement, and give them their number at the commit. A service that is added later cannot forget it. The cost is logic that
 is not visible in the TypeScript, so `src/modules/sync/AGENTS.md` says it, and a test writes to every synced table and expects a number.
 
 ## API changes
@@ -83,7 +83,7 @@ consistency, a transactional counter in place of a sequence.
 | Risk | What we do |
 |---|---|
 | Lost or doubled changes | the simulator below, before anything of it goes live |
-| Deadlocks between the counter and the locks on lists | a push locks the counter first; the database's own detection and a retry for the rest |
+| Deadlocks between the counter and the locks on lists | the counter is locked last, at the commit; a push first waits for other pushes, then locks all lists in order; a retry for the rest |
 | The app is stuck on an old version in the service worker | file names have a hash, the worker checks for updates, and there is a tested way to switch it off |
 | The browser deletes the copy to save space | ask for permanent storage; the server still has everything that was sent. The rules of Safari are checked in T1 |
 | Polling keeps the free database awake and uses function calls | only while visible; we compare with the free limits in T3 |

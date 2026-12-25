@@ -51,7 +51,7 @@ service interfaces.
 | `reminders` | reminders, jobs, deliveries, push subscriptions | job pipeline (section 6) |
 | `focus` | focus sessions | event-style records |
 | `habits` | habits, check-ins | streaks derived from check-ins |
-| `sync` | change log, device cursors | section 5 |
+| `sync` | what changed since when, push and pull, merge rules, earlier versions of notes | section 5 |
 | `api` | API tokens, rate limits, webhooks | public `/api/v1` |
 | `integrations` | third-party connections and encrypted tokens | thin clients over `api` |
 
@@ -71,8 +71,7 @@ erDiagram
   TASK }o--o{ TAG : tagged
   TASK ||--o{ REMINDER : has
   REMINDER ||--o{ JOB : schedules
-  USER ||--o{ CHANGE : "change log"
-  USER ||--o{ DEVICE : syncs
+  USER ||--o{ SYNC_CHANGE : "what changed when"
 ```
 
 Conventions for every table:
@@ -80,7 +79,7 @@ Conventions for every table:
 - `id uuid` (UUIDv7, time-ordered, can be generated offline by the client).
 - `user_id uuid not null`, first column of most indexes.
 - `created_at`, `updated_at timestamptz`; `deleted_at timestamptz null` for soft delete.
-- `version` / HLC column on synced tables (section 5).
+- `field_clocks jsonb` on synced tables: when each group of fields last changed (section 5).
 
 Two exceptions to `userId` scoping:
 
@@ -330,34 +329,38 @@ to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `t
 - **Database driver:** `pg` with a small pool for each function instance, through Neon's pooled address. Migrations use
   the direct address in `DATABASE_URL` (ADR 0009).
 
-## 5. Sync design (Phase 4, being built)
+## 5. Sync (Phase 4, being built)
 
-ADR 0003 and `docs/specs/005-offline-sync/plan.md` are newer than the outline below, which 005-T2 replaces. Built so far, both pure:
-`src/modules/sync/domain/hlc.ts` (clocks) and `merge.ts` (which change wins, for each group of fields). The messages are in `contracts/sync-protocol.md`.
+Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server is built (005-T2). No app uses it yet: the copy on the device comes with
+005-T3 and T4.
 
 ```mermaid
 sequenceDiagram
-  participant C as Client (IndexedDB)
+  participant C as Device (IndexedDB)
   participant S as Server
   participant D as Postgres
-  C->>C: apply change locally, add to outbox (idempotency key)
-  C->>S: POST /api/sync/push {mutations[]}
-  S->>D: BEGIN; skip already-seen keys; apply with conflict rule; insert into changes; COMMIT
-  S-->>C: {applied, rejected, serverCursor}
-  C->>S: GET /api/sync/pull?since=cursor
-  S->>D: SELECT changes WHERE user_id=? AND seq > cursor ORDER BY seq LIMIT n
-  S-->>C: {changes[], nextCursor}
-  C->>C: merge into IndexedDB, advance cursor
+  C->>C: show the change at once, keep it as waiting
+  C->>S: POST /api/sync/push {userId, deviceId, changes[]}
+  loop each change, in a transaction of its own
+    S->>D: was this id handled before? else merge or run the action, and note the answer
+    D->>D: triggers mark the rows, and number them at the commit
+  end
+  S-->>C: {results[], serverTime}
+  C->>S: GET /api/sync/pull?userId&since=cursor
+  S->>D: rows marked after the cursor, as they are now
+  S-->>C: {rows[], cursor, hasMore, serverTime}
+  C->>C: take over the rows, forget the changes that were answered
 ```
 
-- **Change log:** `changes(seq bigserial, user_id, entity, entity_id, op, fields jsonb, hlc, device_id)`.
-  Devices pull by `seq` cursor, so pulls are cheap and resumable.
-- **Idempotency:** each mutation carries a client-generated key; the server records processed keys per device,
-  so retries never apply twice.
-- **Conflicts:** field-level last-write-wins ordered by a hybrid logical clock, so two devices editing different
-  fields of one task both win, and clock skew between devices cannot reorder causally related edits.
-- **Deletes:** tombstones (`deleted_at`) sync like any other field; a purge job removes them after 30 days.
-- To decide in an ADR: when (if ever) to move specific fields such as notes to a CRDT.
+- **What changed:** `sync_changes` has one row for each synced row, with the number of its last change. Triggers write it (migration 0007), for every service. The
+  number comes from `sync_counters` at the commit: nothing else is locked after it, and lower numbers never appear after higher ones.
+- **Once only:** `sync_mutations` keeps the answer to each change. The same change again gets the same answer. These rows are not cleaned up yet.
+- **Merging:** `field_clocks` on each synced row has the clock of each group of fields. `src/modules/sync/domain/merge.ts` decides; the browser will use the same code.
+- **Layers:** `sync/service/push.ts` opens the transaction and takes the locks, and `apply.ts` runs one change. Each module offers a `SyncedStore`
+  (`sync/domain/store.ts`) for its things. Occurrences go through the same services as on the screen, inside the transaction of the push.
+- **Locks:** a push waits for other pushes of the user (an advisory lock), then locks all their lists in order, then rows. A deadlock with something else is tried again.
+- **Pull:** pages of up to 500 rows and about 2 MB. A cursor that the server cannot know makes the device start again.
+- **Tests:** `sync/service/simulator.integration.test.ts` lets three devices change things over a network that loses, repeats and delays requests.
 
 ## 6. Reminder and job pipeline (planned, Phase 5)
 

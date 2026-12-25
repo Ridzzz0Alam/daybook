@@ -1,10 +1,13 @@
+import { eq } from "drizzle-orm";
 import { generateKeyBetween } from "fractional-indexing";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { addDays } from "@/lib/dates/local-date";
 import { getDb } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
+import { tasks } from "@/modules/tasks/db/schema";
 import { db, deleteUsers, newUser } from "@/modules/tasks/service/test-data";
-import { type Change, type Copy, copyOf, due, place, takeOver } from "@/test/sync-device";
+import { deleteListForGood, deleteTaskForGood } from "@/modules/trash/service/trash";
+import { type Change, type Copy, copyOf, day, due, place, takeOver } from "@/test/sync-device";
 import { laterHlc, nextHlc } from "../domain/hlc";
 import type { Fields } from "../domain/merge";
 import { pullChanges } from "./pull";
@@ -55,12 +58,15 @@ class SimulatedDevice {
     readonly name: string,
     /** How wrong the clock of the device is. */
     private readonly skew: number,
+    private readonly made: Map<string, Change>,
     private readonly answers: Map<string, PushResult>,
   ) {}
 
   private add(change: Record<string, unknown>): void {
     this.latest = nextHlc(this.latest, Date.now() + this.skew, this.name);
-    this.waiting.push({ id: uuidv7(), hlc: this.latest, ...change });
+    const made = { id: uuidv7(), hlc: this.latest, ...change };
+    this.waiting.push(made);
+    this.made.set(made.id, made);
   }
 
   private of(entity: string, isRight: (fields: Fields) => boolean = () => true): string[] {
@@ -88,7 +94,12 @@ class SimulatedDevice {
       () => set("task", uuidv7(), { title: text, ...anywhere }),
       () => set("task", uuidv7(), { title: text, ...anywhere, ...due(DAY, "FREQ=DAILY") }),
       () => set("list", uuidv7(), { name: text, folderId: folder ?? null, position: this.position(random) }),
-      () => set("tag", uuidv7(), { name: `tag${random.below(4)}` }),
+      () => {
+        const id = uuidv7();
+        set("tag", id, { name: `tag${random.below(4)}` });
+        // Before the device can know whether the tag became another one.
+        if (task) set("task", task, { tags: { [id]: true } });
+      },
       () => set("column", uuidv7(), { name: text, listId: list, position: this.position(random) }),
       () => set("folder", uuidv7(), { name: text, position: this.position(random) }),
       () => folder && random.chance(0.3) && this.add({ action: "deleteFolder", input: { id: folder } }),
@@ -115,11 +126,10 @@ class SimulatedDevice {
       const { occurrenceDate } = this.copy.get(`task ${repeating}`)?.fields.repeat as { occurrenceDate: string };
       const act = (action: string, input: Fields) => this.add({ action, input: { id: repeating, ...input } });
       const later = addDays(occurrenceDate, 1 + random.below(4));
-      const { rule: _rule, ...dates } = due(addDays(later, random.below(3)));
       const ofOccurrence = [
         () => act("completeOccurrence", { occurrenceDate }),
         () => act("skipOccurrence", { occurrenceDate: random.chance(0.5) ? occurrenceDate : later }),
-        () => act("moveOccurrence", { occurrenceDate: later, ...dates }),
+        () => act("moveOccurrence", { occurrenceDate: later, ...day(addDays(later, random.below(3))) }),
         () => act("changeLaterOccurrences", { occurrenceDate: later, ...due(later, "FREQ=DAILY;INTERVAL=2"), newTaskId: uuidv7() }),
         () => act("endBeforeOccurrence", { occurrenceDate: later }),
         () => act("undo", { changeId: random.pick([...this.answers.keys()]) ?? uuidv7() }),
@@ -127,6 +137,22 @@ class SimulatedDevice {
       actions.push(...ofOccurrence, ...ofOccurrence);
     }
     random.pick(actions)?.();
+  }
+
+  /** Deleting for good does not wait, so it can happen while others push. */
+  async deleteForGood(random: Random): Promise<string | undefined> {
+    const trashed = (fields: Fields) => fields.trashed === true;
+    const [task, list] = [random.pick(this.of("task", trashed)), random.pick(this.of("list", trashed))];
+    if (task) await deleteTaskForGood(this.userId, { id: task });
+    if (list && random.chance(0.3)) await deleteListForGood(this.userId, { id: list });
+    return task;
+  }
+
+  /** Changes a task that this device may still have, although it was deleted for good. */
+  changeLate(random: Random, id: string): void {
+    const fields = this.copy.get(`task ${id}`)?.fields;
+    if (!fields) return;
+    this.add({ entity: "task", entityId: id, fields: { title: "Late", ...place(String(fields.listId), this.position(random)) } });
   }
 
   /** The server gives one answer to a change, however often it gets it. */
@@ -198,39 +224,67 @@ function checkWhole(copy: Copy): void {
   }
 }
 
-/** The title that the latest accepted change gave each task. Nothing but a change of its title may change it. */
-function checkTitles(copy: Copy, changes: Change[], answers: Map<string, PushResult>): void {
-  const latest = new Map<string, Change>();
+/**
+ * The title and the tags that the latest accepted change gave each task. Nothing but such a change may change them. A task that was
+ * deleted for good must have stayed away, and all others must be there.
+ */
+function checkLatest(copy: Copy, changes: Change[], answers: Map<string, PushResult>, gone: Set<string>): void {
+  const latest = new Map<string, { hlc: string; value: unknown }>();
+  const note = (key: string, hlc: string, value: unknown) => {
+    if ((latest.get(key)?.hlc ?? "") < hlc) latest.set(key, { hlc, value });
+  };
+  const became = new Map<string, string>();
   for (const change of changes) {
-    const { title } = (change.fields ?? {}) as Fields;
-    if (change.entity !== "task" || title === undefined || answers.get(change.id)?.status !== "done") continue;
-    const known = latest.get(String(change.entityId));
-    if (!known || known.hlc < change.hlc) latest.set(String(change.entityId), change);
+    const answer = answers.get(change.id);
+    if (answer?.status === "merged") became.set(String(change.entityId), answer.mergedInto);
+  }
+  for (const { id, hlc, entity, entityId, fields } of changes) {
+    if (entity !== "task" || answers.get(id)?.status !== "done") continue;
+    const { title, tags = {} } = fields as { title?: string; tags?: Record<string, boolean> };
+    if (title !== undefined) note(`${String(entityId)} title`, hlc, title);
+    for (const [tag, isOn] of Object.entries(tags)) note(`${String(entityId)} ${became.get(tag) ?? tag}`, hlc, isOn);
   }
   expect(latest.size).toBeGreaterThan(0);
-  for (const [id, change] of latest) expect(copy.get(`task ${id}`)?.fields.title).toBe((change.fields as Fields).title);
+  for (const [key, { value }] of latest) {
+    const [id = "", what = ""] = key.split(" ");
+    const fields = copy.get(`task ${id}`)?.fields;
+    if (gone.has(id)) expect(fields).toBeUndefined();
+    else if (what === "title") expect(fields?.title).toBe(value);
+    else if (copy.has(`tag ${what}`)) expect(Object.hasOwn(fields?.tags as object, what)).toBe(value);
+  }
 }
 
 describe("devices that change things at the same time", () => {
   it.each(SEEDS)("all hold the same in the end (seed %i)", async (seed) => {
     const random = randomOf(seed);
     const userId = await newUser();
+    const made = new Map<string, Change>();
     const answers = new Map<string, PushResult>();
     const skews = [0, -7 * 60_000, 2 * 60_000];
-    const devices = skews.map((skew, index) => new SimulatedDevice(userId, "abc"[index] ?? "", skew, answers));
-    const made = new Map<string, Change>();
+    const devices = skews.map((skew, index) => new SimulatedDevice(userId, "abc"[index] ?? "", skew, made, answers));
+    const gone = new Set<string>();
+    let there = new Set<string>();
+    const noteGone = async () => {
+      const now = new Set((await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.userId, userId))).map((row) => row.id));
+      for (const id of there) if (!now.has(id)) gone.add(id);
+      there = now;
+    };
 
     for (const device of devices) await device.pull(null);
     for (let step = 0; step < STEPS; step++) {
       const device = random.pick(devices);
       if (!device) continue;
       for (let count = random.below(4); count > 0; count--) device.act(random);
-      for (const change of device.waiting) made.set(change.id, change);
       if (random.chance(0.4)) await device.push(random);
       if (random.chance(0.4)) await device.pull(random);
       if (random.chance(0.15)) await device.deliverLate(random);
       // Two at the same moment.
-      if (random.chance(0.15)) await Promise.all(devices.map((each) => each.push(null)));
+      if (random.chance(0.15)) {
+        await noteGone();
+        const [deleted] = await Promise.all([device.deleteForGood(random), ...devices.map((each) => each.push(null))]);
+        await noteGone();
+        if (deleted) for (const each of devices) each.changeLate(random, deleted);
+      }
     }
     for (const device of devices) await device.finish();
     for (const device of devices) while (await device.pull(null));
@@ -239,9 +293,9 @@ describe("devices that change things at the same time", () => {
     for (const device of devices) expect(sorted(device.copy)).toEqual(sorted(fresh));
     expect(answers.size).toBe(made.size);
     checkWhole(fresh);
-    checkTitles(fresh, [...made.values()], answers);
+    checkLatest(fresh, [...made.values()], answers, gone);
     // Most of what the devices did must have been possible, or this checks nothing.
     const done = [...answers.values()].filter((answer) => answer.status !== "rejected").length;
-    expect(done / answers.size).toBeGreaterThan(0.7);
+    expect(done / answers.size).toBeGreaterThan(0.5);
   });
 });

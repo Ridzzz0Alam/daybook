@@ -23,7 +23,7 @@ high-risk, so in this phase that is every task with code.
   - Test: shared cases, `fast-check`: any order of the same changes gives the same result.
   - Depends on: spec and plan approved.
 
-- [ ] **T2: Sync on the server**
+- [x] **T2: Sync on the server**
   - Reviewers: high-risk (migration, sync, every query)
   - Do: migration 0007 with the triggers, `push` for fields and actions, `pull` with the cursor, too old cursors, note versions. Nothing in the app uses it yet.
   - Acceptance: spec "Two devices" and "Getting it there safely" for the server.

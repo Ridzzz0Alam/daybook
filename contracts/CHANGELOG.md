@@ -4,6 +4,9 @@ Newest first. Every change to `contracts/` gets an entry.
 
 ## Unreleased (0.x, drafts)
 
+- 2026-12-25, 0.8.0: the messages of the sync protocol as the server speaks them (005-T2). New: `userId` in a push and a pull, with `409 other_user`; the limits of a push; the check of
+  `Daybook-Contracts-Version`; the fields that only the server sets; `completedAt` from the clock. Merge rules made complete: a task that is in the trash only with its list comes back
+  when it is moved to another list, and all subtasks of a repeating task are open again for the next occurrence. No shared case changed.
 - 2026-12-25, 0.7.0: the sync protocol as decided in ADR 0003 and spec 005. The clocks and merge rules are final, with real shared cases in `test-vectors/hlc/` and
   `test-vectors/merge/`. New: groups of fields with one clock each, `completed`, `trashed` and `rule` as fields, actions for occurrences, tags as part of a task (no `taskTag`), earlier
   versions of notes, the rule for clocks that are ahead, and `serverTime`. Different from the outline: the trash wins over later changes, the server alone merges, a pull gives rows

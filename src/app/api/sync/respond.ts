@@ -23,6 +23,6 @@ export async function respond(
     const { error } = result as Failure;
     return Response.json({ error }, { status: STATUS[error] ?? 400, headers });
   }
-  const { ok: _ok, ...answer } = result;
-  return Response.json(answer, { headers });
+  // The status says it already; JSON leaves out what is undefined.
+  return Response.json({ ...result, ok: undefined }, { headers });
 }

@@ -100,6 +100,9 @@ describeIsolation(inTransaction, {
   hasColumn: columnCase((fn, tx, userId, { listId, id }) => fn(tx, userId, listId, id)),
   lockColumnList: columnCase((fn, tx, userId, { id }) => fn(tx, userId, id)),
   deleteEmptyColumn: columnCase((fn, tx, userId, { id }) => fn(tx, userId, id)),
+  getListState: trashCase(true, (fn, tx, userId, listId) => fn(tx, userId, listId)),
+  ensureInbox: trashCase(false, (fn, tx, userId) => fn(tx, userId)),
+  getColumnList: columnCase((fn, tx, userId, { id }) => fn(tx, userId, id)),
   hasList: listCase((fn, userId, listId) => fn(db, userId, listId)),
   lockLists: listCase((fn, userId, listId) => db.transaction((tx) => fn(tx, userId, [listId]))),
 });

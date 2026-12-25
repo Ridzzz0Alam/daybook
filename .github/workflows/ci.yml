@@ -155,6 +155,6 @@ jobs:
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run --project integration src/lib src/modules/tasks/db src/modules/tasks/service/search src/modules/tasks/service/repeats src/modules/lists/service src/test/speed
+      - run: pnpm exec vitest run --project integration src/lib src/modules/sync/db src/modules/tasks/db src/modules/tasks/service/search src/modules/tasks/service/repeats src/modules/lists/service src/test/speed
         env:
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}

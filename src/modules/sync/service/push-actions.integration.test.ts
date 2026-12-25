@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { db, deleteUsers, newUser } from "@/modules/tasks/service/test-data";
-import { copyOf, deviceOf, due, fieldsOf, place, START } from "@/test/sync-device";
+import { copyOf, day, deviceOf, due, fieldsOf, place, START } from "@/test/sync-device";
 
 vi.mock("@/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/client")>()),
@@ -121,10 +121,7 @@ describe("completing and skipping an occurrence", () => {
 });
 
 describe("changing occurrences", () => {
-  const moved = (dueDate: string) => {
-    const { rule: _rule, ...dates } = due(dueDate);
-    return { ...on("2027-03-08"), ...dates };
-  };
+  const moved = (dueDate: string) => ({ ...on("2027-03-08"), ...day(dueDate) });
   const touched = async () => ((await task())?.repeat as { touched: { dueDate: string }[] }).touched;
 
   it("lets the later of two moves of one occurrence win, in both orders", async () => {

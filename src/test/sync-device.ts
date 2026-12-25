@@ -69,10 +69,11 @@ export async function fieldsOf(userId: string, entity: SyncedEntity, id: string)
   return (await copyOf(userId)).get(`${entity} ${id}`)?.fields;
 }
 
-const NO_DATES = { dueDate: null, dueAt: null, startDate: null, startAt: null, timeZone: null, rule: null };
+/** The dates of an all-day task, without the rule. */
+export const day = (dueDate: string | null) => ({ dueDate, dueAt: null, startDate: null, startAt: null, timeZone: null });
 
-/** All fields of the group, of an all-day task. */
-export const due = (dueDate: string | null, rule: string | null = null) => ({ ...NO_DATES, dueDate, rule });
+/** The same with the rule, which is the whole group. */
+export const due = (dueDate: string | null, rule: string | null = null) => ({ ...day(dueDate), rule });
 
 export const place = (listId: string, position = "a0", parentId: string | null = null, columnId: string | null = null) => ({
   listId,
