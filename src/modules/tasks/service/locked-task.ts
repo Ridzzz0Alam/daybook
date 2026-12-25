@@ -21,8 +21,8 @@ export async function withLockedTask<Result extends { ok: boolean }>(
   taskId: string,
   work: (tx: Db, task: Task) => Promise<Result>,
   alsoLock: string[] = [],
+  db: Db = getDb(),
 ): Promise<Result | ServiceFailure> {
-  const db = getDb();
   for (;;) {
     const seen = await findTask(db, userId, taskId);
     if (!seen) return notFound;

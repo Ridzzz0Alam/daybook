@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
-import { deleteEmptyColumn, hasList, lockColumnList } from "@/modules/lists/service/in-transaction";
-import { clearColumn, countOpenByColumn, findFirstOfColumns } from "../db/board-queries";
+import { hasList, lockColumnList } from "@/modules/lists/service/in-transaction";
+import { countOpenByColumn, findFirstOfColumns } from "../db/board-queries";
+import { deleteColumnOf } from "./in-transaction";
 import type { OpenCursor, TaskPage } from "./task-pages";
 
 /** Fewer than on a page of a list, because a board starts with one for each of its columns. */
@@ -48,7 +49,6 @@ export async function deleteColumn(userId: string, input: unknown): Promise<Serv
     // With the lock, no task can move into the column between these two steps.
     const listId = await lockColumnList(tx, userId, id);
     if (!listId) return notFound;
-    await clearColumn(tx, userId, listId, id);
-    return (await deleteEmptyColumn(tx, userId, id)) ? { ok: true } : notFound;
+    return (await deleteColumnOf(tx, userId, listId, id)) ? { ok: true } : notFound;
   });
 }

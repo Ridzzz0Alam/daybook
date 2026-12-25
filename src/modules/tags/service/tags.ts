@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
+import type { ServiceContext } from "@/lib/service-context";
 import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
 import { deleteTagRow, findTag, findTags, insertTag, isNameTaken, updateTagName } from "../db/queries";
 import { type Tag, tagNameSchema } from "../domain/tags";
@@ -38,8 +39,12 @@ export async function renameTag(userId: string, input: unknown): Promise<TagResu
 }
 
 /** Deletes a tag for good, and takes it off its tasks. Nothing else about them changes. */
-export async function deleteTag(userId: string, input: unknown): Promise<ServiceResult> {
+export async function deleteTag(
+  userId: string,
+  input: unknown,
+  { db = getDb() }: ServiceContext = {},
+): Promise<ServiceResult> {
   const parsed = idSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  return (await deleteTagRow(getDb(), userId, parsed.data.id)) ? { ok: true } : notFound;
+  return (await deleteTagRow(db, userId, parsed.data.id)) ? { ok: true } : notFound;
 }

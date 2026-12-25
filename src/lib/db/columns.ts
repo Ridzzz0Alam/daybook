@@ -1,4 +1,4 @@
-import { customType, timestamp, uuid } from "drizzle-orm/pg-core";
+import { customType, jsonb, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /** Columns that the lists, tasks and tags tables share. */
 export const instant = (name: string) => timestamp(name, { withTimezone: true });
@@ -16,6 +16,9 @@ export const softDelete = {
   deletedAt: instant("deleted_at"),
   deletionId: uuid("deletion_id"),
 };
+
+/** The clock of each group of fields, for sync (ADR 0003). A group without one counts as the oldest. */
+export const fieldClocks = () => jsonb("field_clocks").$type<Readonly<Record<string, string>>>().notNull().default({});
 
 /** A fractional index key (ADR 0010). The keys sort by byte, which the database's own collation does not do. */
 export const positionKey = customType<{ data: string }>({ dataType: () => 'text COLLATE "C"' });

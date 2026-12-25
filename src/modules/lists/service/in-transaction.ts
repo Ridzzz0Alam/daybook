@@ -2,6 +2,7 @@ import type { Db } from "@/lib/db/client";
 import type { DeletionCursor } from "@/lib/db/deletion";
 import { deleteColumnRow, findColumn } from "../db/column-queries";
 import { findLiveListIds, insertInbox, lockListOrder, lockLiveLists } from "../db/queries";
+import { findInboxId, findListState } from "../db/sync-queries";
 import {
   type AnyList,
   deleteTrashedListRow,
@@ -25,6 +26,30 @@ export async function hasList(db: Db, userId: string, listId: string): Promise<b
 export async function lockLists(tx: Db, userId: string, listIds: string[]): Promise<boolean> {
   const ids = [...new Set(listIds)];
   return (await lockLiveLists(tx, userId, ids)).length === ids.length;
+}
+
+/** The id of the Inbox, which is created the first time. */
+export async function ensureInbox(db: Db, userId: string): Promise<string> {
+  const found = await findInboxId(db, userId);
+  if (found) return found;
+  await insertInbox(db, userId);
+  const added = await findInboxId(db, userId);
+  if (!added) throw new Error("The Inbox is missing right after creating it");
+  return added;
+}
+
+/** Whether the user has this list, in the trash or not, and what kind it is. */
+export async function getListState(
+  db: Db,
+  userId: string,
+  listId: string,
+): Promise<{ isInbox: boolean; isTrashed: boolean } | undefined> {
+  return findListState(db, userId, listId);
+}
+
+/** The list that a column belongs to, in the trash or not. The caller holds the lock on it. */
+export async function getColumnList(tx: Db, userId: string, columnId: string): Promise<string | undefined> {
+  return (await findColumn(tx, userId, columnId))?.listId;
 }
 
 /** Whether this list of the user has this column. */

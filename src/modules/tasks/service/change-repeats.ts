@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isValidDate } from "@/lib/dates/local-date";
 import { todayIn } from "@/lib/dates/zoned";
 import { type Db, getDb } from "@/lib/db/client";
+import type { ServiceContext } from "@/lib/service-context";
 import {
   invalidInput,
   notFound,
@@ -63,13 +64,13 @@ async function withOccurrence<Result extends { ok: boolean }>(
   userId: string,
   { id, occurrenceDate }: z.infer<typeof occurrenceSchema>,
   work: (tx: Db, found: Found) => Promise<Result>,
+  { db, now = new Date() }: ServiceContext = {},
 ): Promise<Result | ServiceFailure | OutOfDate> {
-  const now = new Date();
   // Before the transaction, because it takes a connection of its own.
-  const { timeZone } = await getSettings(userId);
+  const { timeZone } = await getSettings(userId, db);
   const today = { date: todayIn(now, timeZone), timeZone };
 
-  return withLockedTask<Result | ServiceFailure | OutOfDate>(userId, id, async (tx, task) => {
+  const run = async (tx: Db, task: Task): Promise<Result | ServiceFailure | OutOfDate> => {
     if (task.parentId) return notFound;
     await lockTaskRow(tx, userId, id);
     const stored = await findRepeat(tx, userId, id);
@@ -77,7 +78,8 @@ async function withOccurrence<Result extends { ok: boolean }>(
     const found = findOccurrence(seriesOf(stored), occurrenceDate);
     const from = typeof found === "object" ? found : null;
     return work(tx, { task, stored, from, isCurrent: occurrenceDate === stored.occurrenceDate, today });
-  });
+  };
+  return withLockedTask(userId, id, run, [], db);
 }
 
 /**
@@ -85,12 +87,12 @@ async function withOccurrence<Result extends { ok: boolean }>(
  * stays as it is. If another occurrence is the earliest now, the task shows that one, with open subtasks. An "Undo" from
  * before no longer applies. `out_of_date` if the occurrence is over, or if the rule does not have it.
  */
-export async function moveOccurrence(userId: string, input: unknown): Promise<Changed> {
+export async function moveOccurrence(userId: string, input: unknown, context?: ServiceContext): Promise<Changed> {
   const parsed = moveSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id, occurrenceDate, ...dates } = parsed.data;
 
-  return withOccurrence<Changed>(userId, parsed.data, async (tx, { stored, from, today }) => {
+  const move = async (tx: Db, { stored, from, today }: Found): Promise<Changed> => {
     if (!from) return outOfDate;
     const changed = moveOnly(stored, occurrenceDate, dates, today);
     await saveRepeat(tx, userId, id, changed.repeat, changed.dates);
@@ -98,7 +100,8 @@ export async function moveOccurrence(userId: string, input: unknown): Promise<Ch
     if (changed.repeat.occurrenceDate !== stored.occurrenceDate) await replaceTicks(tx, userId, id, []);
     await deleteUndo(tx, userId, id);
     return { ok: true, task: await readListed(tx, userId, id) };
-  });
+  };
+  return withOccurrence(userId, parsed.data, move, context);
 }
 
 /**
@@ -110,12 +113,16 @@ export async function moveOccurrence(userId: string, input: unknown): Promise<Ch
  * the id `newTaskId` goes on from there, just after it. So `newTaskId` also says whether the client took the occurrence for a
  * later one: if that is wrong, the answer is `out_of_date`. A split that arrives twice is done once.
  */
-export async function changeLaterOccurrences(userId: string, input: unknown): Promise<LaterChanged> {
+export async function changeLaterOccurrences(
+  userId: string,
+  input: unknown,
+  context?: ServiceContext,
+): Promise<LaterChanged> {
   const parsed = laterSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id, occurrenceDate, rule, newTaskId, ...dates } = parsed.data;
 
-  return withOccurrence<LaterChanged>(userId, parsed.data, async (tx, { task, stored, from, isCurrent, today }) => {
+  const change = async (tx: Db, { task, stored, from, isCurrent, today }: Found): Promise<LaterChanged> => {
     if (!from) {
       const newTask = newTaskId && (await findListedTask(tx, userId, newTaskId));
       return newTask ? { ok: true, task: await readListed(tx, userId, id), newTask } : outOfDate;
@@ -124,8 +131,8 @@ export async function changeLaterOccurrences(userId: string, input: unknown): Pr
 
     const firstDay = shapeOf(dates)?.date ?? occurrenceDate;
     const completed = await findCompletedDates(tx, userId, id, firstDay);
-    const change: LaterChange = { from, dates, rule, completed };
-    const again = startAgain(stored, change, today.timeZone);
+    const later: LaterChange = { from, dates, rule, completed };
+    const again = startAgain(stored, later, today.timeZone);
     if (!again) return { ok: false, error: "invalid", fields: ["rule"] };
 
     if (newTaskId) {
@@ -147,7 +154,8 @@ export async function changeLaterOccurrences(userId: string, input: unknown): Pr
       task: await readListed(tx, userId, id),
       newTask: newTaskId ? await readListed(tx, userId, newTaskId) : null,
     };
-  });
+  };
+  return withOccurrence(userId, parsed.data, change, context);
 }
 
 /**
@@ -155,12 +163,12 @@ export async function changeLaterOccurrences(userId: string, input: unknown): Pr
  * `undoDates`. A request that arrives again changes nothing. `out_of_date` for the current occurrence, one that is over, and
  * one that the rule does not have.
  */
-export async function endBeforeOccurrence(userId: string, input: unknown): Promise<Changed> {
+export async function endBeforeOccurrence(userId: string, input: unknown, context?: ServiceContext): Promise<Changed> {
   const parsed = endSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id, changeId } = parsed.data;
 
-  return withOccurrence<Changed>(userId, parsed.data, async (tx, { task, stored, from, isCurrent, today }) => {
+  const end = async (tx: Db, { task, stored, from, isCurrent, today }: Found): Promise<Changed> => {
     const isRepeated = !from && (await findUndo(tx, userId, id, changeId)) !== undefined;
     if (!isRepeated) {
       if (!from || isCurrent) return outOfDate;
@@ -168,7 +176,8 @@ export async function endBeforeOccurrence(userId: string, input: unknown): Promi
       await saveRepeat(tx, userId, id, endBefore(stored, from, today.timeZone), task);
     }
     return { ok: true, task: await readListed(tx, userId, id) };
-  });
+  };
+  return withOccurrence(userId, parsed.data, end, context);
 }
 
 /**

@@ -1,6 +1,8 @@
 import { generateNKeysBetween } from "fractional-indexing";
 import type { Db } from "@/lib/db/client";
 import type { DeletionCursor } from "@/lib/db/deletion";
+import { deleteEmptyColumn } from "@/modules/lists/service/in-transaction";
+import { clearColumn } from "../db/board-queries";
 import { findListedTask, findTask, findTaskPosition, updateSubtasksList } from "../db/queries";
 import {
   countDeletedWith,
@@ -19,10 +21,11 @@ import {
   softDeleteTask,
   type TaskPlace,
 } from "../db/trash-queries";
+import { splitFromTrash as splitRows, stampTrashedWith as stampRows } from "../db/sync-queries";
 import type { ListedTask } from "../domain/tasks";
 
 /*
- * For the `trash` module, which opens the transaction (ADR 0012). The caller holds the lock on every list that is
+ * For the modules `trash` and `sync`, which open the transaction (ADR 0012). The caller holds the lock on every list that is
  * named here or that the task is in, and has checked that the item is, or is not, in the trash.
  */
 
@@ -64,6 +67,22 @@ export async function restoreTaskInto(tx: Db, userId: string, id: string, listId
 /** Restores the tasks that were deleted with their list. */
 export async function restoreListTasks(tx: Db, userId: string, listId: string): Promise<void> {
   await restoreDeletedWith(tx, userId, listId);
+}
+
+/** Makes a task that went to the trash with `deletionId`, its list or its task, one that the user put there itself. */
+export async function splitFromTrash(tx: Db, userId: string, id: string, deletionId: string): Promise<void> {
+  await splitRows(tx, userId, id, deletionId);
+}
+
+/** Gives the clock of a change to all tasks that are in the trash with the item `deletionId`. */
+export async function stampTrashedWith(tx: Db, userId: string, deletionId: string, hlc: string): Promise<void> {
+  await stampRows(tx, userId, deletionId, hlc);
+}
+
+/** Deletes a column of this list and keeps its tasks, in no column and in the same order. False if it is not there. */
+export async function deleteColumnOf(tx: Db, userId: string, listId: string, columnId: string): Promise<boolean> {
+  await clearColumn(tx, userId, listId, columnId);
+  return deleteEmptyColumn(tx, userId, columnId);
 }
 
 /** Makes these tasks, which stay in the trash, the first ones of a list, in this order. */

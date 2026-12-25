@@ -15,7 +15,7 @@ high-risk, so in this phase that is every task with code.
   - Test: none (doc).
   - Depends on: spec approved.
 
-- [ ] **T1: Clocks, merge rules and the contract; trial of opening offline**
+- [x] **T1: Clocks, merge rules and the contract; trial of opening offline**
   - Reviewers: high-risk (`contracts/`)
   - Do: `src/modules/sync/domain/` with HLC, groups of fields and merge, all pure; `contracts/sync-protocol.md` and the shared cases. In a throwaway branch: a service
     worker with the empty frame, on the laptop and on the human's phone. ADR 0017 from the result.

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { LocalDate } from "@/lib/dates/local-date";
 import type { Db } from "@/lib/db/client";
 import type { StoredRepeat, TouchedOccurrence } from "../domain/repeats";
@@ -81,16 +81,25 @@ export async function findRepeat(tx: Db, userId: string, taskId: string): Promis
  */
 export async function findRepeats(db: Db, userId: string): Promise<Map<string, StoredRepeat>> {
   const own = db.select({ id: taskRepeats.taskId }).from(taskRepeats).where(eq(taskRepeats.userId, userId));
+  return readRepeats(db, userId, sql`array(${own})`, isNull(tasks.deletedAt));
+}
+
+/** The same for these tasks only, in the trash or not. */
+export async function findRepeatsOf(db: Db, userId: string, ids: string[]): Promise<Map<string, StoredRepeat>> {
+  return readRepeats(db, userId, sql`${sql.param(ids)}::uuid[]`);
+}
+
+async function readRepeats(db: Db, userId: string, ids: SQL, which?: SQL): Promise<Map<string, StoredRepeat>> {
   const [rows, occurrences] = await Promise.all([
     db
       .select({ ...repeatFields, taskId: taskRepeats.taskId })
       .from(taskRepeats)
-      .innerJoin(tasks, and(eq(tasks.id, taskRepeats.taskId), eq(tasks.userId, userId), isNull(tasks.deletedAt)))
-      .where(and(eq(taskRepeats.userId, userId), sql`${tasks.id} = any(array(${own}))`)),
+      .innerJoin(tasks, and(eq(tasks.id, taskRepeats.taskId), eq(tasks.userId, userId), which))
+      .where(and(eq(taskRepeats.userId, userId), sql`${tasks.id} = any(${ids})`)),
     db
       .select({ ...touchedFields, taskId: taskOccurrences.taskId })
       .from(taskOccurrences)
-      .where(and(eq(taskOccurrences.userId, userId), sql`${taskOccurrences.taskId} = any(array(${own}))`))
+      .where(and(eq(taskOccurrences.userId, userId), sql`${taskOccurrences.taskId} = any(${ids})`))
       .orderBy(asc(taskOccurrences.originalDate)),
   ]);
   const touched = new Map<string, TouchedOccurrence[]>(rows.map(({ taskId }) => [taskId, []]));
