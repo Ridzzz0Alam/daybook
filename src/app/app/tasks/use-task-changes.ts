@@ -4,28 +4,39 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
-import type { Priority } from "@/modules/tasks/domain/tasks";
+import { isRepeating, type Priority } from "@/modules/tasks/domain/tasks";
 import type { TypedDate } from "../dates/typed-date";
 import { CHANGE_ERROR_MESSAGE, GONE_ERROR_MESSAGE } from "../lists/change-result";
 import { useAnnounce } from "../shell/app-shell";
 import type { NeighbourTarget } from "../shell/neighbours";
 import { useUndo } from "../shell/undo";
 import * as actions from "./actions";
+import { completing } from "./repeat-state";
 import type { SaveResult } from "./save-result";
-import { addingSubtask, addingTask, type Change, completing, editing, moving, movingToList, tagging } from "./task-state";
+import {
+  addingSubtask,
+  addingTask,
+  type Change,
+  editing,
+  moving,
+  movingToList,
+  type StoredTask,
+  tagging,
+} from "./task-state";
 import { useTasks } from "./tasks-provider";
+import { TASK_GONE_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
 
 type Titled = { id: string; title: string };
 
 const DATES_ERROR_MESSAGE = "Could not save date. Please try again.";
 const KEEP_TEXT_ERROR_MESSAGE = "Could not keep as text. Please edit the task.";
-const TASK_GONE_MESSAGE = "That task no longer exists.";
 
 /** The changes a user can make to tasks. If one is not saved, the part of the page called `scope` says so. */
 export function useTaskChanges(scope: string) {
   const { store, save } = useTasks();
   const announce = useAnnounce();
   const { offer } = useUndo();
+  const repeats = useRepeatChanges(scope);
 
   /** `offerText` shows "Keep as text", and answers with how to take that away again. */
   function add(
@@ -69,12 +80,14 @@ export function useTaskChanges(scope: string) {
 
   async function change(task: Titled, message: string, make: Change, send: () => Promise<SaveResult>) {
     const outcome = await save(make, send);
-    if (outcome === "saved") return;
+    if (outcome === "saved") return outcome;
     if (outcome === "not_found") store.remove(task.id);
     store.fail({ scope, message: outcome === "not_found" ? GONE_ERROR_MESSAGE : message });
+    return outcome;
   }
 
   return {
+    ...repeats,
     /**
      * At the top of the list or, with `columnId`, at the end of a column of its board. `date` is what was recognised in
      * `text`, which can be put back afterwards. Without it, the task gets `dates`, if there are any.
@@ -99,15 +112,20 @@ export function useTaskChanges(scope: string) {
       const task = { id: uuidv7(), title };
       add(task, addingSubtask(parentId, task), () => actions.addSubtask({ ...task, parentId }));
     },
-    setCompleted(task: Titled, completed: boolean) {
+    /** Of a repeating task, this completes the occurrence that `task` shows. A completed one becomes a task of its own. */
+    async setCompleted(task: StoredTask, completed: boolean) {
+      if (completed && isRepeating(task)) return repeats.completeOccurrence(task);
       const { id, title } = task;
-      announce(`${completed ? "Completed" : "Reopened"} “${title}”.`);
-      void change(
+      const wasOccurrence = !completed && task.occurrenceDate !== null;
+      announce(`${completed ? "Completed" : "Reopened"} “${title}”${wasOccurrence ? " as a task that does not repeat" : ""}.`);
+      const outcome = await change(
         task,
         `Could not ${completed ? "complete" : "reopen"} “${title}”. Please try again.`,
         completing(id, completed ? new Date() : null),
         () => (completed ? actions.markCompleted({ id }) : actions.markOpen({ id })),
       );
+      // Refused because it repeats since, in another tab for example.
+      if (completed && outcome === "invalid") void repeats.readAgain(id);
     },
     setPriority(task: Titled, priority: Priority) {
       const { id } = task;
@@ -129,13 +147,16 @@ export function useTaskChanges(scope: string) {
         store.fail({ scope, message: TASK_GONE_MESSAGE });
         return "gone";
       }
-      if (!showError(DATES_ERROR_MESSAGE)) store.fail({ scope, message: DATES_ERROR_MESSAGE });
+      // It repeats since, in another tab for example.
+      const message = repeats.explain(id, outcome, DATES_ERROR_MESSAGE);
+      if (!showError(message)) store.fail({ scope, message });
       return "failed";
     },
-    async removeDates(task: Titled & TaskDates) {
-      const { id, dueDate, dueAt, startDate, startAt, timeZone } = task;
-      const dates = { dueDate, dueAt, startDate, startAt, timeZone };
-      const what = startDate || startAt ? "dates" : "due date";
+    /** Without a date, a task cannot repeat, so that goes away with it. */
+    async removeDates(task: StoredTask) {
+      const { id, dueDate, dueAt, startDate, startAt, timeZone, occurrenceDate, repeat } = task;
+      const dates = { dueDate, dueAt, startDate, startAt, timeZone, occurrenceDate, repeat };
+      const what = isRepeating(task) ? "due date and repeat" : startDate || startAt ? "dates" : "due date";
       const input = { id, changeId: uuidv7() };
       const withdraw = offer({
         message: `Removed ${what}.`,
@@ -150,7 +171,7 @@ export function useTaskChanges(scope: string) {
           return { ok: false, message: isLate ? "Could not undo: the task changed since." : DATES_ERROR_MESSAGE };
         },
       });
-      const outcome = await save(editing(id, NO_DATES), () => actions.removeTaskDates(input));
+      const outcome = await save(editing(id, { ...NO_DATES, occurrenceDate: null, repeat: null }), () => actions.removeTaskDates(input));
       if (outcome === "saved") return;
       withdraw();
       if (outcome === "not_found") store.remove(id);

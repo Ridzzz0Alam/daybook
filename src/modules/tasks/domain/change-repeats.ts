@@ -130,7 +130,7 @@ export function startAgain(stored: StoredRepeat, change: LaterChange, timeZone: 
   const isAsBefore = sameDates(dates, datesOn(series.shape, from.originalDate));
   const { date, shape } = isAsBefore ? { date: from.originalDate, shape: series.shape } : first;
 
-  const rule = change.rule ?? timesLeft(series.repeat, from, cutOf(stored, from, timeZone));
+  const rule = change.rule ?? ruleFrom(stored, from, timeZone);
   const startsOn = firstFittingDate(rule, date);
   if (!startsOn || !isOccurrence({ rule, startsOn }, startsOn)) return null;
   if (!change.rule && date !== from.originalDate && !fitsAsItIs(rule, date)) return null;
@@ -163,6 +163,10 @@ function fitsAsItIs(rule: RepeatRule, date: LocalDate): boolean {
   if (rule.freq === "yearly" && !rule.on) return yearDayOf(date) === null;
   return firstFittingDate(rule, date) === date;
 }
+
+/** The rule as it is from one open occurrence on: an end after a number of times has those that are left. */
+export const ruleFrom = (stored: StoredRepeat, from: Occurrence, timeZone: string): RepeatRule =>
+  timesLeft(seriesOf(stored).repeat, from, cutOf(stored, from, timeZone));
 
 /** `from` counts, and all that the rule has from the cut on. */
 function timesLeft(repeat: Repeat, { originalDate }: Occurrence, cut: LocalDate | null): RepeatRule {

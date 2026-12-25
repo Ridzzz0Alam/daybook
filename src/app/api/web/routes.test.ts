@@ -117,7 +117,7 @@ describe("GET /api/web/search", () => {
 
 describe("GET /api/web/calendar", () => {
   it("gives the tasks of a range of days", async () => {
-    const answer = { ok: true as const, tasks: [], timeZone: "UTC" };
+    const answer = { ok: true as const, tasks: [], repeating: [], repeats: {}, timeZone: "UTC" };
     vi.mocked(getCalendarTasks).mockResolvedValue(answer);
 
     expect(await (await calendar()).json()).toEqual(answer);

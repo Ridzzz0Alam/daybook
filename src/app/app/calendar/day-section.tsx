@@ -5,6 +5,7 @@ import type { LocalDate } from "@/lib/dates/local-date";
 import { formatDate } from "../dates/date-text";
 import { useDates } from "../dates/dates-provider";
 import { insetFocusRing } from "../shell/styles";
+import { rowKey } from "../tasks/repeat-state";
 import { AddButton } from "./add-button";
 import { continuesText, dayNumber, fullDate, taskCount } from "./calendar-text";
 import type { TaskActions } from "./day-rows";
@@ -95,7 +96,7 @@ export function DaySection({
           {bars.length > 0 ? (
             <ul role="list" aria-label="All-day tasks">
               {bars.map((bar) => (
-                <li key={bar.task.id}>
+                <li key={rowKey(bar.task)}>
                   <TaskBar
                     {...actions}
                     bar={bar}

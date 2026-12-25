@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { addDays, daysBetween, isValidDate, type LocalDate } from "@/lib/dates/local-date";
 import { instantToLocal, startOfDay, todayIn } from "@/lib/dates/zoned";
+import type { StoredRepeat } from "./repeats";
 import type { TaskDates } from "./schedule";
 import type { ListedTask } from "./tasks";
 
@@ -24,6 +25,14 @@ export const dayRangeSchema = z
 
 /** Tasks with the zone that decided on which days they are. */
 export type CalendarTasks = { tasks: ListedTask[]; timeZone: string };
+
+/** The same for some days, with what the browser needs to work out later occurrences of repeating tasks. */
+export type CalendarDays = CalendarTasks & {
+  /** Repeating tasks that are not on these days themselves, but may have later occurrences there. */
+  repeating: ListedTask[];
+  /** By the id of the task, for those in `tasks` and in `repeating`. */
+  repeats: Record<string, StoredRepeat>;
+};
 
 type DatedTask = TaskDates & { id: string };
 type Clock = { now: Date; timeZone: string };

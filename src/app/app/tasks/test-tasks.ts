@@ -20,6 +20,8 @@ export function row(id: string, extra: Partial<StoredTask> = {}): StoredTask {
     startDate: null,
     startAt: null,
     timeZone: null,
+    occurrenceDate: null,
+    repeatOf: null,
     tagIds: [],
     subtaskCount: 0,
     completedSubtaskCount: 0,

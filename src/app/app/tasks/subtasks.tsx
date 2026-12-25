@@ -16,7 +16,10 @@ import type { TaskChanges } from "./use-task-changes";
 /** Tailwind's `h-11`. */
 const ROW_HEIGHT = "2.75rem";
 
-/** The subtasks of an open task, with the field to add one (`children`) below them. */
+/**
+ * The subtasks of an open task, with the field to add one (`children`) below them. They are ticked for the current
+ * occurrence of a repeating task, so in the detail of a later one they have no checkboxes.
+ */
 export function Subtasks({
   task,
   view,
@@ -36,6 +39,7 @@ export function Subtasks({
   const headingId = useId();
   const subtasks = subtasksOf(view, task.id);
   const total = subtasks.length;
+  const { isLater = false } = task;
   const stepActions = useStepActions(subtasks, total, changes.moveTask);
   const { deleteTask } = useDelete();
   const section = useRef<HTMLElement>(null);
@@ -54,10 +58,13 @@ export function Subtasks({
         Subtasks
         {total > 0 ? (
           <span className="ml-1 font-normal text-ink-secondary tabular-nums">
-            ({task.completedSubtaskCount}/{task.subtaskCount})
+            ({isLater ? total : `${task.completedSubtaskCount}/${task.subtaskCount}`})
           </span>
         ) : null}
       </h2>
+      {isLater && total > 0 ? (
+        <p className="mt-1 text-xs text-ink-secondary">Subtasks can be ticked on the current date.</p>
+      ) : null}
       {total > 0 ? (
         <Reorder tasks={subtasks} total={total} onMove={changes.moveTask}>
           {(dropIndex) => (
@@ -80,15 +87,17 @@ export function Subtasks({
                           className={`group/row flex h-11 items-center gap-1 border-b border-border-hairline ${draggableRow} ${isDragging ? liftedRow : ""}`}
                         >
                           <DragHandle title={subtask.title} handleProps={draggable.dragHandleProps} />
-                          <CompleteCheckbox
-                            task={subtask}
-                            onChange={(completed) => changes.setCompleted(subtask, completed)}
-                          />
+                          {isLater ? null : (
+                            <CompleteCheckbox
+                              task={subtask}
+                              onChange={(completed) => void changes.setCompleted(subtask, completed)}
+                            />
+                          )}
                           <button
                             type="button"
                             onClick={() => onOpen(subtask.id)}
                             className={`h-full min-w-0 flex-1 truncate rounded-lg text-left text-sm ${insetFocusRing} ${
-                              subtask.completedAt ? "text-ink-secondary line-through" : ""
+                              subtask.completedAt && !isLater ? "text-ink-secondary line-through" : ""
                             }`}
                           >
                             {subtask.title}

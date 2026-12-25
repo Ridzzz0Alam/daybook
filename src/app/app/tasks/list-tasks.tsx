@@ -3,11 +3,13 @@
 import { useState } from "react";
 import type { List, ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { Board } from "../board/board";
 import { MoveToColumnDialog } from "../board/move-to-column-dialog";
 import { useListView } from "../board/use-list-view";
 import { ViewToggle } from "../board/view-toggle";
 import { useDatePicker } from "../dates/use-date-picker";
+import { useRepeatDialog } from "../repeats/use-repeat-dialog";
 import { ChevronIcon } from "../shell/icons";
 import { insetFocusRing } from "../shell/styles";
 import { Failures } from "./failures";
@@ -47,7 +49,8 @@ export function ListTasks({
   const [listView, setListView] = useListView(list, scope);
   const isBoard = listView === "board";
   const columns = overview.columns.filter(({ listId }) => listId === list.id);
-  const { root, heading, openId, isCovered, openTask, openRow, closeTask, leaveRow, remove } = useOpenTask(view, scope);
+  const page = useOpenTask(view, scope);
+  const { root, heading, openId, openOn, openKey, isCovered, openTask, openRow, closeTask, leaveRow, passRow, remove } = page;
 
   const open = openTasks(view, list.id);
   const completed = completedTasks(view, list.id);
@@ -63,21 +66,30 @@ export function ListTasks({
     return isBoard ? columnTasks(view, list.id, task.columnId) : open;
   };
 
+  const { repeatActions, repeatDialog } = useRepeatDialog(changes, {
+    onSkip: (task) => passRow(task, rowsWith(task), "menu", () => changes.skipOccurrence(task)),
+  });
+
   const rowProps = {
     tags,
     openId,
     actionsFor: (task: StoredTask) => [
       // A board adds these itself: there they are about the column.
       ...(task.completedAt || isBoard ? [] : stepActions(task)),
+      ...dateActions(task),
+      ...repeatActions(task),
       ...(task.completedAt || columns.length === 0
         ? []
         : [{ label: "Move to column…", onSelect: () => setMoving({ task, to: "column" }) }]),
-      ...dateActions(task),
       { label: "Move to list…", onSelect: () => setMoving({ task, to: "list" }) },
       { label: "Delete", onSelect: () => remove(task, rowsWith(task)) },
     ],
-    onToggle: (task: StoredTask, done: boolean) =>
-      leaveRow(task, rowsWith(task), "checkbox", () => changes.setCompleted(task, done)),
+    onToggle: (task: StoredTask, done: boolean) => {
+      if (done && isRepeating(task)) {
+        // It stays where it is, with its next date, unless this was the last one.
+        passRow(task, rowsWith(task), "checkbox", () => changes.completeOccurrence(task));
+      } else leaveRow(task, rowsWith(task), "checkbox", () => void changes.setCompleted(task, done));
+    },
     onOpen: openRow,
   };
 
@@ -157,8 +169,9 @@ export function ListTasks({
       </div>
       {openId ? (
         <TaskDetail
-          key={openId}
+          key={openKey}
           taskId={openId}
+          on={openOn}
           view={view}
           overview={overview}
           tags={tags}
@@ -170,6 +183,7 @@ export function ListTasks({
         />
       ) : null}
       {datePicker}
+      {repeatDialog}
       {moving?.to === "column" ? (
         <MoveToColumnDialog
           task={moving.task}

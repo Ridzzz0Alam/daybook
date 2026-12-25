@@ -79,6 +79,13 @@ export const CalendarIcon = () => (
   </Icon>
 );
 
+/** Two arrows in a circle. */
+export const RepeatIcon = ({ className }: { className?: string }) => (
+  <Icon className={className}>
+    <path d="M2.5 7A5.5 5.5 0 0 1 12.4 4.7L13.5 6M13.5 2.75V6h-3.25M13.5 9a5.5 5.5 0 0 1-9.9 2.3L2.5 10M2.5 13.25V10h3.25" />
+  </Icon>
+);
+
 export const TaskIcon = () => (
   <Icon>
     <path d="M4 2.5h8A1.5 1.5 0 0 1 13.5 4v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12V4A1.5 1.5 0 0 1 4 2.5ZM5.5 8.2l1.8 1.8 3.2-3.6" />

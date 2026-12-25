@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { LocalDate } from "@/lib/dates/local-date";
 import type { TaskDates } from "./schedule";
 import { isNotes, isTitle } from "./text-rules";
 
@@ -18,6 +19,16 @@ export type Task = TaskDates & {
   /** Sorts by byte, then by `id`. Clients read it to merge pages and never send one for a move (ADR 0010). */
   position: string;
   completedAt: Date | null;
+  /**
+   * The original date of its occurrence (ADR 0014). An open task has one only while it repeats, and a completed one if it
+   * was an occurrence.
+   */
+  occurrenceDate: LocalDate | null;
+  /**
+   * On a completed occurrence the repeating task, and on its subtasks those that they are copies of. Tag pages and search
+   * leave these out.
+   */
+  repeatOf: string | null;
   /** In no order that means something. The names are in the `tags` module. */
   tagIds: string[];
 };
@@ -27,6 +38,10 @@ export type ListedTask = Task & { subtaskCount: number; completedSubtaskCount: n
 
 /** `parentTitle` is for the way back from a subtask to its task. */
 export type TaskDetail = Task & { notes: string; parentTitle: string | null };
+
+/** Whether a task repeats. A completed occurrence does not. */
+export const isRepeating = ({ completedAt, occurrenceDate }: Pick<Task, "completedAt" | "occurrenceDate">): boolean =>
+  completedAt === null && occurrenceDate !== null;
 
 /** 1 to 500 characters after trimming. */
 export const titleSchema = z.string().trim().refine(isTitle);

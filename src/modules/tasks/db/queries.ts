@@ -20,6 +20,8 @@ const taskFields = (userId: string) => ({
   startDate: tasks.startDate,
   startAt: tasks.startAt,
   timeZone: tasks.timeZone,
+  occurrenceDate: tasks.occurrenceDate,
+  repeatOf: tasks.repeatOf,
   tagIds: sql<string[]>`array(select ${taskTags.tagId} from ${taskTags} where ${taskTags.taskId} = ${tasks.id} and ${taskTags.userId} = ${userId} order by ${taskTags.tagId})`,
 });
 

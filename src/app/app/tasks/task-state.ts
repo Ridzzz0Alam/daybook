@@ -1,11 +1,23 @@
 import { generateKeyBetween } from "fractional-indexing";
+import type { LocalDate } from "@/lib/dates/local-date";
+import type { StoredRepeat } from "@/modules/tasks/domain/repeats";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import type { ListedTask, Priority } from "@/modules/tasks/domain/tasks";
 import type { CompletedCursor, OpenCursor, TaggedCursor } from "@/modules/tasks/service/task-pages";
 import type { NeighbourTarget } from "../shell/neighbours";
+import type { SaveResult } from "./save-result";
 
 /** `notes` is there once the task's details were loaded. Subtasks are tasks too, with a `parentId`. */
-export type StoredTask = ListedTask & { notes?: string; parentTitle?: string | null };
+export type StoredTask = ListedTask & {
+  notes?: string;
+  parentTitle?: string | null;
+  /** What the browser was last told. `knownRepeat` says whether that still counts. */
+  repeat?: StoredRepeat | null;
+  /** The original dates of occurrences that are being completed. */
+  completing?: LocalDate[];
+  /** For a row of the calendar that shows a later occurrence of a repeating task. The store has only the task. */
+  isLater?: true;
+};
 
 /** The same for one column of a list's board. */
 export type ColumnState = { count: number; next: OpenCursor | null };
@@ -31,9 +43,14 @@ export type TaskState = {
 
 /**
  * One change to a task. It is applied again on top of every newer state, so it must do nothing when the task is gone or
- * already has the change.
+ * already has the change. `settle` is for one of which only the server knows all that it does: once it is saved, that
+ * takes the place of `apply`, with the answer.
  */
-export type Change = { id: string; apply: (state: TaskState) => TaskState };
+export type Change = {
+  id: string;
+  apply: (state: TaskState) => TaskState;
+  settle?: (state: TaskState, result: Extract<SaveResult, { status: "saved" }>) => TaskState;
+};
 
 const compare = <Value>(a: Value, b: Value) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -83,11 +100,11 @@ export function completedTasks(state: TaskState, listId: string): CompletedTask[
     .sort(compareCompleted);
 }
 
-/** The tasks and subtasks with a tag, from every list, as far as the browser knows them. */
+/** The tasks and subtasks with a tag, from every list, as far as the browser knows them. Completed occurrences are left out. */
 export function taggedTasks(state: TaskState, tagId: string): StoredTask[] {
   const next = state.tags.get(tagId)?.next;
   return [...state.tasks.values()]
-    .filter((task) => task.tagIds.includes(tagId) && isKnown(next, task, compareTagged))
+    .filter((task) => task.tagIds.includes(tagId) && !task.repeatOf && isKnown(next, task, compareTagged))
     .sort(compareTagged);
 }
 
@@ -99,14 +116,14 @@ export const subtasksOf = (state: TaskState, parentId: string): StoredTask[] =>
  * Puts a task in place of what was there, or takes it away, and keeps the counts of its tags and its list, column or
  * parent right.
  */
-function put(state: TaskState, id: string, after: StoredTask | undefined): TaskState {
+export function put(state: TaskState, id: string, after: StoredTask | undefined): TaskState {
   const before = state.tasks.get(id);
   const tasks = new Map(state.tasks);
   const lists = new Map(state.lists);
   const tags = new Map(state.tags);
   const count = (task: StoredTask | undefined, step: 1 | -1) => {
     if (!task) return;
-    for (const tagId of task.tagIds) {
+    for (const tagId of task.repeatOf ? [] : task.tagIds) {
       const tag = tags.get(tagId);
       if (tag) tags.set(tagId, { ...tag, count: tag.count + step });
     }
@@ -155,6 +172,8 @@ const blank = {
   priority: 0,
   completedAt: null,
   ...NO_DATES,
+  occurrenceDate: null,
+  repeatOf: null,
   tagIds: [] as string[],
   subtaskCount: 0,
   completedSubtaskCount: 0,
@@ -195,7 +214,9 @@ export const addingSubtask = (parentId: string, task: NewTask): Change => ({
   },
 });
 
-type Edit = { title?: string; notes?: string; priority?: Priority } | TaskDates;
+type Edit =
+  | { title?: string; notes?: string; priority?: Priority }
+  | (TaskDates & Partial<Pick<StoredTask, "occurrenceDate" | "repeat">>);
 
 /** Dates are always replaced together. */
 export const editing = (id: string, change: Edit): Change => ({
@@ -219,19 +240,6 @@ export const tagging = (id: string, tagId: string, isOn: boolean): Change => ({
 export const withoutTag = (task: StoredTask, tagId: string): StoredTask => ({
   ...task,
   tagIds: task.tagIds.filter((other) => other !== tagId),
-});
-
-/** Completing a task completes its open subtasks. Reopening it does not reopen them. */
-export const completing = (id: string, completedAt: Date | null): Change => ({
-  id,
-  apply: (state) => {
-    const task = state.tasks.get(id);
-    if (!task || isCompleted(task) === (completedAt !== null)) return state;
-    if (!completedAt) return put(state, id, { ...task, completedAt });
-    const open = subtasksOf(state, id).filter((subtask) => !isCompleted(subtask));
-    const next = open.reduce((current, subtask) => put(current, subtask.id, { ...subtask, completedAt }), state);
-    return put(next, id, { ...task, completedAt, completedSubtaskCount: task.subtaskCount });
-  },
 });
 
 /** The key right next to `target`, or `undefined` if there is nothing to do. */

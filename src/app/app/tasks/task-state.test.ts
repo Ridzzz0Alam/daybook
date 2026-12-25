@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { NO_DATES } from "@/modules/tasks/domain/schedule";
 import { receiveCompletedPage, receiveSnapshot } from "./receive";
+import { completing } from "./repeat-state";
 import {
   addingSubtask,
   addingTask,
   completedTasks,
-  completing,
   editing,
   moving,
   movingToList,

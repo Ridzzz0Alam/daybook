@@ -2,6 +2,8 @@ import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { CheckIcon } from "../shell/icons";
 import { focusRing } from "../shell/styles";
+import { isCompleting } from "./repeat-state";
+import type { StoredTask } from "./task-state";
 
 export const PRIORITY_NAMES = ["None", "Low", "Medium", "High"] as const;
 
@@ -44,25 +46,31 @@ export function SubtaskProgress({ completed, total }: { completed: number; total
   );
 }
 
-/** The box is small and its label is what a finger hits. */
+/**
+ * The box is small and its label is what a finger hits. While an occurrence is being completed it is checked, and does
+ * nothing.
+ */
 export function CompleteCheckbox({
   task,
   onChange,
 }: {
-  task: { title: string; priority: Priority; completedAt: Date | null };
+  task: StoredTask;
   onChange: (completed: boolean) => void;
 }) {
   const completed = task.completedAt !== null;
+  const isBusy = !completed && isCompleting(task);
   return (
     <label className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center">
       <input
         type="checkbox"
-        checked={completed}
-        onChange={() => onChange(!completed)}
+        checked={completed || isBusy}
+        onChange={() => {
+          if (!isBusy) onChange(!completed);
+        }}
         aria-label={`${completed ? "Reopen" : "Complete"} ${task.title}`}
         className={`size-[18px] cursor-pointer appearance-none rounded border-2 checked:border-accent-primary checked:bg-accent-primary ${boxColours[task.priority]} ${focusRing}`}
       />
-      {completed ? (
+      {completed || isBusy ? (
         <span className="pointer-events-none absolute text-accent-primary-ink">
           <CheckIcon />
         </span>
