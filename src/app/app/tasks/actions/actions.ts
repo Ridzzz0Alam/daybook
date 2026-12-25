@@ -62,8 +62,8 @@ export async function changeTask(input: {
   return save((userId) => editTask(userId, input));
 }
 
-/** Gives a task these dates in place of all it had. */
-export async function changeTaskDates(input: { id: string } & TaskDates): Promise<SaveResult> {
+/** Gives a task these dates in place of all it had. With `rule`, RFC 5545 text, it repeats from then on. */
+export async function changeTaskDates(input: { id: string; rule?: string } & TaskDates): Promise<SaveResult> {
   return save((userId) => setDates(userId, input));
 }
 

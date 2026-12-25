@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { expect, it } from "vitest";
 import { describeInMachineZones } from "@/test/machine-zones";
 import { wrongDateFields } from "../schedule";
-import { findPhrase, readDates, readPhrase, type PhraseContext } from "./phrases";
+import { findPhrase, readPhrase, type PhraseContext } from "./phrases";
 
 const WEDNESDAY: PhraseContext = { now: new Date("2027-03-03T09:00:00Z"), timeZone: "Europe/Budapest", weekStart: 1 };
 
@@ -46,8 +46,8 @@ describeInMachineZones("date phrases", () => {
   it("reads the phrase in a title as a date field does", () => {
     fc.assert(
       fc.property(texts, contexts, (text, context) => {
-        const field = readDates(text, context);
-        if (field !== null) expect(wrongDateFields(field)).toEqual([]);
+        const field = readPhrase(text, context);
+        if (field !== null) expect(wrongDateFields(field.dates)).toEqual([]);
 
         const found = findPhrase(text, context);
         if (found !== null) expect(readPhrase(text.slice(found.start, found.end), context)).toEqual({ dates: found.dates, rule: found.rule });
@@ -59,7 +59,7 @@ describeInMachineZones("date phrases", () => {
   it.each(["at 5", "30 feb", "in 2 hours", "last friday", "sun 5pm", "friday 5 march", "tues", "5pm tomorrow 6pm", "tomorrow."])(
     "refuses a date field that is not one phrase: %s",
     (text) => {
-      expect(readDates(text, WEDNESDAY)).toBeNull();
+      expect(readPhrase(text, WEDNESDAY)).toBeNull();
     },
   );
 

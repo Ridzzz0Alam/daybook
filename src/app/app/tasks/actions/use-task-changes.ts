@@ -3,6 +3,7 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import type { RepeatRule } from "@/modules/recurrence/domain/rule";
 import { newRepeat, startOfRepeat } from "@/modules/tasks/domain/repeats";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { isRepeating, type Priority } from "@/modules/tasks/domain/tasks";
@@ -136,14 +137,18 @@ export function useTaskChanges(scope: string) {
     },
     /**
      * The date picker stays open until this is saved, or the task turns out to be gone, so that what was typed is still
-     * there after a failure. `showError` gets the message, and says whether the picker was still there to show it.
+     * there after a failure. With a `rule`, the task repeats from the first date that fits. `showError` gets the message, and says whether the picker was still there to show it.
      */
     async setDates(
       { id }: Titled,
       dates: TaskDates,
+      rule: RepeatRule | null,
       showError: (message: string) => boolean,
     ): Promise<"saved" | "gone" | "failed"> {
-      const outcome = await save(editing(id, dates), () => actions.changeTaskDates({ id, ...dates }));
+      const start = rule && startOfRepeat(rule, dates);
+      const repeat = rule && start ? newRepeat(rule, start) : null;
+      const change = repeat && start ? { ...start.dates, occurrenceDate: repeat.occurrenceDate, repeat } : dates;
+      const outcome = await save(editing(id, change), () => actions.changeTaskDates({ id, ...dates, rule: repeat?.rule }));
       if (outcome === "saved") return "saved";
       if (outcome === "not_found") {
         store.remove(id);

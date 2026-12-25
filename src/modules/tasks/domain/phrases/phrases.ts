@@ -156,9 +156,3 @@ export function readPhrase(text: string, context: PhraseContext): { dates: TaskD
   const phrase = lastPhrase(tokens, context);
   return phrase !== null && phrase.from === 0 && phrase.to === tokens.length ? { dates: phrase.dates, rule: phrase.rule ?? null } : null;
 }
-
-/** As `readPhrase`, for a field that takes one date only. */
-export function readDates(text: string, context: PhraseContext): TaskDates | null {
-  const phrase = readPhrase(text, context);
-  return phrase && !phrase.rule ? phrase.dates : null;
-}

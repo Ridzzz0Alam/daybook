@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } fr
 import { flushSync } from "react-dom";
 import { addDays, type LocalDate, startOfWeek } from "@/lib/dates/local-date";
 import { hasDates } from "@/modules/tasks/domain/schedule";
+import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { useAnnounce } from "../shell/app-shell";
 import { CloseIcon } from "../shell/icons";
 import { Modal } from "../shell/modal";
@@ -11,7 +12,7 @@ import { busyStyle, focusRing, primaryButton, secondaryButton } from "../shell/s
 import type { StoredTask } from "../tasks/store/task-state";
 import type { TaskChanges } from "../tasks/actions/use-task-changes";
 import { DateField, iconButton } from "./date-field";
-import { dueText, weekdayText } from "./date-text";
+import { dueText } from "./date-text";
 import { useDates } from "./dates-provider";
 import {
   checkDraft,
@@ -23,11 +24,13 @@ import {
   isSameDates,
   phraseDates,
   pickDueDay,
+  RULE_REFUSED,
   startTimeOf,
   typeDueDate,
   withoutTime,
 } from "./draft";
 import { MonthGrid } from "./month-grid";
+import { fullTextOf, shortTextOf } from "./typed-date";
 import { usePausedStatus } from "./use-paused-status";
 
 const FIELDS: FieldName[] = ["dueDate", "dueTime", "startDate", "startTime"];
@@ -52,12 +55,15 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
   const activeDay = useRef<HTMLButtonElement>(null);
   const isOpen = useRef(false);
   const { dates, errors: wrong, skipped } = checkDraft(draft, saved, timeZone);
+  const canRepeat = !saved.completedAt && !isRepeating(saved);
   const { dueTime, start } = draft;
   const dueDay = dueDayOf(draft);
-  /** The date that a phrase means, in full. */
+  /** The date that a phrase means, in full, with its repeat. */
+  const refusal = RULE_REFUSED[saved.completedAt ? "completed" : "repeating"];
   const noteOf = (value: DateDraft) => {
+    if (value.isRuleRefused) return refusal;
     const phrase = phraseDates(value, saved, timeZone);
-    return phrase ? weekdayText(phrase, context, true) : "";
+    return phrase ? fullTextOf(phrase, value.rule ?? null, context) : "";
   };
 
   useEffect(() => {
@@ -95,15 +101,16 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
     event.preventDefault();
     if (busy) return;
     if (!dates) {
-      flushSync(() => setErrors(wrong));
+      flushSync(() => setErrors(draft.isRuleRefused ? { ...wrong, dueDate: refusal } : wrong));
       const first = FIELDS.find((field) => wrong[field]);
       if (first) focusOn(first);
       return;
     }
-    if (isSameDates(dates, saved)) return onClose();
+    const rule = draft.rule ?? null;
+    if (!rule && isSameDates(dates, saved)) return onClose();
     setBusy(true);
     setSaveError(null);
-    const outcome = await changes.setDates(task, dates, (message) => {
+    const outcome = await changes.setDates(task, dates, rule, (message) => {
       if (isOpen.current) setSaveError(message);
       return isOpen.current;
     });
@@ -112,6 +119,7 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
     if (outcome === "failed") return;
     onClose();
     if (outcome === "gone") return;
+    if (rule) return announce(`Due date of “${task.title}”: ${shortTextOf(dates, rule, context)}.`);
     const due = dueText({ ...dates, completedAt: task.completedAt }, context);
     if (due) announce(`Due date of “${task.title}”: ${due.text}.`);
   }
@@ -151,8 +159,9 @@ export function DatePicker({ task, changes, onClose }: { task: StoredTask; chang
           label="Due date"
           placeholder="e.g. tomorrow 5pm or 2027-03-05"
           value={draft.dueDate}
-          note={noteOf(draft)}
-          onChange={(text) => changeDue(typeDueDate(draft, text, context))}
+          // The error says the same.
+          note={errors.dueDate ? undefined : noteOf(draft)}
+          onChange={(text) => changeDue(typeDueDate(draft, text, context, canRepeat))}
         />
         <div className="grid grid-cols-3 gap-2">
           {presets.map(([label, date]) => (

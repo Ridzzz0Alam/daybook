@@ -8,7 +8,7 @@ import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { parseWeekStart } from "@/modules/settings/domain/settings";
 import { describeInMachineZones } from "@/test/machine-zones";
 import { NO_DATES, type TaskDates } from "../schedule";
-import { findPhrase, readDates, readPhrase, type PhraseContext } from "./phrases";
+import { findPhrase, readPhrase, type PhraseContext } from "./phrases";
 
 function contextOf({ now, tz, weekStart }: { now: string; tz: string; weekStart: number }): PhraseContext {
   const parsed = parseWeekStart(weekStart);
@@ -29,7 +29,7 @@ describeInMachineZones("shared cases for date phrases", () => {
   it.each(dates.cases)("dates: $name", ({ input, expected }) => {
     const context = contextOf(input);
 
-    expect(readDates(input.text, context)).toEqual(datesOf(expected));
+    expect(readPhrase(input.text, context)).toEqual({ dates: datesOf(expected), rule: null });
     expect(findPhrase(input.text, context)).toBeNull();
     expect(findPhrase(`Pay rent ${input.text}`, context)).toMatchObject({ title: "Pay rent", dates: datesOf(expected) });
   });
@@ -48,7 +48,6 @@ describeInMachineZones("shared cases for date phrases", () => {
 
     expect(read?.rule && writeRule(read.rule)).toBe(expected.rrule);
     expect(read?.dates).toEqual(datesOf(expected));
-    expect(readDates(input.text, context)).toBeNull();
     expect(findPhrase(`Pay rent ${input.text}`, context)).toMatchObject({ title: "Pay rent", ...read });
   });
 

@@ -169,7 +169,7 @@ of the tasks that may have one in the range, and the tasks themselves if they ar
 dates.
 
 Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never reads a phrase. `findPhrase` finds the phrase in the title of a
-new task: its place in the text, its dates and the title without it. `readDates` reads a date field. `tokens.ts` splits the text into words, and
+new task: its place in the text, its dates and the title without it. `readPhrase` reads a date field. `tokens.ts` splits the text into words, and
 `day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
 such as "every friday", gives no date.
 
@@ -247,7 +247,7 @@ text. "Undo" sends the id of the removal. A row shows the date by its own width 
 
 "Add a task" in lists and boards (`tasks/rows/quick-add.tsx` with `findsDates`) and in the calendar share the field in `title-field.tsx`. It looks for a date on every change of the text. `typed-date.ts` runs the parser and
 leaves out the phrases that the user dismissed, which `use-typed-date.ts` keeps until the field is empty. What the field shows is what is saved. The field for subtasks is
-the same component without `findsDates`. In the date picker, `typeDueDate` in `draft.ts` reads the due date with `readDates`: the day is fixed when it is typed,
+the same component without `findsDates`. In the date picker, `typeDueDate` in `draft.ts` reads the due date with `readPhrase`: the day is fixed when it is typed,
 and a time goes to the field for the time. `use-paused-status.ts` tells a screen reader about both, once typing pauses.
 
 Dragging uses `@hello-pangea/dnd`. `reorder.tsx` has what the open tasks and the subtasks share: sensors, messages and the drop. In the virtual list

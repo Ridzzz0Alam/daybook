@@ -44,6 +44,14 @@ export function findTypedDate(text: string, dismissed: readonly string[], contex
   };
 }
 
+/** The first date in full, with the rule before it if there is one. */
+export const fullTextOf = (dates: TaskDates, rule: RepeatRule | null, context: DateContext): string =>
+  textsOf(dates, rule, context).fullText;
+
+/** As “Keep as text” says it after adding a task. */
+export const shortTextOf = (dates: TaskDates, rule: RepeatRule | null, context: DateContext): string =>
+  textsOf(dates, rule, context).shortText;
+
 function textsOf(dates: TaskDates, rule: RepeatRule | null, context: DateContext): Pick<TypedDate, "fullText" | "shortText"> {
   const [full, short] = [weekdayText(dates, context, true), weekdayText(dates, context)];
   const first = rule && startOfRepeat(rule, dates);
