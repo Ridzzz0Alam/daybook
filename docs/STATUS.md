@@ -4,9 +4,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 4, Offline and sync (spec waits for the human). Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
-- **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, a draft.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. No code for 005 before the human approves its spec and plan.
+- **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
+- **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T0 (`ui.md`) and 005-T1, Claude Code.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -34,6 +34,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-25, Claude Opus 5.6, task 005-T0 and 005-T1
+- Done: clocks and merge rules (`src/modules/sync/domain/`), contract 0.7.0 with shared cases, `ui.md`, ADR 0017 after a trial of opening offline (branch
+  `chore/005-t1-offline-trial`, never to be merged). Nothing in the app uses the new code yet.
+- Second review (DeepSeek): 10 findings, all fixed. Completing, the trash and the repeat rule became fields, so "the later change wins" also holds for them.
+- The human approved `ui.md`, and the trial worked on their phone. Still for them: `contracts/sync-protocol.md`. Two devices that change "all later ones" of a repeat from the same date: the first to
+  arrive counts, and the other is told.
+- Next step: 005-T2, the server.
 
 ### 2026-12-25, Claude Opus 5.6, phase 3 closed
 - The human closed phase 3 with one criterion of spec 004 open: hearing the calendar with a screen reader. It is not ticked, and is part of 005-T6.

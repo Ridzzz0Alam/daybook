@@ -1,6 +1,6 @@
 # 0010: Task order by fractional index, with a lock on the list
 
-- **Status:** accepted
+- **Status:** accepted; apps make the keys themselves since ADR 0003 (from 005-T4 on)
 - **Date:** 2026-12-22
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 

@@ -1,0 +1,83 @@
+{
+  "description": "For the server: the clock that counts. One that is more than five minutes ahead gets the next one after `latest`, the latest clock that counted for any change of the user, or null.",
+  "contractsVersion": "0.7.0",
+  "cases": [
+    {
+      "name": "behind-stays",
+      "input": {
+        "hlc": "1803816000000-0000-01939f5e-8c00-7000-8000-00000000000a",
+        "latest": null,
+        "now": 1803902400000
+      },
+      "expected": {
+        "hlc": "1803816000000-0000-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "five-minutes-ahead-stays",
+      "input": {
+        "hlc": "1803902700000-0004-01939f5e-8c00-7000-8000-00000000000a",
+        "latest": null,
+        "now": 1803902400000
+      },
+      "expected": {
+        "hlc": "1803902700000-0004-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "more-gets-the-time-of-the-server",
+      "input": {
+        "hlc": "1803902700001-0004-01939f5e-8c00-7000-8000-00000000000a",
+        "latest": null,
+        "now": 1803902400000
+      },
+      "expected": {
+        "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "a-day-ahead-keeps-the-order",
+      "input": {
+        "hlc": "1803988800000-0001-01939f5e-8c00-7000-8000-00000000000a",
+        "latest": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+        "now": 1803902400000
+      },
+      "expected": {
+        "hlc": "1803902400000-0001-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "after-what-another-device-made",
+      "input": {
+        "hlc": "1803988800000-0000-01939f5e-8c00-7000-8000-00000000000a",
+        "latest": "1803902400000-0005-01939f5e-8c00-7000-8000-00000000000b",
+        "now": 1803902400000
+      },
+      "expected": {
+        "hlc": "1803902400000-0006-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "the-counter-of-the-latest-is-full",
+      "input": {
+        "hlc": "1803988800000-0000-01939f5e-8c00-7000-8000-00000000000a",
+        "latest": "1803902700000-9999-01939f5e-8c00-7000-8000-00000000000b",
+        "now": 1803902400000
+      },
+      "expected": {
+        "hlc": "1803902700001-0000-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "after-another-device-that-is-a-little-ahead",
+      "input": {
+        "hlc": "1803988800000-0000-01939f5e-8c00-7000-8000-00000000000a",
+        "latest": "1803902600000-0000-01939f5e-8c00-7000-8000-00000000000b",
+        "now": 1803902400000
+      },
+      "expected": {
+        "hlc": "1803902600000-0001-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    }
+  ]
+}

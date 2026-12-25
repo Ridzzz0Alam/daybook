@@ -1,6 +1,6 @@
 # 005: Offline and sync, spec
 
-- **Status:** draft, waits for the human
+- **Status:** approved by human, 2026-12-25
 - **Phase:** 4, Offline and sync
 
 ## Problem
@@ -79,9 +79,9 @@ closes. With a phone and a laptop, a page that stays open shows old tasks until 
 
 - [ ] `contracts/sync-protocol.md` describes what is built, and `test-vectors/hlc/` and `test-vectors/merge/` have real cases that the server and the browser pass.
 
-## Decisions for you
+## Decisions of the human, 2026-12-25
 
-Each is already in the criteria above as recommended. Say so if you want one to be different.
+All four as recommended. They are in the criteria above.
 
 1. **Keep both texts when notes collide.** Otherwise the earlier text is gone. It costs a small table and a box in the task detail.
 2. **The trash wins over a change.** The other way, tasks would come back by themselves. Nothing is lost, because restoring shows the change.

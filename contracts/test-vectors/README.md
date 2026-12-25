@@ -12,7 +12,7 @@ these JSON files and checks its own implementation against them. If a vector fai
 | `phrases/` | typed dates, such as "tomorrow 5pm": what they mean, and the title without them |
 | `timezones/` | local wall-clock times to UTC and back, including DST gaps and overlaps; days as ranges of instants; which date it is now |
 | `hlc/` | HLC generation, parsing and ordering |
-| `merge/` | applying remote changes to local state under the merge rules |
+| `merge/` | what a change does under the merge rules |
 
 ## File format
 
@@ -38,8 +38,22 @@ Rules:
 - Every bug found in any app adds a case here.
 - Times in UTC (`Z`); zones as IANA names.
 
-`timezones/`, `recurrence/` and `phrases/` have real cases. In the other folders `example.json` only shows the shape; they get theirs during server
-Phase 4.
+The `example.json` files show the shape.
+
+## Clocks and merging
+
+The rules are in `sync-protocol.md`.
+
+| File | `input` | `expected` |
+|---|---|---|
+| `hlc/order.json` | `hlcs` | `sorted` |
+| `hlc/next.json` | `latest` (or `null`), `now` in milliseconds, `deviceId` | `hlc` of a new change |
+| `hlc/refused.json` | `text` | not a clock |
+| `hlc/ahead.json` | `hlc`, `latest`, `now`; only for the server | the `hlc` that counts |
+| `merge/fields.json` | `entity`, its `clocks` by group, and a `change` | what it sets (`fields`, `tags`), the new `clocks`, and the groups that `lost` |
+| `merge/any-order.json` | `entity`, `changes` | `fields` and `tags` at the end, for every order, and with a change repeated |
+| `merge/refused.json` | `entity`, `change` | invalid |
+| `merge/notes.json` | `current` notes, `change` with `basedOn` | `keep`: the text for an earlier version, or `null` |
 
 ## Time zones
 

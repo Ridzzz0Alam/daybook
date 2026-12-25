@@ -13,5 +13,5 @@ The core of the app. The browser runs the same `domain/` functions as the server
 - A due date is either a day (`dueDate`) or an instant with a zone (`dueAt`, `timeZone`), never both.
 - An occurrence is named by its original date, not by the date it was moved to.
 - The next page starts after a row, never at a number of rows to skip.
-- Clients never send a position key, only "before" or "after" a neighbour (ADR 0010).
+- The server actions never get a position key, only "before" or "after" a neighbour (ADR 0010). In sync, the app makes the key (ADR 0003).
 - Typed dates and calendar rules have shared cases in `contracts/test-vectors/`. Changing what they mean changes the contract.

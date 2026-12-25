@@ -1,0 +1,83 @@
+{
+  "description": "The clock of a new change. `latest` is the latest clock that the device has made or received, or null. `now` is its time in milliseconds.",
+  "contractsVersion": "0.7.0",
+  "cases": [
+    {
+      "name": "first-change",
+      "input": {
+        "latest": null,
+        "now": 1803902400000,
+        "deviceId": "01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "time-went-on",
+      "input": {
+        "latest": "1803902400000-0007-01939f5e-8c00-7000-8000-00000000000a",
+        "now": 1803902400005,
+        "deviceId": "01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "hlc": "1803902400005-0000-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "same-millisecond",
+      "input": {
+        "latest": "1803902400000-0007-01939f5e-8c00-7000-8000-00000000000a",
+        "now": 1803902400000,
+        "deviceId": "01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "hlc": "1803902400000-0008-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "own-time-is-behind-what-was-received",
+      "input": {
+        "latest": "1803902400000-0002-01939f5e-8c00-7000-8000-00000000000b",
+        "now": 1803816000000,
+        "deviceId": "01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "hlc": "1803902400000-0003-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "own-time-went-back",
+      "input": {
+        "latest": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+        "now": 1803898800000,
+        "deviceId": "01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "hlc": "1803902400000-0001-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "counter-is-full",
+      "input": {
+        "latest": "1803902400000-9999-01939f5e-8c00-7000-8000-00000000000b",
+        "now": 1803902400000,
+        "deviceId": "01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "hlc": "1803902400001-0000-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    },
+    {
+      "name": "fractions-of-a-millisecond-are-cut-off",
+      "input": {
+        "latest": null,
+        "now": 1803902400000.9,
+        "deviceId": "01939f5e-8c00-7000-8000-00000000000a"
+      },
+      "expected": {
+        "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"
+      }
+    }
+  ]
+}
