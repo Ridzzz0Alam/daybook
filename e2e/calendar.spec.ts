@@ -88,6 +88,7 @@ for (const screen of SCREENS) {
       await second.click();
       await expect(detail(page).getByRole("textbox", { name: "Task title" })).toHaveValue("Conference");
       await expect(page).toHaveURL(/\/app\/calendar\?task=/);
+      await expect(detail(page).getByRole("button", { name: "Close task details" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(detail(page)).toHaveCount(0);
       await expect(second).toBeFocused();

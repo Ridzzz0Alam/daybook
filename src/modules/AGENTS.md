@@ -11,4 +11,4 @@ One folder for each part of the domain. Which module owns what: `docs/ARCHITECTU
 - Services return a `ServiceResult` (`src/lib/service-result.ts`). They throw only for programmer errors.
 - A new service function needs a case for `checkIsolation` (`src/test/tenancy.ts`). Leaving one out of `IsolationCases` is a type error.
 - New or changed queries on user data are read by the human before the merge (`docs/WORKFLOW.md`).
-- Files that touch the database are tested in `*.integration.test.ts`, which use the shared `test` branch of Neon.
+- Files that touch the database are tested in `*.integration.test.ts`, which use the shared `test` branch of Neon, and in CI a database of their own.

@@ -112,6 +112,7 @@ for (const screen of SCREENS) {
       const title = review.getByRole("button", { name: "Design review", exact: true });
       await title.click();
       await expect(detail(page).getByRole("textbox", { name: "Task title" })).toHaveValue("Design review");
+      await expect(detail(page).getByRole("button", { name: "Close task details" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(title).toBeFocused();
 

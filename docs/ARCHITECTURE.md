@@ -281,8 +281,8 @@ only tests may import.
 
 Shared database code lives in `src/lib/db/`: `client.ts` (`getDb()`, a `pg` connection pool, ADR 0009; a
 transaction is a `Db` too, so queries take either), `schema.ts`, and `app-meta.ts`. Migrations are generated into `drizzle/` with `pnpm db:generate` and applied with
-`pnpm db:migrate`. Integration tests run against the Neon `test` branch (`TEST_DATABASE_URL`) and migrate it
-first (`src/test/global-setup.ts`). Production (Neon `main`) is migrated by the Vercel production build:
+`pnpm db:migrate`. Integration tests run against `TEST_DATABASE_URL` and migrate it
+first (`src/test/global-setup.ts`): the Neon `test` branch on our machines, and a Postgres of its own in each CI job (ADR 0016). Production (Neon `main`) is migrated by the Vercel production build:
 `vercel.json` sets the build command to `pnpm vercel-build` (`scripts/vercel-build.mts`), which runs
 `pnpm db:migrate` and then `pnpm build` when `VERCEL_ENV` is `production`, and only `pnpm build` otherwise.
 A failed migration fails the build, so the previous deployment keeps serving. `pnpm build` itself never

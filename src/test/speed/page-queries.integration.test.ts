@@ -44,7 +44,7 @@ describe("the queries behind a list page, a tag page, search, the trash and the 
   it.each(checked)("$page, $name: uses $index", ({ name, index }) => {
     const plan = plans.get(name) ?? "";
     const { indexes, scansTasks } = readPlan(plan);
-    expect(indexes, plan).toContain(index);
+    expect(indexes.some((used) => [index].flat().includes(used)), plan).toBe(true);
     expect(scansTasks, plan).toBe(false);
   });
 });

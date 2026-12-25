@@ -14,7 +14,7 @@ export default defineConfig({
   timeout: process.env.CI ? 90_000 : 30_000,
   expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 3 : undefined,
+  workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI
     ? // `list` prints each test with its time as it ends, so a job that is stopped still shows how far it came.
       [["github"], ["list"], ["html", { open: "never" }]]
