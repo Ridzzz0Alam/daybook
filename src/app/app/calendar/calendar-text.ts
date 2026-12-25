@@ -5,9 +5,9 @@ import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { type DateContext, dayName, formatDate, formatDates, timeText, timeWithOffset, weekdayText } from "../dates/date-text";
 import { PRIORITY_NAMES } from "../tasks/task-parts";
-import type { StoredTask } from "../tasks/task-state";
+import type { StoredTask } from "../tasks/store/task-state";
 import type { CalendarViewName } from "./address";
-import type { Hour } from "./day-hours";
+import type { Hour } from "./days/day-hours";
 
 /** `spoken` is for a screen reader. */
 type Text = { text: string; spoken: string };

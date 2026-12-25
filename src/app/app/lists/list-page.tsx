@@ -4,8 +4,8 @@ import type { List, ListOverview } from "@/modules/lists/domain/lists";
 import { getBoard } from "@/modules/tasks/service/board";
 import { getCompletedTaskCount, getOpenTasks } from "@/modules/tasks/service/task-pages";
 import { loadTags } from "../tags/load-tags";
-import { ListTasks } from "../tasks/list-tasks";
-import type { BoardSnapshot, ListSnapshot } from "../tasks/receive";
+import { ListTasks } from "../tasks/rows/list-tasks";
+import type { BoardSnapshot, ListSnapshot } from "../tasks/store/receive";
 import { loadOpenCounts } from "./load-lists";
 
 /** The first tasks of a list, for the view that it shows as. */

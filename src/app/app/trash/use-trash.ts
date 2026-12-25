@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TrashItem, TrashPage } from "@/modules/trash/domain/trash";
-import { fetchTrash } from "../tasks/api";
-import { useTasks } from "../tasks/tasks-provider";
+import { fetchTrash } from "../tasks/store/api";
+import { useTasks } from "../tasks/store/tasks-provider";
 
 export type LoadStatus = "ready" | "loading" | "failed";
 

@@ -3,12 +3,12 @@
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { Failures } from "../tasks/failures";
-import type { TagSnapshot } from "../tasks/receive";
+import type { TagSnapshot } from "../tasks/store/receive";
 import { findListIn } from "../tasks/task-parts";
-import { TaskRows } from "../tasks/task-rows";
-import { taggedTasks } from "../tasks/task-state";
-import { useTaskView } from "../tasks/tasks-provider";
-import { usePages } from "../tasks/use-pages";
+import { TaskRows } from "../tasks/rows/task-rows";
+import { taggedTasks } from "../tasks/store/task-state";
+import { useTaskView } from "../tasks/store/tasks-provider";
+import { usePages } from "../tasks/store/use-pages";
 import { useTaskPage } from "../tasks/use-task-page";
 import { TagHeader } from "./tag-header";
 

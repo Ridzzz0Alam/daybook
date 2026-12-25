@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import type { LocalDate } from "@/lib/dates/local-date";
 import type { DayRange } from "@/modules/tasks/domain/calendar";
 import { currentMinute } from "../dates/clock";
-import { fetchCalendar, fetchOverdue } from "../tasks/api";
-import { receiveCalendar } from "../tasks/receive";
-import { useTasks } from "../tasks/tasks-provider";
+import { fetchCalendar, fetchOverdue } from "../tasks/store/api";
+import { receiveCalendar } from "../tasks/store/receive";
+import { useTasks } from "../tasks/store/tasks-provider";
 import type { CalendarViewName } from "./address";
 
 /**

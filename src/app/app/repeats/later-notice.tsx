@@ -3,7 +3,7 @@
 import { weekdayText } from "../dates/date-text";
 import { useDates } from "../dates/dates-provider";
 import { secondaryButton } from "../shell/styles";
-import type { StoredTask } from "../tasks/task-state";
+import type { StoredTask } from "../tasks/store/task-state";
 
 /**
  * On top of the detail of a later occurrence. `task` is the current one. `isGone` says that the later one is completed,

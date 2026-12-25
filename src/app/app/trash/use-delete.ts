@@ -2,8 +2,8 @@
 
 import { type ChangeResult, GONE_ERROR_MESSAGE } from "../lists/change-result";
 import { useUndo } from "../shell/undo";
-import { deleting, waitingFor } from "../tasks/task-state";
-import { useTasks } from "../tasks/tasks-provider";
+import { deleting, waitingFor } from "../tasks/store/task-state";
+import { useTasks } from "../tasks/store/tasks-provider";
 import * as actions from "./actions";
 
 type Named = { id: string; name: string };

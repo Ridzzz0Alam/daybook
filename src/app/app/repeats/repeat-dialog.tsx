@@ -9,11 +9,11 @@ import { useAnnounce } from "../shell/app-shell";
 import { Dialog } from "../shell/dialog";
 import { CloseIcon } from "../shell/icons";
 import { Modal } from "../shell/modal";
-import { knownRepeat, occurrenceOf } from "../tasks/repeat-state";
-import type { StoredTask } from "../tasks/task-state";
-import { useKnownTasks } from "../tasks/tasks-provider";
-import type { RuleOutcome, SavedRule } from "../tasks/use-repeat-changes";
-import type { TaskChanges } from "../tasks/use-task-changes";
+import { knownRepeat, occurrenceOf } from "../tasks/store/repeat-state";
+import type { StoredTask } from "../tasks/store/task-state";
+import { useKnownTasks } from "../tasks/store/tasks-provider";
+import type { RuleOutcome, SavedRule } from "../tasks/actions/use-repeat-changes";
+import type { TaskChanges } from "../tasks/actions/use-task-changes";
 import { RepeatForm } from "./repeat-form";
 
 /**

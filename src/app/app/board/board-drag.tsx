@@ -3,8 +3,8 @@
 import { DragDropContext, type DraggableLocation, type ResponderProvided } from "@hello-pangea/dnd";
 import { type ReactNode, type RefObject, useState } from "react";
 import { dropTarget, insertTarget, type NeighbourTarget } from "../shell/neighbours";
-import { HANDLE_INSTRUCTIONS, POINTER_SENSORS } from "../tasks/reorder";
-import type { ColumnState, StoredTask } from "../tasks/task-state";
+import { HANDLE_INSTRUCTIONS, POINTER_SENSORS } from "../tasks/rows/reorder";
+import type { ColumnState, StoredTask } from "../tasks/store/task-state";
 import { placeOfCard, withCardAt } from "./key-moves";
 import { useEdgeScroll } from "./use-edge-scroll";
 import { useKeyMoves } from "./use-key-moves";

@@ -2,8 +2,8 @@
 
 import { useRef } from "react";
 import { focusRing } from "../shell/styles";
-import type { Failure } from "./task-store";
-import { useTasks } from "./tasks-provider";
+import type { Failure } from "./store/task-store";
+import { useTasks } from "./store/tasks-provider";
 
 const button = `inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium underline underline-offset-4 lg:min-h-9 ${focusRing}`;
 

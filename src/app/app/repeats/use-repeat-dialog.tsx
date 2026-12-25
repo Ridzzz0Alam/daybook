@@ -4,8 +4,8 @@ import { type ReactNode, useState } from "react";
 import { isRepeating } from "@/modules/tasks/domain/tasks";
 import type { MenuAction } from "../shell/action-menu";
 import { useLostFocus } from "../shell/use-lost-focus";
-import type { StoredTask } from "../tasks/task-state";
-import type { TaskChanges } from "../tasks/use-task-changes";
+import type { StoredTask } from "../tasks/store/task-state";
+import type { TaskChanges } from "../tasks/actions/use-task-changes";
 import { RepeatDialog } from "./repeat-dialog";
 
 /** A task repeats from its due date on, so it needs one. A subtask has none, and a completed task is done. */

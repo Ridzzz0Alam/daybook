@@ -5,7 +5,7 @@ import { useState } from "react";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { Folder, List } from "@/modules/lists/domain/lists";
 import * as actions from "../lists/actions";
-import type { CountsSnapshot } from "../tasks/receive";
+import type { CountsSnapshot } from "../tasks/store/receive";
 import { useDelete } from "../trash/use-delete";
 import { ActionMenu } from "./action-menu";
 import { DeleteFolderDialog } from "./delete-folder-dialog";
