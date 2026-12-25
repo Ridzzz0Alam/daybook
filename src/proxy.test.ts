@@ -73,6 +73,30 @@ describe("proxy (/app redirect)", () => {
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("takes the query out of the address of a page, and gives it in a header", () => {
+    const response = proxy(request("/app/calendar?view=week&date=2027-03-04", "better-auth.session_token=token"));
+
+    expect(response.headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/app/calendar");
+    expect(response.headers.get("x-middleware-request-x-page-query")).toBe("?view=week&date=2027-03-04");
+  });
+
+  it("does the same for a server action, which can answer with the page", () => {
+    const action = new NextRequest("http://localhost:3000/app?task=1", {
+      method: "POST",
+      headers: { "next-action": "action-id" },
+    });
+
+    expect(proxy(action).headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/app");
+  });
+
+  it.each(["", "?task=2"])("does not take the header from the browser, with the query %j", (query) => {
+    const page = new NextRequest(`http://localhost:3000/app${query}`, {
+      headers: { cookie: "better-auth.session_token=token", "x-page-query": "?task=1" },
+    });
+
+    expect(proxy(page).headers.get("x-middleware-request-x-page-query")).toBe(query);
+  });
+
   it("leaves server actions to their own session check", () => {
     // Redirecting the action's POST gives the client a page instead of an action result.
     const action = new NextRequest("http://localhost:3000/app/settings", {

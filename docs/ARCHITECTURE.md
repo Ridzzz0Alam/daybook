@@ -129,6 +129,10 @@ and redirects signed-in users to `/app`, so an expired or deleted session cookie
 without a redirect loop. Session and search-parameter reads sit inside `<Suspense>` because Cache Components
 streams the static shell first.
 
+Pages under `/app` change the query of their address in the browser only. So that Next.js does not remember an old one, `src/proxy.ts` takes the query out of the
+address before the page is rendered and gives it in the header `x-page-query` (`lib/page-query.ts`). There, use `useAddressQuery` (`shell/address-provider.tsx`) in
+place of `useSearchParams`, and not the `searchParams` of a page, which are always empty.
+
 Settings live in `src/modules/settings`: domain rules in `domain/settings.ts`, queries in `db/queries.ts`, and
 `service/settings.ts` (`getSettings`, `updateSettings`, `saveDetectedTimeZone`). Reads fall back to UTC and Monday
 and report `timeZoneStored`. The signed-in layout renders `TimeZoneDetector` only while no zone is stored; its

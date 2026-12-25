@@ -1,8 +1,8 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import { useAddressQuery } from "../shell/address-provider";
 import { secondaryButton } from "../shell/styles";
 import { changeAddress } from "../tasks/address";
 import { Failures } from "../tasks/failures";
@@ -20,7 +20,7 @@ const SCOPE = "search";
 /** The search page: the field, what it finds in every list, and the open task beside that (over it on small screens). */
 export function SearchView({ overview, tags, version }: { overview: ListOverview; tags: Tag[]; version: string }) {
   const view = useKnownTasks();
-  const query = (useSearchParams().get("q") ?? "").trim();
+  const query = (useAddressQuery().get("q") ?? "").trim();
   const { status, matches, more, again } = useSearch(query, version);
 
   // A deleted task is not in the store, and is again after an undo. So it comes back to its place here by itself.
