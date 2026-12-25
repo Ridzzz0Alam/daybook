@@ -12,9 +12,11 @@ import { completeTask, createTask, moveTaskToList } from "./tasks";
 import {
   db,
   deleteUsers,
+  everythingOf,
   invalid,
   missing,
   newUser,
+  repeatsOf,
   rowsOf,
   seedList,
   seedTag,
@@ -118,6 +120,32 @@ describe("setDates", () => {
     await setDates(userId, { id, ...allDay });
 
     expect(await rowsOf(userId)).toEqual([{ ...before, ...allDay, updatedAt: expect.any(Date) }]);
+  });
+
+  it("makes an open task repeat with a rule, once, from the first date that fits", async () => {
+    const { userId, id } = await seedTask(allDay);
+    const input = { id, dueDate: "2027-03-05", rule: "FREQ=WEEKLY;BYDAY=MO" };
+
+    expect(await setDates(userId, input)).toEqual({ ok: true });
+    // As when the answer was lost.
+    expect(await setDates(userId, input)).toEqual({ ok: true });
+
+    expect(await rowsOf(userId)).toMatchObject([{ ...full({ dueDate: "2027-03-08" }), occurrenceDate: "2027-03-08" }]);
+    expect(await repeatsOf(userId)).toMatchObject([{ rule: input.rule, startsOn: "2027-03-08" }]);
+    const before = await everythingOf(userId);
+    expect(await setDates(userId, { ...input, rule: "FREQ=DAILY" })).toEqual(outOfDate);
+    expect(await setDates(userId, { ...input, dueDate: "2027-03-09" })).toEqual(outOfDate);
+    expect(await everythingOf(userId)).toEqual(before);
+  });
+
+  it("refuses a rule for a completed task, and one without a date", async () => {
+    const { userId, id } = await seedTask();
+    expect(await setDates(userId, { id, rule: "FREQ=DAILY" })).toEqual(invalid("dueDate"));
+    expect(await setDates(userId, { id, dueDate: "2027-03-05", rule: "FREQ=DAILY;UNTIL=20270304" })).toEqual(invalid("rule"));
+    await completeTask(userId, { id });
+    expect(await setDates(userId, { id, dueDate: "2027-03-05", rule: "FREQ=DAILY" })).toEqual(outOfDate);
+    expect(await repeatsOf(userId)).toEqual([]);
+    expect(await storedDates(userId)).toEqual(NO_DATES);
   });
 
   it("refuses impossible dates and stores nothing", async () => {

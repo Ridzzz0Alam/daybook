@@ -163,7 +163,7 @@ export function TaskFields({
         </div>
       </div>
       <div className="space-y-2">
-        {parentId ? null : <DueField task={task} changes={changes} />}
+        {parentId ? null : <DueField task={task} changes={changes} onSplit={onSplit} />}
         <RepeatField
           task={task}
           changes={changes}

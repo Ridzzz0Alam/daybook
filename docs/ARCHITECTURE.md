@@ -169,9 +169,9 @@ of the tasks that may have one in the range, and the tasks themselves if they ar
 dates.
 
 Typed dates (ADR 0015): `domain/phrases/` is a pure parser for the browser, so the server never reads a phrase. `findPhrase` finds the phrase in the title of a
-new task: its place in the text, its dates and the title without it. `readDates` reads a date field. `tokens.ts` splits the text into words, and
-`day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. A text with a repeat,
-such as "every friday", gives no date.
+new task: its place in the text, its dates and the title without it. `readPhrase` reads a date field. `tokens.ts` splits the text into words, and
+`day-words.ts` and `time-words.ts` hold the closed list of phrases. Its tests run the shared cases in `contracts/test-vectors/phrases/`. `repeat-words.ts`
+reads "every …": the phrase then has a rule too, and the dates of its first occurrence. A repeat that is not understood gives no date at all.
 
 "Keep as text", after adding a task with a typed date, is an undo too. `createTask` then also gets `typed`: the whole title as it was typed, and a change id. In the
 same transaction it saves a snapshot of the task as it would be without the date, with both titles. `undoDates` puts back the typed title and removes the
@@ -181,7 +181,7 @@ the lock on the list, so `replaceTitle` compares and writes in one statement.
 Repeating tasks (ADR 0014): `domain/repeats.ts` decides, without a database, which occurrence comes next. `service/repeats.ts` has `startRepeat`, `removeRepeat`,
 `completeOccurrence` and `skipOccurrence`; `completeTask` hands a repeating task to it. A request always names the original date of the occurrence, so the same one twice
 does one thing. `saveRepeat` (`db/repeat-queries.ts`) is the only place that writes the rule, the touched occurrences and the dates on the task's row, all together.
-`setDates` refuses a repeating task, because it does not say which occurrences to change. A completed occurrence is a copy with `repeat_of`, just before the task; tag pages and search leave copies out. Reopening
+`setDates` refuses a repeating task, because it does not say which occurrences to change. With a `rule`, `createTask` and `setDates` store date and repeat in one transaction, for "every …" in typed dates; `undoDates` takes both away again. A completed occurrence is a copy with `repeat_of`, just before the task; tag pages and search leave copies out. Reopening
 one makes it an ordinary task. When nothing is left, the task itself is completed and its rule deleted. `service/undo-schedule.ts` saves and restores the dates,
 the rule, the touched occurrences, the ticked subtasks and the copy.
 
@@ -247,7 +247,7 @@ text. "Undo" sends the id of the removal. A row shows the date by its own width 
 
 "Add a task" in lists and boards (`tasks/rows/quick-add.tsx` with `findsDates`) and in the calendar share the field in `title-field.tsx`. It looks for a date on every change of the text. `typed-date.ts` runs the parser and
 leaves out the phrases that the user dismissed, which `use-typed-date.ts` keeps until the field is empty. What the field shows is what is saved. The field for subtasks is
-the same component without `findsDates`. In the date picker, `typeDueDate` in `draft.ts` reads the due date with `readDates`: the day is fixed when it is typed,
+the same component without `findsDates`. In the date picker, `typeDueDate` in `draft.ts` reads the due date with `readPhrase`: the day is fixed when it is typed,
 and a time goes to the field for the time. `use-paused-status.ts` tells a screen reader about both, once typing pauses.
 
 Dragging uses `@hello-pangea/dnd`. `reorder.tsx` has what the open tasks and the subtasks share: sensors, messages and the drop. In the virtual list

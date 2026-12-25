@@ -1,6 +1,7 @@
 import { isValidDate, type LocalDate } from "@/lib/dates/local-date";
 import { instantToLocal, isValidTime, localToInstant, type LocalTime } from "@/lib/dates/zoned";
-import { type PhraseContext, readDates } from "@/modules/tasks/domain/phrases/phrases";
+import { type PhraseContext, readPhrase } from "@/modules/tasks/domain/phrases/phrases";
+import type { RepeatRule } from "@/modules/recurrence/domain/rule";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 
 /** What is typed in the date picker, right or wrong. */
@@ -8,6 +9,10 @@ export type DateDraft = {
   dueDate: string;
   /** The day that `dueDate` meant when it was typed, if that is a phrase such as "tomorrow". */
   phraseDay?: LocalDate;
+  /** What a phrase such as "every monday" repeats by. */
+  rule?: RepeatRule;
+  /** Whether there is such a phrase, for a task that cannot take its rule. */
+  isRuleRefused?: boolean;
   /** The due time that a phrase filled in, its moment, and the due time from before. */
   filled?: { time: LocalTime; at: Date; before: string | null };
   /** `null` for an all-day date. */
@@ -20,6 +25,11 @@ export type DateField = "dueDate" | "dueTime" | "startDate" | "startTime";
 export type DateErrors = Partial<Record<DateField, string>>;
 
 const DATE_ERROR = "Enter a valid date between 1970 and 2099.";
+/** For a task that repeats already, and a completed one. */
+export const RULE_REFUSED = {
+  repeating: "To change the repeat, use “Repeat”.",
+  completed: "A completed task cannot repeat.",
+};
 const TIME_ERROR = "Enter a valid time as HH:MM.";
 const START_ERROR = "Start must be on or before the due date.";
 
@@ -51,19 +61,24 @@ export const pickDueDay = (draft: DateDraft, day: LocalDate): DateDraft => ({
   ...draft,
   dueDate: day,
   phraseDay: undefined,
+  rule: undefined,
+  isRuleRefused: undefined,
   filled: undefined,
 });
 
 /**
  * The draft with another text in the field for the due date. A time in it goes to the field for the time, and goes away
  * again with the words, unless the user changed it there. A text that means no date, which is often half a phrase, leaves
- * the time as it is.
+ * the time as it is. So does one with a repeat, unless the task `canRepeat` by it.
  */
-export function typeDueDate(draft: DateDraft, text: string, context: PhraseContext): DateDraft {
-  const next = { ...draft, dueDate: text, phraseDay: undefined };
+export function typeDueDate(draft: DateDraft, text: string, context: PhraseContext, canRepeat = false): DateDraft {
+  const cleared = { ...draft, dueDate: text, phraseDay: undefined, rule: undefined, isRuleRefused: undefined };
   const plain = dateIn(text);
-  const read = plain ? { ...NO_DATES, dueDate: plain } : readDates(text, context);
-  if (!read) return next;
+  const phrase = plain ? null : readPhrase(text, context);
+  const read = plain ? { ...NO_DATES, dueDate: plain } : phrase?.dates;
+  if (!read) return cleared;
+  if (phrase?.rule && !canRepeat) return { ...cleared, isRuleRefused: true };
+  const next = { ...cleared, rule: phrase?.rule ?? undefined };
 
   const { dueTime, filled } = draft;
   const before = filled && filled.time === dueTime ? filled.before : dueTime;
@@ -75,9 +90,8 @@ export function typeDueDate(draft: DateDraft, text: string, context: PhraseConte
   return before === null ? withoutTime(allDay) : { ...allDay, dueTime: before };
 }
 
-export const withoutTime = ({ dueDate, phraseDay, start }: DateDraft): DateDraft => ({
-  dueDate,
-  phraseDay,
+export const withoutTime = ({ start, ...draft }: DateDraft): DateDraft => ({
+  ...draft,
   dueTime: null,
   filled: undefined,
   start: start && { ...start, time: null },

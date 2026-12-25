@@ -10,7 +10,7 @@ import { insertCopy, lockTicks, replaceTicks, updateCompleted } from "../db/copy
 import { completeOpenSubtasks, findTaskPosition } from "../db/queries";
 import { deleteRepeat, findRepeat, lockTaskRow, saveRepeat } from "../db/repeat-queries";
 import { deleteUndo, updateDates } from "../db/schedule-queries";
-import { findOccurrence, moveOn, ruleSchema, seriesOf, startOfRepeat, withOver } from "../domain/repeats";
+import { findOccurrence, moveOn, newRepeat, ruleSchema, seriesOf, startOfRepeat, withOver } from "../domain/repeats";
 import type { ListedTask, Task } from "../domain/tasks";
 import { readListed, withLockedTask } from "./locked-task";
 import { saveSnapshot } from "./undo-schedule";
@@ -49,9 +49,7 @@ export async function startRepeat(userId: string, input: unknown): Promise<Chang
     if (!existing) {
       const start = startOfRepeat(parsed.data.rule, task);
       if (!start) return { ok: false, error: "invalid", fields: [task.dueDate || task.dueAt ? "rule" : "dueDate"] };
-      const { startsOn, shape, dates } = start;
-      const repeat = { rule, startsOn, ...shape, repeatsFrom: startsOn, occurrenceDate: startsOn, touched: [] };
-      await saveRepeat(tx, userId, id, repeat, dates);
+      await saveRepeat(tx, userId, id, newRepeat(parsed.data.rule, start), start.dates);
       await deleteUndo(tx, userId, id);
     }
     return { ok: true, task: await readListed(tx, userId, id) };

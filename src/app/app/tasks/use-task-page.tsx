@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { useDatePicker } from "../dates/use-date-picker";
+import { useDeleteDialog } from "../repeats/use-delete-dialog";
 import { useRepeatDialog } from "../repeats/use-repeat-dialog";
 import type { MenuAction } from "../shell/action-menu";
 import { MoveTaskDialog } from "./move-task-dialog";
@@ -39,6 +40,10 @@ export function useTaskPage({
     onSkip: (task) => passRow(task, rows, "menu", () => changes.skipOccurrence(task)),
     onFocusLost: (task) => focusRow([rowKey(task), task.id], "menu"),
   });
+  const { deleteAction, askDelete, deleteDialog } = useDeleteDialog(changes, {
+    onPass: (task, change) => passRow(task, rows, "menu", change),
+    onDelete: (task) => remove(task, rows),
+  });
   const [moving, setMoving] = useState<StoredTask | null>(null);
 
   const actionsFor = (task: StoredTask): MenuAction[] => [
@@ -46,7 +51,7 @@ export function useTaskPage({
     ...repeatActions(task),
     // A subtask is always in the list of its task.
     ...(task.parentId ? [] : [{ label: "Move to list…", onSelect: () => setMoving(task) }]),
-    { label: "Delete", onSelect: () => remove(task, rows) },
+    deleteAction(task),
   ];
 
   const panels: ReactNode = (
@@ -62,12 +67,13 @@ export function useTaskPage({
           listScope={scope}
           isCovering={isCovered}
           onOpen={openTask}
-          onDelete={(task) => remove(task, rows)}
+          onDelete={askDelete}
           onClose={closeTask}
         />
       ) : null}
       {datePicker}
       {repeatDialog}
+      {deleteDialog}
       {moving ? (
         <MoveTaskDialog
           task={moving}

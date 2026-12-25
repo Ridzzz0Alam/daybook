@@ -3,7 +3,7 @@ import { isValidDate } from "@/lib/dates/local-date";
 import type { Db } from "@/lib/db/client";
 import { outOfDate, type OutOfDate } from "@/lib/service-result";
 import { deleteCopy, replaceTicks, updateCompleted } from "../db/copy-queries";
-import { lockTaskRow, saveRepeat } from "../db/repeat-queries";
+import { deleteRepeat, lockTaskRow, saveRepeat } from "../db/repeat-queries";
 import { deleteUndo, findUndo, replaceTitle, saveUndo, updateDates } from "../db/schedule-queries";
 import { dateFields, datesSchema, instantSchema, refuseWrongDates, type TaskDates } from "../domain/schedule";
 import { type Task, titleSchema } from "../domain/tasks";
@@ -92,7 +92,9 @@ export async function restoreSnapshot(
     if (isFinished) await updateCompleted(tx, userId, id, null);
   } else {
     if (titles && !(await replaceTitle(tx, userId, id, { from: titles.saved, to: titles.typed }))) return outOfDate;
-    await updateDates(tx, userId, id, dates);
+    // The date that was typed can have been the first one of a repeat.
+    if (titles) await deleteRepeat(tx, userId, id);
+    await updateDates(tx, userId, id, dates, titles ? null : undefined);
   }
   if (ticks) await replaceTicks(tx, userId, id, ticks);
   await deleteUndo(tx, userId, id);

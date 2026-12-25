@@ -3,6 +3,8 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import type { RepeatRule } from "@/modules/recurrence/domain/rule";
+import { newRepeat, startOfRepeat } from "@/modules/tasks/domain/repeats";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { isRepeating, type Priority } from "@/modules/tasks/domain/tasks";
 import type { TypedDate } from "../../dates/typed-date";
@@ -24,11 +26,10 @@ import {
   tagging,
 } from "../store/task-state";
 import { useTasks } from "../store/tasks-provider";
-import { TASK_GONE_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
+import { DATES_ERROR_MESSAGE, TASK_GONE_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
 
 type Titled = { id: string; title: string };
 
-const DATES_ERROR_MESSAGE = "Could not save date. Please try again.";
 const KEEP_TEXT_ERROR_MESSAGE = "Could not keep as text. Please edit the task.";
 
 /** The changes a user can make to tasks. If one is not saved, the part of the page called `scope` says so. */
@@ -61,7 +62,7 @@ export function useTaskChanges(scope: string) {
     void attempt();
   }
 
-  /** Offers to turn the typed date of a new task back into text. The title and the date go back together, or neither does. */
+  /** Offers to turn the typed date of a new task back into text. The title, the date and its repeat go back together, or none does. */
   function offerKeepingText(id: string, { changeId, title }: { changeId: string; title: string }, dateText: string) {
     return (isAdded: () => boolean) =>
       offer({
@@ -69,7 +70,7 @@ export function useTaskChanges(scope: string) {
         label: "Keep as text",
         undo: async () => {
           // This waits until the task was sent. If that failed there is nothing to change, and the page says so already.
-          const outcome = await save(editing(id, { title, ...NO_DATES }), async () =>
+          const outcome = await save(editing(id, { title, ...NO_DATES, occurrenceDate: null, repeat: null }), async () =>
             isAdded() ? actions.undoTaskDates({ id, changeId }) : { status: "not_found" },
           );
           if (outcome === "saved") return { ok: true, message: "Kept as text." };
@@ -99,12 +100,14 @@ export function useTaskChanges(scope: string) {
       { columnId, dates }: { columnId?: string | null; dates?: TaskDates } = {},
     ) {
       const task = { id: uuidv7(), title: date?.title ?? text, ...(date?.dates ?? dates) };
+      const start = date?.rule && startOfRepeat(date.rule, date.dates);
+      const repeat = date?.rule && start ? newRepeat(date.rule, start) : null;
       const place = columnId === undefined ? {} : { columnId, place: "end" as const };
       const typed = date ? { changeId: uuidv7(), title: text } : undefined;
       add(
         task,
-        addingTask(listId, task, columnId),
-        () => actions.addTask({ ...task, listId, ...place, typed }),
+        addingTask(listId, repeat ? { ...task, occurrenceDate: repeat.occurrenceDate, repeat } : task, columnId),
+        () => actions.addTask({ ...task, listId, ...place, typed, rule: repeat?.rule }),
         date && typed ? offerKeepingText(task.id, typed, date.shortText) : undefined,
       );
     },
@@ -133,14 +136,18 @@ export function useTaskChanges(scope: string) {
     },
     /**
      * The date picker stays open until this is saved, or the task turns out to be gone, so that what was typed is still
-     * there after a failure. `showError` gets the message, and says whether the picker was still there to show it.
+     * there after a failure. With a `rule`, the task repeats from the first date that fits. `showError` gets the message, and says whether the picker was still there to show it.
      */
     async setDates(
       { id }: Titled,
       dates: TaskDates,
+      rule: RepeatRule | null,
       showError: (message: string) => boolean,
     ): Promise<"saved" | "gone" | "failed"> {
-      const outcome = await save(editing(id, dates), () => actions.changeTaskDates({ id, ...dates }));
+      const start = rule && startOfRepeat(rule, dates);
+      const repeat = rule && start ? newRepeat(rule, start) : null;
+      const change = repeat && start ? { ...start.dates, occurrenceDate: repeat.occurrenceDate, repeat } : dates;
+      const outcome = await save(editing(id, change), () => actions.changeTaskDates({ id, ...dates, rule: repeat?.rule }));
       if (outcome === "saved") return "saved";
       if (outcome === "not_found") {
         store.remove(id);

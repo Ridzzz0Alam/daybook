@@ -47,6 +47,20 @@ export const dueAgainMessage = (title: string, dates: TaskDates, context: DateCo
 export const splitMessage = (title: string, last: TaskDates, first: TaskDates, context: DateContext): string =>
   `“${title}” now has two tasks: one until ${weekdayText(last, context)}, and one from ${weekdayText(first, context)} on.`;
 
+export const changedFromMessage = (title: string, dates: TaskDates, context: DateContext): string =>
+  `“${title}” changed from ${weekdayText(dates, context)} on.`;
+
+/** `next` is the task if it shows another occurrence now, which is not the one that moved. */
+export const movedMessage = (from: TaskDates, to: TaskDates, next: Task | null, context: DateContext): string =>
+  `Only ${weekdayText(from, context)} moved, to ${weekdayText(to, context)}.${next ? ` Next: ${nextText(next, context)}.` : ""}`;
+
+export const endsMessage = (title: string, last: TaskDates, context: DateContext): string =>
+  `“${title}” ends on ${weekdayText(last, context)}.`;
+
+/** The dates of a preview. */
+export const previewText = (dates: TaskDates[], context: DateContext): string =>
+  `Next dates: ${dateList(dates, context)}${dates.length < 3 ? ". Then it ends." : ""}`;
+
 /** The two dates after an occurrence, for the task detail. Missed ones do not count: completing this one passes them over. */
 export function nextDatesText(
   stored: StoredRepeat,

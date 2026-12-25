@@ -134,6 +134,24 @@ describe("typing a phrase as the due date", () => {
     texts.reduce((value, text) => typeDueDate(value, text, context), from);
   const meaning = (value: DateDraft) => phraseDates(value, NO_DATES, ZONE);
 
+  it("can be a repeat, which goes away with its words", () => {
+    const typed = typeDueDate(draft(), "every monday 5pm", context, true);
+    expect(typed).toMatchObject({ dueDate: "every monday 5pm", phraseDay: "2027-03-08", dueTime: "17:00" });
+    expect(typed.rule).toMatchObject({ freq: "weekly", weekdays: ["MO"] });
+    expect(check(typed).dates).toEqual({ ...NO_DATES, dueAt: at("2027-03-08", "17:00"), timeZone: ZONE });
+    expect(withoutTime(typed).rule).toEqual(typed.rule);
+
+    expect(typeDueDate(typed, "monday", context, true)).toMatchObject({ rule: undefined, dueTime: null });
+    expect(pickDueDay(typed, "2027-03-09")).toMatchObject({ rule: undefined, dueTime: "17:00" });
+  });
+
+  it("is no repeat for a task that cannot take one, and leaves the time alone", () => {
+    const typed = typeDueDate(draft({ dueTime: "08:00" }), "every monday 5pm", context);
+    expect(typed).toMatchObject({ isRuleRefused: true, rule: undefined, phraseDay: undefined, dueTime: "08:00" });
+    expect(check(typed).dates).toBeNull();
+    expect(typeDueDate(typed, "monday", context).isRuleRefused).toBeUndefined();
+  });
+
   it("gives the day, and fills in the time", () => {
     const allDay = type(draft(), "friday");
     expect(allDay).toMatchObject({ dueDate: "friday", dueTime: null });

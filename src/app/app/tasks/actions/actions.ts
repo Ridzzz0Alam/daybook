@@ -34,7 +34,7 @@ const positionOf = <Data extends { task: { position: string } }>(
   result: ServiceResult<Data>,
 ): ServiceResult<{ position: string }> => (result.ok ? { ok: true, position: result.task.position } : result);
 
-/** `typed` is the title with the words for the date in it. Its `changeId` lets `undoTaskDates` put that back. */
+/** `typed` is the title with the words for the date in it. Its `changeId` lets `undoTaskDates` put that back. `rule` is RFC 5545 text. */
 export async function addTask(
   input: {
     id: string;
@@ -43,6 +43,7 @@ export async function addTask(
     columnId?: string | null;
     place?: "start" | "end";
     typed?: { changeId: string; title: string };
+    rule?: string;
   } & Partial<TaskDates>,
 ): Promise<SaveResult> {
   return save(async (userId) => positionOf(await createTask(userId, input)));
@@ -61,8 +62,8 @@ export async function changeTask(input: {
   return save((userId) => editTask(userId, input));
 }
 
-/** Gives a task these dates in place of all it had. */
-export async function changeTaskDates(input: { id: string } & TaskDates): Promise<SaveResult> {
+/** Gives a task these dates in place of all it had. With `rule`, RFC 5545 text, it repeats from then on. */
+export async function changeTaskDates(input: { id: string; rule?: string } & TaskDates): Promise<SaveResult> {
   return save((userId) => setDates(userId, input));
 }
 

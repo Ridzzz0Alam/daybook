@@ -20,10 +20,13 @@ export const weekFrom = (weekStart: WeekStart): Weekday[] => [...WEEKDAYS.slice(
 export function WeekdayButtons({
   weekStart,
   pressed,
+  fixed,
   onToggle,
 }: {
   weekStart: WeekStart;
   pressed: Weekday[];
+  /** One that stays pressed. */
+  fixed?: Weekday;
   onToggle: (weekday: Weekday) => void;
 }) {
   return (
@@ -36,7 +39,7 @@ export function WeekdayButtons({
             type="button"
             aria-label={WEEKDAY_NAMES[weekday]}
             aria-pressed={isPressed}
-            aria-disabled={isPressed && pressed.length === 1 ? "true" : undefined}
+            aria-disabled={weekday === fixed || (isPressed && pressed.length === 1) ? "true" : undefined}
             onClick={() => onToggle(weekday)}
             className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-sm ${focusRing} ${
               isPressed

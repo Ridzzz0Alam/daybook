@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { allDay, BUDAPEST, on, ruleOf, stored, timed } from "@/modules/tasks/domain/repeat-test-data";
 import type { DateContext } from "../dates/date-text";
-import { completedMessage, dateList, dueAgainMessage, nextDatesText, repeatsMessage, ruleText, skippedMessage, splitMessage } from "./repeat-text";
+import { changedFromMessage, completedMessage, dateList, dueAgainMessage, endsMessage, movedMessage, nextDatesText, repeatsMessage, ruleText, skippedMessage, splitMessage } from "./repeat-text";
 
 const context: DateContext = { now: new Date("2027-03-03T11:00:00Z"), timeZone: BUDAPEST, weekStart: 1, locale: "en-GB" };
 const open = (day: number) => ({ ...allDay(on(day)), completedAt: null });
@@ -57,6 +57,14 @@ describe("the dates after an occurrence", () => {
   it("are not those that were missed", () => {
     expect(next("FREQ=WEEKLY;BYDAY=TH", 4, on(17))).toBe("Next: Thu 18 Mar, Thu 25 Mar");
   });
+});
+
+it("says what a moved date did", () => {
+  const [from, to] = [allDay(on(4)), allDay(on(5))];
+  expect(movedMessage(from, to, null, context)).toBe("Only Thu 4 Mar moved, to Fri 5 Mar.");
+  expect(movedMessage(from, allDay(on(12)), open(11), context)).toBe("Only Thu 4 Mar moved, to Fri 12 Mar. Next: Thu 11 Mar.");
+  expect(changedFromMessage("Water plants", to, context)).toBe("“Water plants” changed from Fri 5 Mar on.");
+  expect(endsMessage("Water plants", from, context)).toBe("“Water plants” ends on Thu 4 Mar.");
 });
 
 it("says how a task was split", () => {

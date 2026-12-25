@@ -4,7 +4,12 @@ import type { OutOfDate, ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
 import type { TaskDates } from "@/modules/tasks/domain/schedule";
 import type { ListedTask } from "@/modules/tasks/domain/tasks";
-import { changeLaterOccurrences } from "@/modules/tasks/service/change-repeats";
+import {
+  changeLaterOccurrences,
+  countMovedOccurrences,
+  endBeforeOccurrence,
+  moveOccurrence,
+} from "@/modules/tasks/service/change-repeats";
 import { completeOccurrence, removeRepeat, skipOccurrence, startRepeat } from "@/modules/tasks/service/repeats";
 import type { SaveResult } from "./save-result";
 
@@ -40,9 +45,31 @@ export async function startTaskRepeat(input: { id: string; rule: string }): Prom
   return save((userId) => startRepeat(userId, input));
 }
 
-/** Changes one occurrence and all later ones. From a later one, they become a task of their own with the id `newTaskId`. */
+/** Changes one occurrence, and leaves the others and the rule alone. */
+export async function moveTaskOccurrence(input: { id: string; occurrenceDate: string } & TaskDates): Promise<SaveResult> {
+  return save((userId) => moveOccurrence(userId, input));
+}
+
+/** Ends the rule before a later occurrence. */
+export async function endTaskRepeatBefore(input: OccurrenceInput): Promise<SaveResult> {
+  return save((userId) => endBeforeOccurrence(userId, input));
+}
+
+/** How many dates that the user moved would be lost if this occurrence and all later ones change. */
+export async function countMovedDates(
+  input: Pick<OccurrenceInput, "id" | "occurrenceDate">,
+): Promise<{ status: "counted"; count: number } | { status: "failed" }> {
+  const { userId } = await requireSession();
+  const result = await countMovedOccurrences(userId, input);
+  return result.ok ? { status: "counted", count: result.count } : { status: "failed" };
+}
+
+/**
+ * Changes one occurrence and all later ones. From a later one, they become a task of their own with the id `newTaskId`.
+ * Without a `rule`, it stays as it is.
+ */
 export async function changeTaskRepeat(
-  input: { id: string; occurrenceDate: string; rule: string; newTaskId?: string } & TaskDates,
+  input: { id: string; occurrenceDate: string; rule?: string; newTaskId?: string } & TaskDates,
 ): Promise<SaveResult> {
   return save(async (userId) => {
     const result = await changeLaterOccurrences(userId, input);

@@ -1,6 +1,5 @@
 import { addMonths, isValidDate, type LocalDate } from "@/lib/dates/local-date";
 import { firstFittingDate } from "@/modules/recurrence/domain/occurrences";
-import { weekdayOf } from "@/modules/recurrence/domain/periods";
 import {
   MAX_COUNT,
   MAX_INTERVAL,
@@ -9,12 +8,12 @@ import {
   type RepeatEnd,
   type RepeatPattern,
   type RepeatRule,
-  WEEKDAYS,
   type Weekday,
   yearDayOf,
 } from "@/modules/recurrence/domain/rule";
 import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { describeRule } from "@/modules/recurrence/domain/rule-words";
+import { weekdayIn } from "./new-day";
 
 /** `stored` is the rule that the task has, if the fields cannot show it. */
 export type Choice = "stored" | "daily" | "workdays" | "weekly" | "monthly" | "yearly" | "custom";
@@ -50,8 +49,6 @@ const END_ERROR = "The end must be on or after the first date.";
 const FROM_MONDAY: Weekday[] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 const WORKING_DAYS = FROM_MONDAY.slice(0, 5);
 const READY_MADE = ["daily", "workdays", "weekly", "monthly", "yearly"] as const;
-
-const weekdayIn = (date: LocalDate): Weekday => WEEKDAYS[weekdayOf(date)] ?? "MO";
 
 /** The fields for a task that is due on `date` and does not repeat yet. */
 export function newDraft(date: LocalDate): RepeatDraft {

@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and the folders and guides (`chore/folders-and-guides`), then
-  004-T11, all Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T13 (dragging in the calendar, first a trial on the
+  human's phone), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +34,27 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-25, Claude Opus 5.6, task 004-T11, approved for merge
+- The human read the change of `contracts/` 0.6.0 and approved the rules, "every wednesday" starting today, the extra phrases, and the merge once CI of `main` is green.
+- Stays as it is, by the human's decision: "every month at 9:00", typed after 9:00, starts tomorrow and repeats on that day; "every day for 30 minutes" gives nothing.
+- CI run 51779747176 of the branch passed: 2955 unit and integration tests, 187 e2e tests. The folders and guides are merged (`ebf3e70`).
+- Next step: T13, which starts with a trial on the human's phone.
+
+### 2026-12-25, Claude Opus 5.6, task 004-T11, ready for the human's review
+- Done: "every …" in the title of a new task and in the date picker, saved together with the date; "Keep as text" removes both. A changed date of a repeating
+  task asks "Only this one" or "This and all later ones", and shows the new repeat first if the day is not in the old one. "Delete…" offers to skip, to end the repeat, or to delete the task.
+- For the human (rule 4): `contracts/` 0.6.0 (new shared cases and rules for phrases with "every"; no old case changed), and `rule` in `createTask` and `setDates`, with
+  `undoDates` that removes the repeat. No new query, schema or dependency.
+- To decide: "every wednesday" can start today, unlike "wednesday" alone. Beyond the table of the spec, "every week on fri", "every 3 months on the 15th", "every year on 5 march" and
+  "5pm every day" are understood.
+- Different from `ui.md`: a completed task in the date picker says "A completed task cannot repeat."; if the repeat ends before the new day, "New repeat" says so and has no "Save".
+- First review (Claude Code): the weekday buttons did not fit at 360px; undoing a delete left the later dates out of the calendar. Fixed, with e2e checks.
+- Second review (DeepSeek v4.1 Flash, trial): five findings. Fixed: repeats that go on after a comma or with a second day ("every day, except sunday") gave a wrong rule; "End before this one"
+  went away when the repeat could not be loaded; "Next:" repeated the moved date. The moved date before the change stays, as T8 decided: the test was wrong. One was about the missing tests.
+- Tests added: shared cases, `new-day.test.ts`, `typed-repeat.test.ts`, integration tests for `rule`, and `e2e/change-repeats.spec.ts`.
+- Next step: CI, the human's review, the merge after `chore/folders-and-guides`. Then T13, which starts with a trial on the human's phone.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-25, Claude Opus 5.6, folders and guides, ready for review
 - Done, as the human asked: 66 files of `src/app/app/tasks` and `src/app/app/calendar` are in folders now (`store`, `actions`, `detail`, `rows`; `agenda`, `month`, `days`,

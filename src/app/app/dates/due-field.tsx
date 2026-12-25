@@ -2,7 +2,6 @@
 
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { CalendarIcon, CloseIcon } from "../shell/icons";
 import { focusRing } from "../shell/styles";
 import type { StoredTask } from "../tasks/store/task-state";
@@ -20,10 +19,18 @@ const looks: Record<DueText["look"] | "none", string> = {
 };
 
 /**
- * The dates of a task in its details: a button that opens the date picker, and one that removes them. The date of a
- * repeating task is text. Removing it from a later occurrence would remove it from the whole task, so it is not there.
+ * The dates of a task in its details: a button that opens the date picker, and one that removes them. A later occurrence
+ * does not have that one, because it would remove the dates of the whole task.
  */
-export function DueField({ task, changes }: { task: StoredTask; changes: TaskChanges }) {
+export function DueField({
+  task,
+  changes,
+  onSplit,
+}: {
+  task: StoredTask;
+  changes: TaskChanges;
+  onSplit: (newId: string) => void;
+}) {
   const context = useDates();
   const startId = useId();
   const [isChoosing, setChoosing] = useState(false);
@@ -49,12 +56,6 @@ export function DueField({ task, changes }: { task: StoredTask; changes: TaskCha
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex gap-1">
-          {isRepeating(task) ? (
-            <p className={look}>
-              <span className="sr-only">Due: </span>
-              {value}
-            </p>
-          ) : (
           <button
             ref={button}
             type="button"
@@ -67,13 +68,11 @@ export function DueField({ task, changes }: { task: StoredTask; changes: TaskCha
           >
             {value}
           </button>
-          )}
           {due && !task.isLater ? (
             <button
               type="button"
               aria-label="Remove due date"
               onClick={() => {
-                // Without a date there is a button again, also for a task that repeated.
                 flushSync(() => void changes.removeDates(task));
                 button.current?.focus();
               }}
@@ -89,7 +88,7 @@ export function DueField({ task, changes }: { task: StoredTask; changes: TaskCha
           </p>
         ) : null}
       </div>
-      {isChoosing ? <DatePicker task={task} changes={changes} onClose={() => setChoosing(false)} /> : null}
+      {isChoosing ? <DatePicker task={task} changes={changes} onClose={() => setChoosing(false)} onSplit={onSplit} /> : null}
     </div>
   );
 }

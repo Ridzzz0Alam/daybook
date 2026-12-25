@@ -7,7 +7,7 @@ import { describeRule } from "@/modules/recurrence/domain/rule-words";
 import { ruleFrom } from "@/modules/tasks/domain/change-repeats";
 import { shapeOf, type StoredRepeat } from "@/modules/tasks/domain/repeats";
 import { DateField } from "../dates/date-field";
-import { type DateContext, weekdayText } from "../dates/date-text";
+import { weekdayText } from "../dates/date-text";
 import { useDates } from "../dates/dates-provider";
 import { usePausedStatus } from "../dates/use-paused-status";
 import { busyStyle, primaryButton, secondaryButton } from "../shell/styles";
@@ -18,7 +18,7 @@ import { checkDraft, type Choice, choicesFor, draftOf, FIELDS, newDraft, type Re
 import { FieldError, Line, Note, NumberField, select } from "./form-parts";
 import { MonthDayField } from "./month-day-field";
 import { type Preview, previewOf } from "./preview";
-import { dateList } from "./repeat-text";
+import { previewText } from "./repeat-text";
 import { WeekdayButtons } from "./weekday-buttons";
 
 const UNITS: [Unit, string][] = [
@@ -32,9 +32,6 @@ const ENDS: [RepeatDraft["end"], string][] = [
   ["until", "On a date"],
   ["count", "After a number of times"],
 ];
-
-const datesText = ({ dates }: Preview, context: DateContext) =>
-  `Next dates: ${dateList(dates, context)}${dates.length < 3 ? ". Then it ends." : ""}`;
 
 /**
  * The fields of the Repeat dialog. `stored` is what the task repeats by, or `null`. The dialog closes with `onClose` once
@@ -99,7 +96,7 @@ export function RepeatForm({
     setErrors({});
     setSaveError(null);
     const shown = previewFor(changed);
-    const texts = shown && [`${describeRule(shown.repeat)}.`, moveText(shown), datesText(shown, context)];
+    const texts = shown && [`${describeRule(shown.repeat)}.`, moveText(shown), previewText(shown.dates, context)];
     sayAfterPause(texts ? texts.filter(Boolean).join(" ") : "");
   }
 
@@ -242,7 +239,7 @@ export function RepeatForm({
           <>
             <p className="font-medium">{describeRule(preview.repeat)}</p>
             {preview.isMoved ? <p>{moveText(preview)}</p> : null}
-            <p className="text-ink-secondary">{datesText(preview, context)}</p>
+            <p className="text-ink-secondary">{previewText(preview.dates, context)}</p>
           </>
         ) : (
           <p className="text-ink-secondary">The next dates show here once every field is right.</p>

@@ -9,6 +9,7 @@ import { MoveToColumnDialog } from "../../board/move-to-column-dialog";
 import { useListView } from "../../board/use-list-view";
 import { ViewToggle } from "../../board/view-toggle";
 import { useDatePicker } from "../../dates/use-date-picker";
+import { useDeleteDialog } from "../../repeats/use-delete-dialog";
 import { useRepeatDialog } from "../../repeats/use-repeat-dialog";
 import { ChevronIcon } from "../../shell/icons";
 import { insetFocusRing } from "../../shell/styles";
@@ -70,6 +71,11 @@ export function ListTasks({
     onSkip: (task) => passRow(task, rowsWith(task), "menu", () => changes.skipOccurrence(task)),
   });
 
+  const { deleteAction, askDelete, deleteDialog } = useDeleteDialog(changes, {
+    onPass: (task, change) => passRow(task, rowsWith(task), "menu", change),
+    onDelete: (task) => remove(task, rowsWith(task)),
+  });
+
   const rowProps = {
     tags,
     openId,
@@ -82,7 +88,7 @@ export function ListTasks({
         ? []
         : [{ label: "Move to column…", onSelect: () => setMoving({ task, to: "column" }) }]),
       { label: "Move to list…", onSelect: () => setMoving({ task, to: "list" }) },
-      { label: "Delete", onSelect: () => remove(task, rowsWith(task)) },
+      deleteAction(task),
     ],
     onToggle: (task: StoredTask, done: boolean) => {
       if (done && isRepeating(task)) {
@@ -178,12 +184,13 @@ export function ListTasks({
           listScope={scope}
           isCovering={isCovered}
           onOpen={openTask}
-          onDelete={(task) => remove(task, rowsWith(task))}
+          onDelete={askDelete}
           onClose={closeTask}
         />
       ) : null}
       {datePicker}
       {repeatDialog}
+      {deleteDialog}
       {moving?.to === "column" ? (
         <MoveToColumnDialog
           task={moving.task}
