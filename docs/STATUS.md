@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and the folders and guides (`chore/folders-and-guides`), then
-  004-T11, all Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T13 (dragging in the calendar, first a trial on the
+  human's phone), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +34,12 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-25, Claude Opus 5.6, task 004-T11, approved for merge
+- The human read the change of `contracts/` 0.6.0 and approved the rules, "every wednesday" starting today, the extra phrases, and the merge once CI of `main` is green.
+- Stays as it is, by the human's decision: "every month at 9:00", typed after 9:00, starts tomorrow and repeats on that day; "every day for 30 minutes" gives nothing.
+- CI run 51779747176 of the branch passed: 2955 unit and integration tests, 187 e2e tests. The folders and guides are merged (`ebf3e70`).
+- Next step: T13, which starts with a trial on the human's phone.
 
 ### 2026-12-25, Claude Opus 5.6, task 004-T11, ready for the human's review
 - Done: "every …" in the title of a new task and in the date picker, saved together with the date; "Keep as text" removes both. A changed date of a repeating

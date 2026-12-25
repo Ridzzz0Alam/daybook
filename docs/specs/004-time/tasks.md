@@ -100,7 +100,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: unit tests for the store; e2e for the main path at both sizes, and completing from the calendar.
   - Depends on: T5, T9, T0 part C.
 
-- [ ] **T11: Changing repeats on screen, and "every ..."**
+- [x] **T11: Changing repeats on screen, and "every ..."**
   - Reviewers: also the human reads the diff (rule 4: `contracts/`)
   - Do: the questions when changing a date or deleting; the weekday when all later ones move to another one; the "every" phrases in the parser and the shared cases.
   - Acceptance: the remaining criteria of "one occurrence and the others" and "Typing dates".
