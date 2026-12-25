@@ -34,6 +34,12 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-25, Claude Opus 5.6, faster CI and the lighter process
+- Done: a Postgres in each CI job, no second run of the same files on `main` (ADR 0016). About 20 minutes before, 3 to 4 now. The review rules by risk are in `docs/WORKFLOW.md`, approved by the human.
+- Found by the faster tests and fixed: the sidebar kept marking the Inbox if a link was pressed before the page was ready.
+- Noticed, not changed: a card added to a column with more than 50 cards goes out of view when the next cards load above it.
+- Next step: the human tries the calendar with Narrator, which closes spec 004. Then the spec of phase 4, offline and sync.
+
 ### 2026-12-25, Claude Opus 5.6, task 004-T15, approved for merge
 - The human read the change of `findRepeats` and said yes to the merge. CI run 51811234704 passed.
 - T15 and the spec stay open for one thing: the calendar with a screen reader, by the human.

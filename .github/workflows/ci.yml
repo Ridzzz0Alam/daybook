@@ -37,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=30" --jq '.workflow_runs[].head_sha')"
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=100" --jq '.workflow_runs[].head_sha')" || passed=""
           for sha in $passed; do
             git cat-file -e "$sha^{commit}" 2>/dev/null || continue
             if git diff --quiet "$sha" HEAD -- . ':!docs'; then
@@ -51,7 +51,8 @@ jobs:
   check:
     name: Lint, typecheck, test
     needs: tested
-    if: needs.tested.outputs.by == ''
+    # Also if the search itself failed: then everything runs.
+    if: ${{ !cancelled() && needs.tested.outputs.by == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Every job has a database of its own (ADR 0016): the version and the text order of Neon, empty, and gone with the job.
@@ -87,7 +88,8 @@ jobs:
   e2e:
     name: End-to-end (production build, ${{ matrix.shard }}/3)
     needs: tested
-    if: needs.tested.outputs.by == ''
+    # Also if the search itself failed: then everything runs.
+    if: ${{ !cancelled() && needs.tested.outputs.by == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Each part runs on its own machine with its own build and database. If one part fails, the others still finish and
@@ -153,6 +155,6 @@ jobs:
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run --project integration src/lib src/modules/tasks/db src/modules/tasks/service/search src/test/speed
+      - run: pnpm exec vitest run --project integration src/lib src/modules/tasks/db src/modules/tasks/service/search src/modules/tasks/service/repeats src/modules/lists/service src/test/speed
         env:
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
