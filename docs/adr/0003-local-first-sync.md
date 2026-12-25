@@ -1,34 +1,42 @@
 # 0003: Local-first sync with a change log
 
-- **Status:** proposed (decide in Phase 4 planning)
-- **Date:** 2026-12-17
-- **Deciders:** owner, Claude Opus 5.5 (draft)
+- **Status:** proposed (waits for the human, with spec 005)
+- **Date:** 2026-12-17, rewritten 2026-12-25
+- **Deciders:** owner, Claude Opus 5.5 and 5.6 (drafts)
 
 ## Context
 
-The app must work offline and stay consistent across phone and laptop. Edits can happen on two devices while
-both are offline.
+The app must work offline and stay consistent across phone and laptop. Edits can happen on two devices while both are offline. Completing a repeating
+task or changing its rule writes several rows that have to fit together.
 
 ## Options considered
 
 1. **Online-only, server as truth:** simplest; fails offline and feels slow.
-2. **Local-first with a server change log and field-level last-write-wins (HLC ordering):** works offline,
-   predictable merges, moderate complexity, easy to explain.
-3. **CRDTs everywhere (e.g. a CRDT library):** strongest merge guarantees; heavier, harder to query in Postgres,
-   more than a task app needs.
+2. **Local-first with a server change log and field-level last-write-wins:** works offline, predictable merges, moderate complexity, easy to explain.
+3. **CRDTs everywhere:** strongest merge guarantees; heavier, harder to query in Postgres, more than a task app needs. They also merge fields, not rules such as
+   "an occurrence is completed once".
 4. **Off-the-shelf sync engine:** fast to adopt; hides the interesting part from the interview story.
 
 ## Proposed decision
 
-Option 2. Client stores data in IndexedDB, pushes idempotent mutations, pulls changes by cursor. Conflicts are
-resolved per field with hybrid logical clocks. Revisit CRDTs for long-form notes only if concurrent text edits
-become a real problem.
+Option 2:
+
+- **The server merges.** A device shows the confirmed copy with its waiting changes on top, and does not merge by itself. All devices agree because they all take over
+  the same result.
+- **Fields** go to the later change, by a hybrid logical clock stored for each field. Dates, place and repeat rule are groups that change as a whole.
+- **Actions** that touch several rows are sent as what the user did, and run by our services. They name the occurrence they are meant for, so doing them twice changes nothing.
+- **The change log is one row for each synced row,** with the number of its last change, from a counter for each user that is locked until the commit. Triggers write it.
+- **The trash wins over changes.** They are still applied, and show after restoring. Deleting for good is final.
+- **Notes** that collide keep the losing text as an earlier version.
 
 ## Consequences
 
-- Need a `changes` table, device cursors, processed-key tracking and tombstones.
-- Need a deterministic test harness that simulates offline devices, duplicated and reordered requests.
+- A device needs the server to see a merge, which it needs anyway to learn of the other change.
+- Writes of one user wait for each other. With one user on a few devices, nobody notices. For shared lists, the counter would belong to the list.
+- The log says what changed last, not the history. An activity feed would need its own table.
+- Clocks for each field make rows larger.
+- The correctness rests on a simulator with lost, repeated and reordered requests.
 
 ## What would change our mind
 
-Real-time collaborative editing of the same note by several people.
+Real-time collaborative editing of the same note by several people: then CRDTs, for notes only.
