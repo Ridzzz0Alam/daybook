@@ -1,6 +1,6 @@
 # 0003: Local-first sync with a change log
 
-- **Status:** proposed (waits for the human, with spec 005)
+- **Status:** accepted by the human, 2026-12-25, with spec 005
 - **Date:** 2026-12-17, rewritten 2026-12-25
 - **Deciders:** owner, Claude Opus 5.5 and 5.6 (drafts)
 
@@ -17,7 +17,7 @@ task or changing its rule writes several rows that have to fit together.
    "an occurrence is completed once".
 4. **Off-the-shelf sync engine:** fast to adopt; hides the interesting part from the interview story.
 
-## Proposed decision
+## Decision
 
 Option 2:
 

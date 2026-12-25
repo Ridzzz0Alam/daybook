@@ -1,6 +1,6 @@
 # 005: Offline and sync, plan
 
-- **Status:** draft, waits for the human
+- **Status:** approved by human, 2026-12-25
 - **Spec:** ./spec.md
 
 ## Approach
