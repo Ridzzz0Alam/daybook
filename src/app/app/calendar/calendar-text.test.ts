@@ -3,6 +3,7 @@ import { localToInstant } from "@/lib/dates/zoned";
 import { row } from "../tasks/store/test-tasks";
 import type { CalendarViewName } from "./address";
 import {
+  barDates,
   announcement,
   continuesText,
   dayHeading,
@@ -73,7 +74,7 @@ describe("the title of a view", () => {
     expect(titleOf("day", "2027-03-03")).toEqual(["Wednesday 3 Mar 2027", "Wed 3 Mar 2027", "Wednesday 3 March 2027"]);
   });
 
-  it.each(["week", "three-days"] as const)("%s: names both ends, with what they share once", (view) => {
+  it.each(["week", "three-days", "timeline"] as const)("%s: names both ends, with what they share once", (view) => {
     expect(titleOf(view, "2027-03-01", "2027-03-07")).toEqual(["1 – 7 Mar 2027", "1 – 7 Mar 2027", "1 March to 7 March 2027"]);
     expect(titleOf(view, "2027-03-29", "2027-04-04")[0]).toBe("29 Mar – 4 Apr 2027");
     expect(titleOf(view, "2026-12-28", "2027-01-03")).toEqual([
@@ -100,6 +101,13 @@ it("names the month only where the next one begins", () => {
   expect(dayNumber("2027-04-01", true, context)).toBe("1 Apr");
   expect(dayNumber("2027-04-02", true, context)).toBe("2");
   expect(dayNumber("2027-04-01", false, context)).toBe("1");
+});
+
+it("says the days of a bar, with the year once if it is the same", () => {
+  const says = (from: string, to: string) => plain(barDates({ from, to }, context));
+  expect(says("2027-03-02", "2027-03-02")).toBe("Tuesday 2 March 2027");
+  expect(says("2027-03-04", "2027-03-06")).toBe("from Thursday 4 March to Saturday 6 March 2027");
+  expect(says("2026-12-31", "2027-01-02")).toBe("from Thursday 31 December 2026 to Saturday 2 January 2027");
 });
 
 it("counts tasks in words", () => {

@@ -9,7 +9,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
-| 004-T14 | `feat/004-t14-timeline`, worktree `daybook-004-t14` | Started |
+| 004-T14 | `feat/004-t14-timeline`, worktree `daybook-004-t14` | Written and reviewed. Waits for CI and the human's yes to the merge. |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of

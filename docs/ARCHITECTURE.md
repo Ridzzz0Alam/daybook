@@ -213,7 +213,7 @@ changes, sent through `tasks/actions/repeat-actions.ts`. The actions answer with
 into the store in place of the change. While an occurrence is being completed only its box is checked, for at least 600 ms. The Repeat dialog is in `src/app/app/repeats/`:
 `draft.ts` turns a rule into fields and back, and `preview.ts` works out the next dates.
 
-The calendar, `/app/calendar`, is in `src/app/app/calendar/`, with the views agenda, month, week, three days and day. The address has the view and a date
+The calendar, `/app/calendar`, is in `src/app/app/calendar/`, with the views agenda, month, week, three days, day and timeline. The address has the view and a date
 (`?view=month&date=YYYY-MM-DD`); without a date it is today, also after midnight. `use-calendar-address.ts` changes it: buttons make a new entry in the
 history, moving from day to day in the month, or in a week on a small screen, replaces the entry once the moving pauses. `address.ts` works out the days that a view shows.
 `use-calendar.ts` reads them and what is overdue from `GET /api/web/calendar` (`?from&to`, or `?state=overdue&now`) into the store and remembers which days
@@ -238,6 +238,9 @@ each with its own `DayHours`. Each day is one `<section>` from top to bottom, so
 (`day-section.tsx`) stay in place with `position: sticky`. The bars of the all-day area are those of the month. `columns.ts` has what the days share, as pure functions: the hours at
 the side, which day needs hours of its own, where the hours open, and the keys. Below 1024px, a week is seven days to choose from (`week-days.tsx`) above the day view of one.
 `useSlotFocus` in `hour-slots.tsx` makes the hours of all columns one Tab stop. The day view uses it too, with one column.
+
+The timeline (`timeline/`) has a row for each task, by list. `timelineOf` gives each bar its first day and length in days, and the room for its title up to the next bar. All dates
+of a repeating task share its row, unless they overlap. The view is one scrolling area; the days and the names of the lists stay in place with `position: sticky`.
 
 
 Dates on screen live in `src/app/app/dates/`. The layout starts `loadDates()` (the server's "now", the zone and the week start from the settings, and the

@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T14 (timeline), all Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T14 (timeline, written), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -33,6 +33,18 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-25, Claude Opus 5.6, task 004-T14, ready for the human
+- Done: the timeline, the sixth view of the calendar: four weeks across, a row for each task, by list in the order of the sidebar. It is in `src/app/app/calendar/timeline/`. The choice of
+  tasks for every view moved from `calendar-view.tsx` to `use-shown-tasks.ts`, without a change for the other views.
+- No new query, schema, contract, setting or dependency.
+- Second review (DeepSeek v4.1 Flash, trial): five findings. Done: tests for the spoken dates, and for completed and later dates in one row. Not changed: a title that is longer than its bar scrolls away with it;
+  "Next" stops at the last days of 2099 as in the week; the list is the heading of a bar and not repeated in its description; after deleting a task next to hidden ones, the focus goes to the heading.
+- Problem noticed: `calendar-views.spec.ts` "shows a day with its hours" failed once on a busy laptop (the task stayed open after Escape) and then passed 20 of 20. Perhaps Escape came before the
+  detail had the focus. Not proven.
+- Tests added: `timeline.test.ts`, `barDates`, the address, `e2e/calendar-timeline.spec.ts`.
+- Next step: CI, the human tries it, the merge. Then T15.
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-25, Claude Opus 5.6, task 004-T13, approved for merge
 - The human said yes to the merge. CI run 51792448260 passed: 2975 unit and integration tests, 196 e2e tests.

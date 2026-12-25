@@ -13,6 +13,7 @@ const STEPS: Record<CalendarViewName, string> = {
   week: "week",
   "three-days": "three days",
   day: "day",
+  timeline: "four weeks",
 };
 
 /** "Previous", "Today" and "Next". `onMove` gets the new date, or `null` for today. */
@@ -58,6 +59,7 @@ const OPTIONS = [
   ["week", "Week"],
   ["three-days", "Three days"],
   ["day", "Day"],
+  ["timeline", "Timeline"],
 ] as const;
 
 /** Buttons, or a list to choose from where they do not fit. In a narrow bar that has a line of its own. */
@@ -69,7 +71,7 @@ export function ViewSwitcher({ view, onChange }: { view: CalendarViewName; onCha
         options={OPTIONS}
         value={view}
         onChange={onChange}
-        className="max-lg:hidden @max-4xl/bar:hidden"
+        className="max-lg:hidden @max-5xl/bar:hidden"
         buttonStyle="h-8"
       />
       <select
@@ -79,7 +81,7 @@ export function ViewSwitcher({ view, onChange }: { view: CalendarViewName; onCha
           const chosen = OPTIONS.find(([option]) => option === event.target.value);
           if (chosen) onChange(chosen[0]);
         }}
-        className={`order-last h-11 w-full rounded-lg border border-border-control bg-surface-card px-3 text-sm @xl/bar:order-none @xl/bar:w-auto lg:h-9 lg:@4xl/bar:hidden ${focusRing}`}
+        className={`order-last h-11 w-full rounded-lg border border-border-control bg-surface-card px-3 text-sm @xl/bar:order-none @xl/bar:w-auto lg:h-9 lg:@5xl/bar:hidden ${focusRing}`}
       >
         {OPTIONS.map(([option, name]) => (
           <option key={option} value={option}>

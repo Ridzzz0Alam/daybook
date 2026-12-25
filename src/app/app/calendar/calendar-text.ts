@@ -65,6 +65,7 @@ const VIEW_NAMES: Record<CalendarViewName, string> = {
   week: "Week",
   "three-days": "Three days",
   day: "Day",
+  timeline: "Timeline",
 };
 
 export type RangeTitle = Text & {
@@ -137,6 +138,14 @@ export function continuesText(task: TaskDates, day: LocalDate, { timeZone, local
   const days = daysOf(task, timeZone);
   if (task.dueAt || !days || days.to <= day) return null;
   return `Continues to ${formatDate(days.to, locale, { weekday: "long", day: "numeric", month: "long" })}`;
+}
+
+/** "Tuesday 2 March 2027", or "from Thursday 4 March to Saturday 6 March 2027", for a bar of the timeline. */
+export function barDates({ from, to }: DayRange, context: DateContext): string {
+  if (from === to) return fullDate(to, context);
+  const year = yearOf(from) === yearOf(to) ? undefined : "numeric";
+  const start = formatDate(from, context.locale, { weekday: "long", day: "numeric", month: "long", year });
+  return `from ${start} to ${fullDate(to, context)}`;
 }
 
 /** What a screen reader hears after the title of a task. `when` says when it is, or that it is overdue. */

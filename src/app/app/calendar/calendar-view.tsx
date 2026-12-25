@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { LocalDate } from "@/lib/dates/local-date";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
-import { tasksByDay } from "@/modules/tasks/domain/calendar";
 import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { useDates } from "../dates/dates-provider";
@@ -20,7 +19,6 @@ import { useKnownTasks } from "../tasks/store/tasks-provider";
 import { useTaskPage } from "../tasks/use-task-page";
 import { CalendarAddModal } from "./shared/add-modal";
 import { type Address, moreDays, PERIOD_DAYS, periodOf } from "./address";
-import { agendaOf } from "./agenda/agenda";
 import { AgendaView, EmptyAgenda, LoadMore } from "./agenda/agenda-view";
 import { agendaWidth, SKELETONS } from "./calendar-frame";
 import { announcement, rangeTitle } from "./calendar-text";
@@ -30,13 +28,14 @@ import { DayTasksModal } from "./month/day-tasks-modal";
 import { DayView } from "./days/day-view";
 import { DaysView } from "./days/days-view";
 import { CalendarDrag } from "./drag/calendar-drag";
-import { type Held, useDrop, withHeld } from "./drag/use-drop";
-import { withLaterOccurrences } from "./shared/later-rows";
+import { type Held, useDrop } from "./drag/use-drop";
 import { LoadError } from "./shared/load-error";
 import { MonthView } from "./month/month-view";
 import { useCalendar } from "./use-calendar";
 import { useCalendarAddress } from "./use-calendar-address";
+import { useShownTasks } from "./use-shown-tasks";
 import { useSlow } from "./shared/use-slow";
+import { TimelineView } from "./timeline/timeline-view";
 
 const SCOPE = "calendar";
 
@@ -44,7 +43,7 @@ const SCOPE = "calendar";
 export function CalendarView({ overview, tags, version }: { overview: ListOverview; tags: Tag[]; version: string }) {
   const known = useKnownTasks();
   const context = useDates();
-  const { today, timeZone, weekStart } = context;
+  const { today, weekStart } = context;
   const announce = useAnnounce();
   const titleId = useId();
   const scroller = useRef<HTMLDivElement>(null);
@@ -71,21 +70,12 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
   /** A dragged task that repeats, while it is not known which of its dates move. */
   const [held, setHeld] = useState<Held | null>(null);
 
-  const minute = context.now.getTime();
-  const { from: shownFrom, to: shownTo } = shown ?? {};
-  const agenda = useMemo(() => {
-    if (!shownFrom || !shownTo) return { overdue: [], days: [] };
-    const range = { from: shownFrom, to: shownTo };
-    const tasks = withHeld(withLaterOccurrences(known.tasks.values(), range, { today, timeZone }), held);
-    if (view === "agenda") return agendaOf(tasks, range, { now: new Date(minute), today, timeZone });
-    return { overdue: [], days: tasksByDay(tasks, range, timeZone) };
-  }, [known.tasks, held, shownFrom, shownTo, view, minute, today, timeZone]);
-  const byDay = useMemo(() => new Map(agenda.days.map(({ day: on, tasks }) => [on, tasks])), [agenda]);
+  const { groups, byDay, ...picked } = useShownTasks(known.tasks, view, shown, { held, overview });
   // A month is empty until all of its tasks are there: with only some of them, a day would look complete.
   const tasksOn = (on: LocalDate) => (view === "month" && !isLoaded ? [] : (byDay.get(on) ?? []));
   /** On a narrow screen, a month and a week have the tasks of one day. A week from before has the same weekday. */
   const chosen = isWide ? null : view === "month" ? day : view === "week" && shown ? dayWhileLoading(day, period, shown) : null;
-  const rows = chosen ? tasksOn(chosen) : [...new Set([...agenda.overdue, ...agenda.days.flatMap(({ tasks }) => tasks)])];
+  const rows = chosen ? tasksOn(chosen) : picked.rows;
 
   const page = useTaskPage({ view: known, scope: SCOPE, overview, tags, rows });
   const { root, heading, openRowId, isCovered, openRow, focusRow, leaveRow, passRow, changes, actionsFor, panels } = page;
@@ -229,7 +219,9 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
                 onAdd={setAdding}
                 onList={(tasks) => setListed({ day: shown.from, rows: tasks.map(rowKey) })}
               />
-            ) : view !== "agenda" ? (
+            ) : view === "timeline" && rows.length > 0 ? (
+              <TimelineView {...actions} key={shown.from} range={shown} groups={groups} scrolls={scrolls} />
+            ) : view !== "agenda" && view !== "timeline" ? (
               <DaysView
                 {...actions}
                 key={`${view} ${shown.from}`}
@@ -250,12 +242,12 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
                 ) : (
                   <AgendaView
                     {...actions}
-                    agenda={agenda}
+                    agenda={picked}
                     onAdd={addOn}
                     onToggleOverdue={(task, completed) =>
                       isRepeating(task)
                         ? toggle(task, completed)
-                        : leaveRow(task, agenda.overdue, "checkbox", () => void changes.setCompleted(task, completed))
+                        : leaveRow(task, picked.overdue, "checkbox", () => void changes.setCompleted(task, completed))
                     }
                   />
                 )}

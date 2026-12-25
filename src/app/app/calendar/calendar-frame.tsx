@@ -77,6 +77,20 @@ function DaysSkeleton({ count }: { count: number }) {
   );
 }
 
+function TimelineSkeleton() {
+  return (
+    <div className="p-4 sm:px-6">
+      <p className="sr-only">Loading calendar…</p>
+      <div aria-hidden="true" className={`space-y-3 ${pulse}`}>
+        <div className={`h-8 ${bar}`} />
+        {["ml-[10%] w-1/3", "ml-[25%] w-1/2", "ml-[15%] w-1/4", "ml-[40%] w-2/5"].map((place) => (
+          <div key={place} className={`h-7 ${bar} ${place}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** For each view, what is there before its tasks are. */
 export const SKELETONS = {
   agenda: <AgendaSkeleton />,
@@ -84,6 +98,7 @@ export const SKELETONS = {
   week: <DaysSkeleton count={7} />,
   "three-days": <DaysSkeleton count={3} />,
   day: <DaySkeleton />,
+  timeline: <TimelineSkeleton />,
 };
 
 export const agendaWidth = "mx-auto w-full max-w-3xl px-4 py-4 sm:px-6";

@@ -1,12 +1,13 @@
 # src/app/app/calendar: the calendar
 
 `calendar-view.tsx` puts everything together. The view and the date are in the address (`use-calendar-address.ts`, `address.ts`);
-`use-calendar.ts` reads the days into the task store, and each view picks its tasks from there.
+`use-calendar.ts` reads the days into the task store, and `use-shown-tasks.ts` picks the tasks of a view from there.
 
 - `agenda/`: days as a list.
 - `month/`: the month and the list of one day. `month-slots.ts`: the bars of a week and "+N more".
 - `days/`: day, three days and week. `day-hours.ts`: the minutes and column of a task. `columns.ts`: what days beside each other share.
 - `drag/`: dragging. `move.ts`: from pointer to dates, pure. `places.ts`: what is under the pointer. `use-drop.tsx`: saving, or the question for a repeating task.
+- `timeline/`: four weeks across. `timeline.ts`: lists, rows and bars, pure. Tasks are not dragged here.
 - `shared/`: parts that more than one view uses.
 - Here: the frame, the toolbar and the texts (`calendar-text.ts`).
 
