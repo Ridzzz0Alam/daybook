@@ -51,7 +51,8 @@ for (const screen of SCREENS) {
       await seedCalendar(signedInUser.id, week);
       if (width < 1024) await page.getByRole("button", { name: "Open navigation" }).click();
       await page.getByRole("link", { name: "Calendar", exact: true }).click();
-      await expect(rangeHeading(page)).toHaveText("4 Mar – 2 Apr");
+      // By its name: for a moment, the heading of the page before is there too.
+      await expect(page.getByRole("heading", { level: 1, name: "4 Mar – 2 Apr" })).toBeVisible();
       await expect(page).toHaveTitle("Calendar — Daybook");
       await expect(page).toHaveURL("/app/calendar");
 

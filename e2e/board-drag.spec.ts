@@ -179,11 +179,19 @@ test.describe("by mouse", () => {
 
   test("a card added to a long column shows at its end at once", async ({ page, signedInUser }) => {
     await openBoard(page, signedInUser.id, { "No column": 1, Long: 180 });
+    // Tasks that load later go before the new one and move it down, so they wait until it was seen.
+    let seen = () => {};
+    const wasSeen = new Promise<void>((resolve) => (seen = resolve));
+    await page.route(/\/api\/web\/lists\/.*\/tasks/, async (route) => {
+      await wasSeen;
+      await route.continue();
+    });
     await columnOf(page, "Long").getByRole("button", { name: "+ Add task" }).click();
     const field = page.getByRole("textbox", { name: "Add a task to Long" });
     await field.fill("New");
     await field.press("Enter");
     await expect(cardTitles(page, "Long").getByText("New", { exact: true })).toBeInViewport(SLOW);
+    seen();
     await waitForSaves(page);
     await expect(columnOf(page, "Long")).toContainText("181 open tasks");
   });
