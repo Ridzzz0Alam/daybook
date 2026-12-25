@@ -131,6 +131,58 @@
       }
     },
     {
+      "name": "tags-as-an-array",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "tags": [
+              "01939f5e-8c00-7000-8000-000000000301"
+            ]
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "tag-without-an-id",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "tags": {
+              "": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "unknown-field-next-to-tags",
+      "input": {
+        "entity": "task",
+        "change": {
+          "hlc": "1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a",
+          "fields": {
+            "tags": {
+              "01939f5e-8c00-7000-8000-000000000301": true
+            },
+            "color": "red"
+          }
+        }
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
       "name": "no-tags",
       "input": {
         "entity": "task",

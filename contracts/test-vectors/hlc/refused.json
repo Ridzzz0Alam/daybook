@@ -75,6 +75,15 @@
       }
     },
     {
+      "name": "device-starts-with-a-hyphen",
+      "input": {
+        "text": "1803902400000-0000--abc"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
       "name": "negative-time",
       "input": {
         "text": "-1803902400000-0000-01939f5e-8c00-7000-8000-00000000000a"

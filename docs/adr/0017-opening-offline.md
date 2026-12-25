@@ -1,6 +1,6 @@
 # 0017: The copy on the device, and opening without a connection
 
-- **Status:** proposed (the trial on the human's phone is still to come)
+- **Status:** accepted, 2026-12-25. The trial worked on the laptop and on the human's phone (OnePlus 7, Chrome): opening after a restart of the browser, other addresses, a part that loads later, and a task added offline
 - **Date:** 2026-12-25
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 

@@ -1,6 +1,6 @@
 # 005: Offline and sync, UI design
 
-- **Status:** written by Claude Code, 2026-12-25, waits for the human
+- **Status:** written by Claude Code, approved by the human, 2026-12-25
 - **Spec:** ./spec.md
 
 Only what is new. Colours, buttons, dialogs and focus are those of `003-core-tasks/ui.md` and `src/app/globals.css`; no new colours. No state is shown by colour alone.
@@ -125,6 +125,9 @@ Settings, "Delete for good" and "Empty trash", while offline:
 | Changes wait and cannot be sent | a dialog: **"3 changes are not saved yet"**, "They are only on this device. If you sign out now, they are lost.", with "Cancel" (has the focus) and "Sign out and lose them" (`danger-solid`) |
 | Offline, nothing waits | the button is as in section 4 |
 | Offline, changes wait | the button is as in section 4, so nothing is lost by mistake |
+
+**If the session ended and another user signs in:** they see only their own tasks, and not that changes of someone else are waiting. Those are kept, and are sent when the
+first user signs in on this device again.
 
 ## 6. Opening Daybook
 

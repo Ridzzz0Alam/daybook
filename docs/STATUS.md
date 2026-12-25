@@ -39,7 +39,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Done: clocks and merge rules (`src/modules/sync/domain/`), contract 0.7.0 with shared cases, `ui.md`, ADR 0017 after a trial of opening offline (branch
   `chore/005-t1-offline-trial`, never to be merged). Nothing in the app uses the new code yet.
 - Second review (DeepSeek): 10 findings, all fixed. Completing, the trash and the repeat rule became fields, so "the later change wins" also holds for them.
-- For the human: `contracts/sync-protocol.md`, `ui.md`, and the trial on the phone. Two devices that change "all later ones" of a repeat from the same date: the first to
+- The human approved `ui.md`, and the trial worked on their phone. Still for them: `contracts/sync-protocol.md`. Two devices that change "all later ones" of a repeat from the same date: the first to
   arrive counts, and the other is told.
 - Next step: 005-T2, the server.
 

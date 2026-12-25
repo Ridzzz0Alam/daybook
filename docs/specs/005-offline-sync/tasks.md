@@ -6,7 +6,7 @@ Order: T1 → T2 → T3 → T4 → T5 → T6. T0 is due before T5.
 Owner is Claude Code unless it says otherwise. "High-risk" means a second review and the human's yes before the merge (`docs/WORKFLOW.md`). Sync is always
 high-risk, so in this phase that is every task with code.
 
-- [ ] **T0: UI design**
+- [x] **T0: UI design**
   - Owner: Claude Code (`ui.md` only), decided by the human on 2026-12-25
   - Reviewers: the human approves the design
   - Do: the status in the frame, waiting and failed changes, the box for an earlier version of notes, signing out with waiting changes, what needs a connection,
