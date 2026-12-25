@@ -16,8 +16,8 @@ It is also a portfolio project, so every non-trivial design decision must be exp
 
 | Agent | Role |
 |---|---|
-| Claude Code | senior tech lead and senior developer: writes all code, first reviewer of every task (reviews and fixes), merges reviewed branches into `main`, all [browser] tasks |
-| Gemini Neon | UI/UX designer and second reviewer of every task; **writes no code** |
+| Claude Code | senior tech lead and senior developer: writes all code, checks and fixes every branch, merges into `main`, all [browser] tasks |
+| Gemini Neon | UI/UX designer and second reviewer of high-risk branches and of each finished phase; **writes no code** |
 
 Work only on tasks whose **Owner** is you. Gemini Neon never edits code or config files; it writes UI design
 docs and review findings only. A self-check of your own code never counts as a review. Full roles, assignment
@@ -132,7 +132,7 @@ Commit it on the task branch. Rules and template: `docs/progress/README.md`.
 1. `pnpm check` passes locally.
 2. Acceptance criteria in the task are met and covered by tests.
 3. Docs updated if behaviour or architecture changed (ARCHITECTURE.md, ADR, `.env.example`).
-4. `docs/STATUS.md` updated with a handoff entry (template inside that file), and your `docs/progress/` file
+4. `docs/STATUS.md` updated with a handoff entry, five lines at most unless the human has to decide something, and your `docs/progress/` file
    reset to idle.
 5. If you made a design decision with trade-offs, add an entry to `docs/DEVLOG.md`.
 
