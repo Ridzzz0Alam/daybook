@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { timestamps } from "@/lib/db/columns";
+import { fieldClocks, timestamps } from "@/lib/db/columns";
 import { users } from "@/modules/auth/db/schema";
 
 /** Which tasks have a tag is in `task_tags`, owned by the tasks module. */
@@ -12,6 +12,7 @@ export const tags = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    fieldClocks: fieldClocks(),
     ...timestamps,
   },
   (table) => [

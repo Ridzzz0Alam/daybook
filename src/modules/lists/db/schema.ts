@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, foreignKey, index, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { positionKey, softDelete, timestamps } from "@/lib/db/columns";
+import { fieldClocks, positionKey, softDelete, timestamps } from "@/lib/db/columns";
 import { users } from "@/modules/auth/db/schema";
 
 /*
@@ -17,6 +17,7 @@ export const folders = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     position: positionKey("position").notNull(),
+    fieldClocks: fieldClocks(),
     ...timestamps,
   },
   (table) => [
@@ -39,6 +40,7 @@ export const lists = pgTable(
     isInbox: boolean("is_inbox").notNull().default(false),
     view: text("view", { enum: ["list", "board"] }).notNull().default("list"),
     ...softDelete,
+    fieldClocks: fieldClocks(),
     ...timestamps,
   },
   (table) => [
@@ -70,6 +72,7 @@ export const listColumns = pgTable(
     listId: uuid("list_id").notNull(),
     name: text("name").notNull(),
     position: positionKey("position").notNull(),
+    fieldClocks: fieldClocks(),
     ...timestamps,
   },
   (table) => [

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
+import type { ServiceContext } from "@/lib/service-context";
 import { invalidInput, notFound, outOfDate, type OutOfDate, type ServiceResult } from "@/lib/service-result";
 import { deleteRepeat, findRepeat, lockTaskRow, saveRepeat } from "../db/repeat-queries";
 import { deleteUndo, updateDates } from "../db/schedule-queries";
@@ -77,6 +78,7 @@ export async function removeDates(userId: string, input: unknown): Promise<Servi
 export async function undoDates(
   userId: string,
   input: unknown,
+  { db = getDb() }: ServiceContext = {},
 ): Promise<ServiceResult<{ dates: TaskDates }> | OutOfDate> {
   const parsed = changeSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
@@ -86,7 +88,9 @@ export async function undoDates(
     userId,
     id,
     (tx, task) => restoreSnapshot(tx, userId, task, changeId),
+    [],
+    db,
   );
   const isMissing = !result.ok && result.error === "not_found";
-  return isMissing && (await findTaskPlace(getDb(), userId, id)) ? outOfDate : result;
+  return isMissing && (await findTaskPlace(db, userId, id)) ? outOfDate : result;
 }

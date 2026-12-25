@@ -7,7 +7,7 @@ from the others.
 | File | What it defines | Status |
 |---|---|---|
 | [api/README.md](api/README.md) | Public REST API (`/api/v1`); `openapi.yaml` is generated in Phase 7 | outline |
-| [sync-protocol.md](sync-protocol.md) | Push and pull messages, cursors, clocks, merge rules | clocks and merge rules final, messages draft |
+| [sync-protocol.md](sync-protocol.md) | Push and pull messages, cursors, clocks, merge rules | draft, spoken by the server |
 | [auth-native.md](auth-native.md) | How native apps sign in and keep tokens | outline |
 | [test-vectors/](test-vectors/README.md) | Shared input/expected-output cases every client must pass | format defined |
 | [CHANGELOG.md](CHANGELOG.md) | Every contract change, with its version | started |

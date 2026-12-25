@@ -4,9 +4,12 @@ import type { ListedTask } from "../domain/tasks";
 import { liveTask, selectListed } from "./queries";
 import { tasks, taskTags } from "./schema";
 
-/** Finds a task outside the trash and keeps its row from being deleted until the transaction ends. */
+/**
+ * Finds a task outside the trash and locks its row until the transaction ends. Changes of its tags take this lock first, as sync does:
+ * they also mark the task as changed (migration 0007), and in another order two of them could wait for each other.
+ */
 export async function holdLiveTask(tx: Db, userId: string, id: string): Promise<boolean> {
-  const rows = await tx.select({ id: tasks.id }).from(tasks).where(liveTask(userId, id)).for("key share");
+  const rows = await tx.select({ id: tasks.id }).from(tasks).where(liveTask(userId, id)).for("no key update");
   return rows.length > 0;
 }
 

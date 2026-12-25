@@ -3,6 +3,7 @@ import { isValidDate } from "@/lib/dates/local-date";
 import { todayIn } from "@/lib/dates/zoned";
 import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
+import type { ServiceContext } from "@/lib/service-context";
 import { invalidInput, notFound, outOfDate, type OutOfDate, type ServiceResult } from "@/lib/service-result";
 import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { getSettings } from "@/modules/settings/service/settings";
@@ -77,26 +78,30 @@ export async function removeRepeat(userId: string, input: unknown): Promise<Serv
  * with open subtasks; if nothing is left, the task itself is completed instead. An occurrence that is over already
  * changes nothing. `out_of_date` if the task does not repeat, or not on that date.
  */
-export async function completeOccurrence(userId: string, input: unknown): Promise<Completed> {
-  return passOccurrence(userId, input, "completed");
+export async function completeOccurrence(userId: string, input: unknown, context?: ServiceContext): Promise<Completed> {
+  return passOccurrence(userId, input, "completed", context);
 }
 
 /** The same without a copy: passes over one occurrence. */
-export async function skipOccurrence(userId: string, input: unknown): Promise<Changed> {
-  const result = await passOccurrence(userId, input, "skipped");
+export async function skipOccurrence(userId: string, input: unknown, context?: ServiceContext): Promise<Changed> {
+  const result = await passOccurrence(userId, input, "skipped", context);
   return result.ok ? { ok: true, task: result.task } : result;
 }
 
-async function passOccurrence(userId: string, input: unknown, state: "completed" | "skipped"): Promise<Completed> {
+async function passOccurrence(
+  userId: string,
+  input: unknown,
+  state: "completed" | "skipped",
+  { db, now = new Date() }: ServiceContext = {},
+): Promise<Completed> {
   const parsed = occurrenceSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id, occurrenceDate, changeId } = parsed.data;
-  const now = new Date();
   // Before the transaction, because it takes a connection of its own.
-  const { timeZone } = await getSettings(userId);
+  const { timeZone } = await getSettings(userId, db);
   const today = { date: todayIn(now, timeZone), timeZone };
 
-  return withLockedTask<Completed>(userId, id, async (tx, task) => {
+  const pass = async (tx: Db, task: Task): Promise<Completed> => {
     if (task.parentId) return notFound;
     const answer = async (copyId: string | null): Promise<Completed> => ({
       ok: true,
@@ -138,7 +143,8 @@ async function passOccurrence(userId: string, input: unknown, state: "completed"
       await deleteRepeat(tx, userId, id);
     }
     return answer(copyId);
-  });
+  };
+  return withLockedTask<Completed>(userId, id, pass, [], db);
 }
 
 async function positionBefore(tx: Db, userId: string, { id, listId }: Task): Promise<string> {

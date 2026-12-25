@@ -82,7 +82,8 @@ export function mergeFields(entity: string, clocks: Clocks, change: { fields: Fi
   };
 }
 
-const tagClock = (id: string) => `tag:${id}`;
+/** The key of the clock that a tag of a task has. */
+export const tagClock = (id: string) => `tag:${id}`;
 
 type Notes = { text: string; hlc: Hlc | null };
 

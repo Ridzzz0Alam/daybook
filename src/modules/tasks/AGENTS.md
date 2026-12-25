@@ -7,7 +7,7 @@ The core of the app. The browser runs the same `domain/` functions as the server
 - `domain/calendar.ts`: which day has which task, for every view. `domain/phrases/`: dates typed in a title.
 - `service/tasks.ts`: add, edit, complete, move. `service/task-pages.ts`: pages of lists. `service/schedule.ts` and `undo-schedule.ts`: dates and "Undo".
 - `service/repeats.ts`: complete and skip. `service/change-repeats.ts`: "Only this one" and "This and all later ones".
-- `service/in-transaction.ts`: only for the `trash` module, which opens the transaction (ADR 0012).
+- `service/in-transaction.ts`: for `trash` and `sync`, which open the transaction (ADR 0012). `service/sync.ts` and `sync-actions.ts`: only for `sync`.
 
 ## Traps
 - A due date is either a day (`dueDate`) or an instant with a zone (`dueAt`, `timeZone`), never both.

@@ -15,7 +15,7 @@ high-risk, so in this phase that is every task with code.
   - Test: none (doc).
   - Depends on: spec approved.
 
-- [ ] **T1: Clocks, merge rules and the contract; trial of opening offline**
+- [x] **T1: Clocks, merge rules and the contract; trial of opening offline**
   - Reviewers: high-risk (`contracts/`)
   - Do: `src/modules/sync/domain/` with HLC, groups of fields and merge, all pure; `contracts/sync-protocol.md` and the shared cases. In a throwaway branch: a service
     worker with the empty frame, on the laptop and on the human's phone. ADR 0017 from the result.
@@ -23,7 +23,7 @@ high-risk, so in this phase that is every task with code.
   - Test: shared cases, `fast-check`: any order of the same changes gives the same result.
   - Depends on: spec and plan approved.
 
-- [ ] **T2: Sync on the server**
+- [x] **T2: Sync on the server**
   - Reviewers: high-risk (migration, sync, every query)
   - Do: migration 0007 with the triggers, `push` for fields and actions, `pull` with the cursor, too old cursors, note versions. Nothing in the app uses it yet.
   - Acceptance: spec "Two devices" and "Getting it there safely" for the server.

@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { type AnyPgColumn, check, date, foreignKey, index, pgTable, primaryKey, smallint, text, unique, uuid } from "drizzle-orm/pg-core";
-import { instant, positionKey, softDelete, timestamps, tsvector } from "@/lib/db/columns";
+import { fieldClocks, instant, positionKey, softDelete, timestamps, tsvector } from "@/lib/db/columns";
 import { users } from "@/modules/auth/db/schema";
 import { listColumns, lists } from "@/modules/lists/db/schema";
 import { tags } from "@/modules/tags/db/schema";
@@ -40,6 +40,7 @@ export const tasks = pgTable(
     /** On a completed copy: the repeating task. On a subtask of one: the subtask it was copied from. */
     repeatOf: uuid("repeat_of"),
     ...softDelete,
+    fieldClocks: fieldClocks(),
     search: tsvector("search")
       .notNull()
       .generatedAlwaysAs(

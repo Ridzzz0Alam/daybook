@@ -1,6 +1,6 @@
 # Sync protocol
 
-Status: draft. The clocks and the merge rules are final and have shared cases. The messages can still change while the server is built (005-T2). Every
+Status: draft, until the web app uses it (005-T4). The server speaks it as it is here. The clocks and the merge rules have shared cases. Every
 Daybook app implements this exactly. Why it is this way: ADR 0003.
 
 ## Model
@@ -29,10 +29,11 @@ Shared cases: `test-vectors/hlc/`.
 
 ## Push
 
-`POST /api/sync/push`
+`POST /api/sync/push`, with `Content-Type: application/json`
 
 ```json
 {
+  "userId": "0193a000-0000-7000-8000-0000000000aa",
   "deviceId": "01939f5e-8c00-7000-8000-00000000000a",
   "changes": [
     {
@@ -60,6 +61,8 @@ Answer: `{ "results": [ { "id", "status", "code"?, "mergedInto"? } ], "serverTim
 | `merged` | a new tag had the name of another one. `mergedInto` is that one | uses that id from now on. Changes that still have the old id are understood |
 | `rejected` | not possible any more; `code` says why | takes it off the screen and tells the user what it was |
 
+- `userId` is the user who made the changes. If somebody else is signed in now, the answer is `409 other_user` and nothing happens.
+- `deviceId` is the one in the clocks. A change with the clock of another device is `invalid`.
 - Changes are applied in their order, each in a transaction of its own. A rejected one does not stop the next.
 - The `id` makes a change count once. If it arrives again, the answer is the same as the first time, and nothing happens.
 - An app sends its changes in the order in which they were made, and the next batch only after the answer to the last one.
@@ -83,7 +86,9 @@ In brackets: what it is if the change that creates it does not say. The clock of
 
 - **The fields of a group always go together**, all of them or none. A change with a part of a group, or with an unknown field, is `invalid`.
 - `"tags": { "<tag id>": true }` puts a tag on a task, `false` takes it off. A tag that was deleted is left out.
-- A change of notes also has `basedOn`: the clock of the notes that the user had when they wrote, or `null`.
+- `completedAt` is the time in the clock of the change, not the time when it arrived. If that is ahead of the server, it is the time of the server.
+- The list of a column never changes after creating. The Inbox only takes changes of its `view`.
+- A change of notes also has `basedOn`, next to `fields`: the clock of the notes that the user had when they wrote, or `null`.
 - `position` is a fractional-index text that the app makes between the two neighbours. Two may be equal; ties go by id. To put
   something between two equal ones, the app first gives the second of them, and any others with the same text, new ones.
 - `rule` is RFC 5545 text as in `test-vectors/recurrence/`, or `null`. Setting it starts a new repeat at the due date, which must be a date that the rule has: the app
@@ -95,28 +100,32 @@ In brackets: what it is if the change that creates it does not say. The clock of
 ### Actions
 
 For one occurrence of a repeating task, and for deleting what other things refer to. The server runs them with its own rules.
-Their order of arrival counts, not their clock, except where "Merge rules" says so.
+Their order of arrival counts, not their clock, except where "Merge rules" says so. "Today" and the time of completing are those in the clock.
 
 | Action | `input` |
 |---|---|
 | `completeOccurrence`, `skipOccurrence` | `id` of the task, `occurrenceDate` |
 | `moveOccurrence` | `id`, `occurrenceDate`, the date fields without `rule` |
-| `changeLaterOccurrences` | `id`, `occurrenceDate`, the date fields with `rule`, and `newTaskId` if it is not the current occurrence |
+| `changeLaterOccurrences` | `id`, `occurrenceDate`, the date fields with `rule` (`null`: it stays as it is), and `newTaskId` if it is not the current occurrence |
 | `endBeforeOccurrence` | `id`, `occurrenceDate` |
 | `undo` | `id` of the task, and `changeId`: the `id` of the last `completeOccurrence`, `skipOccurrence` or `endBeforeOccurrence` |
 | `deleteFolder`, `deleteColumn`, `deleteTag` | `id` |
 
-`undo` is `out_of_date` if something else happened to the task's dates since. Everything else is undone by setting the fields to what they were. Deleting a task or list for good and emptying the trash cannot wait, so they are not changes of
+An action on a task in the trash is `out_of_date`. Deleting something that is deleted already is `done`. `undo` is `out_of_date` if something else happened to the task's dates since. Everything else is undone by setting the fields to what they were. Deleting a task or list for good and emptying the trash cannot wait, so they are not changes of
 this kind and need a connection.
 
 ## Pull
 
-`GET /api/sync/pull?since=<cursor>`
+`GET /api/sync/pull?userId=<user>&since=<cursor>`. `userId` is the user whose copy the app has; if somebody else is signed in, the answer is `409 other_user`.
 
 Answer: `{ "rows": [ { "entity", "id", "fields", "clocks" } | { "entity", "id", "gone": true } ], "cursor": "text", "hasMore": true, "serverTime": 1734469201000 }`
 
 - A row comes as it is now, once, however often it changed. It takes the place of the row in the copy. `gone` takes it away.
-- Fields that only the server sets come too, such as `completedAt` and `deletedAt`.
+- All fields that can be set come, `tags` with those that are on, and also these, which only the server sets:
+  - `list`: `isInbox`, `deletedAt`, `trashedWith`
+  - `task`: `completedAt`, `deletedAt`, `trashedWith`, `repeat`, `occurrenceDate` (of an occurrence, also a completed one), `repeatOf` (of a completed
+    occurrence: the repeating task; of its subtasks: those they were copied from)
+  - `noteVersion`: `taskId`, `text`, `hlc`, `createdAt`
 - A task that repeats also has `repeat`, or `null`. It changes with the group `dates`, and has what an app needs to calculate every occurrence:
 
   | Field | Meaning |
@@ -143,24 +152,29 @@ values that do.
 - **For each group of fields, the later change wins,** whatever the order in which they arrive. A group that nobody has changed yet counts as the oldest. This also goes for
   completing and reopening, and for the trash and restoring.
 - **The trash is a group of its own,** so other changes to something in it are applied and show after restoring, but do not bring it back.
+  One exception: a task that is there only because its list went there, and is moved to a list that is not in the trash, comes back in that one.
 - **A list in the trash takes its tasks with it,** and a task its subtasks, unless they are in the trash already. Restoring brings back those with the same
-  `trashedWith`, and nothing that was put there before.
+  `trashedWith`, and nothing that was put there before. A new subtask of a task in the trash goes there with it. A task that went there with something
+  else, and that the user puts there too, stays when the other comes back.
 - What the server changes because of a change gets the clock of that change, unless it has a later one. Examples: the subtasks of a completed task; the dates of a repeating
-  task after an occurrence was completed.
+  task after an occurrence was completed. Not for a list whose folder was deleted, and a task whose column was: otherwise an earlier move to somewhere else would
+  be lost if it arrives later.
 - **Notes:** if the clock of the notes is not `basedOn`, they were written on two devices without knowing of each other. The later text wins, and the other is kept as a
   `noteVersion` (`taskId`, `text`, and `hlc`, the clock of that text) until the user dismisses it. Not if it is empty, the same, or from the same device.
 
 **Repeating tasks**
 
 - **An occurrence is completed or skipped once.** If it is over already, the change is `done` and nothing happens.
+- For the next occurrence, all subtasks are open again, with the clock of that change. A tick for the one before that arrives later does not count.
 - Two devices that move the same occurrence: the later one wins. Its clock is under `occurrence:<date>`.
-- `completed: true` for a task that repeats, and an action on an occurrence that the task no longer has, are rejected as `out_of_date`. So if two devices change "all later
+- `completed: true` for a task that repeats or together with a rule, and an action on an occurrence that the task no longer has, are rejected as `out_of_date`. So if two devices change "all later
   ones" from the same date, the first to arrive counts, and the user of the other one is told.
 
 **What is gone**
 
 - **Deleted for good is final:** later changes are rejected as `gone`.
-- If the list of a task is in the trash or deleted when the change arrives, the task goes to the top of the Inbox. If its column is gone, it goes to no column. If the folder
+- If the list of a task is in the trash or deleted when the change arrives, the task goes to the top of the Inbox. This also goes for a task in the trash that is moved to another
+  list there. If its column is gone, it goes to no column. If the folder
   of a list is gone, it goes to no folder.
 - **A new tag with the name of another one,** in capital or small letters, becomes that one, and the server remembers its id. Renaming to a name that is taken is rejected as
   `taken`.
@@ -196,6 +210,9 @@ the time zone it was entered in.
 ## Errors and limits
 
 - `401`: the session ended. The app keeps its waiting changes until the same user signs in again.
-- `409 cursor_expired`: the server no longer knows what changed since then. The app pulls from the start and keeps its waiting changes.
-- `413`: the batch is too large. The limits are published here with the server (005-T2).
-- `426 contracts_version_unsupported`: the app must update. It keeps its waiting changes.
+- `409 other_user`: the changes or the copy belong to another user. The app keeps them until that user signs in, and shows this one nothing of them.
+- `409 cursor_expired`: the server cannot tell what changed since then. The app pulls from the start and keeps its waiting changes.
+- `400 invalid`: the request as a whole is wrong. A single wrong change is `rejected` instead.
+- `413 too_large`: more than 100 changes, or more than 1,000,000 bytes. The app sends fewer at a time.
+- `426 contracts_version_unsupported`: the header `Daybook-Contracts-Version` is missing, or its version does not fit that of the server, which is in every answer. While
+  the version starts with 0, the first two numbers must be the same. The app must update. It keeps its waiting changes.

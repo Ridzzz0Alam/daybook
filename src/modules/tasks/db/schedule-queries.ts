@@ -6,7 +6,7 @@ import { liveTask } from "./queries";
 import { scheduleUndos } from "./schedule-schema";
 import { tasks } from "./schema";
 
-/** Replaces all dates of a task. The original date of its occurrence stays as it is if it is not given. */
+/** Replaces all dates of a task, in the trash or not. The caller knows that it is there. The original date of its occurrence stays as it is if it is not given. */
 export async function updateDates(
   tx: Db,
   userId: string,
@@ -18,7 +18,7 @@ export async function updateDates(
   await tx
     .update(tasks)
     .set({ dueDate, dueAt, startDate, startAt, timeZone, occurrenceDate })
-    .where(liveTask(userId, id));
+    .where(and(eq(tasks.userId, userId), eq(tasks.id, id)));
 }
 
 /** Gives a task the title `to` if it still has the title `from`. Titles change without the lock on the list, so one statement does both. */

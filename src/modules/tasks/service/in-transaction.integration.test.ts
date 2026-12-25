@@ -1,10 +1,11 @@
 import { afterAll } from "vitest";
 import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
+import { listColumns } from "@/modules/lists/db/schema";
 import { describeIsolation } from "@/test/tenancy";
 import { tasks } from "../db/schema";
 import * as inTransaction from "./in-transaction";
-import { db, deleteUsers, rowsOf, seedList } from "./test-data";
+import { db, deleteUsers, rowsOf, seedList, seedTasks } from "./test-data";
 
 // What these functions do is tested through the `trash` module, which is the only one that calls them.
 afterAll(deleteUsers);
@@ -35,12 +36,30 @@ function taskCase<Fn>(
   };
 }
 
+/** The owner has a task in a column. */
+function columnCase<Fn>(call: (fn: Fn, tx: Db, otherUserId: string, ids: { listId: string; columnId: string }) => Promise<unknown>) {
+  const ids = { listId: "", columnId: uuidv7() };
+  return {
+    seed: async (userId: string) => {
+      ids.listId = await seedList(userId);
+      await db.insert(listColumns).values({ id: ids.columnId, listId: ids.listId, userId, name: "Secret", position: "a0" });
+      await seedTasks(userId, ids.listId, ["Secret"], { columnId: ids.columnId });
+      return { markers: [ids.listId, ids.columnId, "Secret"] };
+    },
+    call: (fn: Fn, otherUserId: string) => db.transaction((tx) => call(fn, tx, otherUserId, ids)),
+    snapshot: rowsOf,
+  };
+}
+
 const now = new Date();
 describeIsolation(inTransaction, {
   getTaskPlace: taskCase(null, (fn, tx, userId, ids) => fn(tx, userId, ids.taskId)),
   getListedTask: taskCase(null, (fn, tx, userId, ids) => fn(tx, userId, ids.taskId)),
   moveTaskToTrash: taskCase(null, (fn, tx, userId, ids) => fn(tx, userId, ids.taskId, now)),
   moveListTasksToTrash: taskCase(null, (fn, tx, userId, ids) => fn(tx, userId, ids.listId, now)),
+  splitFromTrash: taskCase("list", (fn, tx, userId, ids) => fn(tx, userId, ids.taskId, ids.listId)),
+  stampTrashedWith: taskCase("list", (fn, tx, userId, ids) => fn(tx, userId, ids.listId, "9")),
+  deleteColumnOf: columnCase((fn, tx, userId, ids) => fn(tx, userId, ids.listId, ids.columnId)),
   restoreTaskInto: taskCase("task", (fn, tx, userId, ids) => fn(tx, userId, ids.taskId, ids.listId)),
   restoreListTasks: taskCase("list", (fn, tx, userId, ids) => fn(tx, userId, ids.listId)),
   deleteTrashedTask: taskCase("task", (fn, tx, userId, ids) => fn(tx, userId, ids.taskId, ids.listId)),

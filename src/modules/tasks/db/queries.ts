@@ -242,7 +242,7 @@ export async function completeOpenSubtasks(tx: Db, userId: string, parentId: str
  * True if the task is open now, also when it already was. A completed occurrence becomes an ordinary task, and so do its
  * subtasks: otherwise tag pages and search would still leave them out.
  */
-export async function reopenTaskRow(tx: Db, userId: string, id: string): Promise<boolean> {
+export async function reopenTaskRow(tx: Db, userId: string, id: string, alsoInTrash = false): Promise<boolean> {
   const rows = await tx
     .update(tasks)
     .set({
@@ -252,7 +252,7 @@ export async function reopenTaskRow(tx: Db, userId: string, id: string): Promise
       // A subtask still belongs to its copy.
       repeatOf: sql`case when ${tasks.parentId} is not null then ${tasks.repeatOf} end`,
     })
-    .where(liveTask(userId, id))
+    .where(alsoInTrash ? and(eq(tasks.userId, userId), eq(tasks.id, id)) : liveTask(userId, id))
     .returning({ id: tasks.id });
   if (rows.length === 0) return false;
   await tx

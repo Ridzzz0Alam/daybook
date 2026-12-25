@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { moveTargetSchema } from "@/lib/db/ordering";
+import type { ServiceContext } from "@/lib/service-context";
 import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
 import {
   deleteFolderRow,
@@ -54,12 +55,16 @@ export async function moveFolder(userId: string, input: unknown): Promise<Servic
 }
 
 /** Deletes a folder and keeps its lists, outside any folder and in the same order. */
-export async function deleteFolder(userId: string, input: unknown): Promise<ServiceResult> {
+export async function deleteFolder(
+  userId: string,
+  input: unknown,
+  { db = getDb() }: ServiceContext = {},
+): Promise<ServiceResult> {
   const parsed = deleteSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id } = parsed.data;
 
-  return getDb().transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     // Without the lock, a list could move into the folder between these two steps.
     await lockListOrder(tx, userId);
     await emptyFolder(tx, userId, id);

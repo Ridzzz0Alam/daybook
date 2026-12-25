@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getDb } from "@/lib/db/client";
+import { type Db, getDb } from "@/lib/db/client";
 import {
   isValidTimeZone,
   parseWeekStart,
@@ -25,8 +25,8 @@ const settingsInputSchema = z.object({
 
 const detectedTimeZoneSchema = z.string().refine(isValidTimeZone);
 
-export async function getSettings(userId: string): Promise<Settings> {
-  return resolveSettings(await findSettings(getDb(), userId));
+export async function getSettings(userId: string, db: Db = getDb()): Promise<Settings> {
+  return resolveSettings(await findSettings(db, userId));
 }
 
 export async function updateSettings(userId: string, input: unknown): Promise<UpdateSettingsResult> {

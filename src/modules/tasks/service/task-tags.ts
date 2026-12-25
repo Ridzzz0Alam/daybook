@@ -2,7 +2,6 @@ import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { invalidInput, notFound, type ServiceResult } from "@/lib/service-result";
 import { holdTag } from "@/modules/tags/service/in-transaction";
-import { findTask } from "../db/queries";
 import { deleteTaskTag, holdLiveTask, insertTaskTag } from "../db/tag-queries";
 
 const taskTagSchema = z.object({ id: z.uuidv7(), tagId: z.uuidv7() });
@@ -26,8 +25,9 @@ export async function removeTagFromTask(userId: string, input: unknown): Promise
   if (!parsed.success) return invalidInput(parsed.error);
   const { id, tagId } = parsed.data;
 
-  const db = getDb();
-  if (!(await findTask(db, userId, id))) return notFound;
-  await deleteTaskTag(db, userId, id, tagId);
-  return { ok: true };
+  return getDb().transaction(async (tx) => {
+    if (!(await holdLiveTask(tx, userId, id))) return notFound;
+    await deleteTaskTag(tx, userId, id, tagId);
+    return { ok: true };
+  });
 }
