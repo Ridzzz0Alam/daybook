@@ -70,6 +70,23 @@ test.describe("settings page (browser zone Europe/Paris)", () => {
     expect(signedInUser.id).toBeTruthy();
   });
 
+  test("is marked active when its link is pressed before the page is ready", async ({ page, signedInUser }) => {
+    // Presses the link as soon as React listens to it, while other parts of the page still wait for React.
+    await page.addInitScript(() => {
+      const timer = setInterval(() => {
+        const link = document.querySelector<HTMLAnchorElement>('a[href="/app/settings"]');
+        if (!link || !Object.keys(link).some((key) => key.startsWith("__reactProps"))) return;
+        clearInterval(timer);
+        link.click();
+      }, 0);
+    });
+    await page.goto("/app");
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Inbox" })).not.toHaveAttribute("aria-current", "page");
+    expect(signedInUser.id).toBeTruthy();
+  });
+
   test("pre-selects the browser time zone and offers the shortcut", async ({
     page,
     signedInUser,
