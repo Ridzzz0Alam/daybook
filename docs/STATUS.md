@@ -8,6 +8,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
 - **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and the folders and guides (`chore/folders-and-guides`), then
   004-T11, all Claude Code.
+- **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
 - **Accounts:** GitHub, Neon, Vercel, Better Stack set up for this repo; Sentry kept as fallback. Google Cloud
