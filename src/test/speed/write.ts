@@ -3,6 +3,8 @@ import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { users } from "@/modules/auth/db/schema";
 import { listColumns, lists } from "@/modules/lists/db/schema";
+import { userSettings } from "@/modules/settings/db/schema";
+import { DEFAULT_TIME_ZONE } from "@/modules/settings/domain/settings";
 import { tags } from "@/modules/tags/db/schema";
 import { taskOccurrences, taskRepeats } from "@/modules/tasks/db/schedule-schema";
 import { tasks, taskTags } from "@/modules/tasks/db/schema";
@@ -19,6 +21,7 @@ const BATCH = 1000;
 export async function writeUsers(tx: Db, emails: readonly string[], count: number): Promise<void> {
   const saved = emails.map((email) => ({ id: uuidv7(), name: "Speed test", email, emailVerified: true }));
   await tx.insert(users).values(saved);
+  await tx.insert(userSettings).values(saved.map(({ id }) => ({ userId: id, timeZone: DEFAULT_TIME_ZONE, weekStart: 1 as const })));
   const all = saved.map(({ id }) => makeUserRows(id, count));
   await tx.insert(lists).values(all.flatMap((rows) => rows.lists));
   await tx.insert(listColumns).values(all.flatMap((rows) => rows.columns));

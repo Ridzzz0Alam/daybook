@@ -3,6 +3,8 @@ import { rangeOfDays } from "@/lib/dates/zoned";
 import type { Db } from "@/lib/db/client";
 import type { DeletionCursor } from "@/lib/db/deletion";
 import { findTrashedLists } from "@/modules/lists/db/trash-queries";
+import { findSettings } from "@/modules/settings/db/queries";
+import { DEFAULT_TIME_ZONE } from "@/modules/settings/domain/settings";
 import { findOverdueTasks, findTasksOnDays } from "@/modules/tasks/db/calendar-queries";
 import { countOpenByColumn, findFirstOfColumns } from "@/modules/tasks/db/board-queries";
 import { countCompleted, countOpenByList, findCompletedTasks, findOpenTasks } from "@/modules/tasks/db/queries";
@@ -33,7 +35,7 @@ export type Target = SpeedUser & {
 
 const tasksOn = (db: Db, userId: string, from: LocalDate, days: number) => {
   const to = addDays(from, days - 1);
-  return findTasksOnDays(db, userId, { from, to }, rangeOfDays(from, to, "Europe/Budapest"));
+  return findTasksOnDays(db, userId, { from, to }, rangeOfDays(from, to, DEFAULT_TIME_ZONE));
 };
 
 function search(db: Db, userId: string, word: string) {
@@ -176,6 +178,7 @@ export const PAGE_QUERIES: PageQuery[] = [
       run: (db, { userId }) => tasksOn(db, userId, TODAY, days),
     }),
   ),
+  { page: "Calendar", name: "the user's settings", run: (db, { userId }) => findSettings(db, userId) },
   { page: "Calendar", name: "366 days, the most in one request", run: (db, { userId }) => tasksOn(db, userId, TODAY, 366) },
   {
     page: "Calendar",

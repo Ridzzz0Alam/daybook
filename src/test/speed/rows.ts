@@ -70,7 +70,8 @@ function datesOf(n: number) {
   // 13 has no factor in common with the days, so they all get as many.
   const day = addDays(FIRST_DUE, (nth * 13) % DAYS_WITH_DUE);
   const hasStart = nth % 5 === 0;
-  return nth % 2 === 0 ? allDay(day, hasStart) : timed(day, hasStart);
+  // Two by two: 13 and the number of days would give a day only one kind if it went by turns.
+  return Math.floor(nth / 2) % 2 === 0 ? allDay(day, hasStart) : timed(day, hasStart);
 }
 
 const START_DAYS = 3;

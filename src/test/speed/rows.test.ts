@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isOccurrence } from "@/modules/recurrence/domain/occurrences";
 import { parseRule } from "@/modules/recurrence/domain/rule-text";
-import { COLUMNS, LISTS, makeUserRows, WORDS } from "./rows";
+import { COLUMNS, LISTS, makeUserRows, TODAY, WORDS } from "./rows";
 
 const COUNT = 10_000;
 const rows = makeUserRows("0199b2c0-0000-7000-8000-000000000000", COUNT);
@@ -53,6 +53,9 @@ describe("makeUserRows", () => {
     expect(dated.filter((task) => task.dueAt)).toHaveLength(1_500);
     expect(dated.filter((task) => task.startDate || task.startAt)).toHaveLength(600);
     expect(dated.some((task) => task.parentId)).toBe(false);
+    // The day that is measured has both kinds.
+    expect(dated.some((task) => task.dueDate === TODAY)).toBe(true);
+    expect(dated.some((task) => task.dueAt?.toISOString().startsWith(TODAY))).toBe(true);
   });
 
   it("has 300 open tasks that repeat, by rules that begin on their date", () => {
