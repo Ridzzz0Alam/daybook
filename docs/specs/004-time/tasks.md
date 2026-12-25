@@ -127,7 +127,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: unit tests for the bars; e2e at both sizes.
   - Depends on: T12.
 
-- [ ] **T15: Speed proof and closing the spec**
+- [x] **T15: Speed proof and closing the spec** (the screen reader pass is still open and moved to 005-T6, decided by the human on 2026-12-25)
   - Do: add dates and repeats to the seed of 003-T12; `EXPLAIN ANALYZE` for every calendar query, saved in `docs/specs/004-time/speed.md`; the screen reader
     pass. Fix what misses its target.
   - Acceptance: spec "Speed". Then check every criterion and close the spec.

@@ -434,6 +434,6 @@ Every integration is a thin client of `/api/v1`. No integration reads the databa
 Track here until each gets an ADR:
 
 - RLS in Postgres vs application-level scoping only.
-- Exact HLC encoding and where it lives (per row vs per field).
+- Exact HLC encoding and where it lives: proposed in ADR 0003 and spec 005 (per field).
 - Rate-limit storage once traffic exists.
 - Native mobile app (React Native) for widgets and location reminders, or stay PWA-only.
