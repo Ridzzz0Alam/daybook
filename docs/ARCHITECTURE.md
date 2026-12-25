@@ -181,7 +181,7 @@ the lock on the list, so `replaceTitle` compares and writes in one statement.
 Repeating tasks (ADR 0014): `domain/repeats.ts` decides, without a database, which occurrence comes next. `service/repeats.ts` has `startRepeat`, `removeRepeat`,
 `completeOccurrence` and `skipOccurrence`; `completeTask` hands a repeating task to it. A request always names the original date of the occurrence, so the same one twice
 does one thing. `saveRepeat` (`db/repeat-queries.ts`) is the only place that writes the rule, the touched occurrences and the dates on the task's row, all together.
-`setDates` refuses a repeating task, because it does not say which occurrences to change. A completed occurrence is a copy with `repeat_of`, just before the task; tag pages and search leave copies out. Reopening
+`setDates` refuses a repeating task, because it does not say which occurrences to change. With a `rule`, `createTask` and `setDates` store date and repeat in one transaction, for "every …" in typed dates; `undoDates` takes both away again. A completed occurrence is a copy with `repeat_of`, just before the task; tag pages and search leave copies out. Reopening
 one makes it an ordinary task. When nothing is left, the task itself is completed and its rule deleted. `service/undo-schedule.ts` saves and restores the dates,
 the rule, the touched occurrences, the ticked subtasks and the copy.
 
