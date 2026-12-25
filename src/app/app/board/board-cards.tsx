@@ -4,10 +4,10 @@ import { Draggable, type DroppableProvided } from "@hello-pangea/dnd";
 import { observeElementOffset, useVirtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useEffectEvent } from "react";
 import { secondaryButton } from "../shell/styles";
-import { draggableRow, draggingOver, DropLine, liftedRow } from "../tasks/reorder";
-import type { RowActions } from "../tasks/task-row";
-import type { StoredTask } from "../tasks/task-state";
-import type { MorePages } from "../tasks/use-pages";
+import { draggableRow, draggingOver, DropLine, liftedRow } from "../tasks/rows/reorder";
+import type { RowActions } from "../tasks/rows/task-row";
+import type { StoredTask } from "../tasks/store/task-state";
+import type { MorePages } from "../tasks/store/use-pages";
 import { BoardCardContent, boardCard } from "./board-card";
 import { CARD, HEADER, SLOT } from "./geometry";
 

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useEffectEvent, useState } from "react";
 import { flushSync } from "react-dom";
-import { BLOCKED_KEYS, CANCELLING_EVENTS } from "../tasks/use-key-sensor";
+import { BLOCKED_KEYS, CANCELLING_EVENTS } from "../tasks/rows/use-key-sensor";
 import type { BoardColumnData, DropPlace } from "./board-drag";
 import { showCard, showColumn } from "./geometry";
 import { MOVE_KEYS, type MoveKey, nextPlace, placeOfCard } from "./key-moves";

@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isSearchText, type SearchCursor, type SearchMatch, type SearchPage } from "@/modules/tasks/domain/search";
-import { fetchSearch } from "../tasks/api";
-import { receiveTasks } from "../tasks/receive";
-import { useTasks } from "../tasks/tasks-provider";
-import type { MorePages } from "../tasks/use-pages";
+import { fetchSearch } from "../tasks/store/api";
+import { receiveTasks } from "../tasks/store/receive";
+import { useTasks } from "../tasks/store/tasks-provider";
+import type { MorePages } from "../tasks/store/use-pages";
 
 /** What was found, in order. The tasks themselves are in the task store, where changes to them show at once. */
 type Results = { query: string; matches: ReadonlyMap<string, SearchMatch>; next: SearchCursor | null };

@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import type { List, ListOverview } from "@/modules/lists/domain/lists";
 import { Dialog } from "../shell/dialog";
 import { findListIn, ListSelect } from "./task-parts";
-import type { StoredTask } from "./task-state";
+import type { StoredTask } from "./store/task-state";
 
 export function MoveTaskDialog({
   task,

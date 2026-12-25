@@ -3,10 +3,10 @@ import { DueBadge } from "../dates/due-badge";
 import { ActionMenu } from "../shell/action-menu";
 import { insetFocusRing } from "../shell/styles";
 import { TagPills, tagsOn } from "../tags/tag-pills";
-import { DragHandle } from "../tasks/reorder";
+import { DragHandle } from "../tasks/rows/reorder";
 import { CompleteCheckbox, PriorityPill, SubtaskProgress } from "../tasks/task-parts";
-import type { RowActions } from "../tasks/task-row";
-import type { StoredTask } from "../tasks/task-state";
+import type { RowActions } from "../tasks/rows/task-row";
+import type { StoredTask } from "../tasks/store/task-state";
 
 /** The class of the card around `BoardCardContent`. Its height is `CARD`. */
 export const boardCard =

@@ -2,8 +2,8 @@ import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Priority } from "@/modules/tasks/domain/tasks";
 import { CheckIcon } from "../shell/icons";
 import { focusRing } from "../shell/styles";
-import { isCompleting } from "./repeat-state";
-import type { StoredTask } from "./task-state";
+import { isCompleting } from "./store/repeat-state";
+import type { StoredTask } from "./store/task-state";
 
 export const PRIORITY_NAMES = ["None", "Low", "Medium", "High"] as const;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StoredTask } from "../tasks/task-state";
+import type { StoredTask } from "../tasks/store/task-state";
 import type { BoardColumnData } from "./board-drag";
 import { nextPlace, placeOfCard, withCardAt } from "./key-moves";
 

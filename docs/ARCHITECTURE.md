@@ -190,10 +190,10 @@ all later ones"), `endBeforeOccurrence`, which can be undone, and `countMovedOcc
 by the dates that the user sees, not by the original ones. From the current occurrence, the rule starts again on the same task. From a later one, the task ends before it
 and a new task, a copy with open subtasks and an id from the client, has the rest. What was completed or skipped goes along as rows, so it does not come back.
 
-In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`task-store.ts`), which lives in the layout, so
+In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`store/task-store.ts`), which lives in the layout, so
 lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes
 that are still being saved. The screen shows the second applied to the first, so undoing a change that failed means leaving it out.
-Changes are pure functions (`task-state.ts`) and are sent one at a time through the server actions in `tasks/actions.ts`, which do not
+Changes are pure functions (`store/task-state.ts`) and are sent one at a time through the server actions in `tasks/actions/actions.ts`, which do not
 refresh the page. Further pages and task details come from `GET /api/web/lists/[listId]/tasks`, `GET /api/web/tags/[tagId]/tasks` and
 `GET /api/web/tasks/[taskId]`
 (401 when signed out); the store reads them only while nothing is being saved, and reads again if something changed meanwhile.
@@ -208,8 +208,8 @@ calendar): the menu of a row, the task detail and the dialogs.
 
 Repeating tasks in the browser use the functions of `domain/repeats.ts`, `domain/change-repeats.ts` and `domain/later-occurrences.ts`, as the server does. Lists only
 know that a task repeats (`occurrenceDate`). The calendar and the task detail also bring its rule, which the store keeps with the task as `repeat`. It counts only while it is
-about the occurrence that the task has now (`knownRepeat` in `tasks/repeat-state.ts`); otherwise the detail and the dialog read the task again. `use-repeat-changes.ts` has the
-changes, sent through `tasks/repeat-actions.ts`. The actions answer with the task and with the one that was made, because only the server knows its id. `settle` of a `Change` puts that answer
+about the occurrence that the task has now (`knownRepeat` in `tasks/store/repeat-state.ts`); otherwise the detail and the dialog read the task again. `use-repeat-changes.ts` has the
+changes, sent through `tasks/actions/repeat-actions.ts`. The actions answer with the task and with the one that was made, because only the server knows its id. `settle` of a `Change` puts that answer
 into the store in place of the change. While an occurrence is being completed only its box is checked, for at least 600 ms. The Repeat dialog is in `src/app/app/repeats/`:
 `draft.ts` turns a rule into fields and back, and `preview.ts` works out the next dates.
 
@@ -245,7 +245,7 @@ page is visible, and at once when the page or window comes back. So "Today" chan
 `setDates` and `removeDates` in `use-task-changes.ts` go through the store. The picker stays open until its change is saved, so a failure loses no
 text. "Undo" sends the id of the removal. A row shows the date by its own width (a container query), beside the title or below it, in the same height.
 
-"Add a task" in lists and boards (`tasks/quick-add.tsx` with `findsDates`) and in the calendar share the field in `title-field.tsx`. It looks for a date on every change of the text. `typed-date.ts` runs the parser and
+"Add a task" in lists and boards (`tasks/rows/quick-add.tsx` with `findsDates`) and in the calendar share the field in `title-field.tsx`. It looks for a date on every change of the text. `typed-date.ts` runs the parser and
 leaves out the phrases that the user dismissed, which `use-typed-date.ts` keeps until the field is empty. What the field shows is what is saved. The field for subtasks is
 the same component without `findsDates`. In the date picker, `typeDueDate` in `draft.ts` reads the due date with `readDates`: the day is fixed when it is typed,
 and a time goes to the field for the time. `use-paused-status.ts` tells a screen reader about both, once typing pauses.

@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import type { Column } from "@/modules/lists/domain/lists";
 import { Dialog } from "../shell/dialog";
 import { focusRing } from "../shell/styles";
-import type { StoredTask } from "../tasks/task-state";
+import type { StoredTask } from "../tasks/store/task-state";
 import { NO_COLUMN } from "./board";
 
 /** The value of "No column" in a select, which only knows text. */

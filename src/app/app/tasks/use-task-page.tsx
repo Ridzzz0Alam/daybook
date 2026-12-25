@@ -7,12 +7,12 @@ import { useDatePicker } from "../dates/use-date-picker";
 import { useRepeatDialog } from "../repeats/use-repeat-dialog";
 import type { MenuAction } from "../shell/action-menu";
 import { MoveTaskDialog } from "./move-task-dialog";
-import { rowKey } from "./repeat-state";
-import { TaskDetail } from "./task-detail";
-import type { StoredTask } from "./task-state";
-import type { TaskView } from "./task-store";
-import { useOpenTask } from "./use-open-task";
-import { useTaskChanges } from "./use-task-changes";
+import { rowKey } from "./store/repeat-state";
+import { TaskDetail } from "./detail/task-detail";
+import type { StoredTask } from "./store/task-state";
+import type { TaskView } from "./store/task-store";
+import { useOpenTask } from "./detail/use-open-task";
+import { useTaskChanges } from "./actions/use-task-changes";
 
 /**
  * What the pages with tasks from many lists share: the menu of each row, and what it opens. `rows` are the tasks on the

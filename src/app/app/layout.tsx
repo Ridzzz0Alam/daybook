@@ -14,8 +14,8 @@ import { UndoProvider } from "./shell/undo";
 import { ViewTitle } from "./shell/view-title";
 import { loadTags } from "./tags/load-tags";
 import { TagsSection } from "./tags/tags-section";
-import type { CountsSnapshot } from "./tasks/receive";
-import { TasksProvider } from "./tasks/tasks-provider";
+import type { CountsSnapshot } from "./tasks/store/receive";
+import { TasksProvider } from "./tasks/store/tasks-provider";
 import { loadSettings } from "./settings/load-settings";
 import { TimeZoneDetector } from "./time-zone-detector";
 

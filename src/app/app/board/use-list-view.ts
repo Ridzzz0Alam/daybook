@@ -3,7 +3,7 @@ import { useOptimistic, useTransition } from "react";
 import type { List } from "@/modules/lists/domain/lists";
 import * as actions from "../lists/actions";
 import { CHANGE_ERROR_MESSAGE, GONE_ERROR_MESSAGE } from "../lists/change-result";
-import { useTasks } from "../tasks/tasks-provider";
+import { useTasks } from "../tasks/store/tasks-provider";
 
 /**
  * Whether a list shows as a list or as a board, and a way to change that. It changes at once. The action sends the page

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { localToInstant } from "@/lib/dates/zoned";
-import { row } from "../tasks/test-tasks";
+import { row } from "../tasks/store/test-tasks";
 import type { CalendarViewName } from "./address";
 import {
   announcement,
@@ -16,7 +16,7 @@ import {
   taskOnDay,
   timeOnDay,
 } from "./calendar-text";
-import { hoursOf } from "./day-hours";
+import { hoursOf } from "./days/day-hours";
 
 const BUDAPEST = "Europe/Budapest";
 const at = (text: string) => {

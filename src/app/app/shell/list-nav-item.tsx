@@ -1,7 +1,7 @@
 "use client";
 
-import type { CountsSnapshot } from "../tasks/receive";
-import { useTaskView } from "../tasks/tasks-provider";
+import type { CountsSnapshot } from "../tasks/store/receive";
+import { useTaskView } from "../tasks/store/tasks-provider";
 import { NavItem } from "./nav-item";
 
 /** The link to a list, with how many open tasks it has. The number follows changes at once. */

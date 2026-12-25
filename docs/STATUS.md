@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and the bug with reload and Back in the calendar (`fix/calendar-back-after-reload`), all Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and the folders and guides (`chore/folders-and-guides`), then
+  004-T11, all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -33,6 +34,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-25, Claude Opus 5.6, folders and guides, ready for review
+- Done, as the human asked: 66 files of `src/app/app/tasks` and `src/app/app/calendar` are in folders now (`store`, `actions`, `detail`, `rows`; `agenda`, `month`, `days`,
+  `shared`). In that commit only import lines changed. Eleven folders have a guide: the text in `AGENTS.md`, and a `CLAUDE.md` that points to it.
+- For the human: `AGENTS.md` in the root has three new lines about the guides. `contracts/` got a guide only; no contract changed.
+- Tests added: none, because nothing behaves differently. Lint, types and all unit tests pass.
+- Next step: the human's review and yes to the merge, then 004-T11 on top of it.
+- Commands to verify: `corepack pnpm check`, `git diff -M main...chore/folders-and-guides`
 
 ### 2026-12-25, Claude Opus 5.6, reload and Back in the calendar, approved for merge
 - Done: `src/proxy.ts` gives pages under `/app` the query of their address in a header, so that Next.js never remembers an old one. `useAddressQuery` replaces

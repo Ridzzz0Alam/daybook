@@ -1,7 +1,7 @@
 "use client";
 
 import { RepeatMark } from "../repeats/repeat-mark";
-import type { StoredTask } from "../tasks/task-state";
+import type { StoredTask } from "../tasks/store/task-state";
 import { type DueText, dueText } from "./date-text";
 import { useDates } from "./dates-provider";
 

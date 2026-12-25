@@ -10,8 +10,8 @@ import {
   GONE_ERROR_MESSAGE,
   TAG_NAME_ERROR_MESSAGE,
 } from "../lists/change-result";
-import { waitingFor } from "../tasks/task-state";
-import { useTasks } from "../tasks/tasks-provider";
+import { waitingFor } from "../tasks/store/task-state";
+import { useTasks } from "../tasks/store/tasks-provider";
 import * as actions from "./actions";
 
 const MESSAGES = {

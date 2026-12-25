@@ -5,7 +5,7 @@ import type { ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
 import type { ListedTask } from "@/modules/tasks/domain/tasks";
 import * as trash from "@/modules/trash/service/trash";
-import type { SaveResult } from "../tasks/save-result";
+import type { SaveResult } from "../tasks/actions/save-result";
 
 type Input = { id: string };
 
