@@ -4,19 +4,16 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-25, noon
-- **Task:** 004-T15 (several agents at once are allowed by the human until 2026-12-27 00:00 local; after that one task at a time)
-
-| Work | Branch, worktree under `Desktop/Projects` | State |
-|---|---|---|
-| 004-T15 | merged | Only the screen reader by hand is left (human) |
-| Faster CI | `chore/faster-ci`, worktree `daybook-faster-ci` | Started |
-| 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
-
-- **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of
-  DeepSeek v4.1 Flash (read-only, a trial) and the tests run at the same time. Everything is fixed in one go. No Sonnet.
-- **Next step:** T15.
-- **After that:** the frame times of 003-T12.
+- **Updated:** 2026-12-25, night. The human called it a day.
+- **Task:** 005-T2, sync on the server. Branch `feat/005-t2-sync-server`, worktree `daybook-005`. The code is finished at `e502032`: both reviews done, CI green (run 51841563209).
+- **Why paused:** it waits for the human's yes. They were shown migration 0007 and the six new rules of contract 0.8.0, and have not answered yet. **Do not merge before that.**
+- **Next step, after the yes:** merge into `main` (this runs migration 0007 on the production database), look at the deployment, `/api/health` and the CI of `main`. Delete the remote
+  branches of T2 and `docs/005-offline-sync`. Then 005-T3, the copy on the device.
+- **Neon:** 0007 is on no Neon database yet. Until it is merged it can still be edited. Previews use Neon `dev`, which has to be migrated by hand before sync works there.
+- **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
+  `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.
+- **How we work now:** Claude Code writes the code. Then its own checks and the review of DeepSeek v4.1 Flash (read-only) run at the same time as the tests. Several tasks at once only
+  until 2026-12-27 00:00 local.
 
 ### Moving to another computer
 Everything in git is on GitHub. These are not, because the repository is public, and the human copies them by hand:
