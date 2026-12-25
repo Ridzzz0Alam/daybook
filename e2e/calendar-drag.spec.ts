@@ -113,6 +113,7 @@ test.describe("with a mouse", () => {
     await page.mouse.up();
     await expect(page.getByRole("alert").filter({ hasText: "Could not move “Design review”. Please try again." })).toBeVisible();
     await expect.poll(() => minuteAt(page, task)).toBe(before);
+    await expect(title(page, "Design review")).toBeFocused();
     await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0);
     await allowSaves(page);
   });
@@ -142,6 +143,21 @@ test.describe("with a mouse", () => {
     await waitForSaves(page);
     await page.reload();
     await expect(target).toHaveAccessibleName(/, 1 task$/);
+  });
+
+  test("moves all dates of a repeating task from the current one on", async ({ page, signedInUser }) => {
+    await addWeekly(page, signedInUser.id);
+    await openCalendar(page, "?view=month");
+    const cell = (date: string) => page.locator("td", { has: page.getByRole("button", { name: new RegExp(`^\\w+,? ${date} March 2027\\b`) }) });
+    const plants = (date: string) => cell(date).getByRole("button", { name: "Water plants", exact: true });
+    await take(page, plants("4"), await pointIn(cell("5"), 60));
+    await page.mouse.up();
+    await question(page).getByRole("button", { name: "This and all later ones", exact: true }).click();
+    await page.getByRole("dialog", { name: "New repeat" }).getByRole("button", { name: "Save", exact: true }).click();
+    await says(page, "changed from Fri");
+    await expect(plants("5")).toBeFocused();
+    await expect(plants("12")).toBeVisible();
+    await expect(plants("11")).toHaveCount(0);
   });
 
   test("asks which dates of a repeating task should move", async ({ page, signedInUser }) => {
@@ -176,10 +192,13 @@ test.describe("with a finger", () => {
   async function fingerOn(page: Page) {
     const client = await page.context().newCDPSession(page);
     const send = (type: "touchStart" | "touchMove" | "touchEnd", point?: Point) =>
-      client.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
+      client.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [{ ...point, id: 0 }] : [] });
     return {
       down: (at: Point) => send("touchStart", at),
       up: () => send("touchEnd"),
+      /** The first one is at `at` and stays. */
+      second: (at: Point) =>
+        client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...at, id: 0 }, { x: at.x + 60, y: at.y + 80, id: 1 }] }),
       async move(from: Point, to: Point) {
         for (let step = 1; step <= 8; step++) {
           await send("touchMove", { x: from.x + ((to.x - from.x) * step) / 8, y: from.y + ((to.y - from.y) * step) / 8 });
@@ -209,6 +228,14 @@ test.describe("with a finger", () => {
     // As far as the first events that a browser holds back.
     await finger.move(from, { x: from.x, y: from.y + 15 });
     await expect(copy(page)).toContainText("14:15–15:15");
+    // A second finger puts it back.
+    await finger.second({ x: from.x, y: from.y + 15 });
+    await expect(copy(page)).toHaveCount(0);
+    await finger.up();
+    await expect(page.getByText("Not moved.", { exact: true })).toHaveCount(1);
+    await finger.down(from);
+    await expect(copy(page)).toBeVisible();
+    await finger.move(from, { x: from.x, y: from.y + 15 });
     await finger.up();
     await expect(notice(page, /^Moved “Design review” to Thu,? 4 Mar, 14:15\./)).toHaveCount(1);
     await expect(detail(page)).toHaveCount(0);

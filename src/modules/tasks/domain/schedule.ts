@@ -17,6 +17,15 @@ export type TaskDates = {
 
 export const NO_DATES: TaskDates = { dueDate: null, dueAt: null, startDate: null, startAt: null, timeZone: null };
 
+/** Only the dates of a task. */
+export const datesIn = ({ dueDate, dueAt, startDate, startAt, timeZone }: TaskDates): TaskDates => ({
+  dueDate,
+  dueAt,
+  startDate,
+  startAt,
+  timeZone,
+});
+
 export const hasDates = ({ dueDate, dueAt }: TaskDates): boolean => dueDate !== null || dueAt !== null;
 
 const DATE_FIELDS = Object.keys(NO_DATES) as (keyof TaskDates)[];

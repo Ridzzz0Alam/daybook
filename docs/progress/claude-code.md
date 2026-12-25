@@ -9,7 +9,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
-| 004-T13 | `feat/004-t13-calendar-drag`, worktree `daybook-004-t13` | Written. Next: reviews, e2e, CI, then the human's yes to the merge. The trial page is on `chore/004-t13-touch-trial`, never merged |
+| 004-T13 | `feat/004-t13-calendar-drag`, worktree `daybook-004-t13` | Written and reviewed. Waits for CI and the human's yes to the merge. The trial page is on `chore/004-t13-touch-trial`, never merged |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of

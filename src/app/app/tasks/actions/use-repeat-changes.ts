@@ -7,7 +7,7 @@ import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { endBefore, moveOnly, startAgain } from "@/modules/tasks/domain/change-repeats";
 import { lastOccurrenceBefore } from "@/modules/tasks/domain/later-occurrences";
 import { newRepeat, startOfRepeat, type StoredRepeat } from "@/modules/tasks/domain/repeats";
-import type { TaskDates } from "@/modules/tasks/domain/schedule";
+import { datesIn, type TaskDates } from "@/modules/tasks/domain/schedule";
 import type { ListedTask } from "@/modules/tasks/domain/tasks";
 import { useDates } from "../../dates/dates-provider";
 import {
@@ -49,15 +49,6 @@ export type OpenOccurrence = { task: StoredTask; stored: StoredRepeat };
 export type SavedRule = { status: "saved"; message: string; newId?: string };
 /** Answers to a dialog that stays open until its change is saved. */
 export type RuleOutcome = SavedRule | { status: "gone" | "failed" };
-
-/** Only the dates of a task, for an action. */
-export const datesIn = ({ dueDate, dueAt, startDate, startAt, timeZone }: TaskDates): TaskDates => ({
-  dueDate,
-  dueAt,
-  startDate,
-  startAt,
-  timeZone,
-});
 
 /** What the task and, after a split, the new one repeat by with another rule. The dates completed long ago are missing. */
 function expectedRepeats(

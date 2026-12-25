@@ -14,6 +14,7 @@ import { DATES_ERROR_MESSAGE, type OpenOccurrence, type SavedRule } from "../../
 import { notMovedMessage, type TaskChanges } from "../../tasks/actions/use-task-changes";
 import { rowKey } from "../../tasks/store/repeat-state";
 import type { StoredTask } from "../../tasks/store/task-state";
+import { isSameTime } from "./move";
 import { useTasks } from "../../tasks/store/tasks-provider";
 
 /** A repeating task that stays where it was let go until it is known which of its dates move. */
@@ -54,8 +55,11 @@ export function useDrop(
     onFocus({ id: task.id, key: rowKey(task) }, day);
   }
 
-  function handleSaved({ message, newId }: SavedRule, day: LocalDate) {
+  function handleSaved({ message, newId }: SavedRule, { id }: StoredTask, dates: TaskDates, day: LocalDate) {
+    // A new rule gives the row another name.
+    const now = store.getView().tasks.get(id);
     if (newId) onFocus({ id: newId }, day);
+    else if (now && isSameTime(now, dates)) onFocus({ id, key: rowKey(now) }, day);
     announce(message);
   }
 
@@ -79,14 +83,21 @@ export function useDrop(
     }
     const outcome = await changes.moveOne(task, dates, showError);
     letGo(row, day);
-    if (outcome.status === "saved") handleSaved(outcome, day);
+    if (outcome.status === "saved") handleSaved(outcome, task, dates, day);
   }
 
   return {
     drop(task, dates, day) {
       if (isRepeating(task)) return void dropRepeating(task, dates, day);
-      flushSync(() => void changes.dragTo(task, dates));
-      onFocus({ id: task.id, key: rowKey(task) }, day);
+      const row = { id: task.id, key: rowKey(task) };
+      flushSync(
+        () =>
+          void changes.dragTo(task, dates).then((isSaved) => {
+            // It went back, and the focus was on it.
+            if (!isSaved) setTimeout(() => document.activeElement === document.body && onFocus(row, day));
+          }),
+      );
+      onFocus(row, day);
     },
     question: asked ? (
       <Modal
@@ -101,7 +112,7 @@ export function useDrop(
           occurrence={asked.occurrence}
           dates={asked.dates}
           changes={changes}
-          onSaved={(saved) => handleSaved(saved, asked.day)}
+          onSaved={(saved) => handleSaved(saved, asked.occurrence.task, asked.dates, asked.day)}
           onClose={() => letGo(asked.occurrence.task, asked.day)}
         />
       </Modal>

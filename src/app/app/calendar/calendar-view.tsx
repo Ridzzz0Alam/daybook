@@ -141,7 +141,7 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
 
   /** The focus goes to a task that was dragged, to the button that hides it, or to its day above the hours. */
   function focusMoved({ id, key }: { id: string; key?: string }, on: LocalDate) {
-    const others = [`[data-more-of~="${id}"]`, `[data-more="${on}"]`, `button[data-day="${on}"]`];
+    const others = [`[data-day="${on}"] [data-more-of~="${id}"]`, `[data-more="${on}"]`, `button[data-day="${on}"]`];
     const other = others.map((each) => root.current?.querySelector<HTMLElement>(each)).find(Boolean);
     focusRow([key ?? id], "title", other);
   }

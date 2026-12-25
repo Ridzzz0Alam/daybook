@@ -6,8 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 2, Core tasks (only 003-T12 is left), and 3, Time.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/004-time/`, approved 2026-12-24.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T13 (dragging in the calendar, first a trial on the
-  human's phone), all Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec) and 004-T13 (dragging in the calendar, written), all Claude Code.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -34,6 +33,18 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-25, Claude Opus 5.6, task 004-T13, ready for the human
+- Done: tasks in the month, week, three days and day can be dragged to another day or time in steps of 15 minutes, by mouse or by holding a finger for 250 ms. "Undo" for ordinary tasks; repeating
+  ones ask "Only this one" or "This and all later ones". A failed save goes back. All of it is in `src/app/app/calendar/drag/`.
+- The human tried a trial page on a OnePlus 7 with Chrome, kept touch dragging and chose 250 ms (DEVLOG). That page is on `chore/004-t13-touch-trial`, which is never merged. iPhone and Safari are not tested.
+- No new query, schema, contract, setting or dependency.
+- Different from `ui.md`, which is updated: the hold is 250 ms, not that of lists; the copy in the hours says only the time, and a label says the rest where there are no hours.
+- Second review (DeepSeek v4.1 Flash, trial): six findings. Fixed: an all-day task took more than its dates along, so a new title could go back; short tasks over midnight missed a step; the focus after a
+  failed save and after "This and all later ones"; a guard for a mouse let go where the browser does not tell; tests for these.
+- Tests added: `move.test.ts` (also days when the clocks change), `placeText`, `e2e/calendar-drag.spec.ts`.
+- Next step: CI, the human tries it, the merge. Then T14 (timeline).
+- Commands to verify: `corepack pnpm check`, `corepack pnpm test:e2e`
 
 ### 2026-12-25, Claude Opus 5.6, task 004-T11, approved for merge
 - The human read the change of `contracts/` 0.6.0 and approved the rules, "every wednesday" starting today, the extra phrases, and the merge once CI of `main` is green.

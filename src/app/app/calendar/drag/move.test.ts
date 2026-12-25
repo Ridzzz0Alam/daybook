@@ -48,6 +48,12 @@ describe("moving to another day", () => {
     expect(movedDates(task, spot("2027-03-04"), spot("2027-03-04"), ZONE)).toEqual(task);
   });
 
+  it("gives nothing but dates, because the rest of the task may have changed since", () => {
+    const task = { ...NO_DATES, dueDate: "2027-03-04", title: "Before" };
+    expect(movedDates(task, spot("2027-03-04"), spot("2027-03-05"), ZONE)).toEqual({ ...NO_DATES, dueDate: "2027-03-05" });
+    expect(movedDates(task, spot("2027-03-04"), spot("2027-03-04"), ZONE)).toEqual({ ...NO_DATES, dueDate: "2027-03-04" });
+  });
+
   it("does not go where no task can be", () => {
     expect(movedDates({ ...NO_DATES, dueDate: "2099-12-31" }, spot("2099-12-30"), spot("2099-12-31"), ZONE)).toBeNull();
   });
@@ -85,6 +91,13 @@ describe("moving to another time", () => {
     expect(by(240)).toBe("2027-03-06 01:00 to 2027-03-06 05:00");
     // It does not leave the day.
     expect(by(-300)).toBe("2027-03-05 20:15 to 2027-03-06 00:15");
+  });
+
+  it("reaches every step on its second day, also if it is short", () => {
+    const by = (start: string, due: string, minute: number) =>
+      text(movedDates(timed(due, start), spot("2027-03-06", 2), spot("2027-03-06", minute), ZONE));
+    expect(by("2027-03-05 23:55", "2027-03-06 00:05", 10)).toBe("2027-03-06 00:00 to 2027-03-06 00:10");
+    expect(by("2027-03-05 23:50", "2027-03-06 00:10", -20)).toBe("2027-03-05 23:45 to 2027-03-06 00:05");
   });
 
   it("goes by the hours of the day itself when the clocks change", () => {

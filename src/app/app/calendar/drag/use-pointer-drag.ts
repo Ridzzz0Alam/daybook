@@ -80,6 +80,8 @@ export function usePointerDrag(root: RefObject<HTMLElement | null>, handlers: Ha
       "pointermove",
       (event) => {
         if (!event.isPrimary) return;
+        // It was let go where the browser did not tell.
+        if (!isTouch && event.buttons === 0) return end(false);
         const at = { x: event.clientX, y: event.clientY };
         if (waiting) {
           const moved = Math.hypot(at.x - waiting.at.x, at.y - waiting.at.y);

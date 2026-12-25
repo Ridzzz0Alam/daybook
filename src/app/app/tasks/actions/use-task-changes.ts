@@ -5,7 +5,7 @@ import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import type { RepeatRule } from "@/modules/recurrence/domain/rule";
 import { newRepeat, startOfRepeat } from "@/modules/tasks/domain/repeats";
-import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
+import { datesIn, NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { isRepeating, type Priority } from "@/modules/tasks/domain/tasks";
 import { useDates } from "../../dates/dates-provider";
 import type { TypedDate } from "../../dates/typed-date";
@@ -28,7 +28,7 @@ import {
   tagging,
 } from "../store/task-state";
 import { useTasks } from "../store/tasks-provider";
-import { DATES_ERROR_MESSAGE, datesIn, TASK_GONE_MESSAGE, UNDO_ERROR_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
+import { DATES_ERROR_MESSAGE, TASK_GONE_MESSAGE, UNDO_ERROR_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
 
 export const notMovedMessage = (title: string): string => `Could not move “${title}”. Please try again.`;
 
@@ -164,8 +164,8 @@ export function useTaskChanges(scope: string) {
       if (!showError(message)) store.fail({ scope, message });
       return "failed";
     },
-    /** Moves a task that does not repeat, as dragging in the calendar does: at once, with "Undo". */
-    async dragTo(task: StoredTask, dates: TaskDates) {
+    /** Moves a task that does not repeat, as dragging in the calendar does: at once, with "Undo". Answers whether it was saved. */
+    async dragTo(task: StoredTask, dates: TaskDates): Promise<boolean> {
       const { id, title } = task;
       const before = datesIn(task);
       const send = (to: TaskDates) => save(editing(id, to), () => actions.changeTaskDates({ id, ...to }));
@@ -178,9 +178,10 @@ export function useTaskChanges(scope: string) {
         },
       });
       const outcome = await send(dates);
-      if (outcome === "saved") return;
+      if (outcome === "saved") return true;
       withdraw();
       store.fail({ scope, message: repeats.explain(id, outcome, notMovedMessage(title)) });
+      return false;
     },
     /** Without a date, a task cannot repeat, so that goes away with it. */
     async removeDates(task: StoredTask) {

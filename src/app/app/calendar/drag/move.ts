@@ -1,6 +1,6 @@
 import { addDays, daysBetween, type LocalDate } from "@/lib/dates/local-date";
 import { instantToLocal, localToInstant, rangeOfDays } from "@/lib/dates/zoned";
-import { NO_DATES, type TaskDates, wrongDateFields } from "@/modules/tasks/domain/schedule";
+import { datesIn, NO_DATES, type TaskDates, wrongDateFields } from "@/modules/tasks/domain/schedule";
 
 /* From where the pointer is to the dates of a task, pure. */
 
@@ -14,7 +14,9 @@ export type Spot = { day: LocalDate; minute: number | null };
  * The dates of a task that was taken at `from` and is let go at `to`. It moves as a whole and keeps its length. `null` if a
  * task cannot be there.
  */
-export function movedDates(dates: TaskDates, from: Spot, to: Spot, timeZone: string): TaskDates | null {
+export function movedDates(task: TaskDates, from: Spot, to: Spot, timeZone: string): TaskDates | null {
+  // Anything else in `task` may be out of date by the time this is saved.
+  const dates = datesIn(task);
   const days = daysBetween(from.day, to.day);
   const moved = byDays(dates, days, timeZone);
   const result = from.minute === null || to.minute === null ? moved : toMinute(dates, moved, from, to, timeZone);
@@ -52,7 +54,7 @@ function toMinute(dates: TaskDates, kept: TaskDates, from: Spot, to: Spot, timeZ
 
   const length = (dates.dueAt.getTime() - begin.getTime()) / MINUTE;
   // Some of it stays on the day where the pointer is.
-  const first = beginMinute < 0 ? Math.ceil((STEP - length) / STEP) * STEP : 0;
+  const first = beginMinute < 0 ? Math.floor((STEP - length) / STEP) * STEP : 0;
   const last = (end.getTime() - start.getTime()) / MINUTE - STEP;
   const step = Math.min(Math.max(Math.round(minute / STEP) * STEP, first), last);
   return beginningAt(dates, start.getTime() + step * MINUTE, timeZone);
