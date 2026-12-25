@@ -121,7 +121,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: unit tests from pointer to date, also on days when the clocks change; e2e by mouse and touch.
   - Depends on: T11, T12.
 
-- [ ] **T14: Timeline**
+- [x] **T14: Timeline**
   - Do: the timeline view, grouped by list. The easiest part of this spec to leave out if time is short: ask the human first.
   - Acceptance: spec "Calendar views" for the timeline.
   - Test: unit tests for the bars; e2e at both sizes.
