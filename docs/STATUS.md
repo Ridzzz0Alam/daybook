@@ -38,7 +38,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ### 2026-12-25, Claude Opus 5.6, task 005-T2
 - Done: migration 0007 (four tables, `field_clocks`, triggers), `/api/sync/push` and `/api/sync/pull`, contract 0.8.0. No screen uses it yet.
 - Tests: every rule, isolation, the triggers, and a simulator with three devices over a bad network. The simulator was checked by breaking the server in six ways.
-- Second review (DeepSeek): 10 findings. Eight fixed in code, two by saying it in the contract. Migration 0007 locks the tables while it runs: 2 s for 10,000 tasks.
+- Second review (DeepSeek): 10 findings. Eight fixed in code, two by saying it in the contract. The simulator found one more, fixed. Migration 0007 locks the tables while it runs: 2 s for 10,000 tasks.
 - For the human: migration 0007, and two rules that the contract got while building (`contracts/CHANGELOG.md`, 0.8.0).
 - Noticed: nothing cleans up `sync_mutations` yet (jobs of phase 5). Next step: 005-T3, the copy on the device.
 

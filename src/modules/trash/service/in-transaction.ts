@@ -24,8 +24,13 @@ export async function setTaskTrashed(
   { hlc, at }: Moment,
 ): Promise<void> {
   const place = await getTaskPlace(tx, userId, id);
-  if (!place || (place.deletionId !== null) === isTrashed) return;
+  if (!place || (!isTrashed && place.deletionId === null)) return;
   if (isTrashed) {
+    if (place.deletionId) {
+      // It went there with something else, and now stays when that comes back.
+      if (place.deletionId !== id) await splitFromTrash(tx, userId, id, place.deletionId);
+      return;
+    }
     await moveTaskToTrash(tx, userId, id, at);
     await stampTrashedWith(tx, userId, id, hlc);
     return;

@@ -154,7 +154,8 @@ values that do.
 - **The trash is a group of its own,** so other changes to something in it are applied and show after restoring, but do not bring it back.
   One exception: a task that is there only because its list went there, and is moved to a list that is not in the trash, comes back in that one.
 - **A list in the trash takes its tasks with it,** and a task its subtasks, unless they are in the trash already. Restoring brings back those with the same
-  `trashedWith`, and nothing that was put there before. A new subtask of a task in the trash goes there with it.
+  `trashedWith`, and nothing that was put there before. A new subtask of a task in the trash goes there with it. A task that went there with something
+  else, and that the user puts there too, stays when the other comes back.
 - What the server changes because of a change gets the clock of that change, unless it has a later one. Examples: the subtasks of a completed task; the dates of a repeating
   task after an occurrence was completed. Not for a list whose folder was deleted, and a task whose column was: otherwise an earlier move to somewhere else would
   be lost if it arrives later.

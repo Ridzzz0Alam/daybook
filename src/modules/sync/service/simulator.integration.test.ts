@@ -86,6 +86,7 @@ class SimulatedDevice {
     const tag = random.pick(this.of("tag"));
     const folder = random.pick(this.of("folder"));
     const column = random.pick(this.of("column", (fields) => fields.listId === list)) ?? null;
+    const inTrash = random.pick(this.of("task", (fields) => fields.trashed === true));
     const repeating = random.pick(this.of("task", (fields) => fields.repeat !== null));
     const text = `${this.name}${random.below(1000)}`;
     const anywhere = place(list, this.position(random), null, column);
@@ -108,6 +109,12 @@ class SimulatedDevice {
       () => random.chance(0.5) && set("list", list, { trashed: random.chance(0.4) }),
       () => set("list", list, { name: text }),
     ];
+    // Rare otherwise, and most queries of the app leave these out.
+    if (inTrash) {
+      const isCompleted = this.copy.get(`task ${inTrash}`)?.fields.completed === true;
+      const flip = () => set("task", inTrash, { completed: !isCompleted });
+      actions.push(flip, flip, flip);
+    }
     if (task) {
       const fields = this.copy.get(`task ${task}`)?.fields;
       const forTask = [
@@ -224,10 +231,6 @@ function checkWhole(copy: Copy): void {
   }
 }
 
-/**
- * The title and the tags that the latest accepted change gave each task. Nothing but such a change may change them. A task that was
- * deleted for good must have stayed away, and all others must be there.
- */
 /** What has the clock of a change also has its value. Otherwise the change was lost, and an earlier one could not bring it back. */
 function checkValues(copy: Copy, changes: Change[]): number {
   let count = 0;
@@ -236,6 +239,10 @@ function checkValues(copy: Copy, changes: Change[]): number {
     if (!row || !fields) continue;
     for (const name of ["title", "name", "priority", "completed", "trashed"]) {
       if (row.clocks[name] !== hlc || !Object.hasOwn(fields, name)) continue;
+      // Restored, and then in a list or a task that went to the trash: it goes along, whatever its own clock says.
+      if (name === "trashed" && (fields as Fields).trashed === false && row.fields.trashedWith !== entityId) continue;
+      // Occurrences count in the order of arrival: the last one was completed after this change arrived.
+      if (name === "completed" && row.fields.completed && row.fields.occurrenceDate) continue;
       expect({ entity, name, value: row.fields[name] }).toEqual({ entity, name, value: (fields as Record<string, unknown>)[name] });
       count++;
     }
@@ -243,6 +250,10 @@ function checkValues(copy: Copy, changes: Change[]): number {
   return count;
 }
 
+/**
+ * The title and the tags that the latest accepted change gave each task. Nothing but such a change may change them. A task that was
+ * deleted for good must have stayed away, and all others must be there.
+ */
 function checkLatest(copy: Copy, changes: Change[], answers: Map<string, PushResult>, gone: Set<string>): void {
   const latest = new Map<string, { hlc: string; value: unknown }>();
   const note = (key: string, hlc: string, value: unknown) => {

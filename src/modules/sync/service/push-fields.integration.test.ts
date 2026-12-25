@@ -188,6 +188,22 @@ describe("the trash", () => {
     ]);
   });
 
+  it("keeps something there that the user put there too, when what it went with comes back", async () => {
+    const sub = uuidv7();
+    await a.push(
+      a.set(1, "task", sub, { title: "Sub", ...place(listId, "a0", taskId) }),
+      a.set(2, "list", listId, { trashed: true }),
+    );
+    // The other device knew nothing of the list.
+    await b.push(b.set(5, "task", taskId, { trashed: true }));
+    await a.push(a.set(4, "list", listId, { trashed: false }));
+    expect(await Promise.all([list(), task(), task(sub)])).toMatchObject([
+      { trashed: false },
+      { trashed: true, trashedWith: taskId },
+      { trashed: true, trashedWith: taskId },
+    ]);
+  });
+
   it("does not let a task go from one list in the trash to another one there", async () => {
     const other = uuidv7();
     await a.push(
