@@ -34,7 +34,7 @@ All repeating tasks here are at their first date and have no end. Rules with a n
 
 - 365 dates in 2099 of a daily rule from 2000 take under 50 ms: `occurrences.test.ts`.
 - The browser works out the later dates of repeating tasks. On the laptop, the 300 of this user take about 110 ms for six weeks (2007 dates) and about 960 ms for 366 days (25108 dates).
-  Nearly all of it is changing times between zones. It happens again after each change of a task. The spec has no limit for this, and a few dozen repeating tasks are far from it.
+  Read from the code, not measured: each time is changed between zones three or four times. It happens again after each change of a task. The spec has no limit for this, and a few dozen repeating tasks are far from it.
   If it matters one day: keep the dates of tasks that did not change.
 
 ## Plans

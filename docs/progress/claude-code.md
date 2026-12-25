@@ -9,7 +9,8 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
-| 004-T15 | `feat/004-t15-speed`, worktree `daybook-004-t15` | Written. Waits for CI, the human's look at `findRepeats`, and the screen reader by hand |
+| 004-T15 | merged | Only the screen reader by hand is left (human) |
+| Faster CI | `chore/faster-ci`, worktree `daybook-faster-ci` | Started |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of

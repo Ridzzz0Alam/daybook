@@ -34,6 +34,11 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-25, Claude Opus 5.6, task 004-T15, approved for merge
+- The human read the change of `findRepeats` and said yes to the merge. CI run 51811234704 passed.
+- T15 and the spec stay open for one thing: the calendar with a screen reader, by the human.
+- Next step, approved by the human: faster CI (a database of its own in each job, no second run on `main`), then a lighter process for them to read.
+
 ### 2026-12-25, Claude Opus 5.6, task 004-T15, waiting for the human
 - Done: the seed of 003-T12 has dates and repeats, and `speed:explain` measures the calendar. Every query takes 11 ms or less (`docs/specs/004-time/speed.md`). The seeded users are deleted again.
 - **The human reads one changed query (rule 4):** `findRepeats` in `src/modules/tasks/db/repeat-queries.ts` read the whole `tasks` table. It now also asks for the ids of the user's own repeating
