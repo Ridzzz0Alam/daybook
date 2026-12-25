@@ -66,7 +66,9 @@ describe("a repeating task", () => {
 
   it("cannot be completed as a whole, and a completed task cannot repeat", async () => {
     expect(await b.push(b.set(1, "task", taskId, { completed: true }))).toEqual(["out_of_date"]);
-    expect(await task()).toMatchObject({ completed: false });
+    const both = { completed: true, ...due("2027-03-01", "FREQ=DAILY") };
+    expect(await b.push(b.set(1, "task", taskId, both))).toEqual(["out_of_date"]);
+    expect(await task()).toMatchObject({ completed: false, rule: "FREQ=WEEKLY;BYDAY=MO" });
     const once = uuidv7();
     await a.push(a.set(1, "task", once, { title: "Once", ...place(listId, "a1"), completed: true }));
     await b.push(b.set(2, "task", once, due("2027-03-01", "FREQ=DAILY")));
@@ -117,6 +119,19 @@ describe("completing and skipping an occurrence", () => {
     await b.push(b.set(5, "task", taskId, due("2027-05-01")));
     expect(await a.push(a.act(6, "undo", { id: taskId, changeId: skip.id }))).toEqual(["out_of_date"]);
     expect(await task()).toMatchObject({ dueDate: "2027-05-01" });
+  });
+});
+
+describe("an action with more in it than it should have", () => {
+  it("cannot take the id of another change, or touch another task", async () => {
+    const other = uuidv7();
+    await a.push(a.set(1, "task", other, { title: "Other", ...place(listId, "a1") }));
+    const before = await clocksOf(other);
+    const change = a.act(2, "completeOccurrence", { ...on("2027-03-01"), changeId: uuidv7(), newTaskId: other });
+    expect(await a.push(change)).toEqual(["done"]);
+    expect(await clocksOf(other)).toEqual(before);
+    expect(await a.push(a.act(3, "undo", { id: taskId, changeId: change.id }))).toEqual(["done"]);
+    expect(await task()).toMatchObject({ dueDate: "2027-03-01" });
   });
 });
 

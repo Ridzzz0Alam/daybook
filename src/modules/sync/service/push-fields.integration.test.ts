@@ -3,6 +3,7 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import { deleteTaskForGood } from "@/modules/trash/service/trash";
 import { getDb } from "@/lib/db/client";
 import { db, deleteUsers, newUser } from "@/modules/tasks/service/test-data";
+import { writeHlc } from "@/modules/sync/domain/hlc";
 import { copyOf, deviceOf, due, fieldsOf, place, START } from "@/test/sync-device";
 
 vi.mock("@/lib/db/client", async (importOriginal) => ({
@@ -48,6 +49,13 @@ describe("the later change wins, whatever the order of arrival", () => {
     expect(await task()).toMatchObject({ completed: true, completedAt: new Date(START + 5 * 60_000) });
     await a.push(a.set(6, "task", taskId, { completed: false }));
     expect(await task()).toMatchObject({ completed: false, completedAt: null });
+  });
+
+  it("never puts the time of completing into the future", async () => {
+    const change = { ...a.set(0, "task", taskId, { completed: true }), hlc: writeHlc({ millis: Date.now() + 120_000, counter: 0, deviceId: "a" }) };
+    expect(await a.push(change)).toEqual(["done"]);
+    const { completedAt } = (await task()) ?? {};
+    expect((completedAt as Date).getTime()).toBeLessThanOrEqual(Date.now());
   });
 
   it("completes open subtasks too, except one that was reopened later", async () => {
@@ -165,6 +173,32 @@ describe("the trash", () => {
     expect(await task()).toMatchObject({ trashed: false });
   });
 
+  it("completes and reopens something there with its subtasks", async () => {
+    const sub = uuidv7();
+    await a.push(
+      a.set(1, "task", sub, { title: "Sub", ...place(listId, "a0", taskId) }),
+      a.set(2, "task", taskId, { trashed: true }),
+      a.set(3, "task", taskId, { completed: true }),
+    );
+    expect(await Promise.all([task(), task(sub)])).toMatchObject([{ completed: true }, { completed: true }]);
+    await b.push(b.set(4, "task", taskId, { completed: false }), b.set(5, "task", taskId, { trashed: false }));
+    expect(await Promise.all([task(), task(sub)])).toMatchObject([
+      { completed: false, completedAt: null, trashed: false },
+      { completed: true, trashed: false },
+    ]);
+  });
+
+  it("does not let a task go from one list in the trash to another one there", async () => {
+    const other = uuidv7();
+    await a.push(
+      a.set(1, "list", other, { name: "Other", folderId: null, position: "a1" }),
+      a.set(2, "list", listId, { trashed: true }),
+      a.set(2, "list", other, { trashed: true }),
+    );
+    await b.push(b.set(3, "task", taskId, place(other)), b.set(4, "list", listId, { trashed: false }));
+    expect(await task()).toMatchObject({ listId: await inboxOf(), trashed: false });
+  });
+
   it("takes the tasks of a list along, and brings back only those", async () => {
     const [before, sub] = [uuidv7(), uuidv7()];
     await a.push(
@@ -241,8 +275,10 @@ describe("what is gone", () => {
       b.set(2, "task", taskId, { title: "Again", ...place(listId) }),
       b.set(2, "task", uuidv7(), { title: "Sub", ...place(listId, "a0", taskId) }),
       b.set(2, "task", uuidv7(), { title: "Never" }),
+      b.set(2, "task", uuidv7(), { title: "Sub", ...place(listId, "a0", uuidv7()) }),
+      b.set(2, "column", uuidv7(), { name: "Now", listId: uuidv7(), position: "a0" }),
     ];
-    expect(await b.push(...late)).toEqual(["gone", "gone", "gone", "not_found"]);
+    expect(await b.push(...late)).toEqual(["gone", "gone", "gone", "not_found", "not_found", "not_found"]);
     expect(await task()).toBeUndefined();
   });
 
@@ -270,6 +306,19 @@ describe("what is gone", () => {
     expect(await task()).toMatchObject({ columnId: null, position: "a3", tags: {} });
     expect(await list()).toMatchObject({ folderId: null, position: "a4" });
     expect(await b.push(b.act(2, "deleteTag", { id: uuidv7() }), b.act(2, "dropEverything", {}))).toEqual(["not_found", "invalid"]);
+    expect(await b.push(b.act(2, "toString", {}), b.act(2, "__proto__", {}))).toEqual(["invalid", "invalid"]);
+  });
+
+  it("keeps a move out of a folder that was made before the folder was deleted, and arrives later", async () => {
+    const [first, second] = [uuidv7(), uuidv7()];
+    await a.push(
+      a.set(1, "folder", first, { name: "First", position: "a0" }),
+      a.set(1, "folder", second, { name: "Second", position: "a1" }),
+      a.set(1, "list", listId, { folderId: first, position: "a0" }),
+      a.act(5, "deleteFolder", { id: first }),
+    );
+    expect(await b.push(b.set(4, "list", listId, { folderId: second, position: "a2" }))).toEqual(["done"]);
+    expect(await list()).toMatchObject({ folderId: second, position: "a2" });
   });
 });
 

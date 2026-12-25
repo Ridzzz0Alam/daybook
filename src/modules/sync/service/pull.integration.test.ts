@@ -85,6 +85,7 @@ describe("pullChanges", () => {
     const expired = { ok: false, error: "cursor_expired" };
     expect(await pull("nonsense")).toEqual(expired);
     expect(await pull(`1:999:task:${uuidv7()}`)).toEqual(expired);
+    expect(await pull(`1:0:task:${"-".repeat(36)}`)).toEqual(expired);
   });
 });
 

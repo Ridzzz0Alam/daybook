@@ -228,6 +228,21 @@ function checkWhole(copy: Copy): void {
  * The title and the tags that the latest accepted change gave each task. Nothing but such a change may change them. A task that was
  * deleted for good must have stayed away, and all others must be there.
  */
+/** What has the clock of a change also has its value. Otherwise the change was lost, and an earlier one could not bring it back. */
+function checkValues(copy: Copy, changes: Change[]): number {
+  let count = 0;
+  for (const { hlc, entity, entityId, fields } of changes) {
+    const row = copy.get(`${String(entity)} ${String(entityId)}`);
+    if (!row || !fields) continue;
+    for (const name of ["title", "name", "priority", "completed", "trashed"]) {
+      if (row.clocks[name] !== hlc || !Object.hasOwn(fields, name)) continue;
+      expect({ entity, name, value: row.fields[name] }).toEqual({ entity, name, value: (fields as Record<string, unknown>)[name] });
+      count++;
+    }
+  }
+  return count;
+}
+
 function checkLatest(copy: Copy, changes: Change[], answers: Map<string, PushResult>, gone: Set<string>): void {
   const latest = new Map<string, { hlc: string; value: unknown }>();
   const note = (key: string, hlc: string, value: unknown) => {
@@ -293,6 +308,7 @@ describe("devices that change things at the same time", () => {
     for (const device of devices) expect(sorted(device.copy)).toEqual(sorted(fresh));
     expect(answers.size).toBe(made.size);
     checkWhole(fresh);
+    expect(checkValues(fresh, [...made.values()])).toBeGreaterThan(10);
     checkLatest(fresh, [...made.values()], answers, gone);
     // Most of what the devices did must have been possible, or this checks nothing.
     const done = [...answers.values()].filter((answer) => answer.status !== "rejected").length;

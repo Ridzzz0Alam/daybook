@@ -4,9 +4,8 @@ import { positionKeySchema } from "@/lib/db/position-key";
 import { ensureInbox, getListState, hasColumn } from "@/modules/lists/service/in-transaction";
 import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { tagClock } from "@/modules/sync/domain/merge";
-import { type FieldChange, refuse, type Refused, type SyncedStore } from "@/modules/sync/domain/store";
+import { type FieldChange, refuse, type Refused, refuseWithout, type SyncedStore } from "@/modules/sync/domain/store";
 import { holdTag } from "@/modules/tags/service/in-transaction";
-import { updateCompleted } from "../db/copy-queries";
 import { findTaskPosition, insertTask, reopenTaskRow, updateSubtasksList } from "../db/queries";
 import { deleteRepeat, findRepeat, findRepeatsOf, saveRepeat } from "../db/repeat-queries";
 import { deleteUndo, updateDates } from "../db/schedule-queries";
@@ -65,16 +64,14 @@ function parse({ tags, ...fields }: Record<string, unknown>) {
   return parsedTags.success ? { ...parsed.data, tags: parsedTags.data } : null;
 }
 
-type Current = { listId: string; isTrashed: boolean };
-
 /**
- * Where a task goes that has no parent. If its list is gone, or in the trash without the task, that is the top of the Inbox. If the
+ * Where a task goes that has no parent. If the list is gone, or is in the trash and the task was not there before, that is the top of the Inbox. If the
  * column is gone, it is none.
  */
-async function resolvePlace(tx: Db, userId: string, id: string, fields: TaskFields, current?: Current) {
+async function resolvePlace(tx: Db, userId: string, id: string, fields: TaskFields, currentListId?: string) {
   const { listId = "", columnId = null, position = "" } = fields;
   const list = await getListState(tx, userId, listId);
-  if (list && (!list.isTrashed || current?.isTrashed)) {
+  if (list && (!list.isTrashed || listId === currentListId)) {
     return { listId, position, columnId: columnId && (await hasColumn(tx, userId, listId, columnId)) ? columnId : null };
   }
   const inboxId = await ensureInbox(tx, userId);
@@ -88,7 +85,7 @@ async function create(tx: Db, userId: string, change: FieldChange): Promise<{ ok
   const fields = fieldsOf(change);
   const { title = "", parentId = null, position = "" } = fields;
   const parent = parentId ? await findSyncedTask(tx, userId, parentId) : undefined;
-  if (parentId && !parent) return refuse("gone");
+  if (parentId && !parent) return refuseWithout("task", parentId);
   if (parent?.parentId) return refuse("invalid");
 
   const place = parent
@@ -96,7 +93,7 @@ async function create(tx: Db, userId: string, change: FieldChange): Promise<{ ok
     : await resolvePlace(tx, userId, id, fields);
   if (!(await insertTask(tx, userId, { ...place, id, title, parentId }))) return refuse("not_found");
   await updateSyncedTask(tx, userId, id, { fieldClocks: clocks });
-  const result = await updateRest(tx, userId, change, { isSubtask: parentId !== null, isCompleted: false });
+  const result = await updateRest(tx, userId, change, { parentId, completedAt: null, deletionId: null });
   // A new subtask of something in the trash goes there with it.
   if (parent?.deletedAt) await updateSyncedTask(tx, userId, id, { deletedAt: parent.deletedAt, deletionId: parent.deletionId });
   return result;
@@ -113,11 +110,11 @@ async function update(tx: Db, userId: string, change: FieldChange): Promise<{ ok
   if (fields.position !== undefined && task.parentId) {
     await updateSyncedTask(tx, userId, id, { position: fields.position });
   } else if (fields.position !== undefined) {
-    const place = await resolvePlace(tx, userId, id, fields, { listId: task.listId, isTrashed: task.deletedAt !== null });
+    const place = await resolvePlace(tx, userId, id, fields, task.listId);
     await updateSyncedTask(tx, userId, id, place);
     if (place.listId !== task.listId) await updateSubtasksList(tx, userId, id, place.listId);
   }
-  return updateRest(tx, userId, change, { isSubtask: task.parentId !== null, isCompleted: task.completedAt !== null });
+  return updateRest(tx, userId, change, task);
 }
 
 /** Everything that is the same for a new task and an existing one. */
@@ -125,24 +122,27 @@ async function updateRest(
   tx: Db,
   userId: string,
   change: FieldChange,
-  { isSubtask, isCompleted }: { isSubtask: boolean; isCompleted: boolean },
+  task: { parentId: string | null; completedAt: Date | null; deletionId: string | null },
 ): Promise<{ ok: true } | Refused> {
   const { id, tags } = change;
   const fields = fieldsOf(change);
   const { notes, priority, completed } = fields;
+  const isCompleted = task.completedAt !== null;
+  // Together they contradict each other. For an occurrence there is an action.
+  if (completed && fields.rule) return refuse("out_of_date");
   if (notes !== undefined || priority !== undefined) await updateSyncedTask(tx, userId, id, { notes, priority });
 
   // Reopened before the dates and completed after them, because a completed task cannot repeat.
-  if (completed === false && isCompleted) await reopen(tx, userId, id);
+  if (completed === false && isCompleted) await reopenTaskRow(tx, userId, id, true);
   if (fields.dueDate !== undefined) {
     const isDone = completed ?? isCompleted;
-    const result = await changeDates(tx, userId, id, isDone ? { ...fields, rule: null } : fields, isSubtask);
+    const result = await changeDates(tx, userId, id, isDone ? { ...fields, rule: null } : fields, task.parentId !== null);
     if (!result.ok) return result;
   }
   if (completed && !isCompleted) {
     if (await findRepeat(tx, userId, id)) return refuse("out_of_date");
     await updateSyncedTask(tx, userId, id, { completedAt: change.at });
-    await completeSubtasksAt(tx, userId, id, change);
+    await completeSubtasksAt(tx, userId, id, { at: change.at, hlc: change.hlc, deletionId: task.deletionId });
   }
 
   const clocks = { ...change.clocks };
@@ -154,11 +154,6 @@ async function updateRest(
   // A tag that is not there leaves no clock either.
   if (Object.keys(clocks).length < Object.keys(change.clocks).length) await updateSyncedTask(tx, userId, id, { fieldClocks: clocks });
   return { ok: true };
-}
-
-async function reopen(tx: Db, userId: string, id: string): Promise<void> {
-  await reopenTaskRow(tx, userId, id);
-  await updateCompleted(tx, userId, id, null);
 }
 
 async function changeDates(

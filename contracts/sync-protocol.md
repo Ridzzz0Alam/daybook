@@ -86,7 +86,7 @@ In brackets: what it is if the change that creates it does not say. The clock of
 
 - **The fields of a group always go together**, all of them or none. A change with a part of a group, or with an unknown field, is `invalid`.
 - `"tags": { "<tag id>": true }` puts a tag on a task, `false` takes it off. A tag that was deleted is left out.
-- `completedAt` is the time in the clock of the change, not the time when it arrived.
+- `completedAt` is the time in the clock of the change, not the time when it arrived. If that is ahead of the server, it is the time of the server.
 - The list of a column never changes after creating. The Inbox only takes changes of its `view`.
 - A change of notes also has `basedOn`, next to `fields`: the clock of the notes that the user had when they wrote, or `null`.
 - `position` is a fractional-index text that the app makes between the two neighbours. Two may be equal; ties go by id. To put
@@ -156,7 +156,8 @@ values that do.
 - **A list in the trash takes its tasks with it,** and a task its subtasks, unless they are in the trash already. Restoring brings back those with the same
   `trashedWith`, and nothing that was put there before. A new subtask of a task in the trash goes there with it.
 - What the server changes because of a change gets the clock of that change, unless it has a later one. Examples: the subtasks of a completed task; the dates of a repeating
-  task after an occurrence was completed.
+  task after an occurrence was completed. Not for a list whose folder was deleted, and a task whose column was: otherwise an earlier move to somewhere else would
+  be lost if it arrives later.
 - **Notes:** if the clock of the notes is not `basedOn`, they were written on two devices without knowing of each other. The later text wins, and the other is kept as a
   `noteVersion` (`taskId`, `text`, and `hlc`, the clock of that text) until the user dismisses it. Not if it is empty, the same, or from the same device.
 
@@ -165,13 +166,14 @@ values that do.
 - **An occurrence is completed or skipped once.** If it is over already, the change is `done` and nothing happens.
 - For the next occurrence, all subtasks are open again, with the clock of that change. A tick for the one before that arrives later does not count.
 - Two devices that move the same occurrence: the later one wins. Its clock is under `occurrence:<date>`.
-- `completed: true` for a task that repeats, and an action on an occurrence that the task no longer has, are rejected as `out_of_date`. So if two devices change "all later
+- `completed: true` for a task that repeats or together with a rule, and an action on an occurrence that the task no longer has, are rejected as `out_of_date`. So if two devices change "all later
   ones" from the same date, the first to arrive counts, and the user of the other one is told.
 
 **What is gone**
 
 - **Deleted for good is final:** later changes are rejected as `gone`.
-- If the list of a task is in the trash or deleted when the change arrives, the task goes to the top of the Inbox. If its column is gone, it goes to no column. If the folder
+- If the list of a task is in the trash or deleted when the change arrives, the task goes to the top of the Inbox. This also goes for a task in the trash that is moved to another
+  list there. If its column is gone, it goes to no column. If the folder
   of a list is gone, it goes to no folder.
 - **A new tag with the name of another one,** in capital or small letters, becomes that one, and the server remembers its id. Renaming to a name that is taken is rejected as
   `taken`.

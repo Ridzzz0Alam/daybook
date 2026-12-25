@@ -60,7 +60,9 @@ export async function runOccurrenceAction(
   if (action === "moveOccurrence" && movedAt && movedAt >= hlc) return { ok: true };
 
   const service: Service = SERVICES[action];
-  const result = await service(userId, { changeId, ...parsed.data }, { db: tx, now: at });
+  // Only "undo" names another change.
+  const own = action === "undo" ? {} : { changeId };
+  const result = await service(userId, { ...parsed.data, ...own }, { db: tx, now: at });
   if (!result.ok) return refuse(result.error === "not_found" ? "invalid" : result.error);
 
   const after = await stateOf(tx, userId, id);
@@ -72,7 +74,7 @@ export async function runOccurrenceAction(
     await stampTasks(tx, userId, [id], ["dates", ...(action === "moveOccurrence" ? [occurrenceClock(occurrenceDate)] : [])], hlc);
     await forgetPastMoves(tx, userId, id);
   }
-  const copyId = "copy" in result ? (result.copy as { id: string } | null)?.id : newTaskId;
+  const copyId = "copy" in result ? (result.copy as { id: string } | null)?.id : action === "changeLaterOccurrences" && newTaskId;
   if (copyId) {
     const copies = [...(await findCompletedTimes(tx, userId, copyId)).keys()];
     await stampTasks(tx, userId, copies, ["completed"], hlc);

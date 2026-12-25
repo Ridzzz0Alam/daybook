@@ -60,6 +60,7 @@ async function applyFields(tx: Db, userId: string, change: FieldsPushed, moment:
   }
   const rest = { ...moment, id, fields: merged.fields, tags: merged.tags, clocks: merged.clocks };
   const result = clocks ? await store.update(tx, userId, rest) : await store.create(tx, userId, rest);
+  if (!result.ok && result.missing) return missing(tx, userId, result.missing.entity, result.missing.id);
   if (!result.ok || result.mergedInto) return result;
   await applyTrash(tx, userId, entity, id, merged.fields, moment);
   return result;
@@ -100,7 +101,7 @@ async function applyAction(tx: Db, userId: string, change: ActionPushed, moment:
     const result = await runOccurrenceAction(tx, userId, { ...moment, action, input, changeId });
     return !result.ok && result.error === null ? missing(tx, userId, "task", id) : result;
   }
-  const remove = DELETIONS[action];
+  const remove = DELETIONS.get(action);
   if (!remove) return refuse("invalid");
   const result = await remove.run(tx, userId, id, input);
   if (result !== "missing") return result;
@@ -119,20 +120,27 @@ const fromService = (result: { ok: true } | { ok: false; error: "invalid" | "not
   return result.error === "not_found" ? "missing" : refuse(result.error);
 };
 
-const DELETIONS: Partial<Record<string, Deletion>> = {
-  deleteFolder: {
-    entity: "folder",
-    run: async (tx, userId, _id, input) => fromService(await deleteFolder(userId, input, { db: tx })),
-  },
-  deleteTag: {
-    entity: "tag",
-    run: async (tx, userId, _id, input) => fromService(await deleteTag(userId, input, { db: tx })),
-  },
-  deleteColumn: {
-    entity: "column",
-    async run(tx, userId, id) {
-      const listId = await getColumnList(tx, userId, id);
-      return listId && (await deleteColumnOf(tx, userId, listId, id)) ? { ok: true } : "missing";
-    },
+const removeFolder: Deletion = {
+  entity: "folder",
+  run: async (tx, userId, _id, input) => fromService(await deleteFolder(userId, input, { db: tx })),
+};
+
+const removeTag: Deletion = {
+  entity: "tag",
+  run: async (tx, userId, _id, input) => fromService(await deleteTag(userId, input, { db: tx })),
+};
+
+const removeColumn: Deletion = {
+  entity: "column",
+  async run(tx, userId, id) {
+    const listId = await getColumnList(tx, userId, id);
+    return listId && (await deleteColumnOf(tx, userId, listId, id)) ? { ok: true } : "missing";
   },
 };
+
+/** A map, because the name comes from the device and an object also has "toString". */
+const DELETIONS = new Map([
+  ["deleteFolder", removeFolder],
+  ["deleteTag", removeTag],
+  ["deleteColumn", removeColumn],
+]);

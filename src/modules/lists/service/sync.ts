@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Db } from "@/lib/db/client";
 import { positionKeySchema } from "@/lib/db/position-key";
 import type { Clocks, Fields } from "@/modules/sync/domain/merge";
-import { refuse, type SyncedRow, type SyncedStore } from "@/modules/sync/domain/store";
+import { refuse, refuseWithout, type SyncedRow, type SyncedStore } from "@/modules/sync/domain/store";
 import { insertColumn } from "../db/column-queries";
 import { findFolder, insertFolder, insertList } from "../db/queries";
 import { findListState, lockClocks, readColumns, readFolders, readLists, updateSynced } from "../db/sync-queries";
@@ -88,7 +88,7 @@ export const columnStore: SyncedStore = {
   lock: (tx, userId, id) => lockClocks(tx, userId, "column", id),
   async create(tx, userId, { id, fields, clocks }) {
     const { name = "", position = "", listId = "" } = columnSchema.parse(fields);
-    if (!(await findListState(tx, userId, listId))) return refuse("gone");
+    if (!(await findListState(tx, userId, listId))) return refuseWithout("list", listId);
     if (!(await insertColumn(tx, userId, { id, listId, name, position }))) return refuse("not_found");
     await updateSynced(tx, userId, "column", id, { fieldClocks: clocks });
     return { ok: true };

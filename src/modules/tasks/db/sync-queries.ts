@@ -73,12 +73,15 @@ export async function stampTrashedWith(tx: Db, userId: string, deletionId: strin
     .where(and(eq(tasks.userId, userId), isNotNull(tasks.deletedAt), eq(tasks.deletionId, deletionId)));
 }
 
-/** Completes the open subtasks of a task, except those that were reopened later than `hlc`. */
+/**
+ * Completes the open subtasks of a task, except those that were reopened later than `hlc`. If the task is in the trash, those that went there
+ * with it: `deletionId` is that of the task.
+ */
 export async function completeSubtasksAt(
   tx: Db,
   userId: string,
   parentId: string,
-  { at, hlc }: { at: Date; hlc: string },
+  { at, hlc, deletionId }: { at: Date; hlc: string; deletionId: string | null },
 ): Promise<void> {
   await tx
     .update(tasks)
@@ -88,7 +91,7 @@ export async function completeSubtasksAt(
         eq(tasks.userId, userId),
         eq(tasks.parentId, parentId),
         isNull(tasks.completedAt),
-        isNull(tasks.deletedAt),
+        deletionId ? eq(tasks.deletionId, deletionId) : isNull(tasks.deletionId),
         sql`coalesce(${tasks.fieldClocks} ->> 'completed', '') collate "C" < ${hlc}`,
       ),
     );
