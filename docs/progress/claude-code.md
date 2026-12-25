@@ -5,17 +5,16 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-25, noon
-- **Task:** the fix for reload and Back (waits for CI, merge approved), then the folder chore, then 004-T11 (several agents at once are allowed by the human until 2026-12-27 00:00 local; after that one task at a time)
+- **Task:** folders and guides, then 004-T11 (several agents at once are allowed by the human until 2026-12-27 00:00 local; after that one task at a time)
 
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
-| Reload and Back | `fix/calendar-back-after-reload` | Done and reviewed. The human approved the merge once CI is green |
-| Folder chore | none yet | Split `src/app/app/tasks` (store, detail, rows, actions) and `calendar` (agenda, month, days, shared). Guide files, 30 lines at most, in about ten folders: the text in `AGENTS.md`, and a `CLAUDE.md` that only points to it. No change of behaviour |
+| Folders and guides | `chore/folders-and-guides` | Done. Waits for the human's review; do not merge without it |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of
   DeepSeek v4.1 Flash (read-only, a trial) and the tests run at the same time. Everything is fixed in one go. No Sonnet.
-- **Next step:** the merge, then the folder chore.
+- **Next step:** the human's review of the folders and guides.
 - **After that:** T11 (the human reads the change of `contracts/`), T13 (starts with a touch trial on the human's phone), T14 (the human wants it), T15.
 
 ### Moving to another computer
