@@ -44,7 +44,8 @@ export async function failSaves(page: Page, { afterSaving = false } = {}) {
   });
 }
 
-export const allowSaves = (page: Page) => page.unroute(isAction);
+/** Lets changes through again. It waits for those that are failing just now. */
+export const allowSaves = (page: Page) => page.unrouteAll({ behavior: "wait" });
 
 const saves = new WeakMap<Page, { running: Set<Request>; lastEnd: number }>();
 
