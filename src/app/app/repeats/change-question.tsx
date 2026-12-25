@@ -18,7 +18,7 @@ import { NewRepeat } from "./new-repeat";
 type Answer = "one" | "later";
 
 /**
- * What the date picker asks before it changes a repeating task: this date only, or this one and all later ones. If those
+ * What the date picker, and dragging in the calendar, ask before they change a repeating task: this date only, or this one and all later ones. If those
  * need another rule, that is shown before it is saved. `onSaved` also comes if the dialog is gone by then.
  */
 export function ChangeQuestion({
@@ -36,7 +36,8 @@ export function ChangeQuestion({
   dates: TaskDates;
   changes: TaskChanges;
   onSaved: (saved: SavedRule) => void;
-  onBack: () => void;
+  /** Goes back to where the dates were typed, if they were. */
+  onBack?: () => void;
   onClose: () => void;
 }) {
   const context = useDates();
@@ -163,10 +164,12 @@ export function ChangeQuestion({
             </p>
           ) : null}
           <div className="flex justify-between gap-2 border-t border-border-hairline pt-4">
-            <button type="button" onClick={onBack} className={secondaryButton}>
-              Back
-            </button>
-            <button type="button" onClick={onClose} className={secondaryButton}>
+            {onBack ? (
+              <button type="button" onClick={onBack} className={secondaryButton}>
+                Back
+              </button>
+            ) : null}
+            <button type="button" onClick={onClose} className={`${secondaryButton} ml-auto`}>
               Cancel
             </button>
           </div>

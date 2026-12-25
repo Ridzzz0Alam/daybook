@@ -225,6 +225,10 @@ Later occurrences are rows that are made while drawing (`later-rows.ts`) and nev
 rows, `rowKey` names each by the task and its original date. A completed occurrence keeps that name, and with it its place and the focus. The address says which later
 occurrence is open, as `?task=<id>&on=<original date>`.
 
+Tasks are dragged in the month and in the hours (`calendar/drag/`), by mouse or finger, without a library: pointer events, and attributes on what takes a task
+(`data-drop`, `data-day`). `move.ts` turns two places, each a day with minutes since it began, into dates. An ordinary task is saved at once with "Undo" (`dragTo`). A
+repeating one stays in its new place on the page only, until the question about its other dates is answered.
+
 Which day has which task comes from `domain/calendar.ts` for every view. Where a task is drawn is worked out by pure functions: `month-slots.ts` gives a week
 its bars and the number of tasks behind "+N more", and `day-hours.ts` gives a day its hours and each task its minutes and column. A minute is counted from
 the first instant of the day and is one pixel, so days of 23 and 25 hours need no special case. `add-modal.tsx` adds a task from any view.

@@ -13,6 +13,7 @@ import { CompleteCheckbox, pill } from "../../tasks/task-parts";
 import type { StoredTask } from "../../tasks/store/task-state";
 import { taskOnDay } from "../calendar-text";
 import type { TaskActions } from "../shared/day-rows";
+import { draggable, useDrag } from "../drag/drag-context";
 import { taskLook } from "../shared/task-look";
 
 /**
@@ -32,6 +33,7 @@ export function TaskBlock({
   const id = useId();
   const listName = listNameOf(task);
   const context = useDates();
+  const { lookOf } = useDrag();
   const { time, isLate, description } = taskOnDay(task, day, listName, context);
   const isPoint = !task.startAt || task.startAt.getTime() === task.dueAt?.getTime();
   const days = daysOf(task, context.timeZone);
@@ -42,7 +44,7 @@ export function TaskBlock({
       data-task={task.id}
       data-row={rowKey(task)}
       style={style}
-      className={`@container/block absolute z-10 flex items-start overflow-hidden rounded-lg text-xs ${taskLook(task, isLate)} ${shape} ${isOpenRow(task, openId) ? "ring-1 ring-focus-ring ring-inset" : ""}`}
+      className={`@container/block absolute z-10 flex items-start overflow-hidden rounded-lg text-xs ${draggable} ${lookOf(task)} ${taskLook(task, isLate)} ${shape} ${isOpenRow(task, openId) ? "ring-1 ring-focus-ring ring-inset" : ""}`}
     >
       {/* Below 5rem there is only room for the title and the time. */}
       <span className="hidden @[5rem]/block:block lg:-my-1">

@@ -14,6 +14,16 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-25: A finger that wants to scroll, on a page full of things to drag
+**As a user:** on my phone I want to move a task to another time by dragging, but scrolling the day must not take tasks along.
+**Problem:** both begin with a finger on a task. Only time tells them apart, and how long is right cannot be found on a desktop.
+**Options:** the 120 ms of our lists, for consistency; a handle on each task, which has no room in a week; an "edit mode"; or no dragging by touch, because "Change date" does the same.
+**Decision:** first a page with made-up tasks and three hold times, tried on a real phone. 120 ms felt fastest, but took tasks along while scrolling. 250 ms did not, so the
+calendar has 250. In lists only the handle drags, so they keep 120. Dragging uses pointer events and no library: the one we have moves items between lists and knows no hours.
+**Result:** the trial also showed that Chrome holds back the first `touchmove` events for about 15 pixels, which is exactly one step of 15 minutes. `pointermove` has all of
+them. E2e tests drag by mouse and by touch, and a property test checks that a moved task keeps its length in four time zones, also when the clocks change.
+**What I'd do at scale:** measure on real devices how often a drag is taken back within seconds, and choose the time from that.
+
 ## 2026-12-25: The address that Next.js remembered was not the address in the browser
 **As a user:** in the calendar I reload the page, go Back and choose another view. The address changes, but the page does not.
 **Problem:** views, dates and the open task are in the query of the address, and only the browser changes them (`history.pushState`). Next.js remembers the query that

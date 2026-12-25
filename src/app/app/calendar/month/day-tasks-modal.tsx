@@ -6,6 +6,7 @@ import { iconButton } from "../../dates/date-field";
 import { useDates } from "../../dates/dates-provider";
 import { CloseIcon } from "../../shell/icons";
 import { Modal } from "../../shell/modal";
+import { primaryButton, secondaryButton } from "../../shell/styles";
 import type { StoredTask } from "../../tasks/store/task-state";
 import { fullDate } from "../calendar-text";
 import { DayRows, type TaskActions } from "../shared/day-rows";
@@ -25,7 +26,9 @@ export function DayTasksModal({
   tasks,
   status,
   failures,
-  footer,
+  isPart,
+  onOpenDay,
+  onAdd,
   onClose,
   actionsFor,
   onOpen,
@@ -37,7 +40,10 @@ export function DayTasksModal({
   status: keyof typeof EMPTY;
   /** What could not be saved. The page says it too, but that is behind this. */
   failures: ReactNode;
-  footer?: ReactNode;
+  /** Whether these are not all tasks of the day. */
+  isPart: boolean;
+  onOpenDay: () => void;
+  onAdd: () => void;
   onClose: () => void;
 }) {
   const id = useId();
@@ -81,7 +87,16 @@ export function DayTasksModal({
       ) : (
         <p className="py-6 text-center text-sm text-ink-secondary">{EMPTY[status]}</p>
       )}
-      {footer ? <div className="mt-4 flex justify-end gap-2">{footer}</div> : null}
+      {isPart ? null : (
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onOpenDay} className={secondaryButton}>
+            Open day view
+          </button>
+          <button type="button" onClick={onAdd} className={primaryButton}>
+            + Add task
+          </button>
+        </div>
+      )}
     </Modal>
   );
 }

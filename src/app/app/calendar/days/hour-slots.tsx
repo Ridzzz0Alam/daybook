@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { useDates } from "../../dates/dates-provider";
 import { insetFocusRing } from "../../shell/styles";
 import { hourText } from "../calendar-text";
+import { useDrag } from "../drag/drag-context";
 import { hourForKey, type HourPlace, openingHour } from "./columns";
 import type { DayHours } from "./day-hours";
 
@@ -53,6 +54,7 @@ export function HourSlots({
   onAdd: (at: Date) => void;
 }) {
   const context = useDates();
+  const { isDragging } = useDrag();
   return (
     <div role="group" aria-label="Add at a time" onKeyDown={focus.onKeyDown}>
       {hours.hours.map((hour, index) => (
@@ -65,7 +67,7 @@ export function HourSlots({
           onFocus={() => focus.onActive(index)}
           onClick={() => onAdd(hour.at)}
           style={{ top: hour.top, height: hour.height }}
-          className={`absolute inset-x-0 border-t border-border-hairline hover:bg-surface-hover ${insetFocusRing}`}
+          className={`absolute inset-x-0 border-t border-border-hairline ${isDragging ? "" : "hover:bg-surface-hover"} ${insetFocusRing}`}
         />
       ))}
     </div>

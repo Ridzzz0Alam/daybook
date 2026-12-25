@@ -5,6 +5,7 @@ import { useDates } from "../../dates/dates-provider";
 import { isOpenRow, rowKey } from "../../tasks/store/repeat-state";
 import { type RowActions, TaskRowContent, taskRow } from "../../tasks/rows/task-row";
 import type { StoredTask } from "../../tasks/store/task-state";
+import { useDrag } from "../drag/drag-context";
 import { dayHeading, taskOnDay } from "../calendar-text";
 
 /** What the parts of the calendar need to show tasks and to change them. */
@@ -16,8 +17,9 @@ export function TaskRowList({
   tasks,
   label,
   className = "",
+  lookOf,
   ...actions
-}: RowActions & { tasks: StoredTask[]; label?: string; className?: string }) {
+}: RowActions & { tasks: StoredTask[]; label?: string; className?: string; lookOf?: (task: StoredTask) => string }) {
   return (
     <ul role="list" aria-label={label} className={className}>
       {tasks.map((task) => (
@@ -25,7 +27,7 @@ export function TaskRowList({
           key={rowKey(task)}
           data-task={task.id}
           data-row={rowKey(task)}
-          className={`h-12 ${taskRow} ${isOpenRow(task, actions.openId) ? "bg-surface-active" : "hover:bg-surface-hover"}`}
+          className={`h-12 ${taskRow} ${isOpenRow(task, actions.openId) ? "bg-surface-active" : "hover:bg-surface-hover"} ${lookOf?.(task) ?? ""}`}
         >
           <TaskRowContent {...actions} task={task} />
         </li>
@@ -40,10 +42,12 @@ export function DayRows({
   ...props
 }: TaskActions & { day: LocalDate; tasks: StoredTask[]; label?: string; className?: string }) {
   const context = useDates();
+  const { lookOf } = useDrag();
   const onDay = (task: StoredTask) => taskOnDay(task, day, props.listNameOf(task), context);
   return (
     <TaskRowList
       {...props}
+      lookOf={lookOf}
       timeOf={(task) => {
         const { time, isLate } = onDay(task);
         return isLate ? <span className="font-medium text-danger-ink">{time}</span> : time;

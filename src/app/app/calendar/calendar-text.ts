@@ -122,6 +122,16 @@ export function timeOnDay(task: TaskDates, day: LocalDate, context: DateContext)
   return { text: "All day · continues", spoken: `Continues from ${fullStart} to ${fullDue}` };
 }
 
+/** Where a dragged task would be: "Fri 5 Mar, 14:15–15:15", "Fri 5 Mar – Sun 7 Mar". */
+export function placeText(dates: TaskDates, context: DateContext): string {
+  const { startDate, startAt, dueDate, dueAt } = dates;
+  const due = weekdayText(dates, context);
+  const start = weekdayText({ ...NO_DATES, dueDate: startDate, dueAt: startAt }, context);
+  if (!start || start === due) return due;
+  const days = daysOf(dates, context.timeZone);
+  return !dueDate && dueAt && days?.from === days?.to ? `${start}–${timeText(dueAt, context)}` : `${start} – ${due}`;
+}
+
 /** "Continues to Saturday 6 March", for an all-day task that goes on after this day. The time of a timed one says it already. */
 export function continuesText(task: TaskDates, day: LocalDate, { timeZone, locale }: DateContext): string | null {
   const days = daysOf(task, timeZone);

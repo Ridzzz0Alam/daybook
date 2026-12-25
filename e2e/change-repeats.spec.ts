@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect as baseExpect, test } from "./fixtures/auth";
 import { openCalendar, section, titlesIn } from "./fixtures/calendar";
 import { BROWSER, chooseChangeDate, dueButton, expectDue, openInboxAt, picker, pickerButton, pickerField } from "./fixtures/dates";
-import { chooseAction, repeatField, saveRepeat, says, setDueDate } from "./fixtures/repeats";
+import { addWeekly, chooseAction, repeatField, says } from "./fixtures/repeats";
 import { addTasks, allowSaves, DESKTOP, detail, failSaves, PHONE, quickAdd, SCREENS, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and saves go one at a time.
@@ -18,16 +18,6 @@ const newRepeat = (page: Page) => page.getByRole("dialog", { name: "New repeat" 
 const deleting = (page: Page) => page.getByRole("dialog", { name: "Delete “Water plants”?" });
 const fits = (dialog: ReturnType<typeof question>) =>
   dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
-
-/** Every Thursday from today on: it is Thursday, 4 March 2027, 12:00 in Budapest. */
-async function addWeekly(page: Page, userId: string) {
-  await openInboxAt(page, userId);
-  await addTasks(page, "Water plants");
-  await setDueDate(page, "Water plants", "2027-03-04");
-  await chooseAction(page, "Water plants", "Repeat…");
-  await saveRepeat(page);
-  await waitForSaves(page);
-}
 
 /** Opens a later date in the calendar, and its date picker. */
 async function changeLater(page: Page, day: RegExp, date: string) {

@@ -5,10 +5,12 @@ import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import type { RepeatRule } from "@/modules/recurrence/domain/rule";
 import { newRepeat, startOfRepeat } from "@/modules/tasks/domain/repeats";
-import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
+import { datesIn, NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { isRepeating, type Priority } from "@/modules/tasks/domain/tasks";
+import { useDates } from "../../dates/dates-provider";
 import type { TypedDate } from "../../dates/typed-date";
 import { CHANGE_ERROR_MESSAGE, GONE_ERROR_MESSAGE } from "../../lists/change-result";
+import { draggedMessage, dueAgainMessage } from "../../repeats/repeat-text";
 import { useAnnounce } from "../../shell/app-shell";
 import type { NeighbourTarget } from "../../shell/neighbours";
 import { useUndo } from "../../shell/undo";
@@ -26,7 +28,9 @@ import {
   tagging,
 } from "../store/task-state";
 import { useTasks } from "../store/tasks-provider";
-import { DATES_ERROR_MESSAGE, TASK_GONE_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
+import { DATES_ERROR_MESSAGE, TASK_GONE_MESSAGE, UNDO_ERROR_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
+
+export const notMovedMessage = (title: string): string => `Could not move “${title}”. Please try again.`;
 
 type Titled = { id: string; title: string };
 
@@ -35,6 +39,7 @@ const KEEP_TEXT_ERROR_MESSAGE = "Could not keep as text. Please edit the task.";
 /** The changes a user can make to tasks. If one is not saved, the part of the page called `scope` says so. */
 export function useTaskChanges(scope: string) {
   const { store, save } = useTasks();
+  const context = useDates();
   const announce = useAnnounce();
   const { offer } = useUndo();
   const repeats = useRepeatChanges(scope);
@@ -158,6 +163,25 @@ export function useTaskChanges(scope: string) {
       const message = repeats.explain(id, outcome, DATES_ERROR_MESSAGE);
       if (!showError(message)) store.fail({ scope, message });
       return "failed";
+    },
+    /** Moves a task that does not repeat, as dragging in the calendar does: at once, with "Undo". Answers whether it was saved. */
+    async dragTo(task: StoredTask, dates: TaskDates): Promise<boolean> {
+      const { id, title } = task;
+      const before = datesIn(task);
+      const send = (to: TaskDates) => save(editing(id, to), () => actions.changeTaskDates({ id, ...to }));
+      const withdraw = offer({
+        message: draggedMessage(title, dates, context),
+        undo: async () => {
+          const outcome = await send(before);
+          if (outcome === "saved") return { ok: true, message: dueAgainMessage(title, before, context) };
+          return { ok: false, message: repeats.explain(id, outcome, UNDO_ERROR_MESSAGE) };
+        },
+      });
+      const outcome = await send(dates);
+      if (outcome === "saved") return true;
+      withdraw();
+      store.fail({ scope, message: repeats.explain(id, outcome, notMovedMessage(title)) });
+      return false;
     },
     /** Without a date, a task cannot repeat, so that goes away with it. */
     async removeDates(task: StoredTask) {

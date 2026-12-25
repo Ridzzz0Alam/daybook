@@ -9,6 +9,7 @@ import { shorten } from "../../dates/month-table";
 import { useAnnounce } from "../../shell/app-shell";
 import type { StoredTask } from "../../tasks/store/task-state";
 import { fullDate, taskCount } from "../calendar-text";
+import { useDrag } from "../drag/drag-context";
 import { CountedDay } from "../month/month-view";
 
 /** The days of a week to choose one from, each with the number of its tasks. They are one stop for Tab. */
@@ -25,6 +26,7 @@ export function WeekDays({
 }) {
   const context = useDates();
   const announce = useAnnounce();
+  const { isTarget } = useDrag();
   const chosenRef = useRef<HTMLButtonElement>(null);
   const labelOf = (day: LocalDate) => `${fullDate(day, context)}, ${taskCount(tasksOn(day).length)}`;
 
@@ -55,6 +57,9 @@ export function WeekDays({
           <CountedDay
             ref={day === chosen ? chosenRef : undefined}
             type="button"
+            data-drop="day"
+            data-day={day}
+            isTarget={isTarget("day", day)}
             tabIndex={day === chosen ? 0 : -1}
             aria-label={labelOf(day)}
             aria-current={day === context.today ? "date" : undefined}

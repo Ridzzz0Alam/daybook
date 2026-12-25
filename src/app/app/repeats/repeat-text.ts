@@ -4,7 +4,7 @@ import type { Repeat } from "@/modules/recurrence/domain/occurrences";
 import { describeRule } from "@/modules/recurrence/domain/rule-words";
 import { openOccurrencesFrom } from "@/modules/tasks/domain/later-occurrences";
 import { dayOf, type Occurrence, seriesOf, type StoredRepeat } from "@/modules/tasks/domain/repeats";
-import type { TaskDates } from "@/modules/tasks/domain/schedule";
+import { NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import { type DateContext, timeText, weekdayText } from "../dates/date-text";
 
 /** "every week on Thursday", for the middle of a sentence. */
@@ -43,6 +43,10 @@ export function skippedMessage(title: string, dates: TaskDates, after: Task, isL
 
 export const dueAgainMessage = (title: string, dates: TaskDates, context: DateContext): string =>
   `“${title}” is due ${weekdayText(dates, context)} again.`;
+
+/** After dragging. A task with a start is where that is. */
+export const draggedMessage = (title: string, { startDate, startAt, dueDate, dueAt }: TaskDates, context: DateContext): string =>
+  `Moved “${title}” to ${weekdayText({ ...NO_DATES, dueDate: startDate ?? dueDate, dueAt: startAt ?? dueAt }, context)}.`;
 
 export const splitMessage = (title: string, last: TaskDates, first: TaskDates, context: DateContext): string =>
   `“${title}” now has two tasks: one until ${weekdayText(last, context)}, and one from ${weekdayText(first, context)} on.`;

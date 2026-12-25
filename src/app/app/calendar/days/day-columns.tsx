@@ -72,6 +72,7 @@ export function DayColumns({
       ) : null}
       <div
         ref={scroller}
+        data-hours-scroller
         // What gets the focus must not be behind the part that stays.
         style={{ scrollPaddingTop: isTall ? top : 0 }}
         className="isolate min-h-0 flex-1 overflow-y-auto px-2 sm:px-6"

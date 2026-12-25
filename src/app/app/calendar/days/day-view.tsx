@@ -12,6 +12,7 @@ import { fullDate, taskCount } from "../calendar-text";
 import { DayColumn } from "./day-column";
 import { firstMinute, hoursOf, splitDay } from "./day-hours";
 import { DayRows, type TaskActions } from "../shared/day-rows";
+import { draggable } from "../drag/drag-context";
 import { useSlotFocus } from "./hour-slots";
 import { gutter, HourLabels, useOpeningHour } from "./hours-parts";
 
@@ -58,7 +59,7 @@ export function DayView({
           No tasks scheduled for this day.
         </p>
       ) : null}
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+      <div ref={scroller} data-hours-scroller className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
         <div ref={root} className="flex py-2">
           {/* Each button for an hour says its time. */}
           <div aria-hidden="true" className={`relative ${gutter}`}>
@@ -94,10 +95,14 @@ function AllDay({
   const hasMore = tasks.length > ALL_DAY_ROWS;
   const shown = hasMore && !isOpen ? tasks.slice(0, ALL_DAY_ROWS - 1) : tasks;
   return (
-    <div className="flex max-h-[45%] shrink-0 items-start overflow-y-auto border-b border-border-hairline px-2 sm:px-6">
+    <div
+      data-drop="all-day"
+      data-day={day}
+      className="flex max-h-[45%] shrink-0 items-start overflow-y-auto border-b border-border-hairline px-2 sm:px-6"
+    >
       <p className={`flex min-h-11 items-center justify-end pr-2 text-right ${gutter}`}>All day</p>
       <div
-        className="min-h-11 min-w-0 flex-1 self-stretch"
+        className={`min-h-11 min-w-0 flex-1 self-stretch ${draggable}`}
         // For a pointer, the empty space is as good as the button.
         onClick={(event) => {
           if (event.target === event.currentTarget) onAdd();

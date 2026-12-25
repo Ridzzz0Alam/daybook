@@ -1,6 +1,7 @@
 import type { LocalDate } from "@/lib/dates/local-date";
 import { instantToLocal, type LocalTime, rangeOfDays } from "@/lib/dates/zoned";
 import { daysOf } from "@/modules/tasks/domain/calendar";
+import type { TaskDates } from "@/modules/tasks/domain/schedule";
 import type { StoredTask } from "../../tasks/store/task-state";
 
 /*
@@ -91,7 +92,7 @@ function placeGroup(items: Item[], { start }: DayHours, maxColumns: number): Box
 }
 
 /** When a timed task begins: at its start, or when it is due if it has none. */
-const beginOf = ({ startAt, dueAt }: StoredTask): Date | null => (startAt && dueAt && startAt < dueAt ? startAt : dueAt);
+export const beginOf = ({ startAt, dueAt }: TaskDates): Date | null => (startAt && dueAt && startAt < dueAt ? startAt : dueAt);
 
 /**
  * Where the timed tasks of a day go. A task without a length, or with a short one, still has `minHeight`, and moves up

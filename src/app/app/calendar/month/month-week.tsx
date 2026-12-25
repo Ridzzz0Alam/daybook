@@ -14,6 +14,7 @@ import { AddButton } from "../shared/add-button";
 import { dayNumber, fullDate, taskOnDay } from "../calendar-text";
 import type { TaskActions } from "../shared/day-rows";
 import { type Bar, ROWS, weekSlots } from "./month-slots";
+import { draggable, useDrag } from "../drag/drag-context";
 import { taskLook } from "../shared/task-look";
 
 /** The rows of tasks are 1.5rem high, below the number of the day. */
@@ -38,6 +39,7 @@ export function MonthWeek({
   onAdd: (day: LocalDate) => void;
 }) {
   const context = useDates();
+  const { isTarget } = useDrag();
   const { bars, hidden } = weekSlots(week, tasksOn, context.timeZone);
   return (
     <tr>
@@ -47,7 +49,9 @@ export function MonthWeek({
         return (
           <td
             key={column}
-            className={`group/day relative h-26 border-b border-border-hairline p-0 align-top not-last:border-r ${isOutside ? "bg-surface-canvas text-ink-secondary" : ""}`}
+            data-drop={day ? "day" : undefined}
+            data-day={day ?? undefined}
+            className={`group/day relative h-26 border-b border-border-hairline p-0 align-top not-last:border-r ${isOutside ? "text-ink-secondary" : ""} ${day && isTarget("day", day) ? "bg-surface-active" : isOutside ? "bg-surface-canvas" : ""}`}
           >
             {day ? (
               <>
@@ -68,6 +72,7 @@ export function MonthWeek({
                     type="button"
                     tabIndex={-1}
                     aria-label={`Show ${hiddenCount} more ${hiddenCount === 1 ? "task" : "tasks"} on ${fullDate(day, context)}`}
+                    data-more={day}
                     onClick={() => onList(day)}
                     style={{ top: rowTop(ROWS - 1) }}
                     className={`absolute left-0.5 z-10 h-6 rounded px-1.5 text-xs text-ink-secondary hover:bg-surface-active hover:text-ink-primary ${insetFocusRing}`}
@@ -131,6 +136,7 @@ export function TaskBar({
 }) {
   const id = useId();
   const context = useDates();
+  const { lookOf } = useDrag();
   const { isLate, description } = taskOnDay(task, day, listNameOf(task), context);
   const begin = task.startAt ?? task.dueAt;
   const time = begin && !startsBefore ? timeText(begin, context) : null;
@@ -139,7 +145,7 @@ export function TaskBar({
       data-task={task.id}
       data-row={rowKey(task)}
       style={{ top, width: `calc(${span * 100}% - 0.25rem)` }}
-      className={`absolute left-0.5 z-10 pb-0.5 ${height}`}
+      className={`absolute left-0.5 z-10 pb-0.5 ${draggable} ${lookOf(task)} ${height}`}
     >
       <button
         type="button"

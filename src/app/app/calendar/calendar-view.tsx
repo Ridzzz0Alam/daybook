@@ -11,7 +11,6 @@ import { isRepeating } from "@/modules/tasks/domain/tasks";
 import { useDates } from "../dates/dates-provider";
 import type { TypedDate } from "../dates/typed-date";
 import { useAnnounce } from "../shell/app-shell";
-import { primaryButton, secondaryButton } from "../shell/styles";
 import { useMedia, WIDE } from "../shell/use-media";
 import { Failures } from "../tasks/failures";
 import { findListIn } from "../tasks/task-parts";
@@ -30,6 +29,8 @@ import { dayWhileLoading } from "./days/columns";
 import { DayTasksModal } from "./month/day-tasks-modal";
 import { DayView } from "./days/day-view";
 import { DaysView } from "./days/days-view";
+import { CalendarDrag } from "./drag/calendar-drag";
+import { type Held, useDrop, withHeld } from "./drag/use-drop";
 import { withLaterOccurrences } from "./shared/later-rows";
 import { LoadError } from "./shared/load-error";
 import { MonthView } from "./month/month-view";
@@ -67,15 +68,18 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
   const shown = isLoaded || (view === "month" && loaded) ? period : last;
   const isSlow = useSlow(status === "loading" && shown !== null && !isExtending);
 
+  /** A dragged task that repeats, while it is not known which of its dates move. */
+  const [held, setHeld] = useState<Held | null>(null);
+
   const minute = context.now.getTime();
   const { from: shownFrom, to: shownTo } = shown ?? {};
   const agenda = useMemo(() => {
     if (!shownFrom || !shownTo) return { overdue: [], days: [] };
     const range = { from: shownFrom, to: shownTo };
-    const tasks = withLaterOccurrences(known.tasks.values(), range, { today, timeZone });
+    const tasks = withHeld(withLaterOccurrences(known.tasks.values(), range, { today, timeZone }), held);
     if (view === "agenda") return agendaOf(tasks, range, { now: new Date(minute), today, timeZone });
     return { overdue: [], days: tasksByDay(tasks, range, timeZone) };
-  }, [known.tasks, shownFrom, shownTo, view, minute, today, timeZone]);
+  }, [known.tasks, held, shownFrom, shownTo, view, minute, today, timeZone]);
   const byDay = useMemo(() => new Map(agenda.days.map(({ day: on, tasks }) => [on, tasks])), [agenda]);
   // A month is empty until all of its tasks are there: with only some of them, a day would look complete.
   const tasksOn = (on: LocalDate) => (view === "month" && !isLoaded ? [] : (byDay.get(on) ?? []));
@@ -85,6 +89,8 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
 
   const page = useTaskPage({ view: known, scope: SCOPE, overview, tags, rows });
   const { root, heading, openRowId, isCovered, openRow, focusRow, leaveRow, passRow, changes, actionsFor, panels } = page;
+
+  const { drop, question } = useDrop(changes, { scope: SCOPE, onHold: setHeld, onFocus: focusMoved });
 
   /** The dates of the task that is being added. */
   const [adding, setAdding] = useState<TaskDates | null>(null);
@@ -131,6 +137,13 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
     });
     announce(`Added “${typed?.title ?? text}”.`);
     if (document.activeElement === document.body) heading.current?.focus();
+  }
+
+  /** The focus goes to a task that was dragged, to the button that hides it, or to its day above the hours. */
+  function focusMoved({ id, key }: { id: string; key?: string }, on: LocalDate) {
+    const others = [`[data-day="${on}"] [data-more-of~="${id}"]`, `[data-more="${on}"]`, `button[data-day="${on}"]`];
+    const other = others.map((each) => root.current?.querySelector<HTMLElement>(each)).find(Boolean);
+    focusRow([key ?? id], "title", other);
   }
 
   /** A completed task stays where it is. One that is overdue once it is open again goes up, and the focus with it. */
@@ -187,73 +200,81 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
           {!shown && !hasFailed ? (
             <div className={view === "agenda" ? agendaWidth : "h-full"}>{SKELETONS[view]}</div>
           ) : null}
-          {isHidden ? null : view === "month" ? (
-            <MonthView
-              {...actions}
-              day={day}
-              titleId={titleId}
-              tasksOn={tasksOn}
-              isKnown={isLoaded}
-              isWide={isWide}
-              onWalk={walkTo}
-              onList={(on) => setListed({ day: on })}
-              onAdd={addOn}
-              onOpenDay={(on) => go({ view: "day", date: on })}
-            />
-          ) : view === "day" ? (
-            <DayView
-              {...actions}
-              key={shown.from}
-              day={shown.from}
-              tasks={tasksOn(shown.from)}
-              scrolls={scrolls}
-              onAdd={setAdding}
-              onList={(tasks) => setListed({ day: shown.from, rows: tasks.map(rowKey) })}
-            />
-          ) : view !== "agenda" ? (
-            <DaysView
-              {...actions}
-              key={`${view} ${shown.from}`}
-              range={shown}
-              chosen={chosen}
-              tasksOn={tasksOn}
-              scrolls={scrolls}
-              // While another week is on its way, a day of the one from before stands for the same weekday there.
-              onWalk={(on) => walkTo(dayWhileLoading(on, shown, period))}
-              onAdd={setAdding}
-              onList={(on, tasks) => setListed({ day: on, rows: tasks?.map(rowKey) })}
-              onOpenDay={(on) => go({ view: "day", date: on })}
-            />
-          ) : (
-            <div className={agendaWidth}>
-              {rows.length === 0 ? (
-                <EmptyAgenda onAdd={() => addOn(day)} />
-              ) : (
-                <AgendaView
-                  {...actions}
-                  agenda={agenda}
-                  onAdd={addOn}
-                  onToggleOverdue={(task, completed) =>
-                    isRepeating(task)
-                      ? toggle(task, completed)
-                      : leaveRow(task, agenda.overdue, "checkbox", () => void changes.setCompleted(task, completed))
-                  }
-                />
-              )}
-              {isExtending || longer ? (
-                <LoadMore
-                  status={isExtending ? status : "ready"}
-                  onLoad={() => {
-                    if (isExtending) again();
-                    else if (longer) setLength({ date, days: longer });
-                  }}
-                />
-              ) : null}
-            </div>
-          )}
+          <CalendarDrag
+            root={scroller}
+            findTask={(key) => rows.find((task) => rowKey(task) === key)}
+            isOff={held !== null}
+            onDrop={drop}
+          >
+            {isHidden ? null : view === "month" ? (
+              <MonthView
+                {...actions}
+                day={day}
+                titleId={titleId}
+                tasksOn={tasksOn}
+                isKnown={isLoaded}
+                isWide={isWide}
+                onWalk={walkTo}
+                onList={(on) => setListed({ day: on })}
+                onAdd={addOn}
+                onOpenDay={(on) => go({ view: "day", date: on })}
+              />
+            ) : view === "day" ? (
+              <DayView
+                {...actions}
+                key={shown.from}
+                day={shown.from}
+                tasks={tasksOn(shown.from)}
+                scrolls={scrolls}
+                onAdd={setAdding}
+                onList={(tasks) => setListed({ day: shown.from, rows: tasks.map(rowKey) })}
+              />
+            ) : view !== "agenda" ? (
+              <DaysView
+                {...actions}
+                key={`${view} ${shown.from}`}
+                range={shown}
+                chosen={chosen}
+                tasksOn={tasksOn}
+                scrolls={scrolls}
+                // While another week is on its way, a day of the one from before stands for the same weekday there.
+                onWalk={(on) => walkTo(dayWhileLoading(on, shown, period))}
+                onAdd={setAdding}
+                onList={(on, tasks) => setListed({ day: on, rows: tasks?.map(rowKey) })}
+                onOpenDay={(on) => go({ view: "day", date: on })}
+              />
+            ) : (
+              <div className={agendaWidth}>
+                {rows.length === 0 ? (
+                  <EmptyAgenda onAdd={() => addOn(day)} />
+                ) : (
+                  <AgendaView
+                    {...actions}
+                    agenda={agenda}
+                    onAdd={addOn}
+                    onToggleOverdue={(task, completed) =>
+                      isRepeating(task)
+                        ? toggle(task, completed)
+                        : leaveRow(task, agenda.overdue, "checkbox", () => void changes.setCompleted(task, completed))
+                    }
+                  />
+                )}
+                {isExtending || longer ? (
+                  <LoadMore
+                    status={isExtending ? status : "ready"}
+                    onLoad={() => {
+                      if (isExtending) again();
+                      else if (longer) setLength({ date, days: longer });
+                    }}
+                  />
+                ) : null}
+              </div>
+            )}
+          </CalendarDrag>
         </div>
       </div>
       {panels}
+      {question}
       {listed && listedDay ? (
         <DayTasksModal
           {...actions}
@@ -262,32 +283,15 @@ export function CalendarView({ overview, tags, version }: { overview: ListOvervi
           status={isLoaded ? "ready" : status}
           failures={<Failures failures={known.failures} scope={SCOPE} />}
           onClose={() => setListed(null)}
-          footer={
-            listed.rows ? null : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setListed(null);
-                    go({ view: "day", date: listedDay });
-                  }}
-                  className={secondaryButton}
-                >
-                  Open day view
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setListed(null);
-                    addOn(listedDay);
-                  }}
-                  className={primaryButton}
-                >
-                  + Add task
-                </button>
-              </>
-            )
-          }
+          isPart={listed.rows !== undefined}
+          onOpenDay={() => {
+            setListed(null);
+            go({ view: "day", date: listedDay });
+          }}
+          onAdd={() => {
+            setListed(null);
+            addOn(listedDay);
+          }}
         />
       ) : null}
       {adding ? (

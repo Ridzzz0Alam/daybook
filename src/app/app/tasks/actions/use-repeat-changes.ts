@@ -7,7 +7,7 @@ import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { endBefore, moveOnly, startAgain } from "@/modules/tasks/domain/change-repeats";
 import { lastOccurrenceBefore } from "@/modules/tasks/domain/later-occurrences";
 import { newRepeat, startOfRepeat, type StoredRepeat } from "@/modules/tasks/domain/repeats";
-import type { TaskDates } from "@/modules/tasks/domain/schedule";
+import { datesIn, type TaskDates } from "@/modules/tasks/domain/schedule";
 import type { ListedTask } from "@/modules/tasks/domain/tasks";
 import { useDates } from "../../dates/dates-provider";
 import {
@@ -33,7 +33,7 @@ import { useTasks } from "../store/tasks-provider";
 export const TASK_GONE_MESSAGE = "That task no longer exists.";
 const CHANGED_MESSAGE = "This repeating task changed meanwhile. Please try again.";
 const UNDO_LATE_MESSAGE = "Could not undo: the task changed since.";
-const UNDO_ERROR_MESSAGE = "Could not undo. Please try again.";
+export const UNDO_ERROR_MESSAGE = "Could not undo. Please try again.";
 const RULE_ERROR_MESSAGE = "Could not save the repeat. Please try again.";
 
 export const DATES_ERROR_MESSAGE = "Could not save date. Please try again.";
@@ -49,15 +49,6 @@ export type OpenOccurrence = { task: StoredTask; stored: StoredRepeat };
 export type SavedRule = { status: "saved"; message: string; newId?: string };
 /** Answers to a dialog that stays open until its change is saved. */
 export type RuleOutcome = SavedRule | { status: "gone" | "failed" };
-
-/** Only the dates of a task, for an action. */
-const datesIn = ({ dueDate, dueAt, startDate, startAt, timeZone }: TaskDates): TaskDates => ({
-  dueDate,
-  dueAt,
-  startDate,
-  startAt,
-  timeZone,
-});
 
 /** What the task and, after a split, the new one repeat by with another rule. The dates completed long ago are missing. */
 function expectedRepeats(
