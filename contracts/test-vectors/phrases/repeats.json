@@ -25,7 +25,7 @@
     {
       "name": "every-monday-in-a-week-from-sunday",
       "input": { "text": "every monday", "now": "2027-03-03T09:00:00Z", "tz": "Europe/Budapest", "weekStart": 0 },
-      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO", "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
+      "expected": { "rrule": "FREQ=WEEKLY;BYDAY=MO;WKST=SU", "dueDate": "2027-03-08", "dueAt": null, "timeZone": null }
     },
     {
       "name": "every-mon-and-thu",

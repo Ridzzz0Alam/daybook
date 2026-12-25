@@ -153,12 +153,12 @@ export function matchRepeat(words: string[], today: LocalDate, weekStart: WeekSt
   }
   if (goesOn(words.slice(length), today, weekStart)) return null;
 
-  const ruleOn = (start: LocalDate): RepeatRule => {
-    const pattern = what.patternOn(start);
-    // Where the week begins only matters when some weeks are left out. The Repeat dialog writes it the same way.
-    const countsWeeks = pattern.freq === "weekly" && what.interval > 1;
-    return { ...pattern, interval: what.interval, weekStart: countsWeeks ? weekStart : 1, end: end ?? { kind: "never" } };
-  };
+  const ruleOn = (start: LocalDate): RepeatRule => ({
+    ...what.patternOn(start),
+    interval: what.interval,
+    weekStart,
+    end: end ?? { kind: "never" },
+  });
   const startFrom = what.startFrom ?? ((date: LocalDate) => (isValidDate(date) ? firstFittingDate(ruleOn(date), date) : null));
   return {
     length,
