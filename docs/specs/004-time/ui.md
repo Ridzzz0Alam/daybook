@@ -1065,12 +1065,13 @@ the menu and in the task detail.
 - **All-day stays all-day, and timed stays timed.** The other area does not take the task.
 
 **With a mouse:** dragging begins after `5px`, so that a click still opens the task.
-**With a finger:** hold for as long as in lists and boards, then move. Moving earlier scrolls, as always. The first step of T13 is a trial of this on a real phone. If it
-does not work well, dragging by touch is left out, and the human decides.
+**With a finger:** hold for `250ms`, then move. Moving earlier scrolls, as always. The phone vibrates shortly when the task is taken, if it can. The human tried this on a phone
+(OnePlus 7, Chrome, 2026-12-25) and decided to keep it: with the `120ms` of lists and boards, scrolling sometimes took a task along.
 
 **While dragging:**
 
-- The task stays where it was, at half strength. A copy follows, with a shadow, on the grid of 15 minutes, and says where it will be: `Fri 5 Mar, 14:15–15:15`.
+- The task stays where it was, at half strength. A copy follows, with a shadow, on the grid of 15 minutes, and says when it will be: `14:15–15:15`. Where there are no
+  hours, a label above the pointer has the title and `Fri 5 Mar, 14:15–15:15`, or `Not moved` where nothing takes the task.
 - The day that would take it has `--surface-active`. At the edges, the hours scroll. The page itself never does.
 - `Escape`, or letting go outside, puts it back: "Not moved."
 

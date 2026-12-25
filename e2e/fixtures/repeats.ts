@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./auth";
-import { chooseChangeDate, pickerField, savePicker } from "./dates";
-import { detail } from "./tasks";
+import { chooseChangeDate, openInboxAt, pickerField, savePicker } from "./dates";
+import { addTasks, detail, waitForSaves } from "./tasks";
 
 export const repeatDialog = (page: Page) => page.getByRole("dialog", { name: "Repeat", exact: true });
 export const repeatButton = (page: Page, name: string) => repeatDialog(page).getByRole("button", { name, exact: true });
@@ -29,3 +29,13 @@ export async function saveRepeat(page: Page) {
 /** The message with "Undo", which is also what a screen reader hears. */
 export const says = (page: Page, text: string) =>
   expect(page.getByRole("status").filter({ hasText: text })).toHaveCount(1, { timeout: 20_000 });
+
+/** "Water plants", every Thursday from today on: it is Thursday, 4 March 2027, 12:00 in Budapest. */
+export async function addWeekly(page: Page, userId: string) {
+  await openInboxAt(page, userId);
+  await addTasks(page, "Water plants");
+  await setDueDate(page, "Water plants", "2027-03-04");
+  await chooseAction(page, "Water plants", "Repeat…");
+  await saveRepeat(page);
+  await waitForSaves(page);
+}

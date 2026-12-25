@@ -9,12 +9,12 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 | Work | Branch, worktree under `Desktop/Projects` | State |
 |---|---|---|
-| 004-T13 | none yet | Next. Starts with a trial of dragging by touch on the human's phone |
+| 004-T13 | `feat/004-t13-calendar-drag`, worktree `daybook-004-t13` | Written. Next: reviews, e2e, CI, then the human's yes to the merge. The trial page is on `chore/004-t13-touch-trial`, never merged |
 | 003-T12 | none | Only the frame times by hand are left, when the human says that the laptop is free |
 
 - **How we work now:** an Opus agent writes the code in its own worktree (no push, no integration or e2e runs, no `.env`). Then my review, the review of
   DeepSeek v4.1 Flash (read-only, a trial) and the tests run at the same time. Everything is fixed in one go. No Sonnet.
-- **Next step:** the touch trial of T13.
+- **Next step:** finishing T13.
 - **After that:** T14 (the human wants it), T15.
 
 ### Moving to another computer

@@ -52,15 +52,15 @@ export function useOpenTask(view: TaskView, scope: string) {
   /** What the open task was opened with. A calendar can have more than one row for it. */
   const opener = useRef<Element | null>(null);
 
-  /** The focus goes to the first of these tasks that has a row in the page. A name is an id or a `rowKey`. */
-  function focusRow(names: (string | null | undefined)[], control: Control) {
+  /** The focus goes to the first of these tasks that has a row in the page, or to `other`. A name is an id or a `rowKey`. */
+  function focusRow(names: (string | null | undefined)[], control: Control, other?: HTMLElement | null) {
     const row = names
       .map((name) => {
         const value = name && CSS.escape(name);
         return value ? root.current?.querySelector(`[data-row="${value}"], [data-task="${value}"]`) : null;
       })
       .find(Boolean);
-    (row?.querySelector<HTMLElement>(CONTROLS[control]) ?? heading.current)?.focus();
+    (row?.querySelector<HTMLElement>(CONTROLS[control]) ?? other ?? heading.current)?.focus();
   }
 
   // Closing the task detail takes the focus with it. It goes back to the row of the task.

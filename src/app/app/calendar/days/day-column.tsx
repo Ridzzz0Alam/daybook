@@ -10,6 +10,8 @@ import type { StoredTask } from "../../tasks/store/task-state";
 import { fullDate, hourText } from "../calendar-text";
 import { type Box, type DayHours, minuteOf, placeTasks } from "./day-hours";
 import type { TaskActions } from "../shared/day-rows";
+import { DragCopy } from "../drag/drag-copy";
+import { useDrag } from "../drag/drag-context";
 import { HourSlots, type SlotFocus } from "./hour-slots";
 import { TaskBlock } from "./task-block";
 
@@ -43,10 +45,16 @@ export function DayColumn({
   const { now, today } = context;
   // As high as a finger or a pointer needs.
   const minHeight = useMedia(WIDE, true) ? 36 : 44;
+  const { isTarget } = useDrag();
   const boxes = placeTasks(tasks, hours, { minHeight, maxColumns });
 
   return (
-    <div className="relative min-w-0 flex-1 border-l border-border-hairline" style={{ height: hours.minutes }}>
+    <div
+      data-drop="hours"
+      data-day={day}
+      className={`relative min-w-0 flex-1 border-l border-border-hairline ${isTarget("hours", day) ? "bg-surface-active" : ""}`}
+      style={{ height: hours.minutes }}
+    >
       {boxes.length > 0 ? (
         <ul
           role="list"
@@ -60,6 +68,7 @@ export function DayColumn({
               <li key={`more ${box.top}`} style={placeOf(box)} className="absolute z-10">
                 <button
                   type="button"
+                  data-more-of={box.tasks.map(({ id }) => id).join(" ")}
                   aria-label={`Show ${box.hiddenCount} more overlapping ${box.hiddenCount === 1 ? "task" : "tasks"} at ${timeText(box.at, context)}`}
                   onClick={() => onList(box.tasks)}
                   className={`h-full w-full overflow-hidden rounded-lg border border-border-control bg-surface-card px-1 text-xs font-medium hover:bg-surface-hover ${insetFocusRing}`}
@@ -71,6 +80,7 @@ export function DayColumn({
           )}
         </ul>
       ) : null}
+      <DragCopy day={day} hours={hours} minHeight={minHeight} className={hasOwnHours ? "inset-y-0 right-0 left-9" : "inset-0"} />
       <HourSlots hours={hours} dayName={isOneOfMany ? fullDate(day, context) : undefined} focus={focus} onAdd={onAdd} />
       {hasOwnHours
         ? hours.hours.map((hour) => (

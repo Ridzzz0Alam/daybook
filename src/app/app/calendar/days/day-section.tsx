@@ -9,6 +9,7 @@ import { rowKey } from "../../tasks/store/repeat-state";
 import { AddButton } from "../shared/add-button";
 import { continuesText, dayNumber, fullDate, taskCount } from "../calendar-text";
 import type { TaskActions } from "../shared/day-rows";
+import { useDrag } from "../drag/drag-context";
 import { type Bar, ROWS } from "../month/month-slots";
 import { TaskBar } from "../month/month-week";
 
@@ -56,11 +57,14 @@ export function DaySection({
   const context = useDates();
   const date = fullDate(day, context);
   const isToday = day === context.today;
+  const { isTarget } = useDrag();
   return (
     <section aria-labelledby={id} className="min-w-0 flex-1">
       <div
+        data-drop="all-day"
+        data-day={day}
         style={{ zIndex: layer }}
-        className={`group/day border-b border-l border-border-hairline bg-surface-card ${stays ? "sticky top-0" : "relative"}`}
+        className={`group/day border-b border-l border-border-hairline ${isTarget("all-day", day) ? "bg-surface-active" : "bg-surface-card"} ${stays ? "sticky top-0" : "relative"}`}
       >
         <div style={{ height: sizes.head }} className="relative flex items-center">
           <h2 id={id} className="min-w-0 flex-1 self-stretch text-xs font-medium">
@@ -114,6 +118,7 @@ export function DaySection({
             <button
               type="button"
               aria-label={`Show ${hiddenCount} more ${hiddenCount === 1 ? "task" : "tasks"} on ${date}`}
+              data-more={day}
               onClick={onList}
               style={{ top: (ROWS - 1) * sizes.row + 1 }}
               className={`absolute left-0.5 z-10 h-11 rounded px-1.5 text-xs whitespace-nowrap text-ink-secondary hover:bg-surface-active hover:text-ink-primary lg:h-6 ${insetFocusRing}`}

@@ -10,6 +10,7 @@ import {
   describeTask,
   fullRangeText,
   hourText,
+  placeText,
   rangeText,
   rangeTitle,
   taskCount,
@@ -121,6 +122,22 @@ it("says that a task is overdue on its day", () => {
     time: "09:00",
     isLate: false,
     description: "09:00, Completed, List: Work",
+  });
+});
+
+describe("where a dragged task would be", () => {
+  const none = { dueDate: null, dueAt: null, startDate: null, startAt: null, timeZone: null };
+  const timed = (startAt: Date | null, dueAt: Date) => ({ ...none, startAt, dueAt, timeZone: BUDAPEST });
+  it.each([
+    [{ ...none, dueDate: "2027-03-05" }, "Fri 5 Mar"],
+    [{ ...none, startDate: "2027-03-05", dueDate: "2027-03-05" }, "Fri 5 Mar"],
+    [{ ...none, startDate: "2027-03-05", dueDate: "2027-03-07" }, "Fri 5 Mar – Sun 7 Mar"],
+    [timed(null, at("2027-03-05 14:15")), "Fri 5 Mar, 14:15"],
+    [timed(at("2027-03-05 14:15"), at("2027-03-05 15:15")), "Fri 5 Mar, 14:15–15:15"],
+    [timed(at("2027-03-05 22:00"), at("2027-03-06 02:00")), "Fri 5 Mar, 22:00 – Sat 6 Mar, 02:00"],
+  ])("says it in short: %#", (dates, text) => {
+    // Some versions of the language data have a comma after the weekday.
+    expect(placeText(dates, context).replace(/([a-z]{3}), (?=\d+ )/gi, "$1 ")).toBe(text);
   });
 });
 

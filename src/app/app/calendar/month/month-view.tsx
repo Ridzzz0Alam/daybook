@@ -136,13 +136,21 @@ export function CountedDay({
   tasks,
   isChosen,
   isOutside,
+  isTarget = false,
   ...button
-}: ComponentProps<"button"> & { day: LocalDate; tasks: StoredTask[]; isChosen: boolean; isOutside: boolean }) {
+}: ComponentProps<"button"> & {
+  day: LocalDate;
+  tasks: StoredTask[];
+  isChosen: boolean;
+  isOutside: boolean;
+  /** Whether a dragged task would go to this day. */
+  isTarget?: boolean;
+}) {
   const context = useDates();
   const isLate = tasks.some((task) => isOverdue(task, context));
   const look = isChosen
     ? "bg-accent-primary font-medium text-accent-primary-ink"
-    : `hover:bg-surface-hover ${isOutside ? "bg-surface-canvas text-ink-secondary" : ""} ${
+    : `hover:bg-surface-hover ${isTarget ? "bg-surface-active" : isOutside ? "bg-surface-canvas text-ink-secondary" : ""} ${
         day === context.today ? "font-semibold ring-1 ring-date-today-ink ring-inset" : ""
       }`;
   return (

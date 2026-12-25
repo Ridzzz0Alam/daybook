@@ -33,7 +33,7 @@ import { useTasks } from "../store/tasks-provider";
 export const TASK_GONE_MESSAGE = "That task no longer exists.";
 const CHANGED_MESSAGE = "This repeating task changed meanwhile. Please try again.";
 const UNDO_LATE_MESSAGE = "Could not undo: the task changed since.";
-const UNDO_ERROR_MESSAGE = "Could not undo. Please try again.";
+export const UNDO_ERROR_MESSAGE = "Could not undo. Please try again.";
 const RULE_ERROR_MESSAGE = "Could not save the repeat. Please try again.";
 
 export const DATES_ERROR_MESSAGE = "Could not save date. Please try again.";
@@ -51,7 +51,7 @@ export type SavedRule = { status: "saved"; message: string; newId?: string };
 export type RuleOutcome = SavedRule | { status: "gone" | "failed" };
 
 /** Only the dates of a task, for an action. */
-const datesIn = ({ dueDate, dueAt, startDate, startAt, timeZone }: TaskDates): TaskDates => ({
+export const datesIn = ({ dueDate, dueAt, startDate, startAt, timeZone }: TaskDates): TaskDates => ({
   dueDate,
   dueAt,
   startDate,
