@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T2, Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T3, Claude Code.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -39,7 +39,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Done: migration 0007 (four tables, `field_clocks`, triggers), `/api/sync/push` and `/api/sync/pull`, contract 0.8.0. No screen uses it yet.
 - Tests: every rule, isolation, the triggers, and a simulator with three devices over a bad network. The simulator was checked by breaking the server in six ways.
 - Second review (DeepSeek): 10 findings. Eight fixed in code, two by saying it in the contract. The simulator found one more, fixed. Migration 0007 locks the tables while it runs: 2 s for 10,000 tasks.
-- For the human: migration 0007, and two rules that the contract got while building (`contracts/CHANGELOG.md`, 0.8.0).
+- The human approved migration 0007, the new rules of contract 0.8.0 and the merge.
 - Noticed: nothing cleans up `sync_mutations` yet (jobs of phase 5). Next step: 005-T3, the copy on the device.
 
 ### 2026-12-25, Claude Opus 5.6, task 005-T0 and 005-T1

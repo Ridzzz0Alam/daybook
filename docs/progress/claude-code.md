@@ -4,12 +4,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-25, night. The human called it a day.
-- **Task:** 005-T2, sync on the server. Branch `feat/005-t2-sync-server`, worktree `daybook-005`. The code is finished at `e502032`: both reviews done, CI green (run 51841563209).
-- **Why paused:** it waits for the human's yes. They were shown migration 0007 and the six new rules of contract 0.8.0, and have not answered yet. **Do not merge before that.**
-- **Next step, after the yes:** merge into `main` (this runs migration 0007 on the production database), look at the deployment, `/api/health` and the CI of `main`. Delete the remote
-  branches of T2 and `docs/005-offline-sync`. Then 005-T3, the copy on the device.
-- **Neon:** 0007 is on no Neon database yet. Until it is merged it can still be edited. Previews use Neon `dev`, which has to be migrated by hand before sync works there.
+- **Updated:** 2026-12-25, night.
+- **Task:** none half done. 005-T2, sync on the server, was approved by the human and merged; migration 0007 runs with that deployment.
+- **Next step:** 005-T3, the copy on the device: `docs/specs/005-offline-sync/tasks.md`, on a new branch from `main`.
+- **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.
 - **How we work now:** Claude Code writes the code. Then its own checks and the review of DeepSeek v4.1 Flash (read-only) run at the same time as the tests. Several tasks at once only
