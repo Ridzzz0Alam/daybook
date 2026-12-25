@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/trial-files.mjs",
     "vercel-build": "node scripts/vercel-build.mts",
     "start": "next start",
     "lint": "eslint",
