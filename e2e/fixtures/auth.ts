@@ -39,7 +39,9 @@ export const test = base.extend<{ signedInUser: SignedInUser }, { authHelpers: T
       await context.addCookies(await authHelpers.getCookies({ userId: user.id }));
       await provide({ id: user.id, email: user.email });
     } finally {
-      await deleteTestUsers([user.id], authHelpers);
+      // A tab that is open still syncs, which can deadlock with this.
+      await Promise.all(context.pages().map((page) => page.close()));
+      await deleteTestUsers([user.id], authHelpers).catch(() => deleteTestUsers([user.id], authHelpers));
     }
   },
 });

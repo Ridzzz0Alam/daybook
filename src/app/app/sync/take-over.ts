@@ -12,18 +12,23 @@ const LONGEST_WAIT_MS = 2_000;
  * after the last change that went to the server. If the server cannot be reached, a complete copy is the best there is, as long as nothing
  * was changed on this page.
  *
- * Gives a function that stops it.
+ * `shown` is when they do.
  */
-export function takeOver(device: Device, { store, actionSwitch, server }: { store: TaskStore; actionSwitch: ActionSwitch; server: Actions }, timeZone: () => string): () => void {
+export function takeOver(
+  device: Device,
+  { store, actionSwitch, server }: { store: TaskStore; actionSwitch: ActionSwitch; server: Actions },
+  timeZone: () => string,
+): { shown: Promise<void>; stop: () => void } {
   let isStopped = false;
+  const { promise: shown, resolve } = Promise.withResolvers<void>();
   const cleanUps: (() => void)[] = [];
 
   const changed = () =>
-    new Promise<void>((resolve) => {
+    new Promise<void>((next) => {
       const done = () => {
         clearTimeout(timer);
         unsubscribe();
-        resolve();
+        next();
       };
       const timer = setTimeout(done, LONGEST_WAIT_MS);
       const unsubscribe = device.subscribe(done);
@@ -41,6 +46,7 @@ export function takeOver(device: Device, { store, actionSwitch, server }: { stor
     };
     cleanUps.push(device.subscribe(update));
     update();
+    resolve();
   }
 
   async function start(): Promise<void> {
@@ -60,8 +66,11 @@ export function takeOver(device: Device, { store, actionSwitch, server }: { stor
   }
 
   void start().catch(reportError);
-  return () => {
-    isStopped = true;
-    for (const cleanUp of cleanUps) cleanUp();
+  return {
+    shown,
+    stop: () => {
+      isStopped = true;
+      for (const cleanUp of cleanUps) cleanUp();
+    },
   };
 }

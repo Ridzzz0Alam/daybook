@@ -33,7 +33,7 @@ export async function addTasks(page: Page, ...titles: string[]) {
   }
 }
 
-const isAction = (url: URL) => url.pathname.startsWith("/app");
+const isAction = (url: URL) => url.pathname.startsWith("/app") || url.pathname === "/api/sync/push";
 
 /** Makes every change fail from now on. With `afterSaving`, the server saves it and only the answer is lost. */
 export async function failSaves(page: Page, { afterSaving = false } = {}) {
@@ -46,6 +46,13 @@ export async function failSaves(page: Page, { afterSaving = false } = {}) {
 
 /** Lets changes through again. It waits for those that are failing just now. Other routes of the page go too. */
 export const allowSaves = (page: Page) => page.unrouteAll({ behavior: "wait" });
+
+/** Whether the app was built with the copy on the device (`DEVICE_COPY_ENABLED`). CI runs all tests with it and without. */
+export const HAS_COPY = process.env.DEVICE_COPY_ENABLED === "true";
+
+/** Why a test is only for the app without the copy. */
+export const NO_REQUEST = "With the copy on the device there is no request here that could fail or be late";
+export const TABS_AGREE = "With the copy on the device, another tab shows a change at once";
 
 const saves = new WeakMap<Page, { running: Set<Request>; lastEnd: number }>();
 
@@ -75,11 +82,13 @@ export async function holdScripts(page: Page): Promise<() => void> {
   return release;
 }
 
-/** Waits until every change is saved. They go one at a time, so for a moment nothing more must start. */
+/** Waits until every change is saved. They go one at a time, so for a moment nothing more must start. The server has those from the device too. */
 export async function waitForSaves(page: Page) {
   const state = saves.get(page);
   if (!state) throw new Error("Call openInbox first");
   await expect.poll(() => state.running.size === 0 && Date.now() - state.lastEnd > 300, { timeout: 30_000 }).toBe(true);
+  const countWaiting = () => page.evaluate(() => window.daybookDevice?.getView().waiting.length ?? 0);
+  if (HAS_COPY && !page.isClosed()) await expect.poll(countWaiting, { timeout: 30_000 }).toBe(0);
 }
 
 /** Writes many tasks into the Inbox at once: `Task 1` first, and the completed ones after the open ones. */

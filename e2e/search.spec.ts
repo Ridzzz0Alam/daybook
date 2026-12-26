@@ -6,7 +6,7 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import { lists } from "@/modules/lists/db/schema";
 import { tasks } from "@/modules/tasks/db/schema";
 import { expect as baseExpect, test } from "./fixtures/auth";
-import { addTasks, detail, openInbox, SCREENS, seedInbox, titlesOf, waitForSaves } from "./fixtures/tasks";
+import { addTasks, detail, openInbox, SCREENS, seedInbox, titlesOf, waitForSaves, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and a search waits for the saves before it.
 const expect = baseExpect.configure({ timeout: 20_000 });
@@ -155,6 +155,7 @@ test("says when nothing is found, and refuses a text that is too long", async ({
 });
 
 test("a search that failed says so, and can be tried again", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await seedTasks(signedInUser.id);
   await openSearch(page);
   const isSearch = (url: URL) => url.pathname === "/api/web/search";
@@ -168,6 +169,7 @@ test("a search that failed says so, and can be tried again", async ({ page, sign
 });
 
 test("a late answer does not replace the results of a newer search", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await seedTasks(signedInUser.id);
   await openSearch(page);
   let release = () => {};
@@ -216,7 +218,7 @@ test("many results load in pages, with few rows in the page", async ({ page, sig
   await openSearch(page);
   await field(page).fill("task");
   await expect(rows(page).first()).toHaveText(/^Task 230/);
-  await expect(rows(page).first()).toHaveAttribute("aria-setsize", "-1");
+  if (!HAS_COPY) await expect(rows(page).first()).toHaveAttribute("aria-setsize", "-1");
   await expect(async () => {
     await rows(page).last().scrollIntoViewIfNeeded();
     await expect(result(page, "Task 1")).toBeVisible({ timeout: 500 });

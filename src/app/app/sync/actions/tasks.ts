@@ -48,6 +48,11 @@ export function taskActionsOn(
     return { change, result: { status: "saved", task: taskNow(id), made: (made && taskNow(made)) || null } satisfies SaveResult };
   }
 
+  async function moveToTrash(entity: "task" | "list", id: string): Promise<SaveResult> {
+    if (!copy.rows.has(`${entity} ${id}`)) return NOT_FOUND;
+    return !copy.find(entity, id) || (await copy.change(entity, id, { trashed: true })) ? SAVED : INVALID;
+  }
+
   const undoing = (id: string, change: string) => async () => {
     if (!copy.task(id)) return NOT_FOUND;
     return (await copy.act("undo", { id, changeId: change })) ? SAVED : OUT_OF_DATE;
@@ -184,8 +189,8 @@ export function taskActionsOn(
       return task.rule === null ? SAVED : setDates(id, datesOf(task), null);
     },
 
-    deleteTask: ({ id }) => edit(id, { trashed: true }),
-    deleteList: async ({ id }) => (copy.find("list", id) ? ((await copy.change("list", id, { trashed: true })) ? SAVED : INVALID) : NOT_FOUND),
+    deleteTask: ({ id }) => moveToTrash("task", id),
+    deleteList: ({ id }) => moveToTrash("list", id),
     async restoreTask({ id }) {
       if (!copy.rows.has(`task ${id}`)) return NOT_FOUND;
       if (!copy.task(id) && !(await copy.change("task", id, { trashed: false }))) return INVALID;

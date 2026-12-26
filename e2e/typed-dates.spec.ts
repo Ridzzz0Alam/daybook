@@ -27,6 +27,7 @@ import {
   titleIn,
   titlesOf,
   waitForSaves,
+  HAS_COPY,
 } from "./fixtures/tasks";
 
 test.use(BROWSER);
@@ -241,7 +242,7 @@ test("“Keep as text” does not replace a newer title", async ({ page, context
 
   await keepButton(page).click();
   await expect(page.getByText("Could not keep as text. Please edit the task.")).toBeVisible({ timeout: 20_000 });
-  await expectDue(page, "Send report", "Tomorrow");
+  await expectDue(page, HAS_COPY ? "Send it" : "Send report", "Tomorrow");
   await page.reload();
   await expectDue(page, "Send it", "Tomorrow");
 });

@@ -1,21 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures/auth";
-import {
-  addTasks,
-  allowSaves,
-  completedTasks,
-  DESKTOP,
-  detail,
-  failSaves,
-  openInbox,
-  openTasks,
-  PHONE,
-  SCREENS,
-  seedInbox,
-  titleIn,
-  titlesOf,
-  waitForSaves,
-} from "./fixtures/tasks";
+import { addTasks, allowSaves, completedTasks, DESKTOP, detail, failSaves, openInbox, openTasks, PHONE, SCREENS, seedInbox, titleIn, titlesOf, waitForSaves, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
 
 const handle = (page: Page, title: string) => page.getByLabel(`Reorder ${title}`, { exact: true });
 const subtaskTitles = (page: Page) =>
@@ -185,6 +170,7 @@ test.describe("on a touch screen", () => {
 });
 
 test("a move that could not be saved goes back to its place, with a message", async ({ page }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await addTasks(page, "C", "B", "A");
   await waitForSaves(page);
   await failSaves(page);
@@ -227,6 +213,7 @@ test("a task moved after the last loaded one stays there, and the rest of the li
   page,
   signedInUser,
 }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await seedInbox(signedInUser.id, { open: 150, completed: 0 });
   // Without the next page, the last loaded task is the end of what can be seen.
   const pages = "**/api/web/lists/**";

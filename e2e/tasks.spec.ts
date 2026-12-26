@@ -1,20 +1,5 @@
 import { expect, test } from "./fixtures/auth";
-import {
-  addTasks,
-  allowSaves,
-  completedTasks,
-  DESKTOP,
-  detail,
-  failSaves,
-  openInbox,
-  openTasks,
-  PHONE,
-  quickAdd,
-  SCREENS,
-  titleIn,
-  titlesOf,
-  waitForSaves,
-} from "./fixtures/tasks";
+import { addTasks, allowSaves, completedTasks, DESKTOP, detail, failSaves, openInbox, openTasks, PHONE, quickAdd, SCREENS, titleIn, titlesOf, waitForSaves, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
 
 test.beforeEach(async ({ page, signedInUser }) => {
   expect(signedInUser.id).toBeTruthy();
@@ -167,6 +152,7 @@ test("trying again after the answer was lost does not add a second task", async 
 });
 
 test("a task that could not be completed or moved comes back to its place, with a message", async ({ page }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByRole("textbox", { name: "List name" }).fill("Work");
   await page.keyboard.press("Enter");

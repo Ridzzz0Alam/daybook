@@ -3,7 +3,20 @@ import { expect as baseExpect, test } from "./fixtures/auth";
 import { openCalendar, section, titlesIn } from "./fixtures/calendar";
 import { BROWSER, chooseChangeDate, dueButton, expectDue, openInboxAt, picker, pickerButton, pickerField } from "./fixtures/dates";
 import { addWeekly, chooseAction, repeatField, says } from "./fixtures/repeats";
-import { addTasks, allowSaves, DESKTOP, detail, failSaves, PHONE, quickAdd, SCREENS, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
+import {
+  addTasks,
+  allowSaves,
+  DESKTOP,
+  detail,
+  failSaves,
+  PHONE,
+  quickAdd,
+  SCREENS,
+  titleIn,
+  titlesOf,
+  waitForSaves,
+  HAS_COPY,
+} from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and saves go one at a time.
 const expect = baseExpect.configure({ timeout: 20_000 });
@@ -90,10 +103,12 @@ test.describe(DESKTOP.name, () => {
     await pickerButton(page, "Save").click();
     await expect(question(page)).toContainText("Completed ones stay.");
     const one = question(page).getByRole("button", { name: "Only this one", exact: true });
-    await failSaves(page);
-    await one.click();
-    await expect(question(page).getByRole("alert")).toHaveText("Could not save date. Please try again.");
-    await allowSaves(page);
+    if (!HAS_COPY) {
+      await failSaves(page);
+      await one.click();
+      await expect(question(page).getByRole("alert")).toHaveText("Could not save date. Please try again.");
+      await allowSaves(page);
+    }
     await one.click();
     // The next date comes before the one that moved.
     await says(page, "Only Thu 4 Mar moved, to Fri 12 Mar. Next: Thu 11 Mar.");

@@ -4,20 +4,7 @@ import { createDb } from "@/lib/db/client";
 import { parseEnv } from "@/lib/env";
 import { tasks } from "@/modules/tasks/db/schema";
 import { expect as baseExpect, test } from "./fixtures/auth";
-import {
-  addTasks,
-  allowSaves,
-  detail,
-  failSaves,
-  openInbox,
-  openTasks,
-  PHONE,
-  SCREENS,
-  seedInbox,
-  titleIn,
-  titlesOf,
-  waitForSaves,
-} from "./fixtures/tasks";
+import { addTasks, allowSaves, detail, failSaves, openInbox, openTasks, PHONE, SCREENS, seedInbox, titleIn, titlesOf, waitForSaves, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
 
 // Changes are saved one at a time, and what the trash or an undo shows comes after all of them. In CI, far from the
 // database, each takes over a second.
@@ -170,6 +157,7 @@ test.describe(PHONE.name, () => {
 });
 
 test("a task that could not be deleted comes back, and says so", async ({ page }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await addTasks(page, "B", "A");
   await waitForSaves(page);
   await failSaves(page);
@@ -184,6 +172,7 @@ test("a task that could not be deleted comes back, and says so", async ({ page }
 });
 
 test("an undo, a restore and a delete for good that fail leave the task in the trash", async ({ page }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await addTasks(page, "A");
   await deleteTask(page, "A");
   await waitForSaves(page);
@@ -253,6 +242,7 @@ test("the message with Undo stays while it has the focus, and then goes by itsel
 });
 
 test("a long trash loads in pages, and shows every item once", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await seedInbox(signedInUser.id, { open: 120, completed: 0 });
   const db = createDb(parseEnv(process.env).DATABASE_URL);
   await db

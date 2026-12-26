@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { expect, test } from "./fixtures/auth";
+import { HAS_COPY, TABS_AGREE } from "./fixtures/tasks";
 
 const row = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
 const actionsOf = (page: Page, kind: "list" | "folder", name: string) =>
@@ -258,6 +259,7 @@ for (const kind of ["list", "folder"] as const) {
 }
 
 test("a change to something removed in another tab says so and updates the sidebar", async ({ page, context }) => {
+  test.skip(HAS_COPY, TABS_AGREE);
   await add(page, "folder", "Old");
   const other = await context.newPage();
   await other.goto("/app");
@@ -283,6 +285,7 @@ test("an unknown list offers the way back, and the Inbox has one address", async
 });
 
 test("a change after the session ended goes to the signed-out landing", async ({ page, context }) => {
+  test.skip(HAS_COPY, "The device keeps the change, and the state of the sync says so (005-T5)");
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByLabel("List name").fill("Home");
   await context.clearCookies();

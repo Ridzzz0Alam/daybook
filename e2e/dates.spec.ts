@@ -23,6 +23,7 @@ import {
   SCREENS,
   titleIn,
   waitForSaves,
+  HAS_COPY,
 } from "./fixtures/tasks";
 
 test.use(BROWSER);
@@ -223,7 +224,7 @@ test("an “Undo” does not replace a newer date", async ({ page, context, sign
 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Could not undo: the task changed since.")).toBeVisible({ timeout: 20_000 });
-  await expectDue(page, "Send report", "");
+  await expectDue(page, "Send report", HAS_COPY ? "1 May" : "");
 });
 
 test("“Today” changes at midnight in the user's zone, in a tab that stays open", async ({ page, signedInUser }) => {

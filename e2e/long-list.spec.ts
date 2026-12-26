@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/auth";
-import { completedTasks, DESKTOP, openTasks, quickAdd, seedInbox } from "./fixtures/tasks";
+import { completedTasks, DESKTOP, openTasks, quickAdd, seedInbox, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
 
 const OPEN = 5_000;
 const COMPLETED = 300;
@@ -65,6 +65,7 @@ test.describe(DESKTOP.name, () => {
 });
 
 test("a page that cannot be loaded can be tried again", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await page.goto("/app");
   await expect(page.getByRole("main").getByText("No tasks yet.")).toBeVisible();
   await seedInbox(signedInUser.id, { open: 150, completed: 0 });

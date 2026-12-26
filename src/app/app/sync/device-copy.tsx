@@ -7,7 +7,7 @@ import type { Device } from "./device";
 
 declare global {
   interface Window {
-    /** For the e2e tests. Only there with `DEVICE_COPY_ENABLED`. */
+    /** For the e2e tests, from when the screens show the copy. Only there with `DEVICE_COPY_ENABLED`. */
     daybookDevice?: Device;
   }
 }
@@ -28,8 +28,9 @@ export function DeviceCopy({ userId }: { userId: string }) {
       const started = await startDevice(userId, { store, actionSwitch }, () => timeZoneNow());
       if (isGone) return started.stop();
       stop = started.stop;
-      window.daybookDevice = started.device;
       setDevice(started.device);
+      await started.shown;
+      window.daybookDevice = started.device;
     })().catch(reportError);
     return () => {
       isGone = true;
