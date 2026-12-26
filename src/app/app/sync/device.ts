@@ -57,9 +57,9 @@ export class Device {
     server: SyncServer,
     private readonly now: () => number,
   ) {
-    this.engine = new SyncEngine(store, server, { now, changed: () => void this.tell() });
+    this.engine = new SyncEngine(store, server, { now, changed: () => void this.tell().catch(reportError) });
     this.channel = new BroadcastChannel(name);
-    this.channel.onmessage = () => void this.refresh();
+    this.channel.onmessage = () => void this.refresh().catch(reportError);
   }
 
   static async open(userId: string, server: SyncServer, now: () => number = Date.now): Promise<Device> {
@@ -89,9 +89,14 @@ export class Device {
   /** Sends and receives. While that runs, asking again makes it run once more, for what came after it had started. */
   sync(): Promise<void> {
     if (this.running) this.isAskedAgain = true;
-    this.running ??= this.runSync().finally(() => {
-      this.running = null;
-    });
+    this.running ??= this.runSync()
+      .catch((error: unknown) => {
+        // Closing in the middle takes the database away. What is stored is whole, and the next page goes on.
+        if (!this.isClosed()) throw error;
+      })
+      .finally(() => {
+        this.running = null;
+      });
     return this.running;
   }
 
@@ -104,7 +109,8 @@ export class Device {
 
   /** Reads what is new in the database. One after the other, so that an older answer never replaces a newer one. */
   refresh(): Promise<void> {
-    this.reading = this.reading.then(() => this.readNew());
+    // One that failed must not stop the next.
+    this.reading = this.reading.catch(() => {}).then(() => this.readNew());
     return this.reading;
   }
 
@@ -114,10 +120,12 @@ export class Device {
     this.store.close();
   }
 
+  private isClosed = () => this.view.status === "closed";
+
   private async runSync(): Promise<void> {
     do {
       this.isAskedAgain = false;
-      if (this.view.status === "closed") return;
+      if (this.isClosed()) return;
       const end = await alone(this.name, () => this.engine.run());
       await this.refresh();
       this.show({ status: end ?? "done" });
@@ -126,14 +134,18 @@ export class Device {
   }
 
   private async tell(): Promise<void> {
-    if (this.view.status === "closed") return;
+    if (this.isClosed()) return;
     this.channel.postMessage("changed");
     await this.refresh();
   }
 
   private async readNew(): Promise<void> {
-    if (this.view.status === "closed") return;
-    const { state, blocks, waiting, problems } = await this.store.read(this.revisions);
+    if (this.isClosed()) return;
+    const contents = await this.store.read(this.revisions).catch((error: unknown) => {
+      if (!this.isClosed()) throw error;
+    });
+    if (!contents) return;
+    const { state, blocks, waiting, problems } = contents;
     this.revisions = state.revisions;
     for (const [block, rows] of blocks) this.blocks.set(block, rows);
     const rows = blocks.size === 0 ? this.view.rows : new Map([...this.blocks.values()].flat().map((row) => [keyOf(row), row]));
@@ -142,7 +154,7 @@ export class Device {
 
   private show(part: Partial<DeviceView>): void {
     // Closed is for good.
-    this.view = { ...this.view, ...part, ...(this.view.status === "closed" ? { status: "closed" } : {}) };
+    this.view = { ...this.view, ...part, ...(this.isClosed() ? { status: "closed" } : {}) };
     for (const listener of this.listeners) listener();
   }
 }

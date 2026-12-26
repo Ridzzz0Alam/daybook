@@ -331,8 +331,8 @@ to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `t
 
 ## 5. Sync (Phase 4, being built)
 
-Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server is built (005-T2). No app uses it yet: the copy on the device comes with
-005-T3 and T4.
+Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server (005-T2) and the copy on the device (005-T3) are built. No screen
+uses the copy yet: that is 005-T4, and until then `DEVICE_COPY_ENABLED` keeps it off.
 
 ```mermaid
 sequenceDiagram
@@ -355,12 +355,16 @@ sequenceDiagram
 - **What changed:** `sync_changes` has one row for each synced row, with the number of its last change. Triggers write it (migration 0007), for every service. The
   number comes from `sync_counters` at the commit: nothing else is locked after it, and lower numbers never appear after higher ones.
 - **Once only:** `sync_mutations` keeps the answer to each change. The same change again gets the same answer. These rows are not cleaned up yet.
-- **Merging:** `field_clocks` on each synced row has the clock of each group of fields. `src/modules/sync/domain/merge.ts` decides; the browser will use the same code.
+- **Merging:** `field_clocks` on each synced row has the clock of each group of fields. `src/modules/sync/domain/merge.ts` decides; 005-T4 uses the same code to show waiting changes.
 - **Layers:** `sync/service/push.ts` opens the transaction and takes the locks, and `apply.ts` runs one change. Each module offers a `SyncedStore`
   (`sync/domain/store.ts`) for its things. Occurrences go through the same services as on the screen, inside the transaction of the push.
 - **Locks:** a push waits for other pushes of the user (an advisory lock), then locks all their lists in order, then rows. A deadlock with something else is tried again.
 - **Pull:** pages of up to 500 rows and about 2 MB. A cursor that the server cannot know makes the device start again.
-- **Tests:** `sync/service/simulator.integration.test.ts` lets three devices change things over a network that loses, repeats and delays requests.
+- **On the device** (`src/app/app/sync/`): one IndexedDB database for each user, with the rows in 64 blocks, the cursor, the outbox and what was refused. Rows and the cursor
+  that came with them are stored together, and only if no other tab was faster. A first download is stored when it is whole.
+- **Tabs:** a Web Lock lets one tab sync at a time, and a BroadcastChannel tells the others to read what changed. Neither is needed for the data to be right.
+- **Tests:** `sync/service/simulator.integration.test.ts` lets three devices with the code of the browser change things over a network that loses, repeats and delays requests,
+  while browsers are closed and clocks are wrong.
 
 ## 6. Reminder and job pipeline (planned, Phase 5)
 

@@ -6,7 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T3, Claude Code.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T3, Claude Code: finished on its branch, waits for the human.
+- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t3-device-copy` (base `main`), `docs/daily-merge` (base `main`).
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -34,6 +35,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-26, Claude Opus 5.6, task 005-T3
+- Done: the copy on the device in `src/app/app/sync/`: database, waiting changes, sync, several tabs, first download. Behind `DEVICE_COPY_ENABLED`, off on the live site.
+  No migration, no change of the contract, no change on any screen. New: `idb` (IndexedDB with promises), and `fake-indexeddb` for tests.
+- Tests: unit, two browsers, two tabs, a closed browser, and the simulator, whose devices now run the browser's code. Numbers and the design are in the DEVLOG.
+- Free limits: one visible page asks once a minute, about 14,400 calls a month at 8 hours a day, of 1,000,000 at Vercel. Neon is kept awake while a page is visible.
+- **Noticed, for the human:** the uptime monitor asks `/api/health` every 3 minutes, and that asks the database, so Neon can never sleep (it does after 5 minutes). That is
+  about 180 CU-hours a month at the smallest size, and the free plan has 100. Not checked in Neon's dashboard, not changed.
+- Left for later: showing waiting changes on the screen (T4); deleting the copy when signing out (T5). So the switch must stay off until then.
 
 ### 2026-12-25, Claude Opus 5.6, task 005-T2
 - Done: migration 0007 (four tables, `field_clocks`, triggers), `/api/sync/push` and `/api/sync/pull`, contract 0.8.0. No screen uses it yet.

@@ -6,6 +6,7 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import { FakeSyncServer } from "@/test/fake-sync-server";
 import { Device } from "./device";
 import { databaseName, type NewChange } from "./device-db";
+import { DeviceStore } from "./device-store";
 
 const task = (title: string): NewChange => ({ entity: "task", entityId: uuidv7(), fields: { title }, basedOn: null });
 const titles = (device: Device) => [...device.getView().rows.values()].map((row) => row.fields.title).sort();
@@ -13,6 +14,8 @@ const titles = (device: Device) => [...device.getView().rows.values()].map((row)
 let server: FakeSyncServer;
 let user: string;
 let open: Device[];
+/** Only browsers have it. */
+const reported = vi.fn();
 
 beforeEach(() => {
   indexedDB = new IDBFactory();
@@ -20,9 +23,13 @@ beforeEach(() => {
   // Locks and channels have the user in their name.
   user = uuidv7();
   open = [];
+  vi.stubGlobal("reportError", reported);
 });
 
-afterEach(() => open.forEach((device) => device.close()));
+afterEach(() => {
+  open.forEach((device) => device.close());
+  expect(reported).not.toHaveBeenCalled();
+});
 
 async function tab(): Promise<Device> {
   const device = await Device.open(user, server);
@@ -91,6 +98,21 @@ describe("a tab", () => {
     expect(device.getView().status).toBe("signed_out");
     await device.sync();
     expect(device.getView().status).toBe("done");
+  });
+
+  it("shows what is new again after the database failed once", async () => {
+    const device = await tab();
+    vi.spyOn(DeviceStore.prototype, "read").mockRejectedValueOnce(new Error("The disk is full"));
+    await expect(device.refresh()).rejects.toThrow("The disk is full");
+    await device.add(task("a"));
+    await device.sync();
+    expect(titles(device)).toEqual(["a"]);
+  });
+
+  it("can be closed in the middle of a sync", async () => {
+    const device = await tab();
+    server.during = async () => device.close();
+    await expect(device.sync()).resolves.toBeUndefined();
   });
 
   it("lets go of the database for a newer version of Daybook, with its changes kept", async () => {

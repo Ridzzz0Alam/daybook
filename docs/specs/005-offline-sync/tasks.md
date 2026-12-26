@@ -30,7 +30,7 @@ high-risk, so in this phase that is every task with code.
   - Test: integration, isolation, and the simulator with simple devices.
   - Depends on: T1.
 
-- [ ] **T3: The copy on the device**
+- [x] **T3: The copy on the device**
   - Reviewers: high-risk (sync)
   - Do: IndexedDB, outbox, engine, tabs, first download. The simulator uses this code for its devices. Behind a switch, off for the live site.
   - Acceptance: waiting changes survive a closed browser; two tabs agree; the first download does not block the page.
