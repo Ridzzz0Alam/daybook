@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { Db } from "@/lib/db/client";
-import { positionKeySchema } from "@/lib/db/position-key";
 import { ensureInbox, getListState, hasColumn } from "@/modules/lists/service/in-transaction";
 import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { tagClock } from "@/modules/sync/domain/merge";
@@ -17,58 +16,23 @@ import {
   updateSyncedTask,
 } from "../db/sync-queries";
 import { deleteTaskTag, insertTaskTag } from "../db/tag-queries";
-import { newRepeat, ruleSchema, startOfRepeat } from "../domain/repeats";
-import { dateFields, hasDates, instantSchema, refuseWrongDates, sameDates } from "../domain/schedule";
-import { notesSchema, prioritySchema, titleSchema } from "../domain/tasks";
+import { newRepeat, startOfRepeat } from "../domain/repeats";
+import { dateFields, hasDates, sameDates } from "../domain/schedule";
+import { parseTaskFields, REQUIRED_TASK_FIELDS, type SyncedTaskFields } from "../domain/synced";
 
 /*
  * Tasks for sync. Unlike the services for the screen, this also changes what is in the trash, and takes the position from the device
  * (ADR 0003). The trash itself is up to the caller, because it also has to do with lists.
  */
 
-const taskSchema = z
-  .strictObject({
-    title: titleSchema,
-    notes: notesSchema,
-    priority: prioritySchema,
-    completed: z.boolean(),
-    dueDate: z.string().nullable(),
-    dueAt: instantSchema.nullable(),
-    startDate: z.string().nullable(),
-    startAt: instantSchema.nullable(),
-    timeZone: z.string().nullable(),
-    rule: ruleSchema.nullable(),
-    listId: z.uuidv7(),
-    parentId: z.uuidv7().nullable(),
-    columnId: z.uuidv7().nullable(),
-    position: positionKeySchema,
-    trashed: z.boolean(),
-  })
-  .partial();
-
-const datesSchema = z
-  .object({ ...dateFields, rule: z.custom<z.infer<typeof ruleSchema>>().nullable() })
-  .superRefine(refuseWrongDates);
-
-type TaskFields = z.infer<typeof taskSchema>;
-
 /** The fields as `parse` left them. The rule is an object by now, so they are not parsed again. */
-const fieldsOf = (change: FieldChange) => change.fields as TaskFields;
-
-function parse({ tags, ...fields }: Record<string, unknown>) {
-  const parsed = taskSchema.safeParse(fields);
-  if (!parsed.success) return null;
-  if ("dueDate" in parsed.data && !datesSchema.safeParse(parsed.data).success) return null;
-  if (tags === undefined) return parsed.data;
-  const parsedTags = z.record(z.uuidv7(), z.boolean()).safeParse(tags);
-  return parsedTags.success ? { ...parsed.data, tags: parsedTags.data } : null;
-}
+const fieldsOf = (change: FieldChange) => change.fields as SyncedTaskFields;
 
 /**
  * Where a task goes that has no parent. If the list is gone, or is in the trash and the task was not there before, that is the top of the Inbox. If the
  * column is gone, it is none.
  */
-async function resolvePlace(tx: Db, userId: string, id: string, fields: TaskFields, currentListId?: string) {
+async function resolvePlace(tx: Db, userId: string, id: string, fields: SyncedTaskFields, currentListId?: string) {
   const { listId = "", columnId = null, position = "" } = fields;
   const list = await getListState(tx, userId, listId);
   if (list && (!list.isTrashed || listId === currentListId)) {
@@ -160,7 +124,7 @@ async function changeDates(
   tx: Db,
   userId: string,
   id: string,
-  { rule, ...fields }: TaskFields,
+  { rule, ...fields }: SyncedTaskFields,
   isSubtask: boolean,
 ): Promise<{ ok: true } | Refused> {
   const dates = z.object(dateFields).parse(fields);
@@ -183,8 +147,8 @@ async function changeDates(
 }
 
 export const taskStore: SyncedStore = {
-  parse,
-  required: ["title", "position"],
+  parse: parseTaskFields,
+  required: REQUIRED_TASK_FIELDS,
   lock: lockTaskClocks,
   create,
   update,

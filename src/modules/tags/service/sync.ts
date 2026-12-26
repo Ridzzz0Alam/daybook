@@ -1,18 +1,15 @@
-import { z } from "zod";
 import { refuse, type SyncedStore } from "@/modules/sync/domain/store";
 import { insertTag, updateTagName } from "../db/queries";
 import { findTagIdByName, lockTagClocks, readTags, saveTagClocks } from "../db/sync-queries";
-import { tagNameSchema } from "../domain/tags";
-
-const tagSchema = z.strictObject({ name: tagNameSchema }).partial();
+import { tagFieldsSchema } from "../domain/tags";
 
 /** Tags for sync. A new one with the name of another becomes that one. */
 export const tagStore: SyncedStore = {
-  parse: (fields) => tagSchema.safeParse(fields).data ?? null,
+  parse: (fields) => tagFieldsSchema.safeParse(fields).data ?? null,
   required: ["name"],
   lock: lockTagClocks,
   async create(tx, userId, { id, fields, clocks }) {
-    const { name = "" } = tagSchema.parse(fields);
+    const { name = "" } = tagFieldsSchema.parse(fields);
     if (await insertTag(tx, userId, { id, name })) {
       await saveTagClocks(tx, userId, id, clocks);
       return { ok: true };
@@ -21,7 +18,7 @@ export const tagStore: SyncedStore = {
     return mergedInto ? { ok: true, mergedInto } : refuse("not_found");
   },
   async update(tx, userId, { id, fields, clocks }) {
-    const { name } = tagSchema.parse(fields);
+    const { name } = tagFieldsSchema.parse(fields);
     const taken = name === undefined ? undefined : await findTagIdByName(tx, userId, name);
     if (taken && taken !== id) return refuse("taken");
     if (name !== undefined) await updateTagName(tx, userId, { id, name });

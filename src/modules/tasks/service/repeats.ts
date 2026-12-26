@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isValidDate } from "@/lib/dates/local-date";
 import { todayIn } from "@/lib/dates/zoned";
 import type { Db } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
@@ -11,6 +10,7 @@ import { insertCopy, lockTicks, replaceTicks, updateCompleted } from "../db/copy
 import { completeOpenSubtasks, findTaskPosition } from "../db/queries";
 import { deleteRepeat, findRepeat, lockTaskRow, saveRepeat } from "../db/repeat-queries";
 import { deleteUndo, updateDates } from "../db/schedule-queries";
+import { undoableSchema } from "../domain/occurrence-input";
 import { findOccurrence, moveOn, newRepeat, ruleSchema, seriesOf, startOfRepeat, withOver } from "../domain/repeats";
 import type { ListedTask, Task } from "../domain/tasks";
 import { readListed, withLockedTask } from "./locked-task";
@@ -18,13 +18,6 @@ import { saveSnapshot } from "./undo-schedule";
 
 const startSchema = z.object({ id: z.uuidv7(), rule: ruleSchema });
 const idSchema = z.object({ id: z.uuidv7() });
-const occurrenceSchema = z.object({
-  id: z.uuidv7(),
-  /** The original date of the occurrence, which says which one it is. */
-  occurrenceDate: z.string().refine(isValidDate),
-  /** From the client, which can give it to `undoDates`. */
-  changeId: z.uuidv7(),
-});
 
 /** The task as a list shows it after the change. */
 type Changed = ServiceResult<{ task: ListedTask }> | OutOfDate;
@@ -94,7 +87,7 @@ async function passOccurrence(
   state: "completed" | "skipped",
   { db, now = new Date() }: ServiceContext = {},
 ): Promise<Completed> {
-  const parsed = occurrenceSchema.safeParse(input);
+  const parsed = undoableSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id, occurrenceDate, changeId } = parsed.data;
   // Before the transaction, because it takes a connection of its own.

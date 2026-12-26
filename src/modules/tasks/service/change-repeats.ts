@@ -1,5 +1,4 @@
-import { z } from "zod";
-import { isValidDate } from "@/lib/dates/local-date";
+import type { z } from "zod";
 import { todayIn } from "@/lib/dates/zoned";
 import { type Db, getDb } from "@/lib/db/client";
 import type { ServiceContext } from "@/lib/service-context";
@@ -20,29 +19,15 @@ import { countLostMoves, endBefore, type LaterChange, moveOnly, startAgain } fro
 import {
   findOccurrence,
   type Occurrence,
-  ruleSchema,
   seriesOf,
   shapeOf,
   type StoredRepeat,
   type Today,
 } from "../domain/repeats";
-import { dateFields, hasDates, refuseWrongDates } from "../domain/schedule";
+import { laterSchema, moveSchema, occurrenceSchema, undoableSchema } from "../domain/occurrence-input";
 import type { ListedTask, Task } from "../domain/tasks";
 import { readListed, withLockedTask } from "./locked-task";
 import { saveSnapshot } from "./undo-schedule";
-
-/** `occurrenceDate` is the original date of the occurrence, which says which one it is. */
-const occurrence = { id: z.uuidv7(), occurrenceDate: z.string().refine(isValidDate) };
-const occurrenceSchema = z.object(occurrence);
-const moveSchema = z
-  .object({ ...occurrence, ...dateFields })
-  .superRefine(refuseWrongDates)
-  .refine(hasDates, { path: ["dueDate"] });
-const laterSchema = z
-  .object({ ...occurrence, ...dateFields, rule: ruleSchema.nullable().default(null), newTaskId: z.uuidv7().optional() })
-  .superRefine(refuseWrongDates)
-  .refine(hasDates, { path: ["dueDate"] });
-const endSchema = z.object({ ...occurrence, changeId: z.uuidv7() });
 
 /** The task as a list shows it after the change. */
 type Changed = ServiceResult<{ task: ListedTask }> | OutOfDate;
@@ -164,7 +149,7 @@ export async function changeLaterOccurrences(
  * one that the rule does not have.
  */
 export async function endBeforeOccurrence(userId: string, input: unknown, context?: ServiceContext): Promise<Changed> {
-  const parsed = endSchema.safeParse(input);
+  const parsed = undoableSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id, changeId } = parsed.data;
 

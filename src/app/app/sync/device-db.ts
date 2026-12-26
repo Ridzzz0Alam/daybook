@@ -2,6 +2,7 @@ import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { Clocks, Fields } from "@/modules/sync/domain/merge";
 import type { ActionPushed, FieldsPushed, SyncedEntity } from "@/modules/sync/domain/protocol";
 import type { RefusalCode } from "@/modules/sync/domain/store";
+import type { Undo } from "./predict/undo";
 
 /** Something as the server confirmed it. */
 export type Row = { entity: SyncedEntity; id: string; fields: Fields; clocks: Clocks };
@@ -11,8 +12,11 @@ export type NewChange = Omit<FieldsPushed, "id" | "hlc"> | Omit<ActionPushed, "i
 
 export type Change = FieldsPushed | ActionPushed;
 
-/** A change that is only on this device, or that the server has but the copy does not show yet (`answered`). */
-export type Waiting = { change: Change; answered: boolean };
+/**
+ * A change that is only on this device, or that the server has but the copy does not show yet (`answered`). For an "Undo", `undo` is what it puts
+ * back: the change that it is about may be long gone from here.
+ */
+export type Waiting = { change: Change; answered: boolean; undo?: Undo };
 
 /** A change that the server refused, until the user has seen it. */
 export type Problem = { change: Change; code: RefusalCode; at: number };

@@ -1,11 +1,15 @@
 import { IDBFactory } from "fake-indexeddb";
 import { generateKeyBetween } from "fractional-indexing";
 import { expect } from "vitest";
-import type { Change, NewChange } from "@/app/app/sync/device-db";
-import { DeviceStore } from "@/app/app/sync/device-store";
+import type { Change, NewChange, Row } from "@/app/app/sync/device-db";
+import { DeviceStore, keyOf } from "@/app/app/sync/device-store";
 import { SyncEngine } from "@/app/app/sync/engine";
+import { isGuess } from "@/app/app/sync/predict/occurrences";
+import { predict } from "@/app/app/sync/predict/predict";
+import type { Undo } from "@/app/app/sync/predict/undo";
 import type { SyncServer } from "@/app/app/sync/server";
 import { addDays } from "@/lib/dates/local-date";
+import { todayIn } from "@/lib/dates/zoned";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { Fields } from "@/modules/sync/domain/merge";
 import type { SyncedEntity } from "@/modules/sync/domain/protocol";
@@ -14,7 +18,9 @@ import { pushChanges, type PushResult } from "@/modules/sync/service/push";
 import { deleteListForGood, deleteTaskForGood } from "@/modules/trash/service/trash";
 import { type Copy, day, due, place } from "./sync-device";
 
-const DAY = "2027-03-01";
+/** That of a user without settings. */
+const ZONE = "UTC";
+const RULES = ["FREQ=DAILY", "FREQ=DAILY;COUNT=3", "FREQ=WEEKLY", "FREQ=MONTHLY"];
 
 /** Numbers that are the same for the same seed (mulberry32). */
 export function randomOf(seed: number) {
@@ -31,12 +37,19 @@ export function randomOf(seed: number) {
 
 export type Random = ReturnType<typeof randomOf>;
 
+const toCopy = (rows: ReadonlyMap<string, Row>): Copy => new Map([...rows].map(([key, { fields, clocks }]) => [key, { fields, clocks }]));
+
 /**
  * A device with the real code of the browser (`src/app/app/sync/`): its database, its waiting changes and its engine. Only the network between it
  * and the server is made up, and what the user does.
  */
 export class SimulatedDevice {
+  /** What the server confirmed. */
   copy: Copy = new Map();
+  /** The same with the waiting changes on top, as the user sees it. */
+  shown: Copy = new Map();
+  /** What "Undo" needs, by the id of the change that it takes back. */
+  private readonly undos = new Map<string, Undo>();
   /** Requests that the network still has, and can deliver at any time, more than once. */
   private readonly late: { deviceId: string; changes: Change[] }[] = [];
   /** `null`: a perfect one. */
@@ -82,7 +95,8 @@ export class SimulatedDevice {
     pull: async (since) => {
       const answer = await pullChanges(this.userId, { since, forUser: this.userId });
       if (!answer.ok) throw new Error(answer.error);
-      return this.network?.chance(0.2) ? { ok: false, error: "unreachable" } : answer;
+      // As text, because that is how it comes to a browser.
+      return this.network?.chance(0.2) ? { ok: false, error: "unreachable" } : (JSON.parse(JSON.stringify(answer)) as typeof answer);
     },
   };
 
@@ -90,8 +104,12 @@ export class SimulatedDevice {
 
   /** Shows what is on the disk. */
   private async look(): Promise<void> {
-    const { blocks } = await this.store.read();
-    this.copy = new Map([...blocks.values()].flat().map(({ entity, id, fields, clocks }) => [`${entity} ${id}`, { fields, clocks }]));
+    const { blocks, waiting } = await this.store.read();
+    const rows = new Map([...blocks.values()].flat().map((row) => [keyOf(row), row]));
+    const predicted = predict(rows, waiting, ZONE);
+    this.copy = toCopy(rows);
+    this.shown = toCopy(predicted.rows);
+    for (const [id, undo] of predicted.undos) this.undos.set(id, undo);
   }
 
   async waiting(): Promise<number> {
@@ -105,7 +123,10 @@ export class SimulatedDevice {
   }
 
   private of(entity: string, isRight: (fields: Fields) => boolean = () => true): string[] {
-    return [...this.copy].flatMap(([key, row]) => (key.startsWith(`${entity} `) && isRight(row.fields) ? [key.slice(entity.length + 1)] : []));
+    return [...this.shown].flatMap(([key, row]) => {
+      const id = key.slice(entity.length + 1);
+      return key.startsWith(`${entity} `) && !isGuess(id) && isRight(row.fields) ? [id] : [];
+    });
   }
 
   private position = (random: Random) => generateKeyBetween(random.pick(["a0", "a1", "a2", "a3"]) ?? null, null);
@@ -113,7 +134,7 @@ export class SimulatedDevice {
   /** Does something that a user could do with what this device shows. */
   async act(random: Random): Promise<void> {
     const set = (entity: SyncedEntity, entityId: string, fields: Fields) => {
-      const clocks = this.copy.get(`${entity} ${entityId}`)?.clocks;
+      const clocks = this.shown.get(`${entity} ${entityId}`)?.clocks;
       this.add({ entity, entityId, fields, basedOn: "notes" in fields ? (clocks?.notes ?? null) : null });
     };
     const list = random.pick(this.of("list")) ?? uuidv7();
@@ -125,10 +146,15 @@ export class SimulatedDevice {
     const repeating = random.pick(this.of("task", (fields) => fields.repeat !== null));
     const text = `text${random.below(100_000)}`;
     const anywhere = place(list, this.position(random), null, column);
+    // Some were missed already.
+    const firstDay = random.pick(["2027-03-01", addDays(todayIn(new Date(this.now()), ZONE), -10)]) ?? "";
+    const rule = random.pick(RULES) ?? null;
+    const timed = { ...due(null, rule), dueAt: `${firstDay}T16:00:00.000Z`, startAt: `${firstDay}T09:30:00.000Z`, timeZone: "Europe/Budapest" };
 
     const actions: (() => void)[] = [
       () => set("task", uuidv7(), { title: text, ...anywhere }),
-      () => set("task", uuidv7(), { title: text, ...anywhere, ...due(DAY, "FREQ=DAILY") }),
+      () => set("task", uuidv7(), { title: text, ...anywhere, ...due(firstDay, rule) }),
+      () => set("task", uuidv7(), { title: text, ...anywhere, ...timed }),
       () => set("list", uuidv7(), { name: text, folderId: folder ?? null, position: this.position(random) }),
       () => {
         const id = uuidv7();
@@ -146,26 +172,26 @@ export class SimulatedDevice {
     ];
     // Rare otherwise, and most queries of the app leave these out.
     if (inTrash) {
-      const isCompleted = this.copy.get(`task ${inTrash}`)?.fields.completed === true;
+      const isCompleted = this.shown.get(`task ${inTrash}`)?.fields.completed === true;
       const flip = () => set("task", inTrash, { completed: !isCompleted });
       actions.push(flip, flip, flip);
     }
     if (task) {
-      const fields = this.copy.get(`task ${task}`)?.fields;
+      const fields = this.shown.get(`task ${task}`)?.fields;
       const forTask = [
         () => set("task", task, { title: text }),
         () => set("task", task, { notes: text }),
         () => set("task", task, { completed: random.chance(0.6) }),
         () => set("task", task, { trashed: random.chance(0.5) }),
         () => set("task", task, anywhere),
-        () => fields?.parentId === null && set("task", task, due(random.chance(0.5) ? DAY : null)),
+        () => fields?.parentId === null && set("task", task, due(random.chance(0.5) ? firstDay : null)),
         () => fields?.parentId === null && set("task", uuidv7(), { title: text, ...place(list, "a0", task) }),
         () => tag && set("task", task, { tags: { [tag]: random.chance(0.7) } }),
       ];
       actions.push(...forTask, ...forTask);
     }
     if (repeating) {
-      const { occurrenceDate } = this.copy.get(`task ${repeating}`)?.fields.repeat as { occurrenceDate: string };
+      const { occurrenceDate } = this.shown.get(`task ${repeating}`)?.fields.repeat as { occurrenceDate: string };
       const act = (action: string, input: Fields) => this.add({ action, input: { id: repeating, ...input } });
       const later = addDays(occurrenceDate, 1 + random.below(4));
       const ofOccurrence = [
@@ -174,16 +200,21 @@ export class SimulatedDevice {
         () => act("moveOccurrence", { occurrenceDate: later, ...day(addDays(later, random.below(3))) }),
         () => act("changeLaterOccurrences", { occurrenceDate: later, ...due(later, "FREQ=DAILY;INTERVAL=2"), newTaskId: uuidv7() }),
         () => act("endBeforeOccurrence", { occurrenceDate: later }),
+        () => act("changeLaterOccurrences", { occurrenceDate, ...due(addDays(occurrenceDate, random.below(2)), rule) }),
         () => act("undo", { changeId: random.pick([...this.answers.keys()]) ?? uuidv7() }),
       ];
       actions.push(...ofOccurrence, ...ofOccurrence);
     }
+    // The latest one, because an earlier one can never be undone.
+    const [undoable, undo] = [...this.undos].at(-1) ?? [];
+    if (undo) actions.push(...Array<() => void>(6).fill(() => this.add({ action: "undo", input: { id: undo.taskId, changeId: undoable } })));
     random.pick(actions)?.();
     await this.keep();
   }
 
   private async keep(): Promise<void> {
-    for (const { id } of await this.store.add(this.drafts.splice(0))) this.added.add(id);
+    for (const { id } of await this.store.add(this.drafts.splice(0), this.undos)) this.added.add(id);
+    await this.look();
   }
 
   /** Deleting for good does not wait, so it can happen while others push. */

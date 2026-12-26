@@ -1,6 +1,7 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { type Hlc, laterHlc } from "@/modules/sync/domain/hlc";
 import type { RefusalCode } from "@/modules/sync/domain/store";
+import type { Undo } from "./predict/undo";
 import { correct, latestOf, renewClocks, tick } from "./clock";
 import { blockOf, BLOCKS, type Change, type DeviceDb, type DeviceState, type NewChange, openDeviceDb, type Problem, type Row, STORES, type Waiting } from "./device-db";
 import { replaceTag } from "./replace-tag";
@@ -65,8 +66,11 @@ export class DeviceStore {
     return { state, blocks: new Map(blocks), waiting, problems };
   }
 
-  /** Keeps changes until the server has them. `strict`: they are on the disk when this ends, also if the power fails. */
-  async add(changes: NewChange[]): Promise<Change[]> {
+  /**
+   * Keeps changes until the server has them. `strict`: they are on the disk when this ends, also if the power fails. `undos` is what `predict` gave
+   * for earlier changes, by their id.
+   */
+  async add(changes: NewChange[], undos: ReadonlyMap<string, Undo> = new Map()): Promise<Change[]> {
     const tx = this.db.transaction(["state", "outbox"], "readwrite", { durability: "strict" });
     let state = await stateIn(tx.objectStore("state"));
     const added: Change[] = [];
@@ -75,7 +79,8 @@ export class DeviceStore {
       state = next;
       const made = { id: uuidv7(), hlc: next.latestHlc, ...change };
       added.push(made);
-      await tx.objectStore("outbox").add({ change: made, answered: false });
+      const undo = "action" in change && change.action === "undo" ? undos.get(String(change.input.changeId)) : undefined;
+      await tx.objectStore("outbox").add({ change: made, answered: false, ...(undo && { undo }) });
     }
     await tx.objectStore("state").put(state, "state");
     await tx.done;
@@ -105,7 +110,8 @@ export class DeviceStore {
     };
     let count = 0;
     // Not a copy of the entries: an earlier answer may have changed a later one.
-    for (const [key, { change, answered }] of entries) {
+    for (const [key, entry] of entries) {
+      const { change, answered } = entry;
       const answer = answered ? undefined : answers.get(change.id);
       if (!answer) continue;
       count++;
@@ -113,11 +119,11 @@ export class DeviceStore {
         entries.delete(key);
         await outbox.delete(key);
         await tx.objectStore("problems").put({ change, code: answer.code, at: this.now() }, change.id);
-      } else await set(key, { change, answered: true });
+      } else await set(key, { ...entry, answered: true });
       if (answer.status === "merged" && "entity" in change) {
-        for (const [other, entry] of entries) {
-          const replaced = replaceTag(entry.change, change.entityId, answer.mergedInto);
-          if (!entry.answered && replaced !== entry.change) await set(other, { ...entry, change: replaced });
+        for (const [other, later] of entries) {
+          const replaced = replaceTag(later.change, change.entityId, answer.mergedInto);
+          if (!later.answered && replaced !== later.change) await set(other, { ...later, change: replaced });
         }
       }
     }
@@ -166,10 +172,10 @@ export class DeviceStore {
     );
 
     const outbox = tx.objectStore("outbox");
-    const open: [number, Change][] = [];
+    const open: [number, Waiting][] = [];
     for (let cursor = await outbox.openCursor(); cursor; cursor = await cursor.continue()) {
       if (cursor.value.answered && pulled.shown?.has(cursor.value.change.id)) await cursor.delete();
-      else if (!cursor.value.answered) open.push([cursor.key, cursor.value.change]);
+      else if (!cursor.value.answered) open.push([cursor.key, cursor.value]);
     }
 
     const received = pulled.rows.filter((row): row is Row => !("gone" in row));
@@ -179,8 +185,11 @@ export class DeviceStore {
     const syncedAt = pulled.shown ? times.now : before.syncedAt;
     const corrected = correct({ ...before, cursor: pulled.cursor, latestHlc, latestReceived, revisions, syncedAt }, times.serverTime, times.now);
     // Before the last page, there may be later clocks to come.
-    const renewed = corrected.isClockWrong && pulled.shown ? renewClocks(corrected, open.map(([, change]) => change), times.now) : null;
-    for (const [index, change] of (renewed?.changes ?? []).entries()) await outbox.put({ change, answered: false }, open[index]![0]);
+    const renewed = corrected.isClockWrong && pulled.shown ? renewClocks(corrected, open.map(([, { change }]) => change), times.now) : null;
+    for (const [index, change] of (renewed?.changes ?? []).entries()) {
+      const [key, entry] = open[index]!;
+      await outbox.put({ ...entry, change }, key);
+    }
     await tx.objectStore("state").put(renewed?.state ?? corrected, "state");
     await tx.done;
     return true;

@@ -26,7 +26,8 @@ afterAll(deleteUsers);
 const SEEDS = process.env.SYNC_SEEDS?.split(",").map(Number) ?? [1, 2, 3, 4, 5, 6];
 const STEPS = 120;
 
-const sorted = (copy: Copy) => [...copy].sort(([left], [right]) => (left < right ? -1 : 1));
+/** As text and back, because that is how it came to the devices. */
+const sorted = (copy: Copy) => (JSON.parse(JSON.stringify([...copy])) as [string, unknown][]).sort(([left], [right]) => (left < right ? -1 : 1));
 
 describe("devices that change things at the same time", () => {
   it.each(SEEDS)("all hold the same in the end (seed %i)", async (seed) => {
@@ -68,7 +69,10 @@ describe("devices that change things at the same time", () => {
     for (const device of devices) await device.sync();
 
     const fresh = await copyOf(userId);
-    for (const device of devices) expect(sorted(device.copy)).toEqual(sorted(fresh));
+    for (const device of devices) {
+      expect(sorted(device.copy)).toEqual(sorted(fresh));
+      expect(device.shown).toEqual(device.copy);
+    }
     for (const device of devices) {
       expect(await device.waiting()).toBe(0);
       for (const id of device.added) expect(answers.has(id)).toBe(true);
