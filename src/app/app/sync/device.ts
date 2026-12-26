@@ -10,6 +10,10 @@ import { predict } from "./predict/predict";
 import type { Undo } from "./predict/undo";
 import type { SyncServer } from "./server";
 
+/** Whether it is about a row whose real id only the server knows. */
+const namesGuess = (change: NewChange): boolean =>
+  ("entity" in change ? [change.entityId, change.fields.parentId] : [change.input.id]).some((id) => typeof id === "string" && isGuess(id));
+
 export type DeviceView = {
   /** As the server confirmed them, by `keyOf`. */
   rows: ReadonlyMap<string, Row>;
@@ -81,7 +85,7 @@ export class Device {
 
   /** The same, but does nothing and gives `null` if the server would refuse one of them, as far as this device knows. */
   async propose(...changes: NewChange[]): Promise<Change[] | null> {
-    if (!this.state || changes.some((change) => isGuess("entity" in change ? change.entityId : String(change.input.id)))) return null;
+    if (!this.state || changes.some(namesGuess)) return null;
     let state = this.state;
     const trial = changes.map((change): Waiting => {
       const next = tick(state, this.now());

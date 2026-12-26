@@ -123,3 +123,13 @@ it("a change that is being saved stays on top of the copy from before it, so not
   expect(await saving).toBe("saved");
   expect(store.getView().lists.get(INBOX)).toMatchObject({ openCount: 0, completedCount: 1 });
 });
+
+it("nothing is sent about a row whose id is only a guess, but a title may look like one", async () => {
+  const device = await start();
+  await vi.waitFor(() => expect(store.getCopy()).not.toBeNull());
+  const fields = { title: "guess who", listId: INBOX, parentId: null, columnId: null, position: "a1" };
+  const add = (change: object) => device.propose({ entity: "task", entityId: uuidv7(), fields, basedOn: null, ...change });
+  expect(await add({ entityId: "guess x" })).toBeNull();
+  expect(await add({ fields: { ...fields, parentId: "guess x" } })).toBeNull();
+  expect(await add({})).toHaveLength(1);
+});

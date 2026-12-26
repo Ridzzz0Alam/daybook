@@ -9,8 +9,8 @@ const LONGEST_WAIT_MS = 2_000;
 
 /**
  * Lets the screens show the copy, and make changes in it. Not before it has everything that they show already: it must have been synced
- * after the last change that went to the server. If the server cannot be reached, a complete copy is the best there is, as long as nothing
- * was saved from this page.
+ * after the last change that went to the server. If the server cannot be reached, a complete copy is the best there is, as long as it
+ * answered no change of this page: it could have saved something that the copy does not have.
  *
  * `shown` is when they do.
  */

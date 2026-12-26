@@ -200,6 +200,7 @@ test.describe("settings page (browser zone Europe/Paris)", () => {
       invalidOption.textContent = "Not/AZone";
       element.append(invalidOption);
       (element as HTMLSelectElement).value = "Not/AZone";
+      element.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await page.getByRole("button", { name: "Save settings" }).click();
 

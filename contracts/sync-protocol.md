@@ -109,7 +109,7 @@ Their order of arrival counts, not their clock, except where "Merge rules" says 
 | `moveOccurrence` | `id`, `occurrenceDate`, the date fields without `rule` |
 | `changeLaterOccurrences` | `id`, `occurrenceDate`, the date fields with `rule` (`null`: it stays as it is), and `newTaskId` if it is not the current occurrence |
 | `endBeforeOccurrence` | `id`, `occurrenceDate` |
-| `removeDates` | `id`: a repeating task loses its dates and its repeat. For any other task, set the fields |
+| `removeDates` | `id` of a repeating task. The five date fields, `rule`, `repeat` and `occurrenceDate` become `null`. For a task that does not repeat, apps set the date fields to `null` instead |
 | `undo` | `id` of the task, and `changeId`: the `id` of the last `completeOccurrence`, `skipOccurrence`, `endBeforeOccurrence` or `removeDates` |
 | `deleteFolder`, `deleteColumn`, `deleteTag` | `id` |
 

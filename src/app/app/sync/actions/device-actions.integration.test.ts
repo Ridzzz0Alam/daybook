@@ -101,17 +101,15 @@ const must = <Data extends object>(answer: ({ ok: true } & Data) | { ok: false }
 };
 
 /** Notes, and all about how a task repeats. The pages do not have these, only the detail. */
-const repeatsOf = (rows: readonly { entity: string; id: string; fields?: Record<string, unknown> }[], nameOf: (id: string) => string | null): unknown =>
-  // As text once, because the server has times where the copy has text.
-  JSON.parse(
-    JSON.stringify(
-      Object.fromEntries(
-        rows.flatMap(({ entity, id, fields }) =>
-          entity === "task" && fields ? [[nameOf(id), { notes: fields.notes, rule: fields.rule, repeat: fields.repeat }]] : [],
-        ),
-      ),
-    ),
-  );
+const repeatsOf = (rows: readonly { entity: string; id: string; fields?: Record<string, unknown> }[], nameOf: (id: string) => string | null) =>
+  rows
+    .flatMap(({ entity, id, fields }) => {
+      if (entity !== "task" || !fields) return [];
+      const { title, notes, rule, occurrenceDate, repeat } = fields;
+      // As text once, because the server has times where the copy has text.
+      return [{ key: [nameOf(id), title, occurrenceDate].join(" "), notes, rule, repeat: JSON.parse(JSON.stringify(repeat)) as unknown }];
+    })
+    .sort((a, b) => (a.key < b.key ? -1 : 1));
 
 /** What all pages show, with names in place of the ids. */
 async function pagesFromServer({ userId, names }: User) {
@@ -230,6 +228,13 @@ const STEPS: Step[] = [
     a.addTask({ id: ids("typed 2"), listId: ids("inbox"), title: "Write", ...on(DAY[1]), typed: { changeId: ids("change 8"), title: "Write 8 Jan" } })],
   ["move it to a list", (a, ids) => a.changeTaskList({ id: ids("typed 2"), listId: ids("list") })],
   ["not kept as text there", (a, ids) => a.undoTaskDates({ id: ids("typed 2"), changeId: ids("change 8") })],
+  ["a typed repeat with one date", (a, ids) =>
+    a.addTask({
+      ...{ id: ids("typed 3"), listId: ids("inbox"), title: "Pay", ...on(DAY[1]), rule: "FREQ=DAILY;COUNT=1" },
+      typed: { changeId: ids("change 9"), title: "Pay every day once" },
+    })],
+  ["complete it", (a, ids) => a.completeTaskOccurrence({ id: ids("typed 3"), occurrenceDate: DAY[1], changeId: ids("change 10") })],
+  ["not kept as text then", (a, ids) => a.undoTaskDates({ id: ids("typed 3"), changeId: ids("change 9") })],
   ["repeat without a date", (a, ids) => a.startTaskRepeat({ id: ids("typed"), rule: DAILY })],
   ["repeat", (a, ids) => a.startTaskRepeat({ id: ids("cafe"), rule: DAILY })],
   ["complete what repeats as a whole", (a, ids) => a.markCompleted({ id: ids("cafe") })],
