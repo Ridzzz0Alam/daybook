@@ -14,6 +14,18 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-26: Showing what the server is going to do
+**As a user:** I want to see at once what my change does, also offline: a completed occurrence, a list with its tasks in the trash.
+**Problem:** the server decides, with SQL. If the device guesses something else, a row jumps when the answer comes.
+**Options:** run the server's code in the browser with a database there (exact, but megabytes to load); only show simple changes and wait for the rest (does not work
+offline); write the steps again for rows in memory.
+**Decision:** write them again, but share all that decides: which change wins, what happens to occurrences, and the checks of the values, which moved from `service/` to
+`domain/` for this. A test lets a device do random things, and compares what it showed, field by field and with the clocks, with what the real server made of it. So the
+two cannot drift apart unnoticed. One thing cannot be known: the ids that the server gives to completed copies. Such a row is marked, and nothing can be changed about it until
+the real one is there. For "Undo", the device keeps what the task was before, as the server does.
+**Result:** with 10,000 tasks, one waiting change takes 2 to 17 ms, 500 take about 50 ms, and 250 new repeats with 250 completed occurrences 270 ms.
+**What I'd do at scale:** keep the result and only add the newest change, instead of starting from the confirmed rows each time.
+
 ## 2026-12-26: Several tabs, one database, and no tab in charge
 **As a user:** I have Daybook open in two tabs. Both should show the same, and nothing should be saved twice.
 **Problem:** the usual way is to choose one tab as the leader that syncs and tells the others. But phones put tabs to sleep without a word, also the leader, and a new leader needs

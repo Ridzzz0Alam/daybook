@@ -6,7 +6,6 @@ How devices that were offline come to hold the same. Read `contracts/sync-protoc
 - `domain/hlc.ts` and `domain/merge.ts`: clocks, and which change wins. Pure, with shared cases in `contracts/test-vectors/`.
 - `service/push.ts`: one transaction for each change. `service/apply.ts`: what a change does. `service/pull.ts`: what changed since a cursor.
 - `domain/store.ts`: what `lists`, `tags` and `tasks` offer in their `service/sync.ts`. Occurrences: `tasks/service/sync-actions.ts`.
-
 - The browser's side, with the outbox: `src/app/app/sync/`.
 
 ## Traps
@@ -16,4 +15,5 @@ How devices that were offline come to hold the same. Read `contracts/sync-protoc
 - What the server changes because of a change gets the clock of that change (`stampTasks`). Forget it, and an older change that arrives later wins.
 - Sync also changes things in the trash. Most queries of the other modules do not: use those in `db/sync-queries.ts`.
 - A refused change must leave nothing behind, so `apply.ts` runs in a savepoint. Return a refusal; do not catch it.
-- After a change here, run the simulator with other seeds too: `SYNC_SEEDS=100,101,102`.
+- What a change does is also in `src/app/app/sync/predict/`, for the screen. Change both; `service/prediction.integration.test.ts` compares them.
+- After a change here, run that and the simulator with other seeds too: `SYNC_SEEDS=100,101,102`.
