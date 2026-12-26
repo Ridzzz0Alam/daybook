@@ -4,9 +4,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-25, night.
-- **Task:** none half done. 005-T2, sync on the server, was approved by the human and merged; migration 0007 runs with that deployment.
-- **Next step:** 005-T3, the copy on the device: `docs/specs/005-offline-sync/tasks.md`, on a new branch from `main`.
+- **Updated:** 2026-12-26, midday.
+- **Task:** none half done. 005-T3 is finished on `feat/005-t3-device-copy` (base `main`): reviewed twice, CI green. It waits for the human's yes, also to contract 0.8.1.
+  `docs/daily-merge` (base `main`), the new rules for pushing and merging, waits too. Merge T3 first, then that one: it only changes `docs/`.
+- **Next step:** after the merges 005-T4, the whole app on the copy, on a new branch from `main`. Two high-risk branches are open now, so T4 may not start before one is merged.
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.

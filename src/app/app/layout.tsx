@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { Suspense } from "react";
+import { isDeviceCopyEnabled } from "@/lib/device-copy";
 import { PAGE_QUERY_HEADER } from "@/lib/page-query";
+import { requireSession } from "@/modules/auth/service/session";
 import { DatesProvider } from "./dates/dates-provider";
 import { loadDates } from "./dates/load-dates";
 import { loadLists, loadOpenCounts } from "./lists/load-lists";
@@ -12,6 +14,7 @@ import { NavItem } from "./shell/nav-item";
 import { SignOutButton } from "./shell/sign-out-button";
 import { UndoProvider } from "./shell/undo";
 import { ViewTitle } from "./shell/view-title";
+import { DeviceCopy } from "./sync/device-copy";
 import { loadTags } from "./tags/load-tags";
 import { TagsSection } from "./tags/tags-section";
 import type { CountsSnapshot } from "./tasks/store/receive";
@@ -24,6 +27,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
     <TasksProvider>
       <Suspense fallback={null}>
         <SessionGate />
+      </Suspense>
+      <Suspense fallback={null}>
+        <CopyOnDevice />
       </Suspense>
       <UndoProvider>
         <AppShell
@@ -71,6 +77,12 @@ async function loadQuery(): Promise<string> {
 async function SessionGate() {
   const settings = await loadSettings();
   return settings.timeZoneStored ? null : <TimeZoneDetector />;
+}
+
+async function CopyOnDevice() {
+  if (!isDeviceCopyEnabled()) return null;
+  const { userId } = await requireSession();
+  return <DeviceCopy userId={userId} />;
 }
 
 async function CurrentTitle() {

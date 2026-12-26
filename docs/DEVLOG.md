@@ -14,6 +14,19 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-26: Several tabs, one database, and no tab in charge
+**As a user:** I have Daybook open in two tabs. Both should show the same, and nothing should be saved twice.
+**Problem:** the usual way is to choose one tab as the leader that syncs and tells the others. But phones put tabs to sleep without a word, also the leader, and a new leader needs
+to know what the old one had in memory.
+**Options:** (1) a leader with a sign of life. (2) A SharedWorker: one place for all tabs, but not in Chrome on Android. (3) No leader: everything that matters is in the database, and any
+tab can do the next sync.
+**Decision:** (3). A Web Lock lets one tab sync at a time, which only saves requests. What keeps the data right is that rows are stored together with their cursor, and only if the
+cursor is still the one that was asked with. So a lock can be taken from a tab that sleeps, and if that one wakes up, its late answer is dropped.
+**Result:** the simulator now runs the browser's own code with lost requests, closed browsers and a clock that is a day ahead. Breaking the code on purpose in five ways showed two gaps
+in the tests, which are closed. With 10,000 tasks: the first download takes 1.7 s at 10 Mbit/s without blocking the page, a change is stored in 2 ms, and
+reading everything takes about 10 ms. The test data repeats itself, so it was compressed more than real tasks would be.
+**What I'd do at scale:** a push message from the server instead of asking every minute.
+
 ## 2026-12-25: Numbers for "what changed since" that cannot be missed
 **Problem:** a device asks for everything after the last number it saw. With a `bigserial`, number 8 can be committed before 7. A device that read 8 never asks for 7 again, and
 that change is lost for it without any error.
