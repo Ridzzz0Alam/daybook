@@ -2,7 +2,7 @@
 
 import type { ReactNode, Ref } from "react";
 import type { Folder, List } from "@/modules/lists/domain/lists";
-import * as actions from "../../lists/actions";
+import { useActions } from "../store/tasks-provider";
 import { ActionMenu } from "../../shell/action-menu";
 import { MoveToFolderDialog } from "../../shell/move-to-folder-dialog";
 import { NameForm } from "../../shell/name-form";
@@ -24,6 +24,7 @@ export function ListHeader({
 }) {
   const { editing, error, busy, open, close, run } = useChanges();
   const { deleteList } = useDelete();
+  const actions = useActions();
   const menuId = `list-actions-${list.id}`;
   const { id } = list;
 

@@ -118,8 +118,8 @@ export function TaskFields({
     else void changes.setCompleted(task, completed);
   }
 
-  return (
-    <div className="space-y-4">
+  const content = (
+    <>
       {parentId ? (
         <button
           type="button"
@@ -269,6 +269,15 @@ export function TaskFields({
           Delete task
         </button>
       </div>
-    </div>
+    </>
+  );
+  if (!task.isUnsaved) return <div className="space-y-4">{content}</div>;
+  return (
+    <>
+      <p className="mb-4 text-sm text-ink-secondary">You can change this once it is saved.</p>
+      <fieldset disabled className="min-w-0 space-y-4">
+        {content}
+      </fieldset>
+    </>
   );
 }

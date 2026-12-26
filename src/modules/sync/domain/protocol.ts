@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** The version of `contracts/` that the server speaks. */
-export const CONTRACTS_VERSION = "0.8.1";
+export const CONTRACTS_VERSION = "0.8.2";
 
 const seriesOf = (version: string) => /^(\d+\.\d+)\.\d+$/.exec(version)?.[1];
 

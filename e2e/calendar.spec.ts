@@ -13,7 +13,18 @@ import {
 } from "./fixtures/calendar";
 import { expect as baseExpect, test } from "./fixtures/auth";
 import { BROWSER, chooseChangeDate, openInboxAt, picker, pickerButton, pickerField, savePicker } from "./fixtures/dates";
-import { allowSaves, detail, DESKTOP, failSaves, PHONE, SCREENS, waitForSaves } from "./fixtures/tasks";
+import {
+  allowSaves,
+  detail,
+  DESKTOP,
+  failSaves,
+  PHONE,
+  SCREENS,
+  waitForSaves,
+  HAS_COPY,
+  NO_REQUEST,
+  catchUp,
+} from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and reading the calendar waits for the saves before it.
 const expect = baseExpect.configure({ timeout: 20_000 });
@@ -49,6 +60,7 @@ for (const screen of SCREENS) {
       const { width } = screen.use.viewport;
       await openInboxAt(page, signedInUser.id);
       await seedCalendar(signedInUser.id, week);
+      await catchUp(page);
       if (width < 1024) await page.getByRole("button", { name: "Open navigation" }).click();
       await page.getByRole("link", { name: "Calendar", exact: true }).click();
       // By its name: for a moment, the heading of the page before is there too.
@@ -121,6 +133,7 @@ for (const screen of SCREENS) {
 test("goes through the periods with the keyboard only, and Back returns", async ({ page, signedInUser }) => {
   await openInboxAt(page, signedInUser.id);
   await seedCalendar(signedInUser.id, week);
+  await catchUp(page);
   await openCalendar(page);
   const says = (text: string) => expect(page.getByRole("status").filter({ hasText: text })).toHaveCount(1);
 
@@ -162,17 +175,20 @@ test("goes through the periods with the keyboard only, and Back returns", async 
 test("loads more days, up to 366", async ({ page, signedInUser }) => {
   await openInboxAt(page, signedInUser.id);
   await seedCalendar(signedInUser.id, week);
+  await catchUp(page);
   await openCalendar(page);
   const more = page.getByRole("button", { name: "Load 30 more days" });
 
-  await page.route(/\/api\/web\/calendar/, (route) => route.fulfill({ status: 500, body: "" }));
+  if (!HAS_COPY) await page.route(/\/api\/web\/calendar/, (route) => route.fulfill({ status: 500, body: "" }));
   await more.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert").filter({ hasText: "Could not load more days." })).toBeVisible();
-  await expect(titlesIn(page, TODAY)).toHaveCount(4);
-  await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
-  await page.unroute(/\/api\/web\/calendar/);
-  await page.keyboard.press("Enter");
+  if (!HAS_COPY) {
+    await expect(page.getByRole("alert").filter({ hasText: "Could not load more days." })).toBeVisible();
+    await expect(titlesIn(page, TODAY)).toHaveCount(4);
+    await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
+    await page.unroute(/\/api\/web\/calendar/);
+    await page.keyboard.press("Enter");
+  }
   await expect(titlesIn(page, /10 April 2027/)).toHaveText(["Next month"]);
   await expect(rangeHeading(page)).toHaveText("4 Mar – 2 May");
   await expect(more).toBeFocused();
@@ -188,6 +204,7 @@ test("loads more days, up to 366", async ({ page, signedInUser }) => {
 test("changes the date, the list and the tasks themselves, as the list does", async ({ page, signedInUser }) => {
   await openInboxAt(page, signedInUser.id);
   await seedCalendar(signedInUser.id, week);
+  await catchUp(page);
   await openCalendar(page);
 
   await chooseChangeDate(page, "Prepare slides");
@@ -224,8 +241,10 @@ test("changes the date, the list and the tasks themselves, as the list does", as
 });
 
 test("goes back when a change is not saved", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await openInboxAt(page, signedInUser.id);
   await seedCalendar(signedInUser.id, week);
+  await catchUp(page);
   await openCalendar(page);
   await failSaves(page);
 
@@ -262,14 +281,16 @@ test.describe(PHONE.name, () => {
     signedInUser,
   }) => {
     await openInboxAt(page, signedInUser.id);
-    await page.route(/\/api\/web\/calendar/, (route) => route.fulfill({ status: 500, body: "" }));
+    if (!HAS_COPY) await page.route(/\/api\/web\/calendar/, (route) => route.fulfill({ status: 500, body: "" }));
     await page.goto("/app/calendar?view=year&date=2027-02-30");
     await expect(page).toHaveURL("/app/calendar");
     await expect(rangeHeading(page)).toHaveText("4 Mar – 2 Apr");
-    const alert = page.getByRole("alert").filter({ hasText: "Could not load calendar tasks. Please try again." });
-    await expect(alert).toBeVisible();
-    await page.unroute(/\/api\/web\/calendar/);
-    await alert.getByRole("button", { name: "Try again" }).click();
+    if (!HAS_COPY) {
+      const alert = page.getByRole("alert").filter({ hasText: "Could not load calendar tasks. Please try again." });
+      await expect(alert).toBeVisible();
+      await page.unroute(/\/api\/web\/calendar/);
+      await alert.getByRole("button", { name: "Try again" }).click();
+    }
     await expect(page.getByText("No tasks scheduled in this range.")).toBeVisible();
     await expect(page.getByText("Add a task for this period, or move to another date.")).toBeVisible();
 

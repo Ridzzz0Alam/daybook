@@ -4,6 +4,8 @@ Newest first. Every change to `contracts/` gets an entry.
 
 ## Unreleased (0.x, drafts)
 
+- 2026-12-26, 0.8.2: new action `removeDates` for a repeating task, so that `undo` can bring its repeat back exactly, with the dates that were moved or skipped (005-T4b). Setting the
+  fields still works as before, and nothing else changed.
 - 2026-12-26, 0.8.1: made clear when an app whose clock was wrong gives its waiting changes new clocks: after a pull, and later than the latest clock it has received (005-T3).
   Without that, a later change could lose against an earlier one of the same device. Messages, the server and the shared cases did not change.
 - 2026-12-25, 0.8.0: the messages of the sync protocol as the server speaks them (005-T2). New: `userId` in a push and a pull, with `409 other_user`; the limits of a push; the check of

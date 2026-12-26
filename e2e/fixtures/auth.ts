@@ -1,4 +1,4 @@
-import { test as base } from "@playwright/test";
+import { expect, test as base } from "@playwright/test";
 import type { TestHelpers } from "better-auth/plugins";
 import { createDb } from "@/lib/db/client";
 import { parseAuthEnv, parseEnv } from "@/lib/env";
@@ -39,9 +39,11 @@ export const test = base.extend<{ signedInUser: SignedInUser }, { authHelpers: T
       await context.addCookies(await authHelpers.getCookies({ userId: user.id }));
       await provide({ id: user.id, email: user.email });
     } finally {
-      await deleteTestUsers([user.id], authHelpers);
+      // A tab that is open still syncs, and the server goes on with a request after that. This can deadlock with it.
+      await Promise.all(context.pages().map((page) => page.close()));
+      await expect(() => deleteTestUsers([user.id], authHelpers)).toPass({ timeout: 10_000 });
     }
   },
 });
 
-export { expect } from "@playwright/test";
+export { expect };

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getDb } from "@/lib/db/client";
+import { type Db, getDb } from "@/lib/db/client";
 import type { ServiceContext } from "@/lib/service-context";
 import { invalidInput, notFound, outOfDate, type OutOfDate, type ServiceResult } from "@/lib/service-result";
 import { deleteRepeat, findRepeat, lockTaskRow, saveRepeat } from "../db/repeat-queries";
@@ -7,6 +7,7 @@ import { deleteUndo, updateDates } from "../db/schedule-queries";
 import { findTaskPlace } from "../db/trash-queries";
 import { newRepeat, ruleSchema, startOfRepeat } from "../domain/repeats";
 import { dateFields, hasDates, NO_DATES, refuseWrongDates, sameDates, type TaskDates } from "../domain/schedule";
+import type { Task } from "../domain/tasks";
 import { withLockedTask } from "./locked-task";
 import { restoreSnapshot, saveSnapshot } from "./undo-schedule";
 
@@ -52,12 +53,12 @@ export async function setDates(userId: string, input: unknown): Promise<ServiceR
  * Removes the due date and the start, and the repeat with them. `changeId` comes from the client, which can give it to
  * `undoDates`. A task without dates stays as it is, so a request that arrives again does not spoil the "Undo" of the first.
  */
-export async function removeDates(userId: string, input: unknown): Promise<ServiceResult> {
+export async function removeDates(userId: string, input: unknown, { db = getDb() }: ServiceContext = {}): Promise<ServiceResult> {
   const parsed = changeSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { id, changeId } = parsed.data;
 
-  return withLockedTask<ServiceResult>(userId, id, async (tx, task) => {
+  const remove = async (tx: Db, task: Task): Promise<ServiceResult> => {
     if (task.parentId) return notFound;
     if (!hasDates(task)) return { ok: true };
     const repeat = (await findRepeat(tx, userId, id)) ?? null;
@@ -66,7 +67,8 @@ export async function removeDates(userId: string, input: unknown): Promise<Servi
     await updateDates(tx, userId, id, NO_DATES, repeat ? null : undefined);
     if (repeat) await deleteRepeat(tx, userId, id);
     return { ok: true };
-  });
+  };
+  return withLockedTask(userId, id, remove, [], db);
 }
 
 /**

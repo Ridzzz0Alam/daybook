@@ -10,6 +10,8 @@ import {
   NAME_ERROR_MESSAGE,
   TAG_NAME_ERROR_MESSAGE,
 } from "../lists/change-result";
+import { useCopy } from "../tasks/store/tasks-provider";
+import { useGoTo } from "./app-link";
 import { MAIN_CONTENT, useAnnounce, useCloseDrawer } from "./app-shell";
 
 /**
@@ -55,6 +57,8 @@ export function useChanges(kind: keyof typeof FOR = "lists", fallbackId = FOR[ki
   const [busy, startTransition] = useTransition();
   const focusNext = useRef<string | null>(null);
   const router = useRouter();
+  const goTo = useGoTo();
+  const hasCopy = useCopy() !== null;
   const closeDrawer = useCloseDrawer();
   const announce = useAnnounce();
 
@@ -79,7 +83,8 @@ export function useChanges(kind: keyof typeof FOR = "lists", fallbackId = FOR[ki
 
   /**
    * With `goTo`, a saved change opens that page and the focus goes there. `focusId` is then for when it was not saved.
-   * With `refresh`, the lists are read again after that: for an action that does not do so itself.
+   * With `refresh`, the lists are read again after that: for an action that does not do so itself. The copy on the
+   * device needs no refresh.
    */
   function run(
     change: () => Promise<ChangeResult>,
@@ -111,10 +116,10 @@ export function useChanges(kind: keyof typeof FOR = "lists", fallbackId = FOR[ki
             // For a change made on a page that is left now. In the drawer this does nothing yet, and the effect does it.
             document.getElementById(MAIN_CONTENT)?.focus();
             closeDrawer();
-            router.push(done.goTo);
+            goTo(done.goTo);
           }
         }
-        if (done.refresh) router.refresh();
+        if (done.refresh && !hasCopy) router.refresh();
       });
     });
   }

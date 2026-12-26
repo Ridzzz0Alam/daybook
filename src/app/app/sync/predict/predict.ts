@@ -15,6 +15,8 @@ export type Predicted = {
    * with `null`.
    */
   undos: Undos;
+  /** The ids of the changes that the server is going to refuse. They do nothing here. */
+  refused: ReadonlySet<string>;
 };
 
 /**
@@ -26,19 +28,21 @@ export type Predicted = {
  * tag with the same name; and the time of the server, which it takes instead of that of a device whose clock is ahead.
  */
 export function predict(rows: ReadonlyMap<string, Row>, waiting: readonly Waiting[], timeZone: string): Predicted {
-  if (waiting.length === 0) return { rows, undos: new Map() };
+  if (waiting.length === 0) return { rows, undos: new Map(), refused: new Set() };
   const draft = new Draft(rows);
+  const refused = new Set<string>();
   for (const { change, undo } of waiting) {
     const clock = parseHlc(change.hlc);
     if (!clock) continue;
     const moment: Moment = { hlc: change.hlc, at: new Date(clock.millis) };
-    draft.attempt(() => {
+    const isDone = draft.attempt(() => {
       if ("entity" in change) return applyFields(draft, change, moment);
       if (isOccurrenceAction(change.action)) return applyOccurrenceAction(draft, change, moment, timeZone, undo);
       return applyDeletion(draft, change);
     });
+    if (!isDone) refused.add(change.id);
   }
-  return { rows: draft.rows, undos: draft.undos };
+  return { rows: draft.rows, undos: draft.undos, refused };
 }
 
 /** Deleting what other things refer to. */

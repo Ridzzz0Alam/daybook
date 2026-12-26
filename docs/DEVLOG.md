@@ -14,6 +14,19 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-26: Changing the source of every screen while the user is typing
+**As a user:** I want the app to work without a connection, and not to notice when it starts to.
+**Problem:** the page comes from the server, and seconds later the copy on the device is ready. Every screen, every change and every "Undo" has to move over to it, without
+losing a change that is on its way or a half-typed title, and for a while both ways have to exist.
+**Options:** new screens for the copy (two of everything); wait with the page until the copy is there (slower for everyone, each time); keep the screens and change what is
+behind them.
+**Decision:** the last one, in two places. The task store takes the copy instead of the server's answers, and one object with all changes sends them to the device instead.
+It switches only when the copy was synced after the last change that went to the server. While a change is being saved, the store keeps the copy from before it with the
+change on top, as it did with the server, so nothing shows twice and a double click does not complete two dates.
+**Result:** the forms, messages and "Undo" kept their code. A test makes the same 80 changes both ways and compares every answer and page. All browser tests run with the copy
+and without; those about failing requests run only without, because with the copy there is no request that could fail.
+**What I'd do at scale:** switch over a few users at a time, and compare both answers in the background for some of them.
+
 ## 2026-12-26: Showing what the server is going to do
 **As a user:** I want to see at once what my change does, also offline: a completed occurrence, a list with its tasks in the trash.
 **Problem:** the server decides, with SQL. If the device guesses something else, a row jumps when the answer comes.

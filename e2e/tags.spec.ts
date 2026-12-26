@@ -17,6 +17,8 @@ import {
   seedInbox,
   titleIn,
   waitForSaves,
+  HAS_COPY,
+  NO_REQUEST,
 } from "./fixtures/tasks";
 
 // Changes are saved one at a time. In CI, far from the database, each takes over a second.
@@ -230,6 +232,7 @@ test("shows completed tasks and subtasks on a tag page, and changes them there",
 });
 
 test("takes a tag back off when it could not be saved, and says so", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   const db = createDb(parseEnv(process.env).DATABASE_URL);
   await db.insert(tags).values({ id: uuidv7(), userId: signedInUser.id, name: "home" });
   await page.reload();

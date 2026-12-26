@@ -23,6 +23,8 @@ import {
   SCREENS,
   titleIn,
   waitForSaves,
+  HAS_COPY,
+  NO_REQUEST,
 } from "./fixtures/tasks";
 
 test.use(BROWSER);
@@ -185,6 +187,7 @@ test("says that the clocks skip a time before it is saved", async ({ page, signe
 });
 
 test("a date that cannot be saved goes back, and what was typed stays", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await openInboxAt(page, signedInUser.id);
   await addTasks(page, "Send report");
   await waitForSaves(page);
@@ -223,7 +226,7 @@ test("an “Undo” does not replace a newer date", async ({ page, context, sign
 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Could not undo: the task changed since.")).toBeVisible({ timeout: 20_000 });
-  await expectDue(page, "Send report", "");
+  await expectDue(page, "Send report", HAS_COPY ? "1 May" : "");
 });
 
 test("“Today” changes at midnight in the user's zone, in a tab that stays open", async ({ page, signedInUser }) => {

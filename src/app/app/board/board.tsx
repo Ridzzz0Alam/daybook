@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { Column } from "@/modules/lists/domain/lists";
-import * as actions from "../lists/actions";
+import { useActions } from "../tasks/store/tasks-provider";
 import { Dialog } from "../shell/dialog";
 import { NameForm } from "../shell/name-form";
 import { stepTarget } from "../shell/neighbours";
@@ -42,6 +42,7 @@ export function Board({
   const isShown = useShownColumns(track);
   const addId = `add-column-${listId}`;
   const { editing, error, busy, open, close, run } = useChanges("lists", addId);
+  const actions = useActions();
   const menuIdOf = (id: string) => `column-actions-${id}`;
   const columnIds = columns.map(({ id }) => id);
   const deleting = editing?.kind === "delete-column" ? columns.find(({ id }) => id === editing.id) : undefined;

@@ -15,6 +15,7 @@ import { SignOutButton } from "./shell/sign-out-button";
 import { UndoProvider } from "./shell/undo";
 import { ViewTitle } from "./shell/view-title";
 import { DeviceCopy } from "./sync/device-copy";
+import { Screens } from "./sync/screen/screens";
 import { loadTags } from "./tags/load-tags";
 import { TagsSection } from "./tags/tags-section";
 import type { CountsSnapshot } from "./tasks/store/receive";
@@ -27,9 +28,6 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
     <TasksProvider>
       <Suspense fallback={null}>
         <SessionGate />
-      </Suspense>
-      <Suspense fallback={null}>
-        <CopyOnDevice />
       </Suspense>
       <UndoProvider>
         <AppShell
@@ -62,7 +60,12 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
           }
         >
           <AddressProvider query={loadQuery()}>
-            <DatesProvider start={loadDates()}>{children}</DatesProvider>
+            <DatesProvider start={loadDates()}>
+              <Screens>{children}</Screens>
+              <Suspense fallback={null}>
+                <CopyOnDevice />
+              </Suspense>
+            </DatesProvider>
           </AddressProvider>
         </AppShell>
       </UndoProvider>

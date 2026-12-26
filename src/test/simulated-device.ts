@@ -203,6 +203,7 @@ export class SimulatedDevice {
         () => act("changeLaterOccurrences", { occurrenceDate: later, ...due(later, "FREQ=DAILY;INTERVAL=2"), newTaskId: uuidv7() }),
         () => act("endBeforeOccurrence", { occurrenceDate: later }),
         () => act("changeLaterOccurrences", { occurrenceDate, ...due(addDays(occurrenceDate, random.below(4) - 2), rule) }),
+        () => random.chance(0.4) && act("removeDates", {}),
         () => act("undo", { changeId: random.pick([...this.answers.keys()]) ?? uuidv7() }),
       ];
       actions.push(...ofOccurrence, ...ofOccurrence);

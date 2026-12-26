@@ -152,7 +152,7 @@ export function TaskRowContent({
         <PriorityPill priority={task.priority} />
         <TagPills tags={tagsOn(task, tags)} />
       </div>
-      <ActionMenu id={`${id}-actions`} label={`Actions for ${task.title}`} actions={actionsFor(task)} />
+      <ActionMenu id={`${id}-actions`} label={`Actions for ${task.title}`} actions={actionsFor(task)} disabled={task.isUnsaved} />
     </>
   );
 }

@@ -3,9 +3,11 @@
 import { usePathname } from "next/navigation";
 import type { List } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import { useFromCopy } from "../tasks/store/tasks-provider";
 
 /** The name of the open page, for the bar on small screens. */
-export function ViewTitle({ lists, tags }: { lists: List[]; tags: Tag[] }) {
+export function ViewTitle(props: { lists: List[]; tags: Tag[] }) {
+  const { lists, tags } = useFromCopy(props);
   const pathname = usePathname();
   if (pathname === "/app") return "Inbox";
   if (pathname === "/app/calendar") return "Calendar";

@@ -1,7 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures/auth";
 import { BROWSER, chooseChangeDate, dueButton, openInboxAt, picker, pickerButton, pickerField, savePicker } from "./fixtures/dates";
-import { addTasks, detail, openInbox, openTasks, PHONE, titleIn, waitForSaves } from "./fixtures/tasks";
+import { addTasks, detail, openInbox, openTasks, PHONE, titleIn, waitForSaves, HAS_COPY, TABS_AGREE } from "./fixtures/tasks";
 
 test.use(BROWSER);
 // Changes are saved one at a time, and in CI each can take over a second.
@@ -85,6 +85,7 @@ test("a date for a task that is gone is not said to be saved, and cannot be remo
   context,
   signedInUser,
 }) => {
+  test.skip(HAS_COPY, TABS_AGREE);
   await openInboxAt(page, signedInUser.id);
   await addTasks(page, "Send report");
   await chooseChangeDate(page, "Send report");

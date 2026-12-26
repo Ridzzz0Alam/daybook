@@ -1,13 +1,24 @@
+import { uuidv7 } from "@/lib/ids/uuidv7";
 import { alone } from "./alone";
-import type { Change, NewChange, Problem, Row, Waiting } from "./device-db";
+import { tick } from "./clock";
+import type { Change, DeviceState, NewChange, Problem, Row, Waiting } from "./device-db";
 import { databaseName } from "./device-db";
 import { DeviceStore, keyOf } from "./device-store";
 import { SyncEngine, type SyncEnd } from "./engine";
+import { isGuess } from "./predict/occurrences";
+import { predict } from "./predict/predict";
+import type { Undo } from "./predict/undo";
 import type { SyncServer } from "./server";
+
+/** Whether it is about a row whose real id only the server knows. */
+const namesGuess = (change: NewChange): boolean =>
+  ("entity" in change ? [change.entityId, change.fields.parentId] : [change.input.id]).some((id) => typeof id === "string" && isGuess(id));
 
 export type DeviceView = {
   /** As the server confirmed them, by `keyOf`. */
   rows: ReadonlyMap<string, Row>;
+  /** With the waiting changes on top. This is what the user sees. */
+  shown: ReadonlyMap<string, Row>;
   waiting: readonly Waiting[];
   problems: readonly Problem[];
   /** Whether everything was downloaded once. */
@@ -22,20 +33,24 @@ export type DeviceView = {
  * of its own, so they cannot differ.
  */
 export class Device {
-  private view: DeviceView = { rows: new Map(), waiting: [], problems: [], isComplete: false, syncedAt: null, status: "starting" };
+  private view: DeviceView = { rows: new Map(), shown: new Map(), waiting: [], problems: [], isComplete: false, syncedAt: null, status: "starting" };
   private readonly listeners = new Set<() => void>();
   private readonly channel: BroadcastChannel;
   private readonly engine: SyncEngine;
   private revisions: number[] = [];
   private readonly blocks = new Map<number, Row[]>();
   private reading: Promise<void> = Promise.resolve();
-  private running: Promise<void> | null = null;
+  private running: Promise<SyncEnd | null> | null = null;
+  private state: DeviceState | null = null;
+  /** By task. An "Undo" can come long after the change that it takes back was sent. */
+  private readonly undos = new Map<string, Undo | null>();
   private isAskedAgain = false;
 
   private constructor(
     private readonly name: string,
     private readonly store: DeviceStore,
     server: SyncServer,
+    private timeZone: string,
     private readonly now: () => number,
   ) {
     this.engine = new SyncEngine(store, server, { now, changed: () => void this.tell().catch(reportError) });
@@ -43,10 +58,11 @@ export class Device {
     this.channel.onmessage = () => void this.refresh().catch(reportError);
   }
 
-  static async open(userId: string, server: SyncServer, now: () => number = Date.now): Promise<Device> {
+  /** `timeZone` is that of the user's settings, which says what "today" is. */
+  static async open(userId: string, server: SyncServer, timeZone: string, now: () => number = Date.now): Promise<Device> {
     const opened: { device?: Device } = {};
     const store = await DeviceStore.open(userId, { now, onClosed: () => opened.device?.show({ status: "closed" }) });
-    const device = new Device(databaseName(userId), store, server, now);
+    const device = new Device(databaseName(userId), store, server, timeZone, now);
     opened.device = device;
     await device.refresh();
     return device;
@@ -61,19 +77,39 @@ export class Device {
 
   /** Keeps what the user did, shows it in every tab, and starts to send it. When this ends, it is safe on the device. */
   async add(...changes: NewChange[]): Promise<Change[]> {
-    const added = await this.store.add(changes);
+    const added = await this.store.add(changes, this.undos);
     await this.tell();
     void this.sync().catch(reportError);
     return added;
   }
 
-  /** Sends and receives. While that runs, asking again makes it run once more, for what came after it had started. */
-  sync(): Promise<void> {
+  /** The same, but does nothing and gives `null` if the server would refuse one of them, as far as this device knows. */
+  async propose(...changes: NewChange[]): Promise<Change[] | null> {
+    if (!this.state || changes.some(namesGuess)) return null;
+    let state = this.state;
+    const trial = changes.map((change): Waiting => {
+      const next = tick(state, this.now());
+      state = next;
+      const undo = "action" in change && change.action === "undo" ? this.undos.get(String(change.input.id)) : null;
+      return { change: { id: uuidv7(), hlc: next.latestHlc, ...change }, answered: false, ...(undo && { undo }) };
+    });
+    return predict(this.view.shown, trial, this.timeZone).refused.size > 0 ? null : this.add(...changes);
+  }
+
+  setTimeZone(timeZone: string): void {
+    if (timeZone === this.timeZone) return;
+    this.timeZone = timeZone;
+    this.show({});
+  }
+
+  /** Sends and receives. Gives how it ended, or `null` if another tab does it. While that runs, asking again makes it run once more, for what came after it had started. */
+  sync(): Promise<SyncEnd | null> {
     if (this.running) this.isAskedAgain = true;
     this.running ??= this.runSync()
       .catch((error: unknown) => {
         // Closing in the middle takes the database away. What is stored is whole, and the next page goes on.
         if (!this.isClosed()) throw error;
+        return null;
       })
       .finally(() => {
         this.running = null;
@@ -103,17 +139,17 @@ export class Device {
 
   private isClosed = () => this.view.status === "closed";
 
-  private async runSync(): Promise<void> {
-    do {
+  private async runSync(): Promise<SyncEnd | null> {
+    for (;;) {
       this.isAskedAgain = false;
-      if (this.isClosed()) return;
+      if (this.isClosed()) return null;
       const end = await alone(this.name, () => this.engine.run());
       await this.refresh();
       // Another tab took over, and tells this one what comes of it.
-      if (!end) return;
+      if (!end) return null;
       this.show({ status: end });
-      if (end !== "done") return;
-    } while (this.isAskedAgain);
+      if (end !== "done" || !this.isAskedAgain) return end;
+    }
   }
 
   private async tell(): Promise<void> {
@@ -130,6 +166,7 @@ export class Device {
     if (!contents) return;
     const { state, blocks, waiting, problems } = contents;
     this.revisions = state.revisions;
+    this.state = state;
     for (const [block, rows] of blocks) this.blocks.set(block, rows);
     const rows = blocks.size === 0 ? this.view.rows : new Map([...this.blocks.values()].flat().map((row) => [keyOf(row), row]));
     this.show({ rows, waiting, problems, isComplete: state.cursor !== null, syncedAt: state.syncedAt });
@@ -137,7 +174,14 @@ export class Device {
 
   private show(part: Partial<DeviceView>): void {
     // Closed is for good.
-    this.view = { ...this.view, ...part, ...(this.isClosed() ? { status: "closed" } : {}) };
+    const view = { ...this.view, ...part, ...(this.isClosed() ? { status: "closed" as const } : {}) };
+    // Only these three say what is shown.
+    if (Object.keys(part).length === 0 || part.rows || part.waiting) {
+      const { rows, undos } = predict(view.rows, view.waiting, this.timeZone);
+      for (const [task, undo] of undos) this.undos.set(task, undo);
+      view.shown = rows;
+    }
+    this.view = view;
     for (const listener of this.listeners) listener();
   }
 }

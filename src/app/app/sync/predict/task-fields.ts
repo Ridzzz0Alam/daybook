@@ -41,7 +41,7 @@ export const datesOf = ({ dueDate, dueAt, startDate, startAt, timeZone }: JsonDa
   timeZone,
 });
 
-const toJson = ({ dueDate, dueAt, startDate, startAt, timeZone }: TaskDates): JsonDates => ({
+export const toJson = ({ dueDate, dueAt, startDate, startAt, timeZone }: TaskDates): JsonDates => ({
   dueDate,
   dueAt: dueAt?.toISOString() ?? null,
   startDate,

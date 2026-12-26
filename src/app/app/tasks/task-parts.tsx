@@ -48,7 +48,7 @@ export function SubtaskProgress({ completed, total }: { completed: number; total
 
 /**
  * The box is small and its label is what a finger hits. While an occurrence is being completed it is checked, and does
- * nothing.
+ * nothing. The same goes for one that is not saved yet: `disabled` would take the focus away.
  */
 export function CompleteCheckbox({
   task,
@@ -64,11 +64,12 @@ export function CompleteCheckbox({
       <input
         type="checkbox"
         checked={completed || isBusy}
+        aria-disabled={task.isUnsaved ? "true" : undefined}
         onChange={() => {
-          if (!isBusy) onChange(!completed);
+          if (!isBusy && !task.isUnsaved) onChange(!completed);
         }}
         aria-label={`${completed ? "Reopen" : "Complete"} ${task.title}`}
-        className={`size-[18px] cursor-pointer appearance-none rounded border-2 checked:border-accent-primary checked:bg-accent-primary ${boxColours[task.priority]} ${focusRing}`}
+        className={`size-[18px] cursor-pointer appearance-none rounded border-2 checked:border-accent-primary checked:bg-accent-primary aria-disabled:cursor-default ${boxColours[task.priority]} ${focusRing}`}
       />
       {completed || isBusy ? (
         <span className="pointer-events-none absolute text-accent-primary-ink">

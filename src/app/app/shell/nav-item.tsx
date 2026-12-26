@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useId, useSyncExternalStore } from "react";
+import { AppLink } from "./app-link";
 import { sidebarRow } from "./styles";
 
 type Props = { href: string; children: string; openTasks?: number };
@@ -10,7 +10,7 @@ type Props = { href: string; children: string; openTasks?: number };
 function Item({ href, children, openTasks = 0, current }: Props & { current: boolean }) {
   const countId = useId();
   return (
-    <Link
+    <AppLink
       href={href}
       aria-current={current ? "page" : undefined}
       aria-describedby={openTasks > 0 ? countId : undefined}
@@ -27,7 +27,7 @@ function Item({ href, children, openTasks = 0, current }: Props & { current: boo
           </span>
         </span>
       ) : null}
-    </Link>
+    </AppLink>
   );
 }
 

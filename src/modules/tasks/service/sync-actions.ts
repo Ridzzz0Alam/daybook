@@ -8,7 +8,7 @@ import { findRepeat } from "../db/repeat-queries";
 import { findCompletedTimes, findSyncedTask, stampTasks, updateSyncedTask } from "../db/sync-queries";
 import { changeLaterOccurrences, endBeforeOccurrence, moveOccurrence } from "./change-repeats";
 import { completeOccurrence, skipOccurrence } from "./repeats";
-import { undoDates } from "./schedule";
+import { removeDates, undoDates } from "./schedule";
 
 const inputSchema = z.looseObject({
   id: z.uuidv7(),
@@ -24,6 +24,7 @@ const SERVICES = {
   moveOccurrence,
   changeLaterOccurrences,
   endBeforeOccurrence,
+  removeDates,
   undo: undoDates,
 } satisfies Record<string, Service>;
 
@@ -41,7 +42,7 @@ async function stateOf(tx: Db, userId: string, id: string) {
 }
 
 /**
- * Runs what the user did with an occurrence of a repeating task, with the service that the screen uses, and gives the clock of the
+ * Runs what the user did with a repeating task or one occurrence of it, with the service that the screen uses, and gives the clock of the
  * change to everything it changed. `changeId` is the id of the change, which "undo" can name later. The caller holds the locks.
  */
 export async function runOccurrenceAction(

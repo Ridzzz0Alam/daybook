@@ -13,7 +13,7 @@ import {
   SLOW,
   viewButton,
 } from "./fixtures/board";
-import { allowSaves, failSaves, openInbox, waitForSaves } from "./fixtures/tasks";
+import { allowSaves, failSaves, openInbox, waitForSaves, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
 
 test.beforeEach(async ({ page, signedInUser }) => {
   expect(signedInUser.id).toBeTruthy();
@@ -120,6 +120,7 @@ test.describe("by mouse", () => {
   });
 
   test("a move that could not be saved goes back to its column and place, with a message", async ({ page, signedInUser }) => {
+    test.skip(HAS_COPY, NO_REQUEST);
     await openBoard(page, signedInUser.id, { "No column": 2, Doing: 1 });
     await failSaves(page);
     await holdOver(page, "No column 1", await centreOf(cardsOf(page, "Doing").first()));

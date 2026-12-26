@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4a, Claude Code.
-- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t4a-waiting-changes` (base `main`), in review.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T5, Claude Code, not started.
+- **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -35,6 +35,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-26, Claude Opus 5.6, task 005-T4b
+- Done: with `DEVICE_COPY_ENABLED`, all screens show the copy on the device and change it, and going from page to page takes no request. Off on the live site. No migration, no new dependency.
+- Tests: the same 80 changes through the server actions and on the device, compared; new `e2e/offline.spec.ts`; CI runs all browser tests with the switch on and off (six jobs now).
+- Second review: changes requested, ten findings, seven fixed. The worst: "Undo" of a removed date could lose a repeat or its moved dates. For that the contract has a new action,
+  `removeDates` (0.8.2, nothing breaks). Kept: a move sends the list with the place, as the protocol says; and states that the screens do not allow.
+- For T5: a session that ended is not visible yet with the switch on (changes wait on the device), nor is the state of the sync or a refused change.
+- Second look: six findings, four fixed, one proved wrong by a test, one about a page that the screens cannot open.
+- The human approved the merge and contract 0.8.2 on 2026-12-26. Next step: T5.
 
 ### 2026-12-26, Claude Opus 5.6, task 005-T4a
 - Done: `src/app/app/sync/predict/` works out what waiting changes do to the copy, with the server's own rules. The checks of values moved from `service/` to `domain/`, so both

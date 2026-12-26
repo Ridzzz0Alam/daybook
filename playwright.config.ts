@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // The signed-in fixture (e2e/fixtures/auth.ts) needs the same database and secret as the app, which reads
-// .env.local itself. Variables already set in the environment (as in CI) win.
+// .env.local itself. Variables already set in the environment (as in CI) win. With DEVICE_COPY_ENABLED=true the screens show the copy on
+// the device, and the tests of that run too.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 export default defineConfig({
@@ -32,8 +33,6 @@ export default defineConfig({
   webServer: {
     // CI tests what ships: a production build. Locally the dev server is faster to start.
     command: process.env.CI ? "pnpm build && pnpm start" : "pnpm dev",
-    // For e2e/device-copy.spec.ts.
-    env: { DEVICE_COPY_ENABLED: "true" },
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

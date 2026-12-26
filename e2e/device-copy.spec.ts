@@ -1,7 +1,10 @@
 import { type BrowserContext, chromium, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures/auth";
+import { HAS_COPY } from "./fixtures/tasks";
 
-// The copy on the device (005-T3). No screen uses it yet, so these tests ask it directly.
+// The copy on the device itself. `offline.spec.ts` is about the screens that show it.
+
+test.skip(!HAS_COPY, "The app was built without it");
 
 async function openApp(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();

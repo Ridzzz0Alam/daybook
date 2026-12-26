@@ -1,12 +1,12 @@
 "use client";
 
 import { type ChangeResult, GONE_ERROR_MESSAGE } from "../lists/change-result";
+import type { Actions } from "../actions/action-switch";
 import { useUndo } from "../shell/undo";
 import { fetchTask } from "../tasks/store/api";
 import { receiveDetail } from "../tasks/store/receive";
 import { deleting, type StoredTask, waitingFor } from "../tasks/store/task-state";
-import { useTasks } from "../tasks/store/tasks-provider";
-import * as actions from "./actions";
+import { useActions, useTasks } from "../tasks/store/tasks-provider";
 
 type Named = { id: string; name: string };
 
@@ -16,10 +16,11 @@ type Named = { id: string; name: string };
  */
 export function useDelete() {
   const { store, save } = useTasks();
+  const actions = useActions();
   const { offer } = useUndo();
 
   const undoing =
-    ({ id, name }: Named, restore: typeof actions.restoreTask, onRestored?: () => void) =>
+    ({ id, name }: Named, restore: Actions["restoreTask"], onRestored?: () => void) =>
     async () => {
       const outcome = await save(waitingFor(id), () => restore({ id }));
       if (outcome === "saved") onRestored?.();

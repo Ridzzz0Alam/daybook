@@ -17,6 +17,10 @@ export type StoredTask = ListedTask & {
   completing?: LocalDate[];
   /** For a row of the calendar that shows a later occurrence of a repeating task. The store has only the task. */
   isLater?: true;
+  /** With the copy on the device: a completed occurrence that has no id of the server yet, so nothing about it can be changed. */
+  isUnsaved?: true;
+  /** With the copy on the device: the clock of the notes. A change of them says which ones the user had. */
+  notesClock?: string | null;
 };
 
 /** The same for one column of a list's board. */

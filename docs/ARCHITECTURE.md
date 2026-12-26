@@ -331,8 +331,8 @@ to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `t
 
 ## 5. Sync (Phase 4, being built)
 
-Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server (005-T2) and the copy on the device (005-T3) are built. No screen
-uses the copy yet: that is 005-T4, and until then `DEVICE_COPY_ENABLED` keeps it off.
+Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server (005-T2) and the copy on the device (005-T3) are built. With
+`DEVICE_COPY_ENABLED` the screens show the copy and change it (005-T4b). It is off on the live site until 005-T4c.
 
 ```mermaid
 sequenceDiagram
@@ -365,7 +365,13 @@ sequenceDiagram
 - **Tabs:** a Web Lock lets one tab sync at a time, and a BroadcastChannel tells the others to read what changed. Neither is needed for the data to be right.
 - **What waiting changes show** (`src/app/app/sync/predict/`): the copy with them on top, worked out anew from the confirmed rows each time, so nothing has to be taken back.
   It uses the domain functions of the server. `sync/service/prediction.integration.test.ts` compares it with what the server then makes of the same changes.
-- **Tests:** `sync/service/simulator.integration.test.ts` lets three devices with the code of the browser change things over a network that loses, repeats and delays requests,
+- **How the screens get it:** the page comes from the server as before. Once the copy is complete and has synced after the last change that went to the server, `sync/take-over.ts`
+  gives it to the task store in place of what the server sends (`screen/from-copy.ts` makes the same shapes), and lets the changes go to the device: `actions/action-switch.ts`
+  is one object with all changes, and `sync/actions/` has a version of each server action with the same input and answer. If the server cannot be reached, a complete copy is
+  shown as long as nothing was changed on this page. From then on, links only change the address, and `screen/screens.tsx` shows the page for it without a request (ADR 0017).
+  Only the settings, deleting for good and emptying the trash still ask the server.
+- **Tests:** `sync/actions/device-actions.integration.test.ts` makes about 80 changes with the server actions and with those on the device, and compares the answers and all pages after each.
+  `sync/service/simulator.integration.test.ts` lets three devices with the code of the browser change things over a network that loses, repeats and delays requests,
   while browsers are closed. `device-clock.integration.test.ts` has a device that learns only while sending that its clock is wrong.
 
 ## 6. Reminder and job pipeline (planned, Phase 5)

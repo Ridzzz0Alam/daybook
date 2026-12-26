@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import type { Folder, List } from "@/modules/lists/domain/lists";
-import * as actions from "../lists/actions";
 import type { CountsSnapshot } from "../tasks/store/receive";
+import { useActions, useFromCopy } from "../tasks/store/tasks-provider";
 import { useDelete } from "../trash/use-delete";
 import { ActionMenu } from "./action-menu";
 import { DeleteFolderDialog } from "./delete-folder-dialog";
@@ -22,7 +22,9 @@ const menuId = (id: string) => `actions-${id}`;
 const listPath = (id: string) => `/app/lists/${id}`;
 
 /** Folders first, each with its lists, then the lists in no folder. */
-export function ListsSection({ folders, lists, counts }: { folders: Folder[]; lists: List[]; counts: CountsSnapshot }) {
+export function ListsSection(props: { folders: Folder[]; lists: List[]; counts: CountsSnapshot }) {
+  const { folders, lists, counts } = useFromCopy(props);
+  const actions = useActions();
   const { editing, error, busy, open, close, run } = useChanges();
   const { deleteList } = useDelete();
   const [closedFolders, setClosedFolders] = useState<ReadonlySet<string>>(new Set());

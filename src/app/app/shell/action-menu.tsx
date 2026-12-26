@@ -12,7 +12,7 @@ const GAP = 4;
  * A "…" button with a menu. The browser's popover puts the menu above everything, closes it on Escape or a click
  * elsewhere, and gives the focus back to the button.
  */
-export function ActionMenu({ id, label, actions }: { id: string; label: string; actions: MenuAction[] }) {
+export function ActionMenu({ id, label, actions, disabled }: { id: string; label: string; actions: MenuAction[]; disabled?: boolean }) {
   const menuId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -56,7 +56,8 @@ export function ActionMenu({ id, label, actions }: { id: string; label: string; 
         ref={button}
         id={id}
         type="button"
-        popoverTarget={menuId}
+        popoverTarget={disabled ? undefined : menuId}
+        aria-disabled={disabled ? "true" : undefined}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -64,7 +65,7 @@ export function ActionMenu({ id, label, actions }: { id: string; label: string; 
           // The menu shows just before it takes the focus. An Escape in between is for the menu, not for the drawer.
           if (event.key === "Escape" && menu.current?.matches(":popover-open")) event.stopPropagation();
         }}
-        className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-hover hover:text-ink-primary lg:size-10 ${insetFocusRing}`}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-hover hover:text-ink-primary aria-disabled:cursor-default aria-disabled:opacity-50 lg:size-10 ${insetFocusRing}`}
       >
         <MoreIcon />
       </button>

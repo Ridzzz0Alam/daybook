@@ -3,7 +3,7 @@ import { expect as baseExpect, test } from "./fixtures/auth";
 import { block, minuteAt, openCalendar, section, seedCalendar, timed } from "./fixtures/calendar";
 import { BROWSER, openInboxAt } from "./fixtures/dates";
 import { addWeekly, says } from "./fixtures/repeats";
-import { allowSaves, DESKTOP, detail, failSaves, PHONE, waitForSaves } from "./fixtures/tasks";
+import { allowSaves, DESKTOP, detail, failSaves, PHONE, waitForSaves, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and saves go one at a time.
 const expect = baseExpect.configure({ timeout: 20_000 });
@@ -104,6 +104,7 @@ test.describe("with a mouse", () => {
   });
 
   test("puts a task back that could not be saved", async ({ page, signedInUser }) => {
+    test.skip(HAS_COPY, NO_REQUEST);
     await open(page, signedInUser.id, "?view=day");
     const task = block(page, "Design review");
     const before = await minuteAt(page, task);

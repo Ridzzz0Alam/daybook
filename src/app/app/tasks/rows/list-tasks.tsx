@@ -18,28 +18,24 @@ import { ListHeader } from "./list-header";
 import { MoveTaskDialog } from "../move-task-dialog";
 import { OpenTaskRows } from "./open-task-rows";
 import { QuickAdd } from "./quick-add";
-import type { BoardSnapshot, ListSnapshot } from "../store/receive";
+import type { Snapshot } from "../store/receive";
 import { TaskDetail } from "../detail/task-detail";
 import { TaskRows } from "./task-rows";
 import { columnTasks, completedTasks, openTasks, type StoredTask } from "../store/task-state";
-import { useTaskView } from "../store/tasks-provider";
+import { useFromCopy, useTaskView } from "../store/tasks-provider";
 import { useOpenTask } from "../detail/use-open-task";
 import { usePages } from "../store/use-pages";
 import { useStepActions } from "./use-step-actions";
 import { useTaskChanges } from "../actions/use-task-changes";
 
 /** The page of a list: its tasks, and the open task beside them (over them on small screens). */
-export function ListTasks({
-  list,
-  overview,
-  tags,
-  snapshot,
-}: {
+export function ListTasks(props: {
   list: List;
   overview: ListOverview;
   tags: Tag[];
-  snapshot: ListSnapshot | BoardSnapshot;
+  snapshot: Snapshot;
 }) {
+  const { list, overview, tags, snapshot } = useFromCopy(props);
   const view = useTaskView(snapshot);
   const scope = `list:${list.id}`;
   const changes = useTaskChanges(scope);

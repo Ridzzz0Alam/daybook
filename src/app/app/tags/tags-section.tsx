@@ -9,14 +9,16 @@ import { NameForm } from "../shell/name-form";
 import { NavItem } from "../shell/nav-item";
 import { addButton } from "../shell/styles";
 import { NEW_TAG, useChanges } from "../shell/use-changes";
-import * as actions from "./actions";
+import { useActions, useFromCopy } from "../tasks/store/tasks-provider";
 import { DeleteTagDialog } from "./delete-tag-dialog";
 
 const menuId = (id: string) => `actions-${id}`;
 const tagPath = (id: string) => `/app/tags/${id}`;
 
 /** The tags in the sidebar, by name. */
-export function TagsSection({ tags }: { tags: Tag[] }) {
+export function TagsSection(props: { tags: Tag[] }) {
+  const { tags } = useFromCopy(props);
+  const actions = useActions();
   const { editing, error, busy, open, close, run } = useChanges("tags");
   const pathname = usePathname();
   const tagToDelete = editing?.kind === "delete-tag" ? tags.find((tag) => tag.id === editing.id) : undefined;

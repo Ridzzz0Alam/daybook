@@ -14,7 +14,6 @@ import { draggedMessage, dueAgainMessage } from "../../repeats/repeat-text";
 import { useAnnounce } from "../../shell/app-shell";
 import type { NeighbourTarget } from "../../shell/neighbours";
 import { useUndo } from "../../shell/undo";
-import * as actions from "./actions";
 import { completing } from "../store/repeat-state";
 import type { SaveResult } from "./save-result";
 import {
@@ -27,7 +26,7 @@ import {
   type StoredTask,
   tagging,
 } from "../store/task-state";
-import { useTasks } from "../store/tasks-provider";
+import { useActions, useTasks } from "../store/tasks-provider";
 import { DATES_ERROR_MESSAGE, TASK_GONE_MESSAGE, UNDO_ERROR_MESSAGE, useRepeatChanges } from "./use-repeat-changes";
 
 export const notMovedMessage = (title: string): string => `Could not move “${title}”. Please try again.`;
@@ -39,6 +38,7 @@ const KEEP_TEXT_ERROR_MESSAGE = "Could not keep as text. Please edit the task.";
 /** The changes a user can make to tasks. If one is not saved, the part of the page called `scope` says so. */
 export function useTaskChanges(scope: string) {
   const { store, save } = useTasks();
+  const actions = useActions();
   const context = useDates();
   const announce = useAnnounce();
   const { offer } = useUndo();

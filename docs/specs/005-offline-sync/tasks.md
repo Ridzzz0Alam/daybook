@@ -46,7 +46,7 @@ T4 was split on 2026-12-26 with the human's yes. The live site switches over onl
   - Test: unit, and against the real server with random changes.
   - Depends on: T3.
 
-- [ ] **T4b: All screens on the copy, behind the switch**
+- [x] **T4b: All screens on the copy, behind the switch**
   - Reviewers: high-risk (sync)
   - Do: tasks, repeats, lists, folders, columns, tags, trash, calendar and search read from the copy and write to the outbox if the switch is on.
   - Acceptance: all criteria of 003 and 004 hold with the switch on and off; spec "These work offline" with the page already open.

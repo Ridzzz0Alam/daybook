@@ -109,7 +109,8 @@ Their order of arrival counts, not their clock, except where "Merge rules" says 
 | `moveOccurrence` | `id`, `occurrenceDate`, the date fields without `rule` |
 | `changeLaterOccurrences` | `id`, `occurrenceDate`, the date fields with `rule` (`null`: it stays as it is), and `newTaskId` if it is not the current occurrence |
 | `endBeforeOccurrence` | `id`, `occurrenceDate` |
-| `undo` | `id` of the task, and `changeId`: the `id` of the last `completeOccurrence`, `skipOccurrence` or `endBeforeOccurrence` |
+| `removeDates` | `id` of a repeating task. The five date fields, `rule`, `repeat` and `occurrenceDate` become `null`. For a task that does not repeat, apps set the date fields to `null` instead |
+| `undo` | `id` of the task, and `changeId`: the `id` of the last `completeOccurrence`, `skipOccurrence`, `endBeforeOccurrence` or `removeDates` |
 | `deleteFolder`, `deleteColumn`, `deleteTag` | `id` |
 
 An action on a task in the trash is `out_of_date`. Deleting something that is deleted already is `done`. `undo` is `out_of_date` if something else happened to the task's dates since. Everything else is undone by setting the fields to what they were. Deleting a task or list for good and emptying the trash cannot wait, so they are not changes of
