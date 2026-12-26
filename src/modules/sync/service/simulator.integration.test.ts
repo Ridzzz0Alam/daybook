@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { eq } from "drizzle-orm";
+import { and, eq, notExists } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { Change } from "@/app/app/sync/device-db";
 import { getDb } from "@/lib/db/client";
@@ -8,6 +8,7 @@ import { db, deleteUsers, newUser } from "@/modules/tasks/service/test-data";
 import { checkLatest, checkValues, checkWhole } from "@/test/sync-checks";
 import { randomOf, SimulatedDevice } from "@/test/simulated-device";
 import { type Copy, copyOf } from "@/test/sync-device";
+import { syncChanges } from "../db/schema";
 import type { PushResult } from "./push";
 
 /*
@@ -38,12 +39,15 @@ describe("devices that change things at the same time", () => {
     const skews = [0, -7 * 60_000, 24 * 3_600_000];
     const devices = skews.map((skew) => new SimulatedDevice(userId, skew, made, answers));
     const gone = new Set<string>();
-    let there = new Set<string>();
-    const noteGone = async () => {
-      const now = new Set((await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.userId, userId))).map((row) => row.id));
-      for (const id of there) if (!now.has(id)) gone.add(id);
-      there = now;
+    /** Tasks that were there once, also if only for a moment, and are not any more. */
+    const findMissing = async () => {
+      const row = db.select().from(tasks).where(eq(tasks.id, syncChanges.id));
+      const own = and(eq(syncChanges.userId, userId), eq(syncChanges.entity, "task"));
+      return new Set((await db.select({ id: syncChanges.id }).from(syncChanges).where(and(own, notExists(row)))).map(({ id }) => id));
     };
+    /** Completed copies, and the repeating task of each. Then the copies of subtasks, and the task that each is in. */
+    const copies = new Map<string, unknown>();
+    const copiedSubtasks = new Map<string, unknown>();
 
     for (const device of devices) {
       await device.restart();
@@ -53,15 +57,18 @@ describe("devices that change things at the same time", () => {
     for (let step = 0; step < STEPS; step++) {
       const device = random.pick(devices);
       if (!device) continue;
+      for (const [key, { fields }] of device.copy) {
+        if (fields.repeatOf) (fields.parentId ? copiedSubtasks : copies).set(key.slice("task ".length), fields.parentId ?? fields.repeatOf);
+      }
       for (let count = random.below(4); count > 0; count--) await device.act(random);
       if (random.chance(0.4)) await device.sync();
       if (random.chance(0.1)) await device.restart();
       if (random.chance(0.15)) await device.deliverLate(random);
       // Two at the same moment.
       if (random.chance(0.15)) {
-        await noteGone();
+        const before = await findMissing();
         const [deleted] = await Promise.all([device.deleteForGood(random), ...devices.map((each) => each.sync())]);
-        await noteGone();
+        for (const id of await findMissing()) if (!before.has(id)) gone.add(id);
         if (deleted) for (const each of devices) await each.changeLate(random, deleted);
       }
     }
@@ -74,9 +81,16 @@ describe("devices that change things at the same time", () => {
       expect(await device.waiting()).toBe(0);
       for (const id of device.added) expect(answers.has(id)).toBe(true);
     }
+    // "Undo" takes a copy back, with the subtasks that are in it then.
+    const changes = [...made.values()];
+    const undone = new Set(changes.flatMap((change) => ("action" in change && change.action === "undo" && answers.get(change.id)?.status === "done" ? [change.input.id] : [])));
+    const isMissing = (id: string) => !fresh.has(`task ${id}`);
+    for (const [id, source] of copies) if (undone.has(source) && isMissing(id)) gone.add(id);
+    for (const [id, parent] of copiedSubtasks) if (gone.has(String(parent)) && isMissing(id)) gone.add(id);
+    for (const change of changes) if ("entity" in change && gone.has(String(change.fields.parentId)) && isMissing(change.entityId)) gone.add(change.entityId);
     checkWhole(fresh);
-    expect(checkValues(fresh, [...made.values()])).toBeGreaterThan(10);
-    checkLatest(fresh, [...made.values()], answers, gone);
+    expect(checkValues(fresh, changes)).toBeGreaterThan(10);
+    checkLatest(fresh, changes, answers, gone);
     // Most of what the devices did must have been possible, or this checks nothing.
     const done = [...answers.values()].filter((answer) => answer.status !== "rejected").length;
     expect(done / answers.size).toBeGreaterThan(0.5);

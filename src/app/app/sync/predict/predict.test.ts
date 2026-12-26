@@ -168,7 +168,7 @@ describe("occurrences", () => {
     const id = repeating();
     const changeId = complete(id, "2027-03-01");
     const undo = confirm().get(id) ?? undefined;
-    set("task", copiesOf(id)[0]?.id ?? "", { completed: true });
+    set("task", copiesOf(id)[0]?.id ?? "", { completed: true, title: "Done", priority: 3 });
     act({ action: "undo", input: { id, changeId } }, undo);
     expect(copiesOf(id)).toEqual([]);
   });
@@ -182,6 +182,23 @@ describe("occurrences", () => {
     act({ action: "undo", input: { id, changeId } }, undo);
     expect(task(id)?.dueDate).toBe("2027-03-03");
     expect(copiesOf(id)).toHaveLength(1);
+  });
+
+  it("does not take back the last one after another device gave the finished task other dates", () => {
+    const id = addTask();
+    set("task", id, { ...DAILY, rule: "FREQ=DAILY;COUNT=1" });
+    confirm();
+    const changeId = complete(id, "2027-03-01");
+    const undo = confirm().get(id) ?? undefined;
+    expect(task(id)).toMatchObject({ completed: true, rule: null });
+    const undoIt = () => act({ action: "undo", input: { id, changeId } }, undo);
+    undoIt();
+    expect(task(id)).toMatchObject({ completed: false, rule: "FREQ=DAILY;COUNT=1" });
+    waiting = [];
+    set("task", id, { ...DAILY, dueDate: "2027-05-01", rule: null });
+    confirm();
+    undoIt();
+    expect(task(id)).toMatchObject({ completed: true, dueDate: "2027-05-01" });
   });
 
   it("takes it back also if the server gave the change another clock", () => {

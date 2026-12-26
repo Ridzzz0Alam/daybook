@@ -60,9 +60,8 @@ export function applyOccurrenceAction(draft: Draft, change: ActionPushed, moment
   const today = { date: todayIn(moment.at, timeZone), timeZone };
   const done = ACTIONS[action]?.({ ...moment, draft, change, task, today, saved });
   if (!done) return false;
-  const after = stateOf(draft, id).repeat;
   const kept = draft.undos.get(id);
-  if (kept?.changeId === change.id) draft.undos.set(id, { ...kept, after });
+  if (kept?.changeId === change.id) draft.undos.set(id, { ...kept, after: datesAsText(draft, id) });
   stampChanged(draft, id, before, change, moment.hlc);
   if (done.copyId) {
     for (const copy of [done.copyId, ...draft.tasksBy("parent", done.copyId).map((each) => each.id)]) draft.stamp(copy, ["completed"], moment.hlc);
@@ -71,14 +70,21 @@ export function applyOccurrenceAction(draft: Draft, change: ActionPushed, moment
   return true;
 }
 
+/** Written in one way, so that two can be compared. */
+function datesAsText(draft: Draft, id: string): string {
+  const fields = draft.task(id)?.fields;
+  const stored = fields && repeatIn(fields);
+  if (!fields) return "";
+  return JSON.stringify([fields.occurrenceDate, stored ? repeating(stored, datesOf(fields)) : withDates(datesOf(fields))]);
+}
+
 /** What an action can change about a task. */
 function stateOf(draft: Draft, id: string) {
   const row = draft.task(id);
   const stored = row && repeatIn(row.fields);
   const rows = row ? [row, ...draft.tasksBy("parent", id)] : [];
   return {
-    // Written in one way, so that two can be compared as text.
-    repeat: stored ? JSON.stringify(repeating(stored, datesOf(row.fields))) : "",
+    dates: datesAsText(draft, id),
     occurrenceDate: stored?.occurrenceDate,
     completed: new Map(rows.map((each) => [each.id, each.fields.completedAt])),
   };
@@ -89,7 +95,7 @@ function stampChanged(draft: Draft, id: string, before: ReturnType<typeof stateO
   // For the next occurrence all subtasks begin anew.
   const isNext = before.occurrenceDate !== after.occurrenceDate;
   const changed = [...after.completed].filter(([row, time]) => before.completed.get(row) !== time);
-  if (before.repeat === after.repeat && changed.length === 0) return;
+  if (before.dates === after.dates && changed.length === 0) return;
   const ticked = isNext ? [...after.completed].filter(([row, time]) => row !== id || before.completed.get(row) !== time) : changed;
   for (const [row] of ticked) draft.stamp(row, ["completed"], hlc);
   draft.stamp(id, ["dates", ...(action === "moveOccurrence" ? [occurrenceClock(input.occurrenceDate)] : [])], hlc);
@@ -238,8 +244,8 @@ function end(context: Context): Done {
 function undo({ draft, change, task, saved }: Context): Done {
   const { id, fields } = task;
   const known = draft.undos.get(id);
-  // One that is no longer waiting still counts if the task repeats as it left it.
-  const before = known === undefined && saved?.after === stateOf(draft, id).repeat ? saved : known;
+  // One that is no longer waiting still counts if the dates are as it left them.
+  const before = known === undefined && saved?.after === datesAsText(draft, id) ? saved : known;
   if (!before || before.changeId !== change.input.changeId || before.listId !== fields.listId) return false;
   const { repeat, dates, ticks, isFinished } = before;
   if (isFinished ? !fields.completed || fields.occurrenceDate !== repeat.occurrenceDate : fields.completed) return false;

@@ -43,7 +43,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Known limit: a completed copy cannot be changed before the server has given it its id. T4b has to say so on the screen.
 - Second review: changes requested, six findings. Fixed: "Undo" was not shown if the server had given the change another clock; merged tags of a refused change; two tests
   that said more than they checked. Kept as limits, put right by the next sync: what other devices did meanwhile, and the time of a device whose clock is ahead.
-- Next step: a second look, the human's yes for the merge, then T4b.
+- Second look: approved with two nits, both fixed. More random runs then failed in the simulator: its list of deleted tasks was wrong, not the app. It is exact now.
+- For the human, not changed: "Undo" of a completed occurrence also deletes subtasks that were added to its completed copy, for good. The server has done so since 004.
+- Next step: the human's yes for the merge, then T4b.
 
 ### 2026-12-26, Claude Opus 5.6, merges of the day and the health check
 - The human approved contract 0.8.1 and the merge of 005-T3, and the new rules for pushing and merging (`docs/WORKFLOW.md`), which Gemini Neon reviewed.

@@ -7,7 +7,7 @@ export type Tick = { id: string; completedAt: string };
 /** What a repeating task was before one of its occurrences was completed or skipped, or before it was ended. The server keeps the same. */
 export type Undo = {
   changeId: string;
-  /** How the task repeats since that change, as text. As long as it does, nothing else happened to its dates. Its clock would not do: the server can give it another one. */
+  /** The dates of the task since that change, and how it repeats, as text. As long as it has them, nothing else happened to its dates. Its clock would not do: the server can give it another one. */
   after: string;
   listId: string;
   dates: TaskDates;

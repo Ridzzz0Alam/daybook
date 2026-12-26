@@ -39,7 +39,7 @@ high-risk, so in this phase that is every task with code.
 
 T4 was split on 2026-12-26 with the human's yes. The live site switches over only after T5, because signing out does not delete the copy before that.
 
-- [ ] **T4a: What waiting changes do**
+- [x] **T4a: What waiting changes do**
   - Reviewers: high-risk (sync)
   - Do: the copy with the waiting changes on top, as pure functions: fields, completing, the trash, tags, deleting, and the actions on repeating tasks. Nothing on the screen.
   - Acceptance: what a device shows before sending is what it shows after sending and receiving, if no other device changed anything.
