@@ -3,7 +3,7 @@
 The Daybook server and web app. A personal task manager with lists, Kanban, calendar, repeating tasks, reliable reminders, focus timer, habits,
 offline sync and integrations. Built from scratch as a learning and portfolio project.
 
-- **Production:** https://daybook-nu-amber.vercel.app (health check: `/api/health`)
+- **Production:** https://daybook-nu-amber.vercel.app (health check: `/api/health`; without the database: `/api/health/live`)
 - **Stack:** Next.js (App Router) + React + TypeScript + Tailwind CSS on Vercel, PostgreSQL on Neon with Drizzle ORM, Better Stack for errors and uptime, GitHub Actions for CI.
 
 > Not affiliated with or derived from any existing product's code or design.

@@ -1,0 +1,18 @@
+name: Database check
+
+# Whether production reaches its database. Better Stack asks at least every 30 minutes, which would keep Neon awake for a
+# large part of its free hours, so it only checks the app (/api/health/live). GitHub sends an e-mail if this fails.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Three more tries, half a minute apart: one lost request is not worth an e-mail.
+      - run: curl --fail-with-body --silent --show-error --max-time 20 --retry 3 --retry-delay 30 --retry-all-errors https://daybook-nu-amber.vercel.app/api/health
