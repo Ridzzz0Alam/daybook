@@ -90,6 +90,23 @@ describe("the copy with waiting changes on top", () => {
     expect(task(id)).toMatchObject({ title: "Task", priority: 3 });
   });
 
+  it("completes the subtasks with their task, but not one that was reopened later", () => {
+    const id = addTask();
+    const [open, reopened] = [addTask({ parentId: id }), addTask({ parentId: id })];
+    const later = writeHlc({ millis: NOON + 60_000, counter: 0, deviceId: "there" });
+    rows.set(`task ${reopened}`, { ...rows.get(`task ${reopened}`)!, clocks: { completed: later } });
+    set("task", id, { completed: true });
+    expect([id, open, reopened].map((each) => task(each)?.completed)).toEqual([true, true, false]);
+  });
+
+  it("leaves out a tag that was deleted meanwhile, also from the clocks", () => {
+    const id = addTask();
+    const tag = uuidv7();
+    set("task", id, { title: "New", tags: { [tag]: true } });
+    expect(task(id)).toMatchObject({ title: "New", tags: {} });
+    expect(Object.keys(show().rows.get(`task ${id}`)?.clocks ?? {})).toEqual(["title"]);
+  });
+
   it("ignores a change for something that was deleted for good", () => {
     set("task", uuidv7(), { title: "Late" });
     expect(show().rows.size).toBe(rows.size);
@@ -157,6 +174,22 @@ describe("occurrences", () => {
     act({ action: "undo", input: { id, changeId } }, undo);
     expect(task(id)?.dueDate).toBe("2027-03-02");
     expect(copiesOf(id)).toHaveLength(1);
+  });
+
+  it("does not take it back after the user gave the task other dates", () => {
+    const id = repeating();
+    const changeId = complete(id, "2027-03-01");
+    set("task", id, { ...DAILY, dueDate: "2027-04-01" });
+    act({ action: "undo", input: { id, changeId } });
+    expect(task(id)?.dueDate).toBe("2027-04-01");
+    expect(copiesOf(id)).toHaveLength(1);
+  });
+
+  it("does not bring back what was completed if the rule starts again before it", () => {
+    const id = repeating();
+    complete(id, "2027-03-01");
+    act({ action: "changeLaterOccurrences", input: { id, occurrenceDate: "2027-03-02", ...DAILY, rule: "FREQ=DAILY;COUNT=5" } });
+    expect(task(id)).toMatchObject({ dueDate: "2027-03-02", repeat: { startsOn: "2027-03-01" } });
   });
 
   it("does not do it twice if the server has it and only the answer is missing", () => {
