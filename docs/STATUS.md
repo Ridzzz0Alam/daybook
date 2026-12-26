@@ -42,6 +42,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Tests: unit, two browsers, two tabs, a closed browser, and the simulator, whose devices now run the browser's code. Numbers and the design are in the DEVLOG.
 - Second review: changes requested, seven findings. Six fixed: the worst was that after a wrong clock a later change of the user could lose against an earlier one. Kept: a single change that
   is too large is shown as "invalid", because the user can do nothing else about it. My own check found one more, about tags that became another one, fixed.
+  Second look: approved with nits. Left: what happens if a tab is closed in the middle of sending is tested for that tab, not for the one that goes on.
 - **For the human to approve:** contract 0.8.1, one rule made clear for all apps: after a wrong clock, first receive, then give waiting changes new clocks.
 - Free limits: one visible page asks once a minute, about 14,400 calls a month at 8 hours a day, of 1,000,000 at Vercel. Neon is kept awake while a page is visible.
 - **Noticed, for the human:** the uptime monitor asks `/api/health` every 3 minutes, and that asks the database, so Neon can never sleep (it does after 5 minutes). That is

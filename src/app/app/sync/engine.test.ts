@@ -102,6 +102,8 @@ describe("changes that wait", () => {
       batch.changes.some((change) => change.id === bad?.id) ? Promise.resolve({ ok: false, error: "refused" }) : push(batch);
     expect(await engine.run()).toBe("done");
     expect(await titles(store)).toEqual(["a", "c", "d"]);
+    // "a" alone, while it looks for the bad one. The rest goes together again.
+    expect(server.pushed.map((ids) => ids.length)).toEqual([1, 2]);
     expect((await store.read()).problems).toMatchObject([{ code: "invalid", change: { id: bad?.id } }]);
   });
 

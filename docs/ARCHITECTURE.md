@@ -364,7 +364,7 @@ sequenceDiagram
   that came with them are stored together, and only if no other tab was faster. A first download is stored when it is whole.
 - **Tabs:** a Web Lock lets one tab sync at a time, and a BroadcastChannel tells the others to read what changed. Neither is needed for the data to be right.
 - **Tests:** `sync/service/simulator.integration.test.ts` lets three devices with the code of the browser change things over a network that loses, repeats and delays requests,
-  while browsers are closed and clocks are wrong.
+  while browsers are closed. `device-clock.integration.test.ts` has a device that learns only while sending that its clock is wrong.
 
 ## 6. Reminder and job pipeline (planned, Phase 5)
 
