@@ -355,7 +355,7 @@ sequenceDiagram
 - **What changed:** `sync_changes` has one row for each synced row, with the number of its last change. Triggers write it (migration 0007), for every service. The
   number comes from `sync_counters` at the commit: nothing else is locked after it, and lower numbers never appear after higher ones.
 - **Once only:** `sync_mutations` keeps the answer to each change. The same change again gets the same answer. These rows are not cleaned up yet.
-- **Merging:** `field_clocks` on each synced row has the clock of each group of fields. `src/modules/sync/domain/merge.ts` decides; 005-T4 uses the same code to show waiting changes.
+- **Merging:** `field_clocks` on each synced row has the clock of each group of fields. `src/modules/sync/domain/merge.ts` decides, on the server and for what a device shows.
 - **Layers:** `sync/service/push.ts` opens the transaction and takes the locks, and `apply.ts` runs one change. Each module offers a `SyncedStore`
   (`sync/domain/store.ts`) for its things. Occurrences go through the same services as on the screen, inside the transaction of the push.
 - **Locks:** a push waits for other pushes of the user (an advisory lock), then locks all their lists in order, then rows. A deadlock with something else is tried again.
@@ -363,6 +363,8 @@ sequenceDiagram
 - **On the device** (`src/app/app/sync/`): one IndexedDB database for each user, with the rows in 64 blocks, the cursor, the outbox and what was refused. Rows and the cursor
   that came with them are stored together, and only if no other tab was faster. A first download is stored when it is whole.
 - **Tabs:** a Web Lock lets one tab sync at a time, and a BroadcastChannel tells the others to read what changed. Neither is needed for the data to be right.
+- **What waiting changes show** (`src/app/app/sync/predict/`): the copy with them on top, worked out anew from the confirmed rows each time, so nothing has to be taken back.
+  It uses the domain functions of the server. `sync/service/prediction.integration.test.ts` compares it with what the server then makes of the same changes.
 - **Tests:** `sync/service/simulator.integration.test.ts` lets three devices with the code of the browser change things over a network that loses, repeats and delays requests,
   while browsers are closed. `device-clock.integration.test.ts` has a device that learns only while sending that its clock is wrong.
 

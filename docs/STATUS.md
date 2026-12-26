@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4, Claude Code.
-- **Unmerged branches and their base** (at most two high-risk tasks): none.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4a, Claude Code.
+- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t4a-waiting-changes` (base `main`), in review.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -16,8 +16,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` blocks force-push and deletion; no PRs); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
-  (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health`
-  (every 3 minutes, e-mail alerts; to be moved to `/api/health/live`).
+  (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health/live`
+  (every 3 minutes, e-mail alerts); GitHub asks `/api/health` every 6 hours (`database-check.yml`).
 - **Team:** Claude Code (tech lead, writes all code, first reviewer), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
@@ -35,6 +35,17 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-26, Claude Opus 5.6, task 005-T4a
+- Done: `src/app/app/sync/predict/` works out what waiting changes do to the copy, with the server's own rules. The checks of values moved from `service/` to `domain/`, so both
+  use the same. No screen uses it yet. T4 is in three parts now, and the live site switches over after T5 (`tasks.md`), decided by the human.
+- Tests: random changes on one device, compared with what the real server makes of them; 18 bugs planted on purpose, all found. The simulator now acts on what a device shows.
+- Known limit: a completed copy cannot be changed before the server has given it its id. T4b has to say so on the screen.
+- Second review: changes requested, six findings. Fixed: "Undo" was not shown if the server had given the change another clock; merged tags of a refused change; two tests
+  that said more than they checked. Kept as limits, put right by the next sync: what other devices did meanwhile, and the time of a device whose clock is ahead.
+- Second look: approved with two nits, both fixed. More random runs then failed in the simulator: its list of deleted tasks was wrong, not the app. It is exact now.
+- For the human, not changed: "Undo" of a completed occurrence also deletes subtasks that were added to its completed copy, for good. The server has done so since 004.
+- Next step: the human's yes for the merge, then T4b.
 
 ### 2026-12-26, Claude Opus 5.6, merges of the day and the health check
 - The human approved contract 0.8.1 and the merge of 005-T3, and the new rules for pushing and merging (`docs/WORKFLOW.md`), which Gemini Neon reviewed.

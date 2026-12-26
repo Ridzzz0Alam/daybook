@@ -1,24 +1,16 @@
-import { z } from "zod";
+import type { z } from "zod";
 import type { Db } from "@/lib/db/client";
-import { positionKeySchema } from "@/lib/db/position-key";
 import type { Clocks, Fields } from "@/modules/sync/domain/merge";
 import { refuse, refuseWithout, type SyncedRow, type SyncedStore } from "@/modules/sync/domain/store";
 import { insertColumn } from "../db/column-queries";
 import { findFolder, insertFolder, insertList } from "../db/queries";
 import { findListState, lockClocks, readColumns, readFolders, readLists, updateSynced } from "../db/sync-queries";
-import { nameSchema } from "../domain/lists";
+import { columnFieldsSchema, folderFieldsSchema, listFieldsSchema, REQUIRED_FIELDS } from "../domain/synced";
 
 /*
  * Folders, lists and columns for sync. Unlike the services for the screen, these also change what is in the trash, and take the
  * position from the device (ADR 0003).
  */
-
-const place = { name: nameSchema, position: positionKeySchema };
-const folderSchema = z.strictObject(place).partial();
-const listSchema = z
-  .strictObject({ ...place, folderId: z.uuidv7().nullable(), view: z.enum(["list", "board"]), trashed: z.boolean() })
-  .partial();
-const columnSchema = z.strictObject({ ...place, listId: z.uuidv7() }).partial();
 
 const parseWith = (schema: z.ZodType<Fields>) => (fields: Fields) => schema.safeParse(fields).data ?? null;
 
@@ -26,17 +18,17 @@ const byId = <Row extends { id: string; fieldClocks: Clocks }>(rows: Row[], fiel
   new Map<string, SyncedRow>(rows.map((row) => [row.id, { fields: fieldsOf(row), clocks: row.fieldClocks }]));
 
 export const folderStore: SyncedStore = {
-  parse: parseWith(folderSchema),
-  required: ["name", "position"],
+  parse: parseWith(folderFieldsSchema),
+  required: REQUIRED_FIELDS.folder,
   lock: (tx, userId, id) => lockClocks(tx, userId, "folder", id),
   async create(tx, userId, { id, fields, clocks }) {
-    const { name = "", position = "" } = folderSchema.parse(fields);
+    const { name = "", position = "" } = folderFieldsSchema.parse(fields);
     if (!(await insertFolder(tx, userId, { id, name, position }))) return refuse("not_found");
     await updateSynced(tx, userId, "folder", id, { fieldClocks: clocks });
     return { ok: true };
   },
   async update(tx, userId, { id, fields, clocks }) {
-    await updateSynced(tx, userId, "folder", id, { ...folderSchema.parse(fields), fieldClocks: clocks });
+    await updateSynced(tx, userId, "folder", id, { ...folderFieldsSchema.parse(fields), fieldClocks: clocks });
     return { ok: true };
   },
   read: async (db, userId, ids) =>
@@ -50,18 +42,18 @@ async function findFolderId(tx: Db, userId: string, id: string | null | undefine
 
 /** The trash is up to the caller: it also has to do with the tasks. */
 export const listStore: SyncedStore = {
-  parse: parseWith(listSchema),
-  required: ["name", "folderId", "position"],
+  parse: parseWith(listFieldsSchema),
+  required: REQUIRED_FIELDS.list,
   lock: (tx, userId, id) => lockClocks(tx, userId, "list", id),
   async create(tx, userId, { id, fields, clocks }) {
-    const { name = "", position = "", folderId = null, view } = listSchema.parse(fields);
+    const { name = "", position = "", folderId = null, view } = listFieldsSchema.parse(fields);
     const folder = (await findFolderId(tx, userId, folderId)) ?? null;
     if (!(await insertList(tx, userId, { id, name, position, folderId: folder }))) return refuse("not_found");
     await updateSynced(tx, userId, "list", id, { view, fieldClocks: clocks });
     return { ok: true };
   },
   async update(tx, userId, { id, fields, clocks }) {
-    const { trashed, ...change } = listSchema.parse(fields);
+    const { trashed, ...change } = listFieldsSchema.parse(fields);
     const isMore = trashed !== undefined || change.name !== undefined || change.position !== undefined;
     // The Inbox keeps its name and its place.
     if (isMore && (await findListState(tx, userId, id))?.isInbox) return refuse("invalid");
@@ -83,11 +75,11 @@ export const listStore: SyncedStore = {
 };
 
 export const columnStore: SyncedStore = {
-  parse: parseWith(columnSchema),
-  required: ["name", "listId", "position"],
+  parse: parseWith(columnFieldsSchema),
+  required: REQUIRED_FIELDS.column,
   lock: (tx, userId, id) => lockClocks(tx, userId, "column", id),
   async create(tx, userId, { id, fields, clocks }) {
-    const { name = "", position = "", listId = "" } = columnSchema.parse(fields);
+    const { name = "", position = "", listId = "" } = columnFieldsSchema.parse(fields);
     if (!(await findListState(tx, userId, listId))) return refuseWithout("list", listId);
     if (!(await insertColumn(tx, userId, { id, listId, name, position }))) return refuse("not_found");
     await updateSynced(tx, userId, "column", id, { fieldClocks: clocks });
@@ -95,7 +87,7 @@ export const columnStore: SyncedStore = {
   },
   async update(tx, userId, { id, fields, clocks }) {
     // A column never goes to another list.
-    const { name, position } = columnSchema.parse(fields);
+    const { name, position } = columnFieldsSchema.parse(fields);
     await updateSynced(tx, userId, "column", id, { name, position, fieldClocks: clocks });
     return { ok: true };
   },

@@ -2,7 +2,7 @@
 
 - **Status:** approved by human, 2026-12-25
 
-Order: T1 → T2 → T3 → T4 → T5 → T6. T0 is due before T5.
+Order: T1 → T2 → T3 → T4a → T4b → T5 → T4c → T6. T0 is due before T5.
 Owner is Claude Code unless it says otherwise. "High-risk" means a second review and the human's yes before the merge (`docs/WORKFLOW.md`). Sync is always
 high-risk, so in this phase that is every task with code.
 
@@ -37,19 +37,37 @@ high-risk, so in this phase that is every task with code.
   - Test: unit with `fake-indexeddb`, simulator, e2e with two browsers and the switch on.
   - Depends on: T2.
 
-- [ ] **T4: The whole app on the copy**
+T4 was split on 2026-12-26 with the human's yes. The live site switches over only after T5, because signing out does not delete the copy before that.
+
+- [x] **T4a: What waiting changes do**
   - Reviewers: high-risk (sync)
-  - Do: tasks, repeats, lists, folders, columns, tags, trash, calendar and search read from the copy and write to the outbox. Then remove the switch and the old server actions.
-  - Acceptance: all criteria of 003 and 004 still hold; spec "These work offline" with the page already open.
-  - Test: all existing e2e tests, and the same main paths offline.
+  - Do: the copy with the waiting changes on top, as pure functions: fields, completing, the trash, tags, deleting, and the actions on repeating tasks. Nothing on the screen.
+  - Acceptance: what a device shows before sending is what it shows after sending and receiving, if no other device changed anything.
+  - Test: unit, and against the real server with random changes.
   - Depends on: T3.
+
+- [ ] **T4b: All screens on the copy, behind the switch**
+  - Reviewers: high-risk (sync)
+  - Do: tasks, repeats, lists, folders, columns, tags, trash, calendar and search read from the copy and write to the outbox if the switch is on.
+  - Acceptance: all criteria of 003 and 004 hold with the switch on and off; spec "These work offline" with the page already open.
+  - Test: all existing e2e tests both ways, and the same main paths offline.
+  - Depends on: T4a.
 
 - [ ] **T5: Opening offline, installing, and what the user sees**
   - Reviewers: high-risk (sessions, sign-out)
   - Do: service worker, manifest and icons, the status, failed changes, earlier versions of notes, signing out, a session that ended, updates of the app.
+  - **All of it stays behind `DEVICE_COPY_ENABLED`,** also registering the service worker and everything the user sees of sync. With the switch off, production registers nothing.
   - Acceptance: spec "Offline", "Accounts and privacy", "What the user sees".
-  - Test: e2e offline at every kind of address, sign-out, another user, an update with waiting changes.
-  - Depends on: T0, T4.
+  - Test: with the switch off no service worker is registered; e2e offline at every kind of address, sign-out, another user, an update with waiting changes.
+  - Depends on: T0, T4b.
+
+- [ ] **T4c: The copy for everyone**
+  - Reviewers: high-risk (sync, deletes code that saves data)
+  - Do: turn the switch on for the live site. Then remove the switch and the old server actions.
+  - **Before anything is removed, the human tries all of T4b and T5 with the switch on.**
+  - Acceptance: all criteria of 003 and 004 hold on the live site.
+  - Test: all e2e tests.
+  - Depends on: T5, and the human's yes after trying it.
 
 - [ ] **T6: Speed, trying it out, closing**
   - Reviewers: the review of the whole phase
@@ -57,4 +75,4 @@ high-risk, so in this phase that is every task with code.
     **The list includes the open check of spec 004: the calendar with Narrator.**
   - Acceptance: spec "Speed". Every criterion checked. The criterion of spec 004 ticked, or its problems fixed.
   - Test: index test for the new queries.
-  - Depends on: T5.
+  - Depends on: T4c.

@@ -4,10 +4,9 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 ## Current checkpoint
 
-- **Updated:** 2026-12-26, midday.
-- **Task:** none half done. 005-T3 is finished on `feat/005-t3-device-copy` (base `main`): reviewed twice, CI green. It waits for the human's yes, also to contract 0.8.1.
-  `docs/daily-merge` (base `main`), the new rules for pushing and merging, waits too. Merge T3 first, then that one: it only changes `docs/`.
-- **Next step:** after the merges 005-T4, the whole app on the copy, on a new branch from `main`. Two high-risk branches are open now, so T4 may not start before one is merged.
+- **Updated:** 2026-12-26, afternoon.
+- **Task:** 005-T4a on `feat/005-t4a-waiting-changes` (base `main`). Done and reviewed (approved with nits, fixed).
+- **Next step:** CI green, the human's yes, then the merge. Then T4b. In T5, everything stays behind `DEVICE_COPY_ENABLED`, also the service worker. Before T4c, the human tries it all.
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.
