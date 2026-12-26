@@ -132,6 +132,19 @@ describe("changes that wait", () => {
     ]);
   });
 
+  it("use that id also if the same answer was for them", async () => {
+    const { store, engine } = await open();
+    const [made, real] = [uuidv7(), uuidv7()];
+    server.results.set("home", (change) => ({ id: change, status: "merged", mergedInto: real }));
+    server.failures.push(null, "unreachable");
+    await store.add([
+      { entity: "tag", entityId: made, fields: { name: "home" }, basedOn: null },
+      { entity: "task", entityId: uuidv7(), fields: { tags: { [made]: true } }, basedOn: null },
+    ]);
+    await engine.run();
+    expect((await store.read()).waiting[1]).toMatchObject({ answered: true, change: { fields: { tags: { [real]: true } } } });
+  });
+
   it.each(["signed_out", "other_user", "update_needed"] as const)("are kept if the server says %s", async (failure) => {
     const { store, engine } = await open();
     await store.add([task("a")]);

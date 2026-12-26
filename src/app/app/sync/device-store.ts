@@ -104,7 +104,8 @@ export class DeviceStore {
       return outbox.put(entry, key);
     };
     let count = 0;
-    for (const [key, { change, answered }] of [...entries]) {
+    // Not a copy of the entries: an earlier answer may have changed a later one.
+    for (const [key, { change, answered }] of entries) {
       const answer = answered ? undefined : answers.get(change.id);
       if (!answer) continue;
       count++;
