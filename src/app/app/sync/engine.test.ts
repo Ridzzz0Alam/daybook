@@ -158,12 +158,28 @@ describe("changes that wait", () => {
     now = real + 86_400_000;
     server.time = () => real;
     const { store, engine } = await open(1);
-    const old = await store.add([task("a"), task("b")]);
-    await engine.run();
-    const sent = [...server.entries.values()].map(({ row }) => ("clocks" in row ? row.clocks.title : ""));
-    // The first request had to go out before the device could know.
-    expect(sent[0]).toBe(old[0]?.hlc);
-    expect(Number(sent[1]?.slice(0, 13))).toBe(real);
+    const id = uuidv7();
+    await store.add([task("first", id), task("second", id), task("third", id)]);
+    expect(await engine.run()).toBe("done");
+    // The first request had to go out before the device could know. The others are later than what the server made of it.
+    expect(await titles(store)).toEqual(["third"]);
+    expect((await store.read()).state).toMatchObject({ isClockWrong: false, offset: -86_400_000 });
+    const [last] = await store.add([task("fourth", id)]);
+    expect(Number(last?.hlc.slice(0, 13))).toBe(real);
+  });
+
+  it("are not sent with a wrong clock if the connection is lost before the pull", async () => {
+    const real = now;
+    now = real + 86_400_000;
+    server.time = () => real;
+    const { store, engine } = await open(1);
+    await store.add([task("a"), task("b")]);
+    server.failures.push(null, "unreachable", "unreachable");
+    expect(await engine.run()).toBe("unreachable");
+    expect(await engine.run()).toBe("unreachable");
+    expect(server.pushed).toHaveLength(1);
+    expect(await engine.run()).toBe("done");
+    expect(await titles(store)).toEqual(["a", "b"]);
   });
 });
 

@@ -1,5 +1,5 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
-import type { Hlc } from "@/modules/sync/domain/hlc";
+import { type Hlc, laterHlc } from "@/modules/sync/domain/hlc";
 import type { RefusalCode } from "@/modules/sync/domain/store";
 import { correct, latestOf, renewClocks, tick } from "./clock";
 import { blockOf, BLOCKS, type Change, type DeviceDb, type DeviceState, type NewChange, openDeviceDb, type Problem, type Row, STORES, type Waiting } from "./device-db";
@@ -41,7 +41,7 @@ export class DeviceStore {
     const tx = db.transaction("state", "readwrite");
     if (!(await tx.store.get("state"))) {
       const revisions = Array<number>(BLOCKS).fill(0);
-      await tx.store.put({ deviceId: uuidv7(), cursor: null, latestHlc: null, offset: 0, syncedAt: null, revisions }, "state");
+      await tx.store.put({ deviceId: uuidv7(), cursor: null, latestHlc: null, latestReceived: null, isClockWrong: false, offset: 0, syncedAt: null, revisions }, "state");
     }
     await tx.done;
     return new DeviceStore(db, now);
@@ -82,13 +82,13 @@ export class DeviceStore {
     return added;
   }
 
-  /** The first changes that the server has not answered, in the order in which they were made. */
-  async nextBatch(most: number): Promise<{ deviceId: string; changes: Change[] }> {
+  /** The first changes that the server has not answered, in the order in which they were made. None may be sent while their clocks are wrong. */
+  async nextBatch(most: number): Promise<{ deviceId: string; changes: Change[]; isClockWrong: boolean }> {
     const tx = this.db.transaction(["state", "outbox"]);
-    const { deviceId } = await stateIn(tx.objectStore("state"));
+    const { deviceId, isClockWrong } = await stateIn(tx.objectStore("state"));
     const waiting = await tx.objectStore("outbox").getAll();
     await tx.done;
-    return { deviceId, changes: waiting.flatMap(({ change, answered }) => (answered ? [] : [change])).slice(0, most) };
+    return { deviceId, isClockWrong, changes: waiting.flatMap(({ change, answered }) => (answered ? [] : [change])).slice(0, most) };
   }
 
   /** Notes what the server said to each change. Gives how many of the answers were for changes that still waited. */
@@ -122,13 +122,7 @@ export class DeviceStore {
       }
     }
 
-    if (times) {
-      const { state, isWrong } = correct(await stateIn(tx.objectStore("state")), times.serverTime, times.now);
-      const open = [...entries].filter(([, entry]) => !entry.answered);
-      const renewed = isWrong ? renewClocks(state, open.map(([, entry]) => entry.change), times.now) : null;
-      for (const [index, change] of (renewed?.changes ?? []).entries()) await set(open[index]![0], { change, answered: false });
-      await tx.objectStore("state").put(renewed?.state ?? state, "state");
-    }
+    if (times) await tx.objectStore("state").put(correct(await stateIn(tx.objectStore("state")), times.serverTime, times.now), "state");
     await tx.done;
     return count;
   }
@@ -179,13 +173,15 @@ export class DeviceStore {
     }
 
     const received = pulled.rows.filter((row): row is Row => !("gone" in row));
-    const latestHlc: Hlc | null = latestOf(received, before.latestHlc);
+    const latestReceived: Hlc | null = latestOf(received, before.latestReceived);
+    const latestHlc = laterHlc(before.latestHlc, latestReceived);
     const revisions = before.revisions.map((revision, block) => (touched.includes(block) ? revision + 1 : revision));
     const syncedAt = pulled.shown ? times.now : before.syncedAt;
-    const corrected = correct({ ...before, cursor: pulled.cursor, latestHlc, revisions, syncedAt }, times.serverTime, times.now);
-    const renewed = corrected.isWrong ? renewClocks(corrected.state, open.map(([, change]) => change), times.now) : null;
+    const corrected = correct({ ...before, cursor: pulled.cursor, latestHlc, latestReceived, revisions, syncedAt }, times.serverTime, times.now);
+    // Before the last page, there may be later clocks to come.
+    const renewed = corrected.isClockWrong && pulled.shown ? renewClocks(corrected, open.map(([, change]) => change), times.now) : null;
     for (const [index, change] of (renewed?.changes ?? []).entries()) await outbox.put({ change, answered: false }, open[index]![0]);
-    await tx.objectStore("state").put(renewed?.state ?? corrected.state, "state");
+    await tx.objectStore("state").put(renewed?.state ?? corrected, "state");
     await tx.done;
     return true;
   }

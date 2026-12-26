@@ -44,12 +44,13 @@ export class SyncEngine {
   }
 
   private async push(): Promise<SyncEnd | null> {
-    let most = this.options.mostChanges ?? MOST_CHANGES;
+    const usual = this.options.mostChanges ?? MOST_CHANGES;
+    let most = usual;
     for (;;) {
       const batch = await this.store.nextBatch(most);
       const changes = fitting(batch.changes);
       const [first] = changes;
-      if (!first) return null;
+      if (!first || batch.isClockWrong) return null;
       const answer = await this.server.push({ deviceId: batch.deviceId, changes });
       if (answer.ok) {
         const count = await this.store.saveAnswers(answer.results, { serverTime: answer.serverTime, now: this.options.now() });
@@ -63,6 +64,7 @@ export class SyncEngine {
         most = Math.ceil(changes.length / 2);
       } else {
         await this.store.refuse(first.id, "invalid");
+        most = usual;
         this.options.changed();
       }
     }

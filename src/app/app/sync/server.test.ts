@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CONTRACTS_VERSION } from "@/modules/sync/domain/protocol";
 import { serverFor } from "./server";
 
-const VERSION = { "Daybook-Contracts-Version": "0.8.0" };
+const VERSION = { "Daybook-Contracts-Version": CONTRACTS_VERSION };
 const server = serverFor("0193a000-0000-7000-8000-0000000000aa");
 const page = { rows: [], cursor: "1:2:task:x", hasMore: false, serverTime: 5 };
 

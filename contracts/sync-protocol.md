@@ -20,8 +20,9 @@ from `0-9`, `a-z` and `-`, and does not start with `-`. Our apps make a UUID onc
 - An app remembers the latest clock that it has made or received. A new change gets the device's time if that is later, and otherwise the time of the latest clock with
   the counter one higher. After 9999 comes the next millisecond.
 - Every answer has the time of the server (`serverTime`). If the device's time differs by more than a minute, the app corrects its own by the difference for new changes.
-  If the latest clock it remembers is then more than five minutes ahead, it was made with the wrong time: the app forgets it, and gives its waiting changes new clocks in
-  their order, before it sends more.
+  If the latest clock it remembers is then more than five minutes ahead, it was made with the wrong time: the app forgets it. Before it sends more, it pulls
+  until `hasMore` is false, and then gives its waiting changes new clocks in their order, after the latest clock that it has received. Without the pull, they could be earlier than its
+  own changes that the server has counted already.
 - The server remembers the latest clock that counted for each user. A clock that is still more than five minutes ahead when it arrives is replaced by the next one after
   that, at the server's time. So it stays after everything the device had seen, and the device's changes keep their order.
 

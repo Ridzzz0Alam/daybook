@@ -1,3 +1,4 @@
+import { alone } from "./alone";
 import type { Change, NewChange, Problem, Row, Waiting } from "./device-db";
 import { databaseName } from "./device-db";
 import { DeviceStore, keyOf } from "./device-store";
@@ -15,26 +16,6 @@ export type DeviceView = {
   /** How the last sync ended. `closed`: a newer page took over the database, so this one has to be loaded again. */
   status: SyncEnd | "starting" | "closed";
 };
-
-/** A tab that the system has put to sleep may keep the lock. After this, another one takes it: the store keeps two from doing harm. */
-const LONGEST_WAIT_MS = 120_000;
-
-/** Runs in one tab at a time. Without an answer: another tab took the lock away, and does the work now. */
-async function alone<Result>(name: string, run: () => Promise<Result>): Promise<Result | undefined> {
-  let hasStarted = false;
-  const start = () => {
-    hasStarted = true;
-    return run();
-  };
-  try {
-    return await navigator.locks.request(name, { signal: AbortSignal.timeout(LONGEST_WAIT_MS) }, start);
-  } catch (error) {
-    const reason = error instanceof DOMException ? error.name : "";
-    if (hasStarted && reason === "AbortError") return undefined;
-    if (hasStarted || reason !== "TimeoutError") throw error;
-    return navigator.locks.request(name, { steal: true }, start);
-  }
-}
 
 /**
  * The copy on the device as one tab sees it. All tabs of a browser share the database; each reads from it what it shows, also after a change
@@ -82,7 +63,7 @@ export class Device {
   async add(...changes: NewChange[]): Promise<Change[]> {
     const added = await this.store.add(changes);
     await this.tell();
-    void this.sync();
+    void this.sync().catch(reportError);
     return added;
   }
 
@@ -128,7 +109,9 @@ export class Device {
       if (this.isClosed()) return;
       const end = await alone(this.name, () => this.engine.run());
       await this.refresh();
-      this.show({ status: end ?? "done" });
+      // Another tab took over, and tells this one what comes of it.
+      if (!end) return;
+      this.show({ status: end });
       if (end !== "done") return;
     } while (this.isAskedAgain);
   }

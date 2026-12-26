@@ -31,6 +31,10 @@ export type DeviceState = {
   cursor: string | null;
   /** The latest clock that this device has made or received. */
   latestHlc: string | null;
+  /** The latest that came from the server. What the user can see is not later than this, whatever the clock of the device says. */
+  latestReceived: string | null;
+  /** The latest clock was made with a wrong time. Nothing is sent until the next pull has put that right. */
+  isClockWrong: boolean;
   /** What to add to the time of this device, in milliseconds, if its clock is wrong. */
   offset: number;
   /** When the copy last had everything, by the clock of this device. */

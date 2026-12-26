@@ -16,22 +16,25 @@ export const latestOf = (rows: Iterable<Row>, latest: Hlc | null): Hlc | null =>
   return found;
 };
 
-/**
- * Compares the time of the device with that of the server. `isWrong`: the latest clock was made with a wrong time and is forgotten, so the
- * changes that still wait need new ones (`renewClocks`).
- */
-export function correct(state: DeviceState, serverTime: number, now: number): { state: DeviceState; isWrong: boolean } {
+/** Compares the time of the device with that of the server, for new changes and for the latest clock. */
+export function correct(state: DeviceState, serverTime: number, now: number): DeviceState {
   const difference = serverTime - now;
-  const offset = Math.abs(difference) > TOLERATED_MS ? difference : 0;
   const latest = state.latestHlc === null ? null : parseHlc(state.latestHlc);
-  const isWrong = latest !== null && latest.millis > serverTime + MOST_AHEAD_MS;
-  return { state: { ...state, offset, latestHlc: isWrong ? null : state.latestHlc }, isWrong };
+  return {
+    ...state,
+    offset: Math.abs(difference) > TOLERATED_MS ? difference : 0,
+    isClockWrong: latest !== null && latest.millis > serverTime + MOST_AHEAD_MS,
+  };
 }
 
-/** New clocks for changes that wait, in their order. Notes that were based on one of them stay based on it. */
+/**
+ * Forgets a clock that was made with a wrong time, and gives the changes that wait new ones in their order. Only after a pull: the server
+ * may have counted earlier changes of this device with a clock that is ahead of its own time, and the new ones have to be later than that.
+ * Notes that were based on one of the changes stay based on it.
+ */
 export function renewClocks(state: DeviceState, changes: Change[], now: number): { state: DeviceState; changes: Change[] } {
   const renewed = new Map<string, string>();
-  let current = state;
+  let current: DeviceState = { ...state, latestHlc: state.latestReceived, isClockWrong: false };
   const result = changes.map((change) => {
     const next = tick(current, now);
     current = next;

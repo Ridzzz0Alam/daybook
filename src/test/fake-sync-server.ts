@@ -1,5 +1,6 @@
 import type { Change } from "@/app/app/sync/device-db";
 import type { Failure, PulledRow, PushResult, SyncServer } from "@/app/app/sync/server";
+import { type Hlc, laterHlc, limitHlc } from "@/modules/sync/domain/hlc";
 import { mergeFields } from "@/modules/sync/domain/merge";
 
 type Entry = { seq: number; row: PulledRow };
@@ -20,6 +21,7 @@ export class FakeSyncServer implements SyncServer {
   /** Runs in the middle of a request. */
   during: () => Promise<void> = async () => {};
   private seq = 0;
+  private latest: Hlc | null = null;
 
   put(row: PulledRow): void {
     const key = `${row.entity} ${row.id}`;
@@ -55,7 +57,9 @@ export class FakeSyncServer implements SyncServer {
     if (result.status === "done" && "entity" in change) {
       const old = this.entries.get(`${change.entity} ${change.entityId}`)?.row;
       const before = old && "fields" in old ? old : { fields: {}, clocks: {} };
-      const merged = mergeFields(change.entity, before.clocks, change);
+      const hlc = limitHlc(change.hlc, this.latest, this.time());
+      this.latest = laterHlc(this.latest, hlc);
+      const merged = mergeFields(change.entity, before.clocks, { ...change, hlc });
       if (merged) this.put({ entity: change.entity, id: change.entityId, fields: { ...before.fields, ...merged.fields }, clocks: { ...merged.clocks } });
     }
     return result;

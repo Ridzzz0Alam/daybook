@@ -80,8 +80,9 @@ async function SessionGate() {
 }
 
 async function CopyOnDevice() {
+  if (!isDeviceCopyEnabled()) return null;
   const { userId } = await requireSession();
-  return isDeviceCopyEnabled() ? <DeviceCopy userId={userId} /> : null;
+  return <DeviceCopy userId={userId} />;
 }
 
 async function CurrentTitle() {
