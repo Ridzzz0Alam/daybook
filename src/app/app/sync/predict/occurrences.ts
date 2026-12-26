@@ -126,7 +126,7 @@ function pass(context: Context, state: "completed" | "skipped"): Done {
   const isFinished = after !== null && !after.next;
   const hasCopy = state === "completed" && !isFinished;
   const ticks = isCurrent ? ticksOf(draft, id) : null;
-  keep(context, stored, { ticks, hasCopy, isFinished });
+  keep(context, stored, { ticks, copyOf: hasCopy ? occurrenceDate : null, isFinished });
 
   const copyId = hasCopy ? GUESS + change.id : undefined;
   if (copyId) {
@@ -157,9 +157,9 @@ function replaceTicks(draft: Draft, id: string, ticks: Tick[]): void {
   for (const subtask of draft.tasksBy("parent", id)) draft.changeTask(subtask.id, completedAt(times.get(subtask.id) ?? null));
 }
 
-function keep({ draft, change, hlc, task }: Context, repeat: StoredRepeat, rest: Pick<Undo, "ticks" | "hasCopy" | "isFinished">): void {
+function keep({ draft, change, hlc, task }: Context, repeat: StoredRepeat, rest: Pick<Undo, "ticks" | "copyOf" | "isFinished">): void {
   const { listId } = task.fields;
-  draft.undos.set(task.id, { changeId: change.id, taskId: task.id, hlc, listId, dates: datesOf(task.fields), repeat, ...rest });
+  draft.undos.set(task.id, { changeId: change.id, hlc, listId, dates: datesOf(task.fields), repeat, ...rest });
 }
 
 /** Copies a task with its tags, and with its subtasks outside the trash. Ticked ones keep their time, and all others are as the copy. */
@@ -227,7 +227,7 @@ function end(context: Context): Done {
   const input = occurrenceSchema.safeParse(change.input).data;
   const named = input && find(task, input.occurrenceDate);
   if (!named || typeof named.found !== "object" || named.isCurrent) return false;
-  keep(context, named.stored, { ticks: null, hasCopy: false, isFinished: false });
+  keep(context, named.stored, { ticks: null, copyOf: null, isFinished: false });
   draft.changeTask(task.id, repeating(endBefore(named.stored, named.found, today.timeZone), datesOf(task.fields)));
   return {};
 }
@@ -240,8 +240,9 @@ function undo({ draft, change, task, saved }: Context): Done {
   if (!before || before.changeId !== change.input.changeId || before.listId !== fields.listId) return false;
   const { repeat, dates, ticks, isFinished } = before;
   if (isFinished ? !fields.completed || fields.occurrenceDate !== repeat.occurrenceDate : fields.completed) return false;
-  if (before.hasCopy) {
-    const made = draft.tasksBy("copy", id).find((each) => each.clocks.completed === before.hlc && each.fields.parentId === null);
+  if (before.copyOf) {
+    // An occurrence is completed once, and a copy that was reopened is no longer one.
+    const made = draft.tasksBy("copy", id).find((each) => each.fields.occurrenceDate === before.copyOf);
     if (!made || made.fields.trashed || !made.fields.completed || made.fields.listId !== fields.listId) return false;
     for (const each of [...draft.tasksBy("parent", made.id), made]) draft.remove("task", each.id);
   }

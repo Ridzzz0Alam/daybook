@@ -48,8 +48,8 @@ export class SimulatedDevice {
   copy: Copy = new Map();
   /** The same with the waiting changes on top, as the user sees it. */
   shown: Copy = new Map();
-  /** What "Undo" needs, by the id of the change that it takes back. */
-  private readonly undos = new Map<string, Undo>();
+  /** What "Undo" needs, by task. */
+  private readonly undos = new Map<string, Undo | null>();
   /** Requests that the network still has, and can deliver at any time, more than once. */
   private readonly late: { deviceId: string; changes: Change[] }[] = [];
   /** `null`: a perfect one. */
@@ -109,7 +109,7 @@ export class SimulatedDevice {
     const predicted = predict(rows, waiting, ZONE);
     this.copy = toCopy(rows);
     this.shown = toCopy(predicted.rows);
-    for (const [id, undo] of predicted.undos) this.undos.set(id, undo);
+    for (const [task, undo] of predicted.undos) this.undos.set(task, undo);
   }
 
   async waiting(): Promise<number> {
@@ -123,10 +123,12 @@ export class SimulatedDevice {
   }
 
   private of(entity: string, isRight: (fields: Fields) => boolean = () => true): string[] {
-    return [...this.shown].flatMap(([key, row]) => {
+    const ids = [...this.shown].flatMap(([key, row]) => {
       const id = key.slice(entity.length + 1);
       return key.startsWith(`${entity} `) && !isGuess(id) && isRight(row.fields) ? [id] : [];
     });
+    // In the order in which they were made. That in the database depends on the ids, and the same seed would do something else each time.
+    return ids.sort();
   }
 
   private position = (random: Random) => generateKeyBetween(random.pick(["a0", "a1", "a2", "a3"]) ?? null, null);
@@ -205,9 +207,8 @@ export class SimulatedDevice {
       ];
       actions.push(...ofOccurrence, ...ofOccurrence);
     }
-    // The latest one, because an earlier one can never be undone.
-    const [undoable, undo] = [...this.undos].at(-1) ?? [];
-    if (undo) actions.push(...Array<() => void>(6).fill(() => this.add({ action: "undo", input: { id: undo.taskId, changeId: undoable } })));
+    const [undoable, undo] = random.pick([...this.undos].filter(([, each]) => each)) ?? [];
+    if (undo) actions.push(...Array<() => void>(6).fill(() => this.add({ action: "undo", input: { id: undoable, changeId: undo.changeId } })));
     random.pick(actions)?.();
     await this.keep();
   }

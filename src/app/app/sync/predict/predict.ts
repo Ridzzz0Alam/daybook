@@ -5,13 +5,16 @@ import type { Row, Waiting } from "../device-db";
 import { Draft } from "./draft";
 import { applyFields } from "./fields";
 import { applyOccurrenceAction, isOccurrenceAction } from "./occurrences";
-import type { Undo } from "./undo";
+import type { Undos } from "./undo";
 
 export type Predicted = {
   /** The copy with the waiting changes on top, by `keyOf`. */
   rows: ReadonlyMap<string, Row>;
-  /** By the id of a change: what "Undo" needs, if it can still be undone. Keep it when the change is no longer waiting. */
-  undos: ReadonlyMap<string, Undo>;
+  /**
+   * What "Undo" needs, for the tasks that the waiting changes are about. Keep it when they are no longer waiting, and let later answers replace it, also
+   * with `null`.
+   */
+  undos: Undos;
 };
 
 /**
@@ -34,8 +37,7 @@ export function predict(rows: ReadonlyMap<string, Row>, waiting: readonly Waitin
       return applyDeletion(draft, change);
     });
   }
-  const undos = [...draft.undos.values()].flatMap((undo): [string, Undo][] => (undo ? [[undo.changeId, undo]] : []));
-  return { rows: draft.rows, undos: new Map(undos) };
+  return { rows: draft.rows, undos: draft.undos };
 }
 
 /** Deleting what other things refer to. */

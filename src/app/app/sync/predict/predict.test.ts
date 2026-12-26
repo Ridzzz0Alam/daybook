@@ -156,7 +156,7 @@ describe("occurrences", () => {
     const id = repeating();
     const before = rows;
     const changeId = complete(id, "2027-03-01");
-    const undo = confirm().get(changeId);
+    const undo = confirm().get(id) ?? undefined;
     expect(task(id)?.dueDate).toBe("2027-03-02");
     expect(copiesOf(id)).toHaveLength(1);
     act({ action: "undo", input: { id, changeId } }, undo);
@@ -164,10 +164,19 @@ describe("occurrences", () => {
     expect(copiesOf(id)).toEqual([]);
   });
 
+  it("finds the copy also after the user changed something about it", () => {
+    const id = repeating();
+    const changeId = complete(id, "2027-03-01");
+    const undo = confirm().get(id) ?? undefined;
+    set("task", copiesOf(id)[0]?.id ?? "", { completed: true });
+    act({ action: "undo", input: { id, changeId } }, undo);
+    expect(copiesOf(id)).toEqual([]);
+  });
+
   it("does not take it back if something else happened to the dates since", () => {
     const id = repeating();
     const changeId = complete(id, "2027-03-01");
-    const undo = confirm().get(changeId);
+    const undo = confirm().get(id) ?? undefined;
     const other = writeHlc({ millis: now + 5_000, counter: 0, deviceId: "there" });
     const row = rows.get(`task ${id}`)!;
     rows.set(`task ${id}`, { ...row, clocks: { ...row.clocks, dates: other } });
@@ -183,6 +192,17 @@ describe("occurrences", () => {
     act({ action: "undo", input: { id, changeId } });
     expect(task(id)?.dueDate).toBe("2027-04-01");
     expect(copiesOf(id)).toHaveLength(1);
+  });
+
+  it("says that it cannot be taken back after a move that changed nothing", () => {
+    const id = repeating();
+    complete(id, "2027-03-01");
+    expect(confirm().get(id)).toMatchObject({ copyOf: "2027-03-01" });
+    const dates = { ...DAILY, rule: undefined };
+    act({ action: "moveOccurrence", input: { id, occurrenceDate: "2027-03-02", ...dates, dueDate: "2027-03-02" } });
+    // No clock tells it: the task is as it was.
+    expect(show().rows).toEqual(rows);
+    expect(show().undos.get(id)).toBeNull();
   });
 
   it("does not bring back what was completed if the rule starts again before it", () => {

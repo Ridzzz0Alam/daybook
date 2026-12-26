@@ -16,5 +16,5 @@ The rules are in `contracts/sync-protocol.md`, clocks and merging in `src/module
 - Another shape of the database needs a new version in `openDeviceDb`, with an upgrade that keeps the outbox.
 - `predict/` repeats what the server does (`modules/sync/service/apply.ts` and what it calls). Change both, and run `modules/sync/service/prediction.integration.test.ts`.
 - The device cannot know the ids of completed copies before the server has made them (`isGuess`). Send nothing about those rows.
-- An "Undo" needs what `predict` gave for the change that it takes back. Keep `undos`, and give them to `DeviceStore.add`.
+- An "Undo" needs what `predict` gave for the change that it takes back. Keep all its `undos`, also those that are `null`, and give them to `DeviceStore.add`.
 - After a change here, run the simulator too (`src/modules/sync/service/simulator.integration.test.ts`): its devices are this code.

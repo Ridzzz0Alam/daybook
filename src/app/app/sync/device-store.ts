@@ -1,7 +1,7 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { type Hlc, laterHlc } from "@/modules/sync/domain/hlc";
 import type { RefusalCode } from "@/modules/sync/domain/store";
-import type { Undo } from "./predict/undo";
+import type { Undos } from "./predict/undo";
 import { correct, latestOf, renewClocks, tick } from "./clock";
 import { blockOf, BLOCKS, type Change, type DeviceDb, type DeviceState, type NewChange, openDeviceDb, type Problem, type Row, STORES, type Waiting } from "./device-db";
 import { replaceTag } from "./replace-tag";
@@ -68,9 +68,9 @@ export class DeviceStore {
 
   /**
    * Keeps changes until the server has them. `strict`: they are on the disk when this ends, also if the power fails. `undos` is what `predict` gave
-   * for earlier changes, by their id.
+   * so far.
    */
-  async add(changes: NewChange[], undos: ReadonlyMap<string, Undo> = new Map()): Promise<Change[]> {
+  async add(changes: NewChange[], undos: Undos = new Map()): Promise<Change[]> {
     const tx = this.db.transaction(["state", "outbox"], "readwrite", { durability: "strict" });
     let state = await stateIn(tx.objectStore("state"));
     const added: Change[] = [];
@@ -79,8 +79,9 @@ export class DeviceStore {
       state = next;
       const made = { id: uuidv7(), hlc: next.latestHlc, ...change };
       added.push(made);
-      const undo = "action" in change && change.action === "undo" ? undos.get(String(change.input.changeId)) : undefined;
-      await tx.objectStore("outbox").add({ change: made, answered: false, ...(undo && { undo }) });
+      const undo = "action" in change && change.action === "undo" ? undos.get(String(change.input.id)) : null;
+      const isMeant = undo && "action" in change && undo.changeId === change.input.changeId;
+      await tx.objectStore("outbox").add({ change: made, answered: false, ...(isMeant && { undo }) });
     }
     await tx.objectStore("state").put(state, "state");
     await tx.done;

@@ -32,7 +32,7 @@ export class Draft {
   readonly rows: Map<string, Row>;
   /** New tags that turned out to be another one. */
   readonly mergedTags = new Map<string, string>();
-  /** By task, what "Undo" needs. `null`: something else happened to its dates since. */
+  /** What the changes say about `Undos`. */
   undos = new Map<string, Undo | null>();
   /** The keys of the rows of each group. Made when the first change needs it. */
   private groups: Map<string, Set<string>> | null = null;
