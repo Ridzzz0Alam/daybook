@@ -114,7 +114,7 @@ key with `.references()`, never to query them (ADR 0008).
 
 - Branch per task: `feat/NNN-short-name`, `fix/...`, `docs/...`, `chore/...`.
 - Conventional Commits (`feat(tasks): add fractional ordering`). Small commits.
-- **No pull requests.** Work on the task branch and push it; reviews read the branch's diff against `main`.
+- **No pull requests.** Work on the task branch and push it; reviews read the branch's diff against `main` or its base branch.
 - Never commit work on `main` itself, force-push, or rewrite shared history. Only Claude Code merges a reviewed
   branch into `main` (`docs/WORKFLOW.md`, review rule 6). Other agents never merge.
 - **The human is the sole author.** Commit with the human's own git `user.name`/`user.email`. Never add
