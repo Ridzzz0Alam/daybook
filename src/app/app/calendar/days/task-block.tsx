@@ -81,7 +81,7 @@ export function TaskBlock({
         </span>
       ) : null}
       <span className="hidden @[8.75rem]/block:block lg:-my-0.5">
-        <ActionMenu id={`${id}-actions`} label={`Actions for ${task.title}`} actions={actionsFor(task)} />
+        <ActionMenu id={`${id}-actions`} label={`Actions for ${task.title}`} actions={actionsFor(task)} disabled={task.isUnsaved} />
       </span>
     </li>
   );

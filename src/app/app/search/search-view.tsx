@@ -9,7 +9,7 @@ import { Failures } from "../tasks/failures";
 import { findListIn } from "../tasks/task-parts";
 import { TaskRows } from "../tasks/rows/task-rows";
 import type { StoredTask } from "../tasks/store/task-state";
-import { useKnownTasks } from "../tasks/store/tasks-provider";
+import { useFromCopy, useKnownTasks } from "../tasks/store/tasks-provider";
 import { useTaskPage } from "../tasks/use-task-page";
 import { SearchForm } from "./search-form";
 import { RowsSkeleton, SearchFrame } from "./search-frame";
@@ -18,7 +18,8 @@ import { useSearch } from "./use-search";
 const SCOPE = "search";
 
 /** The search page: the field, what it finds in every list, and the open task beside that (over it on small screens). */
-export function SearchView({ overview, tags, version }: { overview: ListOverview; tags: Tag[]; version: string }) {
+export function SearchView(props: { overview: ListOverview; tags: Tag[]; version: string }) {
+  const { overview, tags, version } = useFromCopy(props);
   const view = useKnownTasks();
   const query = (useAddressQuery().get("q") ?? "").trim();
   const { status, matches, more, again } = useSearch(query, version);

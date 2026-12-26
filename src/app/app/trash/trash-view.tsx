@@ -9,9 +9,8 @@ import { Dialog } from "../shell/dialog";
 import { secondaryButton } from "../shell/styles";
 import { useUndo } from "../shell/undo";
 import { waitingFor } from "../tasks/store/task-state";
-import { useTasks } from "../tasks/store/tasks-provider";
-import * as actions from "./actions";
-import { withoutItem } from "./trash-items";
+import { useActions, useTasks } from "../tasks/store/tasks-provider";
+import type { Actions } from "../actions/action-switch";
 import { TrashRow } from "./trash-row";
 import { useTrash } from "./use-trash";
 
@@ -25,9 +24,10 @@ type Asking = { kind: "item"; item: TrashItem } | { kind: "all" };
 
 export function TrashView({ version }: { version: string }) {
   const { save } = useTasks();
+  const actions = useActions();
   const announce = useAnnounce();
   const { clear } = useUndo();
-  const { items, status, hasMore, setItems, empty, load } = useTrash(version);
+  const { items, status, hasMore, take, empty, load } = useTrash(version);
   const [busy, setBusy] = useState<string | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,13 +44,13 @@ export function TrashView({ version }: { version: string }) {
     const neighbour = all[index + 1] ?? all[index - 1];
     flushSync(() => {
       setAsking(null);
-      setItems((current) => current && withoutItem(current, item, how));
+      take(item, how);
     });
     const row = neighbour && rows.current?.querySelector(`[data-item="${neighbour.id}"]`);
     (row?.querySelector("button") ?? heading.current)?.focus();
   }
 
-  async function run(id: string, send: () => ReturnType<typeof actions.restoreTask>) {
+  async function run(id: string, send: () => ReturnType<Actions["restoreTask"]>) {
     setBusy(id);
     setError(null);
     announce("");

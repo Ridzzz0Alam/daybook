@@ -4,13 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isSearchText, type SearchCursor, type SearchMatch, type SearchPage } from "@/modules/tasks/domain/search";
 import { fetchSearch } from "../tasks/store/api";
 import { receiveTasks } from "../tasks/store/receive";
-import { useTasks } from "../tasks/store/tasks-provider";
+import { useCopy, useTasks } from "../tasks/store/tasks-provider";
 import type { MorePages } from "../tasks/store/use-pages";
+import { searchCopy } from "./search-copy";
 
 /** What was found, in order. The tasks themselves are in the task store, where changes to them show at once. */
 type Results = { query: string; matches: ReadonlyMap<string, SearchMatch>; next: SearchCursor | null };
 
-const matchesOf = ({ tasks }: SearchPage) => tasks.map(({ id, match }) => [id, match] as const);
+type Found = Pick<Results, "matches" | "next">;
 
 /**
  * Searches when `query` changes, when `version` does (the server refreshed the page), and on `again`. `store.read` waits
@@ -23,10 +24,11 @@ export function useSearch(query: string, version: string) {
   const [moreStatus, setMoreStatus] = useState<"ready" | "loading" | "failed">("ready");
   const [attempt, setAttempt] = useState(0);
   const running = useRef<AbortController | null>(null);
+  const hasCopy = useCopy() !== null;
   const canSearch = query !== "" && isSearchText(query);
 
   const read = useCallback(
-    async (after: SearchCursor | null, { signal }: AbortController): Promise<SearchPage> => {
+    async (after: SearchCursor | null, { signal }: AbortController): Promise<Found> => {
       let found: SearchPage = { tasks: [], next: null };
       await store.read(
         async () => {
@@ -35,7 +37,8 @@ export function useSearch(query: string, version: string) {
         },
         (state, tasks) => (signal.aborted ? state : receiveTasks(state, tasks)),
       );
-      return found;
+      if (store.getCopy()) return { matches: searchCopy(store.getView().tasks.values(), query), next: null };
+      return { matches: new Map(found.tasks.map(({ id, match }) => [id, match])), next: found.next };
     },
     [store, query],
   );
@@ -47,7 +50,7 @@ export function useSearch(query: string, version: string) {
     read(null, controller).then(
       (page) => {
         if (controller.signal.aborted) return;
-        setResults({ query, matches: new Map(matchesOf(page)), next: page.next });
+        setResults({ query, ...page });
         setMoreStatus("ready");
         setFailedQuery(null);
       },
@@ -56,7 +59,7 @@ export function useSearch(query: string, version: string) {
       },
     );
     return () => controller.abort();
-  }, [read, query, canSearch, version, attempt]);
+  }, [read, query, canSearch, version, attempt, hasCopy]);
 
   async function readMore(after: SearchCursor) {
     const controller = running.current;
@@ -66,7 +69,7 @@ export function useSearch(query: string, version: string) {
       const page = await read(after, controller);
       if (controller.signal.aborted) return;
       setResults((current) =>
-        current && { ...current, matches: new Map([...current.matches, ...matchesOf(page)]), next: page.next },
+        current && { ...current, matches: new Map([...current.matches, ...page.matches]), next: page.next },
       );
       setMoreStatus("ready");
     } catch {

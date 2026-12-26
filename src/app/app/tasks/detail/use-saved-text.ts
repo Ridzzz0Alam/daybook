@@ -2,9 +2,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CHANGE_ERROR_MESSAGE } from "../../lists/change-result";
-import * as actions from "../actions/actions";
 import { editing } from "../store/task-state";
-import { useTasks } from "../store/tasks-provider";
+import { useActions, useTasks } from "../store/tasks-provider";
 
 type Field = {
   taskId: string;
@@ -25,6 +24,7 @@ type Field = {
  */
 export function useSavedText({ taskId, name, clean, isValid, invalidMessage, autosaveMs, onUnsaved }: Field) {
   const { store, save } = useTasks();
+  const actions = useActions();
   const field = `${taskId}:${name}`;
   const [draft, setDraft] = useState(() => store.drafts.get(field));
   const [error, setError] = useState(() => (store.drafts.has(field) ? CHANGE_ERROR_MESSAGE : null));
@@ -32,9 +32,13 @@ export function useSavedText({ taskId, name, clean, isValid, invalidMessage, aut
   const saving = useRef<{ value: string; done: Promise<boolean> } | null>(null);
   const isOpen = useRef(true);
 
-  const stored = () => store.getView().tasks.get(taskId)?.[name];
+  const task = () => store.getView().tasks.get(taskId);
+  const stored = () => task()?.[name];
+  /** The text in the field goes on from what is stored now. */
+  const rebase = () => store.draftBases.set(field, task()?.notesClock ?? null);
 
   function change(text: string) {
+    if (!store.drafts.has(field)) rebase();
     store.drafts.set(field, text);
     setDraft(text);
     setError(null);
@@ -43,6 +47,7 @@ export function useSavedText({ taskId, name, clean, isValid, invalidMessage, aut
 
   function drop() {
     store.drafts.delete(field);
+    store.draftBases.delete(field);
     setDraft(undefined);
     setError(null);
   }
@@ -57,7 +62,8 @@ export function useSavedText({ taskId, name, clean, isValid, invalidMessage, aut
   async function send(value: string): Promise<boolean> {
     setPhase("saving");
     const edit = { [name]: value };
-    const outcome = await save(editing(taskId, edit), () => actions.changeTask({ id: taskId, ...edit }));
+    const basedOn = name === "notes" ? { basedOn: store.draftBases.get(field) } : {};
+    const outcome = await save(editing(taskId, edit), () => actions.changeTask({ id: taskId, ...edit, ...basedOn }));
     if (saving.current?.value === value) saving.current = null;
     // The user may have typed on since. That is a draft of its own.
     const current = store.drafts.get(field);
@@ -67,7 +73,7 @@ export function useSavedText({ taskId, name, clean, isValid, invalidMessage, aut
       if (isLatest) {
         drop();
         setPhase("saved");
-      }
+      } else rebase();
       return true;
     }
     if (outcome === "not_found") {

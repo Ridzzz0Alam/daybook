@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 async function tab(): Promise<Device> {
-  const device = await Device.open(user, server);
+  const device = await Device.open(user, server, "Europe/London");
   open.push(device);
   return device;
 }
@@ -112,7 +112,7 @@ describe("a tab", () => {
   it("can be closed in the middle of a sync", async () => {
     const device = await tab();
     server.during = async () => device.close();
-    await expect(device.sync()).resolves.toBeUndefined();
+    await expect(device.sync()).resolves.toBeNull();
   });
 
   it("lets go of the database for a newer version of Daybook, with its changes kept", async () => {

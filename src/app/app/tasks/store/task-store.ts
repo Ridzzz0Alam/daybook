@@ -1,5 +1,6 @@
 import { receiveSnapshot, type Snapshot } from "./receive";
 import type { SaveResult } from "../actions/save-result";
+import type { Shown } from "../../sync/screen/from-copy";
 import { type Change, placeTask, receiveRestored, removeTask, type TaskState } from "./task-state";
 
 /** A change that was not saved, with what the user can do about it. `scope` says which part of the page shows it. */
@@ -18,6 +19,9 @@ const RECENT_MS = 10_000;
  * The tasks that the browser knows. It keeps what the server confirmed apart from the changes that are still being
  * saved, and shows the second applied to the first. So undoing a change that failed is leaving it out: every other
  * change stays, whatever the order in which the answers arrive.
+ *
+ * Once it has the copy on the device (`showCopy`), that takes the place of what the server sends. As long as something is
+ * being saved it stays as it was, with the changes on top, so that no change shows twice.
  */
 export class TaskStore {
   #saved: TaskState = EMPTY;
@@ -31,9 +35,12 @@ export class TaskStore {
   #listeners = new Set<() => void>();
   #waiting: (() => void)[] = [];
   #lastSent: Promise<unknown> = Promise.resolve();
+  #copy: Shown | null = null;
 
   /** Text that could not be saved and whose field is closed, by field. It is there again when the field opens. */
   readonly drafts = new Map<string, string>();
+  /** With the copy on the device: which notes a draft of them was typed over (`notesClock`). */
+  readonly draftBases = new Map<string, string | null>();
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
@@ -41,6 +48,15 @@ export class TaskStore {
   };
 
   readonly getView = (): TaskView => this.#view;
+
+  /** What the copy on the device has, or `null` as long as the screens show what the server sends. */
+  readonly getCopy = (): Shown | null => this.#copy;
+
+  showCopy(copy: Shown): void {
+    this.#copy = copy;
+    if (this.#pending.length === 0) this.#saved = copy.tasks;
+    this.#emit();
+  }
 
   /** For rendering on the server, and for the browser's first render, which must be the same. */
   readonly getServerView = (): TaskView => EMPTY;
@@ -74,6 +90,7 @@ export class TaskStore {
       }
       this.#savedAt.set(change.id, performance.now());
     }
+    if (this.#copy && this.#pending.length === 0) this.#saved = this.#copy.tasks;
     this.#emit();
     if (this.#pending.length === 0) for (const resolve of this.#waiting.splice(0)) resolve();
     return result.status;
@@ -81,13 +98,18 @@ export class TaskStore {
 
   /**
    * Reads from the server while nothing is being saved, and reads again if something was changed meanwhile. So the
-   * answer always fits what the browser has. `fetchData` gets the state that the answer will be added to.
+   * answer always fits what the browser has. `fetchData` gets the state that the answer will be added to. With the copy on
+   * the device there is nothing to read.
    */
   async read<Data>(fetchData: (state: TaskState) => Promise<Data>, apply: (state: TaskState, data: Data) => TaskState): Promise<void> {
     for (;;) {
       if (this.#pending.length > 0) await new Promise<void>((resolve) => this.#waiting.push(resolve));
+      if (this.#copy) return;
       const version = this.#version;
-      const data = await fetchData(this.#saved);
+      const data = await fetchData(this.#saved).catch((error: unknown) => {
+        if (!this.#copy) throw error;
+      });
+      if (this.#copy || data === undefined) return;
       if (version !== this.#version) continue;
       this.#saved = apply(this.#saved, data);
       this.#emit();
@@ -97,13 +119,13 @@ export class TaskStore {
 
   /** `view` with a snapshot in it that came with the page. Rendering may not change the store; `receive` does. */
   withSnapshot(view: TaskView, snapshot: Snapshot): TaskView {
-    if (view !== EMPTY && this.#received.has(snapshot)) return view;
+    if (view !== EMPTY && (this.#copy || this.#received.has(snapshot))) return view;
     return { ...receiveSnapshot(view, snapshot, this.#newerThanSnapshots()), failures: view.failures };
   }
 
   /** Takes a snapshot in, once: going back in the browser shows the page with the old one again. */
   receive(snapshot: Snapshot): void {
-    if (this.#received.has(snapshot)) return;
+    if (this.#copy || this.#received.has(snapshot)) return;
     this.#received.add(snapshot);
     this.#saved = receiveSnapshot(this.#saved, snapshot, this.#newerThanSnapshots());
     this.#emit();

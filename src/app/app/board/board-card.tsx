@@ -47,7 +47,7 @@ export function BoardCardContent({
         </div>
       </div>
       <div className="col-start-3 row-start-2">
-        <ActionMenu id={`task-actions-${task.id}`} label={`Actions for ${task.title}`} actions={actionsFor(task)} />
+        <ActionMenu id={`task-actions-${task.id}`} label={`Actions for ${task.title}`} actions={actionsFor(task)} disabled={task.isUnsaved} />
       </div>
     </>
   );

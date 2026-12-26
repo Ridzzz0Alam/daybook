@@ -11,8 +11,7 @@ import {
   TAG_NAME_ERROR_MESSAGE,
 } from "../lists/change-result";
 import { waitingFor } from "../tasks/store/task-state";
-import { useTasks } from "../tasks/store/tasks-provider";
-import * as actions from "./actions";
+import { useActions, useTasks } from "../tasks/store/tasks-provider";
 
 const MESSAGES = {
   invalid: TAG_NAME_ERROR_MESSAGE,
@@ -24,6 +23,7 @@ const MESSAGES = {
 /** Makes a tag without leaving the task. The sidebar and the rows get it from the refreshed page. */
 export function useNewTag() {
   const { save } = useTasks();
+  const actions = useActions();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The last one tried. The same name keeps its id, so trying again after a lost answer does not say "duplicate". */

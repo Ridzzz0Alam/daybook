@@ -15,7 +15,7 @@ import { Failures } from "../tasks/failures";
 import { findListIn } from "../tasks/task-parts";
 import { rowKey } from "../tasks/store/repeat-state";
 import type { StoredTask } from "../tasks/store/task-state";
-import { useKnownTasks } from "../tasks/store/tasks-provider";
+import { useFromCopy, useKnownTasks } from "../tasks/store/tasks-provider";
 import { useTaskPage } from "../tasks/use-task-page";
 import { CalendarAddModal } from "./shared/add-modal";
 import { type Address, moreDays, PERIOD_DAYS, periodOf } from "./address";
@@ -40,7 +40,8 @@ import { TimelineView } from "./timeline/timeline-view";
 const SCOPE = "calendar";
 
 /** The calendar: the tasks of a period from every list, and the open task beside them (over them on small screens). */
-export function CalendarView({ overview, tags, version }: { overview: ListOverview; tags: Tag[]; version: string }) {
+export function CalendarView(props: { overview: ListOverview; tags: Tag[]; version: string }) {
+  const { overview, tags, version } = useFromCopy(props);
   const known = useKnownTasks();
   const context = useDates();
   const { today, weekStart } = context;

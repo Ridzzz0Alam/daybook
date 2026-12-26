@@ -64,11 +64,12 @@ export function CompleteCheckbox({
       <input
         type="checkbox"
         checked={completed || isBusy}
+        disabled={task.isUnsaved}
         onChange={() => {
           if (!isBusy) onChange(!completed);
         }}
         aria-label={`${completed ? "Reopen" : "Complete"} ${task.title}`}
-        className={`size-[18px] cursor-pointer appearance-none rounded border-2 checked:border-accent-primary checked:bg-accent-primary ${boxColours[task.priority]} ${focusRing}`}
+        className={`size-[18px] cursor-pointer appearance-none rounded border-2 checked:border-accent-primary checked:bg-accent-primary disabled:cursor-default ${boxColours[task.priority]} ${focusRing}`}
       />
       {completed || isBusy ? (
         <span className="pointer-events-none absolute text-accent-primary-ink">

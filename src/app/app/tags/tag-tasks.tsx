@@ -3,27 +3,23 @@
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { Failures } from "../tasks/failures";
-import type { TagSnapshot } from "../tasks/store/receive";
+import type { Snapshot } from "../tasks/store/receive";
 import { findListIn } from "../tasks/task-parts";
 import { TaskRows } from "../tasks/rows/task-rows";
 import { taggedTasks } from "../tasks/store/task-state";
-import { useTaskView } from "../tasks/store/tasks-provider";
+import { useFromCopy, useTaskView } from "../tasks/store/tasks-provider";
 import { usePages } from "../tasks/store/use-pages";
 import { useTaskPage } from "../tasks/use-task-page";
 import { TagHeader } from "./tag-header";
 
 /** The page of a tag: its tasks and subtasks from every list, and the open task beside them. */
-export function TagTasks({
-  tag,
-  tags,
-  overview,
-  snapshot,
-}: {
+export function TagTasks(props: {
   tag: Tag;
   tags: Tag[];
   overview: ListOverview;
-  snapshot: TagSnapshot;
+  snapshot: Snapshot;
 }) {
+  const { tag, tags, overview, snapshot } = useFromCopy(props);
   const view = useTaskView(snapshot);
   const scope = `tag:${tag.id}`;
   const more = usePages(view, tag.id, "tagged");

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   createContext,
   type ReactNode,
@@ -10,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AppLink } from "./app-link";
 import { CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { focusRing } from "./styles";
 import { useMedia, WIDE } from "./use-media";
@@ -96,9 +96,9 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
           <MenuIcon />
         </button>
         <p className="truncate text-sm font-medium">{title}</p>
-        <Link href="/app/search" aria-label="Search" className={`${iconButton} ml-auto`}>
+        <AppLink href="/app/search" aria-label="Search" className={`${iconButton} ml-auto`}>
           <SearchIcon />
-        </Link>
+        </AppLink>
       </header>
 
       {open ? <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-black/40" /> : null}

@@ -44,6 +44,9 @@ export const isOccurrenceAction = (action: string): boolean => Object.hasOwn(ACT
 const GUESS = "guess ";
 export const isGuess = (id: string): boolean => id.startsWith(GUESS);
 
+/** The copy that the change with this id makes. */
+export const guessedCopy = (changeId: string): string => GUESS + changeId;
+
 const occurrenceClock = (date: unknown) => `occurrence:${String(date)}`;
 
 export function applyOccurrenceAction(draft: Draft, change: ActionPushed, moment: Moment, timeZone: string, saved?: Undo): boolean {
@@ -137,7 +140,7 @@ function pass(context: Context, state: "completed" | "skipped"): Done {
   const ticks = isCurrent ? ticksOf(draft, id) : null;
   keep(context, stored, { ticks, copyOf: hasCopy ? occurrenceDate : null, isFinished });
 
-  const copyId = hasCopy ? GUESS + change.id : undefined;
+  const copyId = hasCopy ? guessedCopy(change.id) : undefined;
   if (copyId) {
     const position = draft.position(task.fields.listId, { place: "before", id }) ?? task.fields.position;
     const row = { position, occurrenceDate, ...withDates(found.dates), ...completedAt(at.toISOString()), repeatOf: id };

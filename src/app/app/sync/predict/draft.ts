@@ -1,10 +1,10 @@
-import { generateKeyBetween } from "fractional-indexing";
 import type { MoveTarget } from "@/lib/db/ordering";
 import { type Hlc, laterHlc } from "@/modules/sync/domain/hlc";
 import type { Clocks, Fields } from "@/modules/sync/domain/merge";
 import type { SyncedEntity } from "@/modules/sync/domain/protocol";
 import type { Row } from "../device-db";
 import { keyOf } from "../device-store";
+import { placeAmong } from "./position";
 import type { TaskFields } from "./task-fields";
 import type { Undo } from "./undo";
 
@@ -100,18 +100,7 @@ export class Draft {
   /** The key for a place among the tasks of a list, as the server finds it: those in the trash keep theirs. */
   position(listId: string, target: MoveTarget, movingId?: string): string | undefined {
     const others = this.tasksBy("list", listId).filter(({ id, fields }) => fields.parentId === null && id !== movingId);
-    const nearest = (isNearer: (a: string, b: string) => boolean, from?: string) =>
-      others.reduce<string | null>((found, { fields: { position } }) => {
-        if (from !== undefined && !isNearer(from, position)) return found;
-        return found === null || isNearer(position, found) ? position : found;
-      }, null);
-    const lower = (a: string, b: string) => a < b;
-    const higher = (a: string, b: string) => a > b;
-    if (target.place === "start") return generateKeyBetween(null, nearest(lower));
-    if (target.place === "end") return generateKeyBetween(nearest(higher), null);
-    const key = others.find(({ id, fields }) => id === target.id && !fields.trashed)?.fields.position;
-    if (key === undefined) return undefined;
-    return target.place === "after" ? generateKeyBetween(key, nearest(lower, key)) : generateKeyBetween(nearest(higher, key), key);
+    return placeAmong(others.map(({ id, fields }) => ({ id, position: fields.position, isTrashed: fields.trashed })), target);
   }
 
   private members(group: Group, id: string): Row[] {

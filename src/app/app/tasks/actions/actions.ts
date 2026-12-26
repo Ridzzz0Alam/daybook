@@ -58,6 +58,8 @@ export async function changeTask(input: {
   title?: string;
   notes?: string;
   priority?: Priority;
+  /** Only for the copy on the device: the clock of the notes that the user had. */
+  basedOn?: string | null;
 }): Promise<SaveResult> {
   return save((userId) => editTask(userId, input));
 }

@@ -21,14 +21,12 @@ import {
   splitMessage,
 } from "../../repeats/repeat-text";
 import { useUndo } from "../../shell/undo";
-import { undoTaskDates } from "./actions";
 import { fetchTask, NotFoundError } from "../store/api";
 import { receiveDetail } from "../store/receive";
-import * as actions from "./repeat-actions";
 import { beforePassing, changingRule, knownRepeat, occurrenceOf, passing, restoring, stoppingRepeat } from "../store/repeat-state";
 import type { SaveResult } from "./save-result";
 import type { StoredTask } from "../store/task-state";
-import { useTasks } from "../store/tasks-provider";
+import { useActions, useTasks } from "../store/tasks-provider";
 
 export const TASK_GONE_MESSAGE = "That task no longer exists.";
 const CHANGED_MESSAGE = "This repeating task changed meanwhile. Please try again.";
@@ -69,6 +67,7 @@ function expectedRepeats(
 /** The changes to repeating tasks. `useTaskChanges` has them too. */
 export function useRepeatChanges(scope: string) {
   const { store, save } = useTasks();
+  const actions = useActions();
   const context = useDates();
   const { offer } = useUndo();
   /** The tasks of which an occurrence is being skipped. */
@@ -131,7 +130,7 @@ export function useRepeatChanges(scope: string) {
     offer({
       message: messageOf(title, task, after, isLater, context),
       undo: async () => {
-        const undone = await save(restoring(id, before, made?.id), () => undoTaskDates({ id, changeId: input.changeId }));
+        const undone = await save(restoring(id, before, made?.id), () => actions.undoTaskDates({ id, changeId: input.changeId }));
         if (undone === "saved") return { ok: true, message: dueAgainMessage(title, task, context) };
         const message = explain(id, undone, UNDO_ERROR_MESSAGE);
         return { ok: false, message: undone === "out_of_date" ? UNDO_LATE_MESSAGE : message };
@@ -261,7 +260,7 @@ export function useRepeatChanges(scope: string) {
       offer({
         message: endsMessage(title, last, context),
         undo: async () => {
-          const undone = await save(restoring(id, before, undefined), () => undoTaskDates({ id, changeId: input.changeId }));
+          const undone = await save(restoring(id, before, undefined), () => actions.undoTaskDates({ id, changeId: input.changeId }));
           if (undone === "saved") return { ok: true, message: `“${title}” repeats as before.` };
           const message = explain(id, undone, UNDO_ERROR_MESSAGE);
           return { ok: false, message: undone === "out_of_date" ? UNDO_LATE_MESSAGE : message };

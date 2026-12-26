@@ -5,12 +5,13 @@ import type { Tag } from "@/modules/tags/domain/tags";
 import { ActionMenu } from "../shell/action-menu";
 import { NameForm } from "../shell/name-form";
 import { useChanges } from "../shell/use-changes";
-import * as actions from "./actions";
+import { useActions } from "../tasks/store/tasks-provider";
 import { DeleteTagDialog } from "./delete-tag-dialog";
 
 /** The name of the open tag, with a menu to rename or delete it. */
 export function TagHeader({ tag, headingRef }: { tag: Tag; headingRef: Ref<HTMLHeadingElement> }) {
   const { editing, error, busy, open, close, run } = useChanges("tags");
+  const actions = useActions();
   const { id, name } = tag;
   const menuId = `tag-actions-${id}`;
 
