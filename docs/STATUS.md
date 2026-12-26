@@ -17,7 +17,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` blocks force-push and deletion; no PRs); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
   (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health`
-  (every 3 minutes, e-mail alerts).
+  (every 3 minutes, e-mail alerts; to be moved to `/api/health/live`).
 - **Team:** Claude Code (tech lead, writes all code, first reviewer), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
@@ -39,7 +39,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ### 2026-12-26, Claude Opus 5.6, merges of the day and the health check
 - The human approved contract 0.8.1 and the merge of 005-T3, and the new rules for pushing and merging (`docs/WORKFLOW.md`), which Gemini Neon reviewed.
 - Done, asked for by the human: `/api/health/live` answers without the database, for the monitor that asks every 3 minutes. `/api/health` still checks the database, for
-  after a deployment and for a second monitor every few hours. So Neon can sleep.
+  after a deployment and for `.github/workflows/database-check.yml` every 6 hours, because Better Stack asks at least every 30 minutes. So Neon can sleep.
 - Next step: 005-T4, the whole app on the copy.
 
 ### 2026-12-26, Claude Opus 5.6, task 005-T3
