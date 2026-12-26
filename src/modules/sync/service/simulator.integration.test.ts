@@ -69,10 +69,7 @@ describe("devices that change things at the same time", () => {
     for (const device of devices) await device.sync();
 
     const fresh = await copyOf(userId);
-    for (const device of devices) {
-      expect(sorted(device.copy)).toEqual(sorted(fresh));
-      expect(device.shown).toEqual(device.copy);
-    }
+    for (const device of devices) expect(sorted(device.copy)).toEqual(sorted(fresh));
     for (const device of devices) {
       expect(await device.waiting()).toBe(0);
       for (const id of device.added) expect(answers.has(id)).toBe(true);

@@ -41,7 +41,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   use the same. No screen uses it yet. T4 is in three parts now, and the live site switches over after T5 (`tasks.md`), decided by the human.
 - Tests: random changes on one device, compared with what the real server makes of them; 18 bugs planted on purpose, all found. The simulator now acts on what a device shows.
 - Known limit: a completed copy cannot be changed before the server has given it its id. T4b has to say so on the screen.
-- Next step: second review, the human's yes for the merge, then T4b.
+- Second review: changes requested, six findings. Fixed: "Undo" was not shown if the server had given the change another clock; merged tags of a refused change; two tests
+  that said more than they checked. Kept as limits, put right by the next sync: what other devices did meanwhile, and the time of a device whose clock is ahead.
+- Next step: a second look, the human's yes for the merge, then T4b.
 
 ### 2026-12-26, Claude Opus 5.6, merges of the day and the health check
 - The human approved contract 0.8.1 and the merge of 005-T3, and the new rules for pushing and merging (`docs/WORKFLOW.md`), which Gemini Neon reviewed.

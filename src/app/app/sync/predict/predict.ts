@@ -22,7 +22,8 @@ export type Predicted = {
  * (`src/modules/sync/service/apply.ts`). A change that the server is going to refuse does nothing here either. `timeZone` is that of the user, which
  * says what "today" is.
  *
- * Not predicted: earlier versions of notes, which only come up if two devices wrote.
+ * Not known here, and put right by the next sync: earlier versions of notes; what other devices did, such as deleting something for good or adding a
+ * tag with the same name; and the time of the server, which it takes instead of that of a device whose clock is ahead.
  */
 export function predict(rows: ReadonlyMap<string, Row>, waiting: readonly Waiting[], timeZone: string): Predicted {
   if (waiting.length === 0) return { rows, undos: new Map() };

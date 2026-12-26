@@ -31,7 +31,7 @@ function groupsOf({ entity, fields }: Row): string[] {
 export class Draft {
   readonly rows: Map<string, Row>;
   /** New tags that turned out to be another one. */
-  readonly mergedTags = new Map<string, string>();
+  mergedTags = new Map<string, string>();
   /** What the changes say about `Undos`. */
   undos = new Map<string, Undo | null>();
   /** The keys of the rows of each group. Made when the first change needs it. */
@@ -46,10 +46,11 @@ export class Draft {
   /** Does all of a change or, if `work` says no, nothing of it, like the transaction on the server. */
   attempt(work: () => boolean): boolean {
     this.before = [];
-    const undos = new Map(this.undos);
+    const [undos, mergedTags] = [new Map(this.undos), new Map(this.mergedTags)];
     if (work()) return true;
     for (const [key, row] of this.before.reverse()) this.write(key, row);
     this.undos = undos;
+    this.mergedTags = mergedTags;
     return false;
   }
 

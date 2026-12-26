@@ -107,7 +107,7 @@ describe("the copy with waiting changes on top", () => {
     expect(Object.keys(show().rows.get(`task ${id}`)?.clocks ?? {})).toEqual(["title"]);
   });
 
-  it("ignores a change for something that was deleted for good", () => {
+  it("ignores a change for something that is not there any more", () => {
     set("task", uuidv7(), { title: "Late" });
     expect(show().rows.size).toBe(rows.size);
   });
@@ -177,12 +177,22 @@ describe("occurrences", () => {
     const id = repeating();
     const changeId = complete(id, "2027-03-01");
     const undo = confirm().get(id) ?? undefined;
-    const other = writeHlc({ millis: now + 5_000, counter: 0, deviceId: "there" });
-    const row = rows.get(`task ${id}`)!;
-    rows.set(`task ${id}`, { ...row, clocks: { ...row.clocks, dates: other } });
+    act({ action: "skipOccurrence", input: { id, occurrenceDate: "2027-03-02" } });
+    confirm();
     act({ action: "undo", input: { id, changeId } }, undo);
-    expect(task(id)?.dueDate).toBe("2027-03-02");
+    expect(task(id)?.dueDate).toBe("2027-03-03");
     expect(copiesOf(id)).toHaveLength(1);
+  });
+
+  it("takes it back also if the server gave the change another clock", () => {
+    const id = repeating();
+    const changeId = complete(id, "2027-03-01");
+    const undo = confirm().get(id) ?? undefined;
+    const row = rows.get(`task ${id}`)!;
+    rows.set(`task ${id}`, { ...row, clocks: { ...row.clocks, dates: writeHlc({ millis: NOON - 60_000, counter: 0, deviceId: "here" }) } });
+    act({ action: "undo", input: { id, changeId } }, undo);
+    expect(task(id)?.dueDate).toBe("2027-03-01");
+    expect(copiesOf(id)).toEqual([]);
   });
 
   it("does not take it back after the user gave the task other dates", () => {

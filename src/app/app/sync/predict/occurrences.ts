@@ -60,6 +60,9 @@ export function applyOccurrenceAction(draft: Draft, change: ActionPushed, moment
   const today = { date: todayIn(moment.at, timeZone), timeZone };
   const done = ACTIONS[action]?.({ ...moment, draft, change, task, today, saved });
   if (!done) return false;
+  const after = stateOf(draft, id).repeat;
+  const kept = draft.undos.get(id);
+  if (kept?.changeId === change.id) draft.undos.set(id, { ...kept, after });
   stampChanged(draft, id, before, change, moment.hlc);
   if (done.copyId) {
     for (const copy of [done.copyId, ...draft.tasksBy("parent", done.copyId).map((each) => each.id)]) draft.stamp(copy, ["completed"], moment.hlc);
@@ -157,9 +160,9 @@ function replaceTicks(draft: Draft, id: string, ticks: Tick[]): void {
   for (const subtask of draft.tasksBy("parent", id)) draft.changeTask(subtask.id, completedAt(times.get(subtask.id) ?? null));
 }
 
-function keep({ draft, change, hlc, task }: Context, repeat: StoredRepeat, rest: Pick<Undo, "ticks" | "copyOf" | "isFinished">): void {
+function keep({ draft, change, task }: Context, repeat: StoredRepeat, rest: Pick<Undo, "ticks" | "copyOf" | "isFinished">): void {
   const { listId } = task.fields;
-  draft.undos.set(task.id, { changeId: change.id, hlc, listId, dates: datesOf(task.fields), repeat, ...rest });
+  draft.undos.set(task.id, { changeId: change.id, after: "", listId, dates: datesOf(task.fields), repeat, ...rest });
 }
 
 /** Copies a task with its tags, and with its subtasks outside the trash. Ticked ones keep their time, and all others are as the copy. */
@@ -233,10 +236,10 @@ function end(context: Context): Done {
 }
 
 function undo({ draft, change, task, saved }: Context): Done {
-  const { id, fields, clocks } = task;
+  const { id, fields } = task;
   const known = draft.undos.get(id);
-  // One that is no longer waiting still counts if the dates are as it left them.
-  const before = known === undefined && saved?.hlc === clocks.dates ? saved : known;
+  // One that is no longer waiting still counts if the task repeats as it left it.
+  const before = known === undefined && saved?.after === stateOf(draft, id).repeat ? saved : known;
   if (!before || before.changeId !== change.input.changeId || before.listId !== fields.listId) return false;
   const { repeat, dates, ticks, isFinished } = before;
   if (isFinished ? !fields.completed || fields.occurrenceDate !== repeat.occurrenceDate : fields.completed) return false;
