@@ -36,7 +36,8 @@ Specify → Plan → Tasks → Implement → Review → Record
 4. **Implement** (the task's owner, one task per session). Branch, write the failing test, implement, run `pnpm check`.
 5. **Review** (Claude Code checks and fixes every branch; a high-risk one also gets a second review and the
    human's yes; then Claude Code merges it into `main`; see "Review rules").
-   Review the branch's diff against `main` (`git diff origin/main...origin/<branch>`) against the task's
+   Review the branch's diff against its base (`git diff origin/main...origin/<branch>`; for a stacked branch see "Pushing, stacking
+   and the daily merge") against the task's
    acceptance criteria, AGENTS.md rules and the ADRs. Cross-model review catches blind spots that self-review
    misses. This repo uses no pull requests.
 6. **Record** (the owner). Update `docs/STATUS.md`, tick the task in `tasks.md`, add to `docs/DEVLOG.md` if a
@@ -87,7 +88,7 @@ If in doubt, a branch is high-risk.
    (findings, what it fixed, what it left and why).
    When Claude Code wrote the task, this pass is a self-check: useful, but it does not count as a review. Claude Code
    now writes all code, so this is the normal case and Gemini Neon's review is the only independent one.
-2. **Second review (Gemini Neon, or DeepSeek while it is on trial).** For a high-risk branch, and at the end of a phase for everything in it. It reviews the whole branch, with Claude Code's fixes, using the
+2. **Second review** (by the second reviewer in "Team and roles", or by one the human has put on trial). For a high-risk branch, and at the end of a phase for everything in it. It reviews the whole branch, with Claude Code's fixes, using the
    Second review prompt below. It reports findings and suggested changes; it does not push commits or edit
    files. For a task Claude Code wrote, this is the only independent review.
 3. **Apply (Claude Code).** Claude Code applies each suggestion it agrees with as its own commit, and answers
@@ -112,6 +113,24 @@ If in doubt, a branch is high-risk.
    ```
    On a conflict, resolve it on `main`, keeping both sides' STATUS.md entries in date order, and run
    `pnpm check` again before pushing.
+
+### Pushing, stacking and the daily merge
+
+The human is asked once a day, not after every step. The checks of a finished task stay the same.
+
+1. **Commit often, push seldom.** Run the tests of the part you change while you work. Push at natural stopping points as a backup.
+2. **`[skip ci]` is only for unfinished work:** the last commit of a backup push, such as a checkpoint, has it in its message. A finished
+   task always gets a full CI run on its last code commit. `.github/workflows/ci.yml` is never weakened to save time.
+3. **Once per finished task:** the second review if the task needs one, its fixes, and full CI.
+4. **Stacking.** Task n+1 may start on top of the branch of task n only after task n has passed its second review, its fixes are applied, and
+   its full CI is green. It need not be merged yet. This is still one task at a time: task n is finished and only waits for the human.
+5. **The base is written down.** `STATUS.md` names the base branch of every stacked branch. All its reviews read
+   `git diff origin/<base>...origin/<branch>`, so that nobody reviews task n twice. If task n changes afterwards, merge its branch into
+   the stacked one and run CI again. Do not rebase.
+6. **At most two high-risk tasks are unmerged at any time,** counting the one in progress. At two, nothing new that is high-risk starts until one is merged.
+7. **Once a day** the human gets one list: what is ready, what needs a yes, every open question. Then Claude Code merges what may be merged
+   under rule 6 of the review rules, the base first. Each task is a merge of its own, so that one can be reverted alone.
+8. **Migrations go live one at a time:** wait for the deployment and check `/api/health` before the next merge.
 
 ### Questions and blockers
 
@@ -155,7 +174,8 @@ list other issues you notice in your handoff instead.
 ### First review and fix (Claude Code)
 
 ```
-Review branch <branch> (git fetch origin && git diff origin/main...origin/<branch>) against task <ID> in
+Review branch <branch> (git fetch origin && git diff origin/<base>...origin/<branch>; <base> is main unless
+STATUS.md names another) against task <ID> in
 docs/specs/<NNN>/tasks.md, AGENTS.md and docs/adr/. List findings most serious first: bugs, missing tests for
 acceptance criteria, rule violations, security issues (especially missing userId scoping), unclear code.
 Then fix them on the branch, one commit per fix, run pnpm check, and add a review note as a handoff entry in
@@ -171,10 +191,10 @@ Read AGENTS.md, docs/WORKFLOW.md ("Review rules") and docs/STATUS.md first.
 
 Review branch <branch> for task <ID> in docs/specs/<NNN>/tasks.md. Claude Code has already
 reviewed it and pushed fixes; its review note is the newest handoff entry in docs/STATUS.md on the branch.
-Use read-only commands only:
+Use read-only commands only (<base> is main, unless docs/STATUS.md names another for a stacked branch):
   git fetch origin
-  git log --oneline origin/main..origin/<branch>
-  git diff origin/main...origin/<branch>
+  git log --oneline origin/<base>..origin/<branch>
+  git diff origin/<base>...origin/<branch>
   git show origin/<branch>:docs/STATUS.md
 Check the whole diff, and Claude Code's fix commits in particular, against the task's acceptance criteria,
 AGENTS.md, docs/ARCHITECTURE.md and docs/adr/ (and the spec's ui.md for UI work).
