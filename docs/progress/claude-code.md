@@ -5,8 +5,8 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-26, afternoon.
-- **Task:** 005-T4b on `feat/005-t4b-screens-on-the-copy` (base `main`). Built, with docs. In review.
-- **Next step:** second review, CI green, the human's yes, then the merge. Then T5, all of it behind `DEVICE_COPY_ENABLED`, also the service worker. Before T4c, the human tries it all.
+- **Task:** 005-T4b on `feat/005-t4b-screens-on-the-copy` (base `main`). Done and reviewed twice, all fixed.
+- **Next step:** CI green, the human's yes, then the merge. Then T5, all of it behind `DEVICE_COPY_ENABLED`, also the service worker. Before T4c, the human tries it all.
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.

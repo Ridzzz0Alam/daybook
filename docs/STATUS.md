@@ -42,7 +42,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Second review: changes requested, ten findings, seven fixed. The worst: "Undo" of a removed date could lose a repeat or its moved dates. For that the contract has a new action,
   `removeDates` (0.8.2, nothing breaks). Kept: a move sends the list with the place, as the protocol says; and states that the screens do not allow.
 - For T5: a session that ended is not visible yet with the switch on (changes wait on the device), nor is the state of the sync or a refused change.
-- Next step: second review, CI, the human's yes for the merge, then T5.
+- Second look: six findings, four fixed, one proved wrong by a test, one about a page that the screens cannot open.
+- Next step: CI, the human's yes for the merge, then T5.
 
 ### 2026-12-26, Claude Opus 5.6, task 005-T4a
 - Done: `src/app/app/sync/predict/` works out what waiting changes do to the copy, with the server's own rules. The checks of values moved from `service/` to `domain/`, so both
