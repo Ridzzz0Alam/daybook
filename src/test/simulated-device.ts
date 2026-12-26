@@ -70,7 +70,8 @@ export class SimulatedDevice {
   private readonly server: SyncServer = {
     push: async ({ deviceId, changes }) => {
       if (this.network?.chance(0.2)) {
-        this.late.push({ deviceId, changes });
+        // Lost for good, or only late.
+        if (this.network.chance(0.5)) this.late.push({ deviceId, changes });
         return { ok: false, error: "unreachable" };
       }
       const results = await this.deliver(deviceId, changes);

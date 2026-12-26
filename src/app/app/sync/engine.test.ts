@@ -202,6 +202,15 @@ describe("the copy", () => {
     expect(await waiting(store)).toEqual([]);
   });
 
+  it("makes later changes of this device come after what it received", async () => {
+    const ahead = `${now + 60_000}-0003-b`;
+    server.put({ ...row("a"), clocks: { title: ahead } });
+    const { store, engine } = await open();
+    await engine.run();
+    const [added] = await store.add([task("b")]);
+    expect(added?.hlc.slice(0, 18)).toBe(`${now + 60_000}-0004`);
+  });
+
   it("is not set back by a page that arrives late", async () => {
     const { store, engine } = await open();
     const first = row("old");
