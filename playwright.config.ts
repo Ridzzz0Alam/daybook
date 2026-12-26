@@ -32,6 +32,8 @@ export default defineConfig({
   webServer: {
     // CI tests what ships: a production build. Locally the dev server is faster to start.
     command: process.env.CI ? "pnpm build && pnpm start" : "pnpm dev",
+    // For e2e/device-copy.spec.ts.
+    env: { DEVICE_COPY_ENABLED: "true" },
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -1,0 +1,6 @@
+/**
+ * Switch for the copy of all tasks in the browser (005-T3), while no screen uses it. Off unless set to exactly "true". It goes away with 005-T4.
+ */
+export function isDeviceCopyEnabled(): boolean {
+  return process.env.DEVICE_COPY_ENABLED === "true";
+}
