@@ -7,7 +7,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
 - **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4, Claude Code.
-- **Unmerged branches and their base** (at most two high-risk tasks): none.
+- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t4-app-on-the-copy` (base `main`), just begun.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -16,8 +16,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
   project `daybook` (`daybook-518210`) for the OAuth client, billing disabled. Cloudflare and Resend needed in later phases.
 - **Cloud resources:** GitHub `Ridzzz0Alam/daybook` (public, `main` blocks force-push and deletion; no PRs); Neon project `daybook`
   (`autumn-block-89987902`, aws-eu-central-1, branches `main`/`dev`/`test`); Vercel project `daybook`
-  (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health`
-  (every 3 minutes, e-mail alerts; to be moved to `/api/health/live`).
+  (functions in `fra1`); Better Stack error app `daybook` and log source `daybook` (US data region, free plan); Better Stack uptime monitor on production `/api/health/live`
+  (every 3 minutes, e-mail alerts); GitHub asks `/api/health` every 6 hours (`database-check.yml`).
 - **Team:** Claude Code (tech lead, writes all code, first reviewer), Gemini Neon
   (UI/UX designer and second reviewer; writes no code). See `docs/WORKFLOW.md`.
 - **Blocked on:** nothing
