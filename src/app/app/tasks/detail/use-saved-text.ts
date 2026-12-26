@@ -35,7 +35,7 @@ export function useSavedText({ taskId, name, clean, isValid, invalidMessage, aut
   const task = () => store.getView().tasks.get(taskId);
   const stored = () => task()?.[name];
   /** The text in the field goes on from what is stored now. */
-  const rebase = () => store.draftBases.set(field, task()?.notesClock ?? null);
+  const rebase = () => store.draftBases.set(field, task()?.notesClock);
 
   function change(text: string) {
     if (!store.drafts.has(field)) rebase();

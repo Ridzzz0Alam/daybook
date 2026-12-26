@@ -39,8 +39,8 @@ export class TaskStore {
 
   /** Text that could not be saved and whose field is closed, by field. It is there again when the field opens. */
   readonly drafts = new Map<string, string>();
-  /** With the copy on the device: which notes a draft of them was typed over (`notesClock`). */
-  readonly draftBases = new Map<string, string | null>();
+  /** Which notes a draft of them was typed over (`notesClock`). `undefined`: it began before the copy on the device was there. */
+  readonly draftBases = new Map<string, string | null | undefined>();
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);

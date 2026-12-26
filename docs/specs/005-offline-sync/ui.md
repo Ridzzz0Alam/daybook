@@ -116,6 +116,9 @@ Settings, "Delete for good" and "Empty trash", while offline:
 - Settings show their values and can be read. "Save" is as above.
 - If the connection goes while one of these is running: "Could not reach Daybook. Nothing was deleted." or "… Nothing was changed.", and the button works again.
 
+**A completed date of a repeating task that is not saved yet** (added on 2026-12-26 with the human's yes): only the server gives it its id, so until then it can
+only be read. Its box and its "…" menu are disabled, and its detail says "You can change this once it is saved." above the disabled fields. "Undo" works.
+
 ## 5. Signing out
 
 | State | What happens |

@@ -28,6 +28,7 @@ import {
   titlesOf,
   waitForSaves,
   HAS_COPY,
+  NO_REQUEST,
 } from "./fixtures/tasks";
 
 test.use(BROWSER);
@@ -201,6 +202,7 @@ test("a task that could not be added keeps its date for the next try, and can st
   page,
   signedInUser,
 }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await openInboxAt(page, signedInUser.id);
   await addTasks(page, "Saved");
   await waitForSaves(page);

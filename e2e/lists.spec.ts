@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { expect, test } from "./fixtures/auth";
-import { HAS_COPY, TABS_AGREE } from "./fixtures/tasks";
+import { HAS_COPY, TABS_AGREE, NO_REQUEST } from "./fixtures/tasks";
 
 const row = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
 const actionsOf = (page: Page, kind: "list" | "folder", name: string) =>
@@ -223,15 +223,16 @@ test("a name that is refused, or cannot be saved, stays in the field", async ({ 
   await expect(alert).toHaveText("Name must be between 1 and 100 characters.");
   await expect(field).toHaveValue("x".repeat(101));
 
-  await page.route("**/app", (route) =>
-    route.request().method() === "POST" ? route.fulfill({ status: 500, body: "" }) : route.continue(),
-  );
   await field.fill("Home");
-  await page.keyboard.press("Enter");
-  await expect(alert).toHaveText("Could not save change. Please try again.");
-  await expect(field).toHaveValue("Home");
-
-  await page.unroute("**/app");
+  if (!HAS_COPY) {
+    await page.route("**/app", (route) =>
+      route.request().method() === "POST" ? route.fulfill({ status: 500, body: "" }) : route.continue(),
+    );
+    await page.keyboard.press("Enter");
+    await expect(alert).toHaveText("Could not save change. Please try again.");
+    await expect(field).toHaveValue("Home");
+    await page.unroute("**/app");
+  }
   await page.keyboard.press("Enter");
   await expect(row(page, "Home")).toBeVisible();
   await expect(alert).toHaveCount(0);
@@ -239,6 +240,7 @@ test("a name that is refused, or cannot be saved, stays in the field", async ({ 
 
 for (const kind of ["list", "folder"] as const) {
   test(`trying again after the answer was lost does not add a second ${kind}`, async ({ page }) => {
+    test.skip(HAS_COPY, NO_REQUEST);
     // The server saves it, but the browser never hears that.
     await page.route("**/app", async (route) => {
       if (route.request().method() !== "POST") return route.continue();

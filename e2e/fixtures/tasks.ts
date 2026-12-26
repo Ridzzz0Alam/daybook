@@ -6,7 +6,7 @@ import { parseEnv } from "@/lib/env";
 import { uuidv7 } from "@/lib/ids/uuidv7";
 import { lists } from "@/modules/lists/db/schema";
 import { tasks } from "@/modules/tasks/db/schema";
-import { expect } from "./auth";
+import { expect, test } from "./auth";
 
 export const PHONE = { name: "360px, dark", use: { viewport: { width: 360, height: 740 }, colorScheme: "dark" } } as const;
 export const DESKTOP = { name: "1280px, light", use: { viewport: { width: 1280, height: 800 }, colorScheme: "light" } } as const;
@@ -71,6 +71,13 @@ export async function openInbox(page: Page, waitUntil: "load" | "commit" = "load
   await page.goto("/app", { waitUntil });
 }
 
+/** Lets the page know what a test wrote to the database behind its back. Without the copy, it reads that with the next page. */
+export async function catchUp(page: Page) {
+  if (!HAS_COPY) return;
+  await expect.poll(() => page.evaluate(() => window.daybookDevice !== undefined), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => window.daybookDevice?.sync());
+}
+
 /** Holds the scripts of the page back, as on a slow connection. The answer lets them through. */
 export async function holdScripts(page: Page): Promise<() => void> {
   let release = () => {};
@@ -85,6 +92,7 @@ export async function holdScripts(page: Page): Promise<() => void> {
 /** Waits until every change is saved. They go one at a time, so for a moment nothing more must start. The server has those from the device too. */
 export async function waitForSaves(page: Page) {
   const state = saves.get(page);
+  if (test.info().status === "skipped") return;
   if (!state) throw new Error("Call openInbox first");
   await expect.poll(() => state.running.size === 0 && Date.now() - state.lastEnd > 300, { timeout: 30_000 }).toBe(true);
   const countWaiting = () => page.evaluate(() => window.daybookDevice?.getView().waiting.length ?? 0);

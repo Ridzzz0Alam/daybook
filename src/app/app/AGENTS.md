@@ -5,6 +5,7 @@ Everything under the address `/app`. Only UI: rules belong in `src/modules/`.
 | Folder | What |
 |---|---|
 | `shell/` | the frame, the sidebar and parts for every page |
+| `sync/`, `actions/` | the copy on the device; the switch between it and the server actions |
 | `tasks/` | the task store, rows, the task detail |
 | `lists/`, `board/` | the page of a list, as a list and as a board |
 | `calendar/` | agenda, month, week, three days, day |
@@ -15,6 +16,9 @@ Everything under the address `/app`. Only UI: rules belong in `src/modules/`.
 - The query of the address is never on the server: use `useAddressQuery` (`shell/address-provider.tsx`), not `useSearchParams` or `searchParams`.
   Change it with `changeAddress` (`tasks/address.ts`).
 - "Now", the zone and the first day of the week come from `useDates()`, never from `new Date()` or the browser's zone.
+- Changes go through `useActions()` (`tasks/store/tasks-provider.tsx`), never straight to a server action. A new one needs a version in `sync/actions/` too.
+- Lists and tags in props are those from when the page was sent. `useFromCopy(props)` gives those of now.
+- Links are `AppLink`, and code goes to a page with `useGoTo()` (`shell/app-link.tsx`): with the copy that takes no request.
 - Each page and each server action calls `requireSession()` itself. `src/proxy.ts` only looks whether there is a cookie.
 - Reading the session or headers needs a `<Suspense>` around it (Cache Components).
 - Next.js keeps earlier pages hidden in the document. Effects stop there, state stays, and a test can find a text twice.

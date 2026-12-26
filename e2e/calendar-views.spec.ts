@@ -18,7 +18,7 @@ import {
 } from "./fixtures/calendar";
 import { expect as baseExpect, test } from "./fixtures/auth";
 import { BROWSER, openInboxAt } from "./fixtures/dates";
-import { detail, DESKTOP, failSaves, SCREENS, waitForSaves } from "./fixtures/tasks";
+import { detail, DESKTOP, failSaves, SCREENS, waitForSaves, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and reading the calendar waits for the saves before it.
 const expect = baseExpect.configure({ timeout: 20_000 });
@@ -314,6 +314,7 @@ test.describe(DESKTOP.name, () => {
   });
 
   test("takes a task away again that could not be added, and offers to try again", async ({ page, signedInUser }) => {
+    test.skip(HAS_COPY, NO_REQUEST);
     await openInboxAt(page, signedInUser.id);
     await seedCalendar(signedInUser.id, { inbox: {}, work: { Slides: { dueDate: "2027-03-04" } } });
     await openCalendar(page, "?view=month");

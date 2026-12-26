@@ -12,6 +12,7 @@ One `TaskStore` in the layout has every task that the browser knows. Pages pick 
 - The screen shows the changes that are still being saved on top of what the server confirmed. Undoing a failed change means leaving it out, so a change
   must be a pure function.
 - Changes are sent one at a time, and do not refresh the page.
+- With the copy on the device (`showCopy`), the store shows that, reads nothing, and knows everything: `next` is `null` everywhere.
 - While something is being saved, nothing is read into the store.
 - Lists know only that a task repeats, not its rule. Use `knownRepeat`; `undefined` means "not known", `null` "does not repeat".
 - Only the rows in view are in the document. A dragged row is a copy.

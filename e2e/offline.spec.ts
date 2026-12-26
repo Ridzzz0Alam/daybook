@@ -85,7 +85,7 @@ test("everything works offline on every page, and another browser gets it afterw
   await expect(titlesOf(phone)).toHaveText(["Trip"]);
   await phone.getByRole("button", { name: "Completed (1)" }).click();
   await link(phone, /^Work/).click();
-  await expect(titleIn(phone, "Report")).toHaveAccessibleDescription(/4 Mar 2030/);
+  await expect(titleIn(phone, "Report")).toHaveAccessibleDescription(/Mar 4, 2030/);
   await titleIn(phone, "Report").click();
   await expect(detail(phone).getByRole("textbox", { name: "Notes" })).toHaveValue("With café numbers");
   await expect(detail(phone).getByRole("button", { name: "Draft", exact: true })).toBeVisible();
@@ -106,9 +106,9 @@ test("a completed date that is not saved yet can only be read, and undone", asyn
   await context.setOffline(true);
   const box = page.getByRole("checkbox", { name: "Complete Water plants" });
   await box.click();
-  await expect(titleIn(page, "Water plants")).toHaveAccessibleDescription(/5 Mar 2030/);
+  await expect(titleIn(page, "Water plants")).toHaveAccessibleDescription(/Mar 5, 2030/);
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(titleIn(page, "Water plants")).toHaveAccessibleDescription(/4 Mar 2030/);
+  await expect(titleIn(page, "Water plants")).toHaveAccessibleDescription(/Mar 4, 2030/);
   await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
 
   await box.click();
@@ -146,6 +146,39 @@ test("what is being typed stays when the copy takes over", async ({ page, signed
   await page.keyboard.type("ught");
   await page.keyboard.press("Enter");
   await expect(titlesOf(page)).toHaveText(["Half a thought", "Before"]);
+});
+
+test("notes that were begun before the copy took over are no conflict", async ({ page, context, browser, signedInUser }) => {
+  expect(signedInUser.id).toBeTruthy();
+  // Written by another device, so that the server would keep them as another version.
+  const other = await browser.newContext({ storageState: await context.storageState() });
+  const phone = await other.newPage();
+  await openWithCopy(phone);
+  await addTasks(phone, "Shopping");
+  await titleIn(phone, "Shopping").click();
+  await detail(phone).getByRole("textbox", { name: "Notes" }).fill("Milk");
+  await detail(phone).getByRole("button", { name: "Close task details" }).click();
+  await waitForSaves(phone);
+  await other.close();
+
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  await page.route("**/api/sync/pull*", async (route) => {
+    await released;
+    await route.continue();
+  });
+  await openInbox(page);
+  await titleIn(page, "Shopping").click();
+  const notes = detail(page).getByRole("textbox", { name: "Notes" });
+  await expect(notes).toHaveValue("Milk");
+  await notes.press("End");
+  // Without a pause that would save it.
+  await page.keyboard.type(", ");
+  release();
+  while (!(await page.evaluate(() => window.daybookDevice !== undefined))) await page.keyboard.type("x");
+  await page.keyboard.type("!");
+  await waitForSaves(page);
+  await expect.poll(() => page.evaluate(() => [...(window.daybookDevice?.getView().rows.values() ?? [])].flatMap(({ entity, fields }) =>
+    entity === "noteVersion" ? ["another version"] : entity === "task" ? [String(fields.notes)] : []))).toEqual([expect.stringMatching(/^Milk, x*!$/)]);
 });
 
 test("the settings come from the server, and the way back does not", async ({ page, signedInUser }) => {

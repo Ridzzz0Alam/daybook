@@ -1,5 +1,22 @@
 import { expect, test } from "./fixtures/auth";
-import { addTasks, allowSaves, completedTasks, DESKTOP, detail, failSaves, openInbox, openTasks, PHONE, quickAdd, SCREENS, titleIn, titlesOf, waitForSaves, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
+import {
+  addTasks,
+  allowSaves,
+  completedTasks,
+  DESKTOP,
+  detail,
+  failSaves,
+  openInbox,
+  openTasks,
+  PHONE,
+  quickAdd,
+  SCREENS,
+  titleIn,
+  titlesOf,
+  waitForSaves,
+  HAS_COPY,
+  NO_REQUEST,
+} from "./fixtures/tasks";
 
 test.beforeEach(async ({ page, signedInUser }) => {
   expect(signedInUser.id).toBeTruthy();
@@ -119,6 +136,7 @@ test("a title that is refused stays in the field, and nothing is stored", async 
 });
 
 test("a task that could not be added leaves the list, and can be tried again", async ({ page }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await addTasks(page, "Saved");
   await waitForSaves(page);
   await failSaves(page);
@@ -137,6 +155,7 @@ test("a task that could not be added leaves the list, and can be tried again", a
 });
 
 test("trying again after the answer was lost does not add a second task", async ({ page }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await failSaves(page, { afterSaving: true });
   await quickAdd(page).fill("Once");
   await page.keyboard.press("Enter");
@@ -178,6 +197,7 @@ test("a task that could not be completed or moved comes back to its place, with 
 });
 
 test("a task just completed shows under Completed while it is still being saved", async ({ page }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await addTasks(page, "Slow");
   await waitForSaves(page);
   const answer = Promise.withResolvers<void>();

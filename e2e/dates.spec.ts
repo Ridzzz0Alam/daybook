@@ -24,6 +24,7 @@ import {
   titleIn,
   waitForSaves,
   HAS_COPY,
+  NO_REQUEST,
 } from "./fixtures/tasks";
 
 test.use(BROWSER);
@@ -186,6 +187,7 @@ test("says that the clocks skip a time before it is saved", async ({ page, signe
 });
 
 test("a date that cannot be saved goes back, and what was typed stays", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, NO_REQUEST);
   await openInboxAt(page, signedInUser.id);
   await addTasks(page, "Send report");
   await waitForSaves(page);

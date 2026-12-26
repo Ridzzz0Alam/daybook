@@ -56,8 +56,8 @@ export function ActionMenu({ id, label, actions, disabled }: { id: string; label
         ref={button}
         id={id}
         type="button"
-        popoverTarget={menuId}
-        disabled={disabled}
+        popoverTarget={disabled ? undefined : menuId}
+        aria-disabled={disabled ? "true" : undefined}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -65,7 +65,7 @@ export function ActionMenu({ id, label, actions, disabled }: { id: string; label
           // The menu shows just before it takes the focus. An Escape in between is for the menu, not for the drawer.
           if (event.key === "Escape" && menu.current?.matches(":popover-open")) event.stopPropagation();
         }}
-        className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-hover hover:text-ink-primary disabled:cursor-default disabled:opacity-50 lg:size-10 ${insetFocusRing}`}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-hover hover:text-ink-primary aria-disabled:cursor-default aria-disabled:opacity-50 lg:size-10 ${insetFocusRing}`}
       >
         <MoreIcon />
       </button>
