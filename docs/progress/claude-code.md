@@ -5,8 +5,8 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-26, afternoon.
-- **Task:** 005-T4 on `feat/005-t4-app-on-the-copy` (base `main`). Only read so far, no code. 005-T3, the new rules for merging and the health check are merged and live.
-- **Next step:** the human decides on the plan for T4 (three parts; and whether the live site switches over only after T5, because deleting the copy at sign-out is in T5).
+- **Task:** 005-T4a on `feat/005-t4a-waiting-changes` (base `main`). Code and tests are done and pushed; second review and CI are running.
+- **Next step:** check the findings, fix, then ask the human for the merge. Then T4b. In T5, everything stays behind `DEVICE_COPY_ENABLED`, also the service worker. Before T4c, the human tries it all.
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.
