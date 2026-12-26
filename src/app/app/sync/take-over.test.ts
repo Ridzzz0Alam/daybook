@@ -78,7 +78,7 @@ describe("the screens", () => {
     expect(title()).toBe("Bread");
   });
 
-  it("show a complete copy without the server, unless something was changed on this page", async () => {
+  it("show a complete copy without the server, unless something was saved from this page", async () => {
     const before = await start();
     await vi.waitFor(() => expect(store.getCopy()).not.toBeNull());
     before.close();
@@ -96,6 +96,14 @@ describe("the screens", () => {
     await device.sync();
     await device.sync();
     expect(store.getCopy()).toBeNull();
+    device.close();
+
+    // The user heard that this one was not saved.
+    actionSwitch = new ActionSwitch({ changeTask: onServer, markCompleted: onServer } as unknown as Actions);
+    onServer.mockRejectedValue(new Error("no connection"));
+    await expect(actionSwitch.actions.changeTask({ id: TASK, title: "Bread" })).rejects.toThrow();
+    await start();
+    await vi.waitFor(() => expect(title()).toBe("Milk"));
   });
 });
 

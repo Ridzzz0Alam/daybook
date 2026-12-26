@@ -1,5 +1,5 @@
 import { writeRule } from "@/modules/recurrence/domain/rule-text";
-import { countLostMoves, startAgain } from "@/modules/tasks/domain/change-repeats";
+import { countLostMoves } from "@/modules/tasks/domain/change-repeats";
 import { findOccurrence, ruleSchema, seriesOf, startOfRepeat } from "@/modules/tasks/domain/repeats";
 import { datesIn, hasDates, NO_DATES, sameDates, type TaskDates } from "@/modules/tasks/domain/schedule";
 import type * as taskActions from "../../tasks/actions/actions";
@@ -84,7 +84,9 @@ export function taskActionsOn(
         undos.set(typed.changeId, async () => {
           const now = copy.task(id);
           if (!now) return NOT_FOUND;
-          if (now.title !== title.trim() || !sameDates(datesOf(now), dates) || now.completed) return OUT_OF_DATE;
+          if (now.title !== title.trim() || now.listId !== listId || !sameDates(datesOf(now), dates)) return OUT_OF_DATE;
+          // Its last occurrence was completed.
+          if (start && now.completed) return OUT_OF_DATE;
           return (await copy.change("task", id, { title: typed.title, ...toJson(NO_DATES), rule: null })) ? SAVED : INVALID;
         });
       }
@@ -115,17 +117,19 @@ export function taskActionsOn(
       if (!task || task.parentId) return NOT_FOUND;
       const dates = datesOf(task);
       if (!hasDates(dates)) return SAVED;
-      const stored = repeatIn(task);
-      const from = stored && { originalDate: stored.occurrenceDate, dates };
-      // The rule begins again at its current date, with as many times as were left. Later dates that were moved are as the rule says again.
-      const again = stored && from && startAgain(stored, { from, dates, rule: null, completed: [] }, timeZone());
+      if (task.rule !== null) {
+        const change = await copy.act("removeDates", { id });
+        if (!change) return OUT_OF_DATE;
+        undos.set(changeId, undoing(id, change));
+        return SAVED;
+      }
       const result = await setDates(id, NO_DATES, null);
       if (result.status !== "saved") return result;
       undos.set(changeId, async () => {
         const now = copy.task(id);
         if (!now) return NOT_FOUND;
-        if (hasDates(datesOf(now)) || now.listId !== task.listId || now.completed !== task.completed) return OUT_OF_DATE;
-        return setDates(id, again?.dates ?? dates, again?.repeat.rule ?? null);
+        if (hasDates(datesOf(now)) || now.listId !== task.listId) return OUT_OF_DATE;
+        return setDates(id, dates, null);
       });
       return SAVED;
     },

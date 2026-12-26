@@ -17,6 +17,7 @@ export class ActionSwitch {
   private target: Actions;
   private running = 0;
   private startedCount = 0;
+  private answeredCount = 0;
   /** The same object all the time. */
   readonly actions: Actions;
 
@@ -31,6 +32,11 @@ export class ActionSwitch {
     return this.startedCount;
   }
 
+  /** How many of them got an answer. The user was told of the others that they were not saved. */
+  get answered(): number {
+    return this.answeredCount;
+  }
+
   get isIdle(): boolean {
     return this.running === 0;
   }
@@ -43,7 +49,9 @@ export class ActionSwitch {
     this.startedCount += 1;
     this.running += 1;
     try {
-      return await (this.target[name] as (given: never) => Promise<unknown>)(input);
+      const answer = await (this.target[name] as (given: never) => Promise<unknown>)(input);
+      this.answeredCount += 1;
+      return answer;
     } finally {
       this.running -= 1;
     }

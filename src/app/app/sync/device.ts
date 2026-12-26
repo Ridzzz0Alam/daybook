@@ -5,6 +5,7 @@ import type { Change, DeviceState, NewChange, Problem, Row, Waiting } from "./de
 import { databaseName } from "./device-db";
 import { DeviceStore, keyOf } from "./device-store";
 import { SyncEngine, type SyncEnd } from "./engine";
+import { isGuess } from "./predict/occurrences";
 import { predict } from "./predict/predict";
 import type { Undo } from "./predict/undo";
 import type { SyncServer } from "./server";
@@ -80,7 +81,7 @@ export class Device {
 
   /** The same, but does nothing and gives `null` if the server would refuse one of them, as far as this device knows. */
   async propose(...changes: NewChange[]): Promise<Change[] | null> {
-    if (!this.state) return null;
+    if (!this.state || changes.some((change) => isGuess("entity" in change ? change.entityId : String(change.input.id)))) return null;
     let state = this.state;
     const trial = changes.map((change): Waiting => {
       const next = tick(state, this.now());

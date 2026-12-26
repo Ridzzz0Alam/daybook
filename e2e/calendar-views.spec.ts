@@ -253,6 +253,7 @@ test.describe(DESKTOP.name, () => {
     await expect(page).toHaveURL("/app/calendar?view=month&date=2027-03-14");
 
     await page.keyboard.press("Home");
+    await expect(dayInMonth(page, "8 March 2027")).toBeFocused();
     await page.keyboard.press("Enter");
     const dialog = dayDialog(page, "8 March 2027");
     await expect(dialog.getByRole("listitem")).toHaveCount(1);

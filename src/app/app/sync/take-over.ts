@@ -10,7 +10,7 @@ const LONGEST_WAIT_MS = 2_000;
 /**
  * Lets the screens show the copy, and make changes in it. Not before it has everything that they show already: it must have been synced
  * after the last change that went to the server. If the server cannot be reached, a complete copy is the best there is, as long as nothing
- * was changed on this page.
+ * was saved from this page.
  *
  * `shown` is when they do.
  */
@@ -57,7 +57,7 @@ export function takeOver(
       const { isComplete, status } = device.getView();
       if (isStopped || status === "closed") return;
       const isUnchanged = isQuiet && actionSwitch.started === started;
-      if (isComplete && isUnchanged && (end === "done" || (end === "unreachable" && started === 0))) {
+      if (isComplete && isUnchanged && (end === "done" || (end === "unreachable" && actionSwitch.answered === 0))) {
         actionSwitch.goTo(deviceActions(device, server, (id) => store.getCopy()?.tasks.tasks.get(id), timeZone));
         return show();
       }

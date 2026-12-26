@@ -148,38 +148,52 @@ test("what is being typed stays when the copy takes over", async ({ page, signed
   await expect(titlesOf(page)).toHaveText(["Half a thought", "Before"]);
 });
 
-test("notes that were begun before the copy took over are no conflict", async ({ page, context, browser, signedInUser }) => {
-  expect(signedInUser.id).toBeTruthy();
-  // Written by another device, so that the server would keep them as another version.
-  const other = await browser.newContext({ storageState: await context.storageState() });
-  const phone = await other.newPage();
-  await openWithCopy(phone);
-  await addTasks(phone, "Shopping");
-  await titleIn(phone, "Shopping").click();
-  await detail(phone).getByRole("textbox", { name: "Notes" }).fill("Milk");
-  await detail(phone).getByRole("button", { name: "Close task details" }).click();
-  await waitForSaves(phone);
-  await other.close();
+for (const isChanged of [false, true]) {
+  const what = isChanged ? "keep what another device wrote meanwhile" : "are no conflict";
+  test(`notes that were begun before the copy took over ${what}`, async ({ page, context, browser, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    // Written by another device: this one would know its own.
+    const other = await browser.newContext({ storageState: await context.storageState() });
+    const phone = await other.newPage();
+    const notesOn = (each: Page) => detail(each).getByRole("textbox", { name: "Notes" });
+    await openWithCopy(phone);
+    await addTasks(phone, "Shopping");
+    await titleIn(phone, "Shopping").click();
+    await notesOn(phone).fill("Milk");
+    await notesOn(phone).blur();
+    await waitForSaves(phone);
 
-  const { promise: released, resolve: release } = Promise.withResolvers<void>();
-  await page.route("**/api/sync/pull*", async (route) => {
-    await released;
-    await route.continue();
+    const { promise: released, resolve: release } = Promise.withResolvers<void>();
+    await page.route("**/api/sync/pull*", async (route) => {
+      await released;
+      await route.continue();
+    });
+    await openInbox(page);
+    await titleIn(page, "Shopping").click();
+    await expect(notesOn(page)).toHaveValue("Milk");
+    if (isChanged) {
+      await notesOn(phone).fill("Eggs");
+      await notesOn(phone).blur();
+      await waitForSaves(phone);
+    }
+    await other.close();
+
+    await notesOn(page).press("End");
+    // Without a pause that would save it.
+    await page.keyboard.type(", ");
+    release();
+    while (!(await page.evaluate(() => window.daybookDevice !== undefined))) await page.keyboard.type("x");
+    await page.keyboard.type("!");
+    await waitForSaves(page);
+    const texts = () =>
+      page.evaluate(() => {
+        const rows = [...(window.daybookDevice?.getView().rows.values() ?? [])];
+        const of = (kind: string, field: string) => rows.filter(({ entity }) => entity === kind).map(({ fields }) => fields[field]);
+        return { notes: of("task", "notes"), earlier: of("noteVersion", "text") };
+      });
+    await expect.poll(texts).toEqual({ notes: [expect.stringMatching(/^Milk, x*!$/)], earlier: isChanged ? ["Eggs"] : [] });
   });
-  await openInbox(page);
-  await titleIn(page, "Shopping").click();
-  const notes = detail(page).getByRole("textbox", { name: "Notes" });
-  await expect(notes).toHaveValue("Milk");
-  await notes.press("End");
-  // Without a pause that would save it.
-  await page.keyboard.type(", ");
-  release();
-  while (!(await page.evaluate(() => window.daybookDevice !== undefined))) await page.keyboard.type("x");
-  await page.keyboard.type("!");
-  await waitForSaves(page);
-  await expect.poll(() => page.evaluate(() => [...(window.daybookDevice?.getView().rows.values() ?? [])].flatMap(({ entity, fields }) =>
-    entity === "noteVersion" ? ["another version"] : entity === "task" ? [String(fields.notes)] : []))).toEqual([expect.stringMatching(/^Milk, x*!$/)]);
-});
+}
 
 test("the settings come from the server, and the way back does not", async ({ page, signedInUser }) => {
   expect(signedInUser.id).toBeTruthy();

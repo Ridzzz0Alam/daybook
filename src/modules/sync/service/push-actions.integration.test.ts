@@ -122,6 +122,17 @@ describe("completing and skipping an occurrence", () => {
   });
 });
 
+it("takes the dates off a repeating task, and undo brings all of them back", async () => {
+  await a.push(a.act(1, "moveOccurrence", { ...on("2027-03-08"), ...day("2027-03-09") }));
+  const before = (await task()) ?? {};
+  const change = a.act(2, "removeDates", { id: taskId });
+  expect(await a.push(change)).toEqual(["done"]);
+  expect(await task()).toMatchObject({ dueDate: null, rule: null, repeat: null, occurrenceDate: null });
+  expect(await a.push(a.act(3, "undo", { id: taskId, changeId: change.id }))).toEqual(["done"]);
+  const { dueDate, rule, repeat } = before;
+  expect(await task()).toMatchObject({ dueDate, rule, repeat });
+});
+
 describe("an action with more in it than it should have", () => {
   it("cannot take the id of another change, or touch another task", async () => {
     const other = uuidv7();

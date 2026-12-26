@@ -91,12 +91,12 @@ export function TaskDetail({
   /** With the dates of the occurrence that is open. The rule may still be on its way. */
   const shown = task && occurrenceOf(task, on);
   const isDateGone = task !== undefined && !shown && status === "ready" && knownRepeat(task) !== undefined;
-  const isMissing = !task && status !== "loading" && status !== "failed";
 
   // A completed occurrence that was not saved yet gets another id then.
   const [unsaved, setUnsaved] = useState<StoredTask | null>(null);
   if (task?.isUnsaved && task !== unsaved) setUnsaved(task);
   const saved = !task && unsaved ? savedCopyOf(unsaved, view)?.id : undefined;
+  const isMissing = !task && !saved && status !== "loading" && status !== "failed";
   const openSaved = useEffectEvent((id: string) => onOpen(id, "replaceState"));
   useEffect(() => {
     if (saved) openSaved(saved);

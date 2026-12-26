@@ -39,6 +39,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ### 2026-12-26, Claude Opus 5.6, task 005-T4b
 - Done: with `DEVICE_COPY_ENABLED`, all screens show the copy on the device and change it, and going from page to page takes no request. Off on the live site. No migration, no new dependency.
 - Tests: the same 80 changes through the server actions and on the device, compared; new `e2e/offline.spec.ts`; CI runs all browser tests with the switch on and off (six jobs now).
+- Second review: changes requested, ten findings, seven fixed. The worst: "Undo" of a removed date could lose a repeat or its moved dates. For that the contract has a new action,
+  `removeDates` (0.8.2, nothing breaks). Kept: a move sends the list with the place, as the protocol says; and states that the screens do not allow.
 - For T5: a session that ended is not visible yet with the switch on (changes wait on the device), nor is the state of the sync or a refused change.
 - Next step: second review, CI, the human's yes for the merge, then T5.
 

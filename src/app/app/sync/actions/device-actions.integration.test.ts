@@ -100,6 +100,19 @@ const must = <Data extends object>(answer: ({ ok: true } & Data) | { ok: false }
   return answer;
 };
 
+/** Notes, and all about how a task repeats. The pages do not have these, only the detail. */
+const repeatsOf = (rows: readonly { entity: string; id: string; fields?: Record<string, unknown> }[], nameOf: (id: string) => string | null): unknown =>
+  // As text once, because the server has times where the copy has text.
+  JSON.parse(
+    JSON.stringify(
+      Object.fromEntries(
+        rows.flatMap(({ entity, id, fields }) =>
+          entity === "task" && fields ? [[nameOf(id), { notes: fields.notes, rule: fields.rule, repeat: fields.repeat }]] : [],
+        ),
+      ),
+    ),
+  );
+
 /** What all pages show, with names in place of the ids. */
 async function pagesFromServer({ userId, names }: User) {
   const nameOf = (id: string | null) => (id === null ? null : (names.get(id) ?? "?"));
@@ -122,6 +135,7 @@ async function pagesFromServer({ userId, names }: User) {
     ),
     tagged: await Promise.all(tags.map(async ({ id: tagId }) => list(must(await getTaggedTasks(userId, { tagId })).tasks))),
     trash: must(await getTrash(userId, {})).items.map((item) => trashShape(item, nameOf)),
+    repeats: repeatsOf(must(await pullChanges(userId, { since: null, forUser: userId })).rows, nameOf),
     found: await Promise.all(
       QUERIES.map(async (query) => must(await searchTasks(userId, { query })).tasks.map(({ title, match }) => [title, match])),
     ),
@@ -147,6 +161,7 @@ function pagesFromCopy({ device, names }: User): Awaited<ReturnType<typeof pages
     })),
     tagged: tags.map(({ id }) => list(taggedTasks(state, id))),
     trash: trash.map((item) => trashShape(item, nameOf)),
+    repeats: repeatsOf([...device.getView().shown.values()], nameOf),
     found: QUERIES.map((query) => [...searchCopy(state.tasks.values(), query)].map(([id, match]) => [state.tasks.get(id)?.title ?? "", match])),
   };
 }
@@ -211,6 +226,10 @@ const STEPS: Step[] = [
   ["a typed date", (a, ids) =>
     a.addTask({ id: ids("typed"), listId: ids("inbox"), title: "Call", ...on(DAY[1]), typed: { changeId: ids("change 2"), title: "Call 8 Jan" } })],
   ["kept as text", (a, ids) => a.undoTaskDates({ id: ids("typed"), changeId: ids("change 2") })],
+  ["another typed date", (a, ids) =>
+    a.addTask({ id: ids("typed 2"), listId: ids("inbox"), title: "Write", ...on(DAY[1]), typed: { changeId: ids("change 8"), title: "Write 8 Jan" } })],
+  ["move it to a list", (a, ids) => a.changeTaskList({ id: ids("typed 2"), listId: ids("list") })],
+  ["not kept as text there", (a, ids) => a.undoTaskDates({ id: ids("typed 2"), changeId: ids("change 8") })],
   ["repeat without a date", (a, ids) => a.startTaskRepeat({ id: ids("typed"), rule: DAILY })],
   ["repeat", (a, ids) => a.startTaskRepeat({ id: ids("cafe"), rule: DAILY })],
   ["complete what repeats as a whole", (a, ids) => a.markCompleted({ id: ids("cafe") })],
@@ -224,6 +243,9 @@ const STEPS: Step[] = [
   ["count moved ones", (a, ids) => a.countMovedDates({ id: ids("cafe"), occurrenceDate: DAY[1] })],
   ["split", (a, ids) => a.changeTaskRepeat({ id: ids("cafe"), occurrenceDate: "2030-01-14", ...on("2030-01-14"), rule: "FREQ=WEEKLY", newTaskId: ids("split") })],
   ["end the new one", (a, ids) => a.endTaskRepeatBefore({ id: ids("split"), occurrenceDate: "2030-02-04", changeId: ids("change 6") })],
+  ["move its first one", (a, ids) => a.changeTaskRepeat({ id: ids("split"), occurrenceDate: "2030-01-14", ...on("2030-01-31"), rule: "FREQ=MONTHLY" })],
+  ["move it alone", (a, ids) => a.moveTaskOccurrence({ id: ids("split"), occurrenceDate: "2030-01-31", ...on("2030-01-30") })],
+  ["move a later one", (a, ids) => a.moveTaskOccurrence({ id: ids("split"), occurrenceDate: "2030-03-31", ...on("2030-04-02") })],
   ["remove a repeating date", (a, ids) => a.removeTaskDates({ id: ids("split"), changeId: ids("change 7") })],
   ["undo that", (a, ids) => a.undoTaskDates({ id: ids("split"), changeId: ids("change 7") })],
   ["stop repeating", (a, ids) => a.stopTaskRepeat({ id: ids("split") })],
@@ -274,10 +296,9 @@ it("does the same as the server, with the connection and without", { timeout: 60
     for (const step of steps) {
       const expected = await run(step, left, inboxes[0]);
       expect({ [step[0]]: await run(step, right, inboxes[1]) }).toEqual({ [step[0]]: expected });
+      expect(pagesFromCopy(right), `after "${step[0]}"`).toEqual(await pagesFromServer(left));
     }
-    const pages = await pagesFromServer(left);
-    expect(pagesFromCopy(right)).toEqual(pages);
-    return pages;
+    return pagesFromServer(left);
   };
 
   connection.isUp = false;

@@ -35,7 +35,15 @@ export function useSavedText({ taskId, name, clean, isValid, invalidMessage, aut
   const task = () => store.getView().tasks.get(taskId);
   const stored = () => task()?.[name];
   /** The text in the field goes on from what is stored now. */
-  const rebase = () => store.draftBases.set(field, task()?.notesClock);
+  const rebase = () => store.draftBases.set(field, { text: stored(), clock: task()?.notesClock });
+
+  /** The clock of the notes that the user typed over. If the draft is older than the copy on the device, their text says whether they are still the same. */
+  function basedOn(): string | null | undefined {
+    const base = store.draftBases.get(field);
+    const now = store.getCopy()?.tasks.tasks.get(taskId);
+    if (!base || base.clock !== undefined || !now) return base?.clock;
+    return base.text === now.notes ? now.notesClock : null;
+  }
 
   function change(text: string) {
     if (!store.drafts.has(field)) rebase();
@@ -62,8 +70,7 @@ export function useSavedText({ taskId, name, clean, isValid, invalidMessage, aut
   async function send(value: string): Promise<boolean> {
     setPhase("saving");
     const edit = { [name]: value };
-    const basedOn = name === "notes" ? { basedOn: store.draftBases.get(field) } : {};
-    const outcome = await save(editing(taskId, edit), () => actions.changeTask({ id: taskId, ...edit, ...basedOn }));
+    const outcome = await save(editing(taskId, edit), () => actions.changeTask({ id: taskId, ...edit, ...(name === "notes" && { basedOn: basedOn() }) }));
     if (saving.current?.value === value) saving.current = null;
     // The user may have typed on since. That is a draft of its own.
     const current = store.drafts.get(field);

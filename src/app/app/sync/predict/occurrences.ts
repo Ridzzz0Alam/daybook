@@ -4,7 +4,7 @@ import type { Moment } from "@/modules/sync/domain/store";
 import { endBefore, moveOnly, startAgain } from "@/modules/tasks/domain/change-repeats";
 import { laterSchema, moveSchema, occurrenceSchema } from "@/modules/tasks/domain/occurrence-input";
 import { findOccurrence, moveOn, seriesOf, shapeOf, type StoredRepeat, type Today, withOver } from "@/modules/tasks/domain/repeats";
-import { datesIn, type TaskDates } from "@/modules/tasks/domain/schedule";
+import { datesIn, hasDates, NO_DATES, type TaskDates } from "@/modules/tasks/domain/schedule";
 import type { Draft, TaskRow } from "./draft";
 import { completedAt, datesOf, NEW_TASK, repeatIn, repeating, type TaskFields, withDates } from "./task-fields";
 import type { Tick, Undo } from "./undo";
@@ -32,6 +32,7 @@ const ACTIONS: Partial<Record<string, (context: Context) => Done>> = {
   moveOccurrence: move,
   changeLaterOccurrences: changeLater,
   endBeforeOccurrence: end,
+  removeDates,
   undo,
 };
 
@@ -169,7 +170,7 @@ function replaceTicks(draft: Draft, id: string, ticks: Tick[]): void {
   for (const subtask of draft.tasksBy("parent", id)) draft.changeTask(subtask.id, completedAt(times.get(subtask.id) ?? null));
 }
 
-function keep({ draft, change, task }: Context, repeat: StoredRepeat, rest: Pick<Undo, "ticks" | "copyOf" | "isFinished">): void {
+function keep({ draft, change, task }: Context, repeat: StoredRepeat | null, rest: Pick<Undo, "ticks" | "copyOf" | "isFinished">): void {
   const { listId } = task.fields;
   draft.undos.set(task.id, { changeId: change.id, after: "", listId, dates: datesOf(task.fields), repeat, ...rest });
 }
@@ -244,6 +245,15 @@ function end(context: Context): Done {
   return {};
 }
 
+function removeDates(context: Context): Done {
+  const { draft, task } = context;
+  if (!hasDates(datesOf(task.fields))) return {};
+  const stored = repeatIn(task.fields);
+  keep(context, stored, { ticks: null, copyOf: null, isFinished: false });
+  draft.changeTask(task.id, { ...withDates(NO_DATES), ...(stored ? { occurrenceDate: null } : {}) });
+  return {};
+}
+
 function undo({ draft, change, task, saved }: Context): Done {
   const { id, fields } = task;
   const known = draft.undos.get(id);
@@ -251,14 +261,14 @@ function undo({ draft, change, task, saved }: Context): Done {
   const before = known === undefined && saved?.after === datesAsText(draft, id) ? saved : known;
   if (!before || before.changeId !== change.input.changeId || before.listId !== fields.listId) return false;
   const { repeat, dates, ticks, isFinished } = before;
-  if (isFinished ? !fields.completed || fields.occurrenceDate !== repeat.occurrenceDate : fields.completed) return false;
+  if (repeat && (isFinished ? !fields.completed || fields.occurrenceDate !== repeat.occurrenceDate : fields.completed)) return false;
   if (before.copyOf) {
     // An occurrence is completed once, and a copy that was reopened is no longer one.
     const made = draft.tasksBy("copy", id).find((each) => each.fields.occurrenceDate === before.copyOf);
     if (!made || made.fields.trashed || !made.fields.completed || made.fields.listId !== fields.listId) return false;
     for (const each of [...draft.tasksBy("parent", made.id), made]) draft.remove("task", each.id);
   }
-  draft.changeTask(id, { ...repeating(repeat, dates), ...(isFinished ? completedAt(null) : {}) });
+  draft.changeTask(id, { ...(repeat ? repeating(repeat, dates) : withDates(dates)), ...(isFinished ? completedAt(null) : {}) });
   if (ticks) replaceTicks(draft, id, ticks);
   draft.undos.set(id, null);
   return {};
