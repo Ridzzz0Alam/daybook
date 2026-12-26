@@ -83,8 +83,10 @@ Done when: the DSN is in `.env.local` and Vercel, and `.env.example` lists the v
 
 ## E. After the first production deploy (task T7)
 
-1. Create a Better Stack uptime monitor on `https://<production-domain>/api/health`, checking every 3 minutes,
-   alerting by email.
+1. Create two Better Stack uptime monitors, both alerting by email:
+   - `https://<production-domain>/api/health/live` every 3 minutes: does the app answer? It does not ask the database, so Neon can sleep.
+   - `https://<production-domain>/api/health` every 3 to 6 hours: does the database answer too? More often than every few hours uses up Neon's free hours
+     (100 CU-hours a month; it sleeps after 5 minutes without a query).
 2. Trigger a test error from a server route and from the browser; confirm both appear in Better Stack.
 3. If browser errors do not appear, apply the fallback in ADR 0004 using the existing Sentry project.
 
