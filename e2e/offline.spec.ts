@@ -66,10 +66,7 @@ test("everything works offline on every page, and another browser gets it afterw
   await link(page, "Trash").click();
   await expect(page.getByRole("list", { name: "Deleted items" }).getByRole("listitem")).toHaveText([/^Trip/]);
   // Only the server can do this.
-  await page.getByRole("button", { name: "Empty trash" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Empty trash" }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("Could not complete that action. Please try again.");
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Empty trash" })).toHaveAccessibleDescription("Needs a connection.");
   await page.getByRole("button", { name: /^Restore/ }).click();
 
   await page.goBack();

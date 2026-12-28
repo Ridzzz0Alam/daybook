@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useId } from "react";
+import { type RefObject, useEffect, useId, useRef } from "react";
 import type { ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
 import { isRepeating, type Priority } from "@/modules/tasks/domain/tasks";
@@ -10,6 +10,7 @@ import { DueField } from "../../dates/due-field";
 import { RepeatField } from "../../repeats/repeat-field";
 import { keepFocus } from "../../shell/keep-focus";
 import { focusRing, secondaryButton } from "../../shell/styles";
+import { EarlierNotes } from "../../sync/notes/earlier-notes";
 import { TagPicker } from "../../tags/tag-picker";
 import { Failures } from "../failures";
 import { QuickAdd } from "../rows/quick-add";
@@ -75,6 +76,7 @@ export function TaskFields({
   const { store } = useTasks();
   // Not fixed names: the page of another list may still be in the document, hidden, with a task open.
   const id = useId();
+  const notesField = useRef<HTMLTextAreaElement>(null);
   const scope = `task:${task.id}`;
   const changes = useTaskChanges(scope);
   const { parentId } = task;
@@ -234,6 +236,7 @@ export function TaskFields({
               Notes
             </label>
             <textarea
+              ref={notesField}
               id={`${id}-notes`}
               rows={6}
               placeholder="Add notes…"
@@ -250,6 +253,7 @@ export function TaskFields({
               onRetry={canRetry(notes.draft, isNotes) ? () => void notes.flush() : undefined}
             />
           </div>
+          <EarlierNotes taskId={task.id} notes={notesField} flush={notes.flush} />
           {parentId ? null : (
             <Subtasks task={task} view={view} changes={changes} scope={scope} onOpen={(id) => onOpen(id, "pushState")}>
               <QuickAdd

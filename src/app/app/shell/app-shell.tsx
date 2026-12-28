@@ -49,7 +49,18 @@ const iconButton = `flex size-11 shrink-0 items-center justify-center rounded-lg
  * The frame of every signed-in page. There is one sidebar: beside the page on wide screens, and a drawer over it on
  * small ones. While the drawer is open the rest is `inert`, which keeps the focus and a screen reader inside it.
  */
-export function AppShell({ title, sidebar, children }: { title: ReactNode; sidebar: ReactNode; children: ReactNode }) {
+export function AppShell({
+  title,
+  status,
+  sidebar,
+  children,
+}: {
+  title: ReactNode;
+  /** In the bar at the top of small screens, before the search. */
+  status: ReactNode;
+  sidebar: ReactNode;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [covered, setCovered] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -95,8 +106,9 @@ export function AppShell({ title, sidebar, children }: { title: ReactNode; sideb
         >
           <MenuIcon />
         </button>
-        <p className="truncate text-sm font-medium">{title}</p>
-        <AppLink href="/app/search" aria-label="Search" className={`${iconButton} ml-auto`}>
+        <p className="min-w-0 truncate text-sm font-medium">{title}</p>
+        {status}
+        <AppLink href="/app/search" aria-label="Search" className={`${iconButton} ml-auto [button+&]:ml-0`}>
           <SearchIcon />
         </AppLink>
       </header>

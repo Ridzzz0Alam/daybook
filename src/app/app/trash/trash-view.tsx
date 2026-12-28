@@ -6,8 +6,10 @@ import type { TrashItem } from "@/modules/trash/domain/trash";
 import { GONE_ERROR_MESSAGE } from "../lists/change-result";
 import { useAnnounce } from "../shell/app-shell";
 import { Dialog } from "../shell/dialog";
+import { NeedsConnection } from "../shell/needs-connection";
 import { secondaryButton } from "../shell/styles";
 import { useUndo } from "../shell/undo";
+import { useLacksConnection } from "../sync/sync-provider";
 import { waitingFor } from "../tasks/store/task-state";
 import { useActions, useTasks } from "../tasks/store/tasks-provider";
 import type { Actions } from "../actions/action-switch";
@@ -15,6 +17,8 @@ import { TrashRow } from "./trash-row";
 import { useTrash } from "./use-trash";
 
 const FAILED_MESSAGE = "Could not complete that action. Please try again.";
+const UNREACHED_MESSAGE = "Could not reach Daybook. Nothing was deleted.";
+const EMPTY_CONNECTION = "empty-trash-connection";
 
 /** For the store, which names every change after what it changes. */
 const ALL = "trash";
@@ -27,6 +31,7 @@ export function TrashView({ version }: { version: string }) {
   const actions = useActions();
   const announce = useAnnounce();
   const { clear } = useUndo();
+  const lacksConnection = useLacksConnection();
   const { items, status, hasMore, take, empty, load } = useTrash(version);
   const [busy, setBusy] = useState<string | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -71,6 +76,7 @@ export function TrashView({ version }: { version: string }) {
 
   async function deleteForGood(item: TrashItem) {
     if (busy) return;
+    if (lacksConnection) return setError(UNREACHED_MESSAGE);
     const { id, kind, name } = item;
     const outcome = await run(id, () =>
       kind === "list" ? actions.deleteListForGood({ id }) : actions.deleteTaskForGood({ id }),
@@ -83,6 +89,7 @@ export function TrashView({ version }: { version: string }) {
 
   async function emptyAll() {
     if (busy) return;
+    if (lacksConnection) return setError(UNREACHED_MESSAGE);
     const outcome = await run(ALL, () => actions.emptyTrash());
     if (outcome !== "saved") return setError(FAILED_MESSAGE);
     flushSync(() => {
@@ -94,7 +101,7 @@ export function TrashView({ version }: { version: string }) {
   }
 
   function ask(next: Asking | null) {
-    if (busy) return;
+    if (busy || (next && lacksConnection)) return;
     setError(null);
     setAsking(next);
   }
@@ -113,13 +120,18 @@ export function TrashView({ version }: { version: string }) {
       headingRef={heading}
       action={
         items && items.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => ask({ kind: "all" })}
-            className={`${secondaryButton} shrink-0 text-danger-ink`}
-          >
-            Empty trash
-          </button>
+          <div className="shrink-0">
+            <button
+              type="button"
+              aria-disabled={lacksConnection ? "true" : undefined}
+              aria-describedby={lacksConnection ? EMPTY_CONNECTION : undefined}
+              onClick={() => ask({ kind: "all" })}
+              className={`${secondaryButton} ${lacksConnection ? "text-ink-secondary" : "text-danger-ink"}`}
+            >
+              Empty trash
+            </button>
+            {lacksConnection ? <NeedsConnection id={EMPTY_CONNECTION} className="mt-1" /> : null}
+          </div>
         ) : null
       }
     >
@@ -141,6 +153,7 @@ export function TrashView({ version }: { version: string }) {
               key={item.id}
               item={item}
               busy={busy === item.id && !asking}
+              lacksConnection={lacksConnection}
               onRestore={() => void restore(item)}
               onDelete={() => ask({ kind: "item", item })}
             />

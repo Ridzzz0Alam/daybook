@@ -14,12 +14,13 @@ export type Change = FieldsPushed | ActionPushed;
 
 /**
  * A change that is only on this device, or that the server has but the copy does not show yet (`answered`). For an "Undo", `undo` is what it puts
- * back: the change that it is about may be long gone from here.
+ * back: the change that it is about may be long gone from here. `about` is the name of what it changes, from when it was made: a pull may take that
+ * away before the answer comes.
  */
-export type Waiting = { change: Change; answered: boolean; undo?: Undo };
+export type Waiting = { change: Change; answered: boolean; undo?: Undo; about?: string };
 
 /** A change that the server refused, until the user has seen it. */
-export type Problem = { change: Change; code: RefusalCode; at: number };
+export type Problem = { change: Change; code: RefusalCode; at: number; about?: string };
 
 /**
  * Rows are stored in blocks, because reading 10,000 of them one by one takes ten times as long (ADR 0017). The end of its id says in which
@@ -45,6 +46,8 @@ export type DeviceState = {
   syncedAt: number | null;
   /** Counts the changes of each block, so that another tab knows which ones to read again. */
   revisions: number[];
+  /** Nothing new may be written. It only counts while a tab holds the lock for signing out (`Device.block`). */
+  isBlocked?: boolean;
 };
 
 interface DeviceSchema extends DBSchema {

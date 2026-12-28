@@ -108,5 +108,9 @@ export function dueText(task: TaskDates & { completedAt: Date | null }, context:
 export const plainDueText = (dates: TaskDates, context: DateContext): string | null =>
   pointOf(dates.dueDate, dates.dueAt, context)?.text ?? null;
 
+/** A time in the middle of a sentence: "today, 14:05". */
+export const momentText = (at: Date, context: DateContext): string =>
+  (pointOf(null, at, context)?.text ?? "").replace(/^(Today|Tomorrow|Yesterday)/, (name) => name.toLowerCase());
+
 export const startText = (task: TaskDates, context: DateContext): string | null =>
   pointOf(task.startDate, task.startAt, context)?.text ?? null;

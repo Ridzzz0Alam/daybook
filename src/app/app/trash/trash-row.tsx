@@ -1,5 +1,7 @@
 import type { TrashItem } from "@/modules/trash/domain/trash";
+import { useId } from "react";
 import { ListIcon, TaskIcon } from "../shell/icons";
+import { NeedsConnection } from "../shell/needs-connection";
 import { busyStyle, secondaryButton } from "../shell/styles";
 import { describeItem } from "./trash-items";
 
@@ -7,14 +9,18 @@ import { describeItem } from "./trash-items";
 export function TrashRow({
   item,
   busy,
+  lacksConnection,
   onRestore,
   onDelete,
 }: {
   item: TrashItem;
   busy: boolean;
+  /** Deleting for good is not possible now. */
+  lacksConnection: boolean;
   onRestore: () => void;
   onDelete: () => void;
 }) {
+  const connection = useId();
   const label = item.kind === "list" ? "List" : item.parentId ? "Subtask" : null;
   return (
     <li
@@ -48,14 +54,19 @@ export function TrashRow({
         >
           {busy ? "Restoring…" : "Restore"}
         </button>
-        <button
-          type="button"
-          aria-label={`Delete for good ${item.name}`}
-          onClick={onDelete}
-          className={`${secondaryButton} text-danger-ink`}
-        >
-          Delete for good
-        </button>
+        <div>
+          <button
+            type="button"
+            aria-label={`Delete for good ${item.name}`}
+            aria-disabled={lacksConnection ? "true" : undefined}
+            aria-describedby={lacksConnection ? connection : undefined}
+            onClick={onDelete}
+            className={`${secondaryButton} ${lacksConnection ? "text-ink-secondary" : "text-danger-ink"}`}
+          >
+            Delete for good
+          </button>
+          {lacksConnection ? <NeedsConnection id={connection} className="mt-1" /> : null}
+        </div>
       </div>
     </li>
   );

@@ -53,21 +53,45 @@ T4 was split on 2026-12-26 with the human's yes. The live site switches over onl
   - Test: all existing e2e tests both ways, and the same main paths offline.
   - Depends on: T4a.
 
-- [ ] **T5: Opening offline, installing, and what the user sees**
+- [ ] **T5a: What the user sees of sync, and signing out**
   - Reviewers: high-risk (sessions, sign-out)
-  - Do: service worker, manifest and icons, the status, failed changes, earlier versions of notes, signing out, a session that ended, updates of the app.
-  - **All of it stays behind `DEVICE_COPY_ENABLED`,** also registering the service worker and everything the user sees of sync. With the switch off, production registers nothing.
-  - Acceptance: spec "Offline", "Accounts and privacy", "What the user sees".
-  - Test: with the switch off no service worker is registered; e2e offline at every kind of address, sign-out, another user, an update with waiting changes.
+  - T5 is in two parts, decided by the human on 2026-12-28. **Both stay behind `DEVICE_COPY_ENABLED`.**
+  - Do: the status and the panel "Sync", problems, earlier versions of notes, what needs a connection, signing out, a session that ended (`ui.md` 1 to 5).
+    - The name of what a change is about is kept with the change when it is queued, because a pull may remove the row before the answer comes.
+    - "Sign out" is one of the buttons that need a connection. While offline nothing of these is queued.
+    - Signing out: send what waits or ask, end the session, delete the copy. From its start no tab writes any more. One that was interrupted is finished
+      at the next start, on `/` too, because `/app` leads there without a session. A session that has already ended is no error.
+    - Another user signs in: all tabs hear of it at once, and an old tab loads the page again. Changes of the first user stay for them.
+    - "Add to notes" starts from what is in the field, also if not saved yet, and leaves the box if the text would pass 20,000 characters.
+    - The panel has words for a session that ended while nothing waits.
+  - Acceptance: spec "Accounts and privacy", "What the user sees" without installing; "If a change can no longer be done", "Notes changed on both".
+  - Test: signing out interrupted at every step, with two tabs and two users; e2e of every state of the status; with the switch off nothing changes.
   - Depends on: T0, T4b.
+
+- [ ] **T5b: Opening offline and installing**
+  - Reviewers: high-risk (sessions, what the service worker stores)
+  - Do: service worker, the empty frame, updates of the app, manifest and icons (`ui.md` 6 and 7). With the switch off, production registers nothing.
+    - Try first: settings and deleting for good in a page that was opened from the frame, once there is a connection again.
+    - The frame has an address outside `/app` that does not begin with it. It holds no data of a user, shows the copy at once, and shows "You are offline"
+      if there is no copy or it is not complete.
+    - The last user, their time zone, first day of the week and language are kept on the device. `/app/settings` is drawn from them offline and in the frame.
+    - An interrupted sign-out is finished in the frame too.
+    - `/sw.js` is sent with `Cache-Control: no-cache`, passes on redirects to `/`, and keeps old files until no page needs them. With the switch off it removes
+      a worker that is there.
+    - The link to the manifest and the text "Install Daybook" are behind the switch.
+  - Acceptance: spec "Offline", and installing under "What the user sees".
+  - Test: with the switch off no service worker is registered; e2e offline at every kind of address, another user, an update with waiting changes, the way to
+    switch the worker off.
+  - Depends on: T5a.
 
 - [ ] **T4c: The copy for everyone**
   - Reviewers: high-risk (sync, deletes code that saves data)
   - Do: turn the switch on for the live site. Then remove the switch and the old server actions.
-  - **Before anything is removed, the human tries all of T4b and T5 with the switch on.**
+  - **Before anything is removed, the human tries all of T4b, T5a and T5b with the switch on.**
+  - The icon in the tab of the browser becomes the new one of 32 pixels (`ui.md` 7) together with the switch.
   - Acceptance: all criteria of 003 and 004 hold on the live site.
   - Test: all e2e tests.
-  - Depends on: T5, and the human's yes after trying it.
+  - Depends on: T5b, and the human's yes after trying it.
 
 - [ ] **T6: Speed, trying it out, closing**
   - Reviewers: the review of the whole phase
