@@ -1,4 +1,5 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
+import { stayHere } from "./account/account";
 import { alone } from "./alone";
 import { tick } from "./clock";
 import type { Change, DeviceState, NewChange, Problem, Row, Waiting } from "./device-db";
@@ -48,6 +49,7 @@ export class Device {
   private isAskedAgain = false;
 
   private constructor(
+    private readonly userId: string,
     private readonly name: string,
     private readonly store: DeviceStore,
     server: SyncServer,
@@ -63,7 +65,7 @@ export class Device {
   static async open(userId: string, server: SyncServer, timeZone: string, now: () => number = Date.now): Promise<Device> {
     const opened: { device?: Device } = {};
     const store = await DeviceStore.open(userId, { now, onClosed: () => opened.device?.show({ status: "closed" }) });
-    const device = new Device(databaseName(userId), store, server, timeZone, now);
+    const device = new Device(userId, databaseName(userId), store, server, timeZone, now);
     opened.device = device;
     await device.refresh();
     return device;
@@ -82,7 +84,9 @@ export class Device {
     const write = () => this.store.add(changes, this.undos, names);
     const added = await write().catch(async (error: unknown) => {
       if (!(error instanceof BlockedError) || (await this.isSigningOut())) throw error;
-      // The tab that was signing out was closed before it ended the session, so the user is still here.
+      // The tab that was signing out was closed in the middle, and the user goes on here. The next start must not finish it: that would
+      // delete what they write now.
+      stayHere(this.userId);
       await this.store.setBlocked(false);
       return write();
     });

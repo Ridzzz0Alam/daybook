@@ -159,6 +159,17 @@ describe("a sign-out that was interrupted", () => {
     await device.sync();
   });
 
+  it("does not take what another tab writes afterwards", async () => {
+    const device = await tab();
+    const store = (device as unknown as { store: { setBlocked(isBlocked: boolean): Promise<void> } }).store;
+    await store.setBlocked(true);
+    startLeaving(user);
+    await addOffline(device, "written later");
+    expect(await finishLeaving(user)).toBe(false);
+    expect(device.getView().waiting).toHaveLength(1);
+    expect(await databases()).toEqual([databaseName(user)]);
+  });
+
   it("before the server was reached has to end the session first", async () => {
     (await tab()).close();
     startLeaving(user);
