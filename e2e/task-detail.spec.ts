@@ -44,7 +44,7 @@ for (const screen of SCREENS) {
       await detail(page).getByRole("combobox", { name: "Priority" }).selectOption("High");
       // Notes save by themselves, without leaving the field. Changes are saved one at a time, and in CI each can take over a second.
       await field(page, "Notes").fill("Tickets\n  Hotel ");
-      await expect(detail(page).getByRole("status")).toHaveText("Saved.", { timeout: 20_000 });
+      await expect(detail(page).getByRole("status").filter({ hasText: /^Sav/ })).toHaveText("Saved.", { timeout: 20_000 });
       await waitForSaves(page);
 
       await page.reload();
@@ -157,7 +157,7 @@ test("a text that is refused stays in its field, keeps the detail open, and is n
   await expect(detail(page).getByRole("alert")).toHaveText("Notes must be at most 20,000 characters.");
   await expect(field(page, "Notes")).toHaveValue(long);
   await field(page, "Notes").fill("Short");
-  await expect(detail(page).getByRole("status")).toHaveText("Saved.");
+  await expect(detail(page).getByRole("status").filter({ hasText: /^Sav/ })).toHaveText("Saved.");
   await closeButton(page).click();
   await expect(detail(page)).toHaveCount(0);
 });
@@ -183,7 +183,7 @@ test("notes that could not be saved stay, and can be tried again", async ({ page
 
   await allowSaves(page);
   await alert.getByRole("button", { name: "Try again" }).click();
-  await expect(detail(page).getByRole("status")).toHaveText("Saved.");
+  await expect(detail(page).getByRole("status").filter({ hasText: /^Sav/ })).toHaveText("Saved.");
   await waitForSaves(page);
   await page.reload();
   await expect(field(page, "Notes")).toHaveValue("Important");

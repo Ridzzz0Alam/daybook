@@ -84,6 +84,8 @@ export function EarlierNotes({
       return null;
     });
 
+  // Without the copy on the device there are none, ever.
+  if (!device) return null;
   return (
     <div ref={list} className={versions.length > 0 ? "space-y-3" : "sr-only"}>
       <p role="status" className="sr-only">
