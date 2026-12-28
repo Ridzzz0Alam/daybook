@@ -39,6 +39,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ### 2026-12-28, Claude Opus 5.6, task 005-T4c, step 1
 - The human tried T4b, T5a and T5b on a preview with the switch on: everything works. The trial branch and its variable in Vercel are gone. Neon `dev` has migration 0007.
 - The tab of the browser gets the new icon together with the switch. The old icon moved to `public/`, because Next.js always links one in `src/app/`.
+- Second review: changes requested, three findings, all about the time of switching on or off, none in the code of this branch. Not changed, because step 2 removes the old way
+  of saving; ARCHITECTURE says what to do instead. It confirms the last three fixes of T5b.
 - **For the human:** a yes to the merge, and one to `DEVICE_COPY_ENABLED=true` for Production in Vercel. How to switch it off again: ARCHITECTURE. Step 2, the removal of the old
   code, after a few days of use.
 
