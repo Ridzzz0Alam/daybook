@@ -34,7 +34,7 @@ async function SignInArea({ searchParams }: { searchParams: PageProps<"/">["sear
   return (
     <>
       {isDeviceCopyEnabled() ? <FinishSignOut /> : null}
-      <SignInButton serverError={signInErrorMessage(params.error)} />
+      <SignInButton serverError={signInErrorMessage(params.error)} hasDeviceCopy={isDeviceCopyEnabled()} />
     </>
   );
 }

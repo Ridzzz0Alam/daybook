@@ -41,12 +41,18 @@ export type SignOutSteps = {
  * when changes are counted, no tab can add one. `device`: nothing if this browser cannot keep a copy.
  */
 export async function signOut(userId: string, device: Device | null, steps: SignOutSteps): Promise<SignOutEnd> {
-  const unsettled = await steps.settle();
-  if (unsettled) return stopped(unsettledText(unsettled));
-  const elsewhere = await unsavedElsewhere(userId);
-  if (elsewhere) return stopped(unsettledText(elsewhere, " in another tab"));
+  /** Text that signing out would lose, in this tab or another one. */
+  const findUnsaved = async (): Promise<SignOutEnd | null> => {
+    const unsettled = await steps.settle();
+    if (unsettled) return stopped(unsettledText(unsettled));
+    const elsewhere = await unsavedElsewhere(userId);
+    return elsewhere && stopped(unsettledText(elsewhere, " in another tab"));
+  };
+
+  const unsaved = await findUnsaved();
+  if (unsaved) return unsaved;
   const allowChanges = device ? await device.block() : async () => {};
-  if (!allowChanges) return stopped("Another tab is signing out.");
+  if (!allowChanges) return stopped("Another tab is signing out. Go on there, or close that tab and sign out here again.");
 
   let isOver = false;
   try {
@@ -60,8 +66,8 @@ export async function signOut(userId: string, device: Device | null, steps: Sign
       if (left > 0 && !(await steps.confirmLoss(left))) return { end: "cancelled" };
     }
     // Sending can take a while, in which the user may have typed on. That cannot be saved now, but it stays in its field.
-    const typedSince = await steps.settle();
-    if (typedSince) return stopped(unsettledText(typedSince));
+    const typedSince = await findUnsaved();
+    if (typedSince) return typedSince;
     startLeaving(userId);
     isOver = await steps.endSession().catch(() => false);
     if (!isOver) {

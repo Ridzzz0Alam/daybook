@@ -140,6 +140,24 @@ describe("signing out", () => {
     expect(await signOut(user, device, steps())).toEqual({ end: "left" });
   });
 
+  it("stops for text that was typed in another tab while it was sending", async () => {
+    const device = await tab();
+    await addOffline(device, "Milk");
+    const other = new BroadcastChannel("daybook-account");
+    let asked = 0;
+    other.onmessage = ({ data }) => {
+      if (data.kind !== "any_unsaved") return;
+      asked += 1;
+      if (asked === 2) other.postMessage({ kind: "unsaved", userId: user, text: { field: "title", task: "Milk" } });
+    };
+    const given = steps();
+    expect(await signOut(user, device, given)).toMatchObject({ end: "stopped" });
+    expect(asked).toBe(2);
+    expect(given.endSession).not.toHaveBeenCalled();
+    expect(await databases()).toEqual([databaseName(user)]);
+    other.close();
+  });
+
   it("stops if a change is refused just then, says which one, and works the next time", async () => {
     const device = await tab();
     await addOffline(device, "Milk");
@@ -157,7 +175,7 @@ describe("signing out", () => {
     const endSession = async () => {
       tries.push(expect(other.add(task("late"))).rejects.toThrow(), expect(device.add(task("late"))).rejects.toThrow());
       await Promise.all(tries);
-      expect(await signOut(user, other, steps())).toMatchObject({ message: "Another tab is signing out." });
+      expect(await signOut(user, other, steps())).toMatchObject({ message: "Another tab is signing out. Go on there, or close that tab and sign out here again." });
       return true;
     };
     expect(await signOut(user, device, steps({ endSession }))).toEqual({ end: "left" });
