@@ -5,7 +5,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-28, afternoon.
-- **Task:** none. 005-T5a is finished on `feat/005-t5a-sync-status` and waits for the human's yes to the merge.
+- **Task:** none. 005-T5a is merged.
 - **Next step:** 005-T5b on a new branch, all of it behind `DEVICE_COPY_ENABLED`, also the service worker. Before T4c, the human tries all of T4b, T5a and T5b.
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
