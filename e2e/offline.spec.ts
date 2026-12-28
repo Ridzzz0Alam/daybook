@@ -158,6 +158,7 @@ for (const isChanged of [false, true]) {
     await titleIn(phone, "Shopping").click();
     await notesOn(phone).fill("Milk");
     await notesOn(phone).blur();
+    await expect(detail(phone).getByText("Saved.", { exact: true })).toBeVisible();
     await waitForSaves(phone);
 
     const { promise: released, resolve: release } = Promise.withResolvers<void>();
@@ -171,6 +172,8 @@ for (const isChanged of [false, true]) {
     if (isChanged) {
       await notesOn(phone).fill("Eggs");
       await notesOn(phone).blur();
+      // Only then is it among the changes that `waitForSaves` counts.
+      await expect(detail(phone).getByText("Saved.", { exact: true })).toBeVisible();
       await waitForSaves(phone);
     }
     await other.close();
