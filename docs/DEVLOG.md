@@ -22,6 +22,7 @@ each entry as a short story. Newest on top.
 the router put the page of the server over ours: the change was saved, but the message was gone and the app was in the document twice. Now nothing refreshes in the frame.
 Two things in our own trial were wrong. Its limit of four seconds also cut off pages that had begun to arrive. And a new version deleted the files of pages that were still
 open; now each page holds a lock with the name of its build, and the worker only deletes files that nobody holds.
+That had a bug of its own, which a browser test found: a page visit during an update made the old worker delete the half-filled store of the new one.
 **Result:** browser tests open every kind of address offline, with a session that ended, a sign-out that was interrupted, a server that does not answer, and a new version.
 **What I'd do at scale:** count how often the frame is shown while there is a connection. That is the number of visitors for whom the server was too slow.
 
