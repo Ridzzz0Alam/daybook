@@ -36,6 +36,12 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
+### 2026-12-28, Claude Opus 5.6, the security alert for esbuild
+- Asked for by the human. `esbuild` 0.18.20 (GHSA-67mh-4wv8-2f99) came only through an unmaintained package that `drizzle-kit` asks for. An override in `pnpm-workspace.yaml`
+  puts 0.25.12 there, which was installed already. The live app was not affected: the hole is in esbuild's development server, which Daybook does not use.
+- Checks: all 8 migrations on a new local database, `drizzle-kit generate` finds no change, lint, types, 2,698 unit and 625 integration tests.
+- The override can go when `pnpm why esbuild` shows no `@esbuild-kit` any more.
+
 ### 2026-12-28, Claude Opus 5.6, task 003-T12, spec 003 closed
 - Done: frame times while dragging with 5,000 tasks, in `docs/specs/003-core-tasks/speed.md`. At most 33 ms (limit 50) at 1280, 1900 and 2560px, and 85 rows (limit 200).
 - The human accepted two exceptions: the first pick-up in a new browser profile (67 to 100 ms, also with 5 tasks), and one frame of 133 ms in 1 of 24 list runs, cause not known.

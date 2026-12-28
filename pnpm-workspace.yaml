@@ -2,3 +2,8 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
   esbuild: false
+
+# drizzle-kit still asks for a package that is no longer maintained, and that one for an esbuild with a known hole (GHSA-67mh-4wv8-2f99).
+# This is the version that drizzle-kit itself uses. It can go when `pnpm why esbuild` shows no @esbuild-kit any more.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": 0.25.12
