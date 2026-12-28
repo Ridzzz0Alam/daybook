@@ -34,7 +34,7 @@ From 1024px, in the sidebar, above "Trash":     Below, in the bar at the top, be
 ```
 
 **Screen reader:** the button is called "Sync status: offline, 3 changes waiting". These are announced politely, once each: "You are offline. Changes are kept on this
-device." and "Back online. All changes are saved." A growing number of waiting changes is not announced. A problem is announced politely too, so it does not interrupt:
+device." and "Back online. All changes are saved." ("All other changes", if there are problems). A growing number of waiting changes is not announced. A problem is announced politely too, so it does not interrupt:
 "Could not save a change to “Buy milk”."
 
 ## 2. The panel "Sync"

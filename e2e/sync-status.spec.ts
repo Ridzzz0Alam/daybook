@@ -124,6 +124,9 @@ test("a change that is refused says which one and why, and its text can be copie
   await context.setOffline(false);
   await expect(status(page)).toHaveText("1 problem");
   await expect(page.getByText("Could not save a change to “Buy milk”.")).toBeAttached();
+  // Said at the same moment, and it must not claim more than is true.
+  await expect(page.getByText("Back online. All other changes are saved.")).toBeAttached();
+  await expect(page.getByText("Could not save a change to “Buy milk”.")).toBeAttached();
   await status(page).click();
   const card = panel(page).getByRole("listitem", { name: "Buy milk" });
   await expect(card).toContainText("Not saved: it was deleted for good on another device.");
