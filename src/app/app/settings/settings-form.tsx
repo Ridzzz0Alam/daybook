@@ -55,7 +55,7 @@ export function SettingsForm({
   const [formError, setFormError] = useState<string | null>(null);
   const submitting = useRef(false);
   const lacksConnection = useLacksConnection();
-  const { isFrame } = useSyncState();
+  const { isFrame, userId } = useSyncState();
 
   const timeZone =
     selectedTimeZone ??
@@ -122,7 +122,7 @@ export function SettingsForm({
         setTimeZoneStored(true);
         // The frame has its dates from there. Every other page gets them from the server again.
         const profile = isFrame ? readProfile() : null;
-        if (profile) saveProfile({ ...profile, timeZone, weekStart, timeZoneStored: true });
+        if (profile && profile.userId === userId) saveProfile({ ...profile, timeZone, weekStart, timeZoneStored: true });
         setStatusMessage("Settings saved.");
       } else {
         setFieldErrors(result.fieldErrors);

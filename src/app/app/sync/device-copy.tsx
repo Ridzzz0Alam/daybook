@@ -3,13 +3,13 @@
 import { useEffect, useEffectEvent } from "react";
 import { authClient } from "@/modules/auth/client";
 import { useDates } from "../dates/dates-provider";
-import { useCopy, useTasks } from "../tasks/store/tasks-provider";
+import { useTasks } from "../tasks/store/tasks-provider";
 import { finishLeaving, forget, forgetOffline, leavePage, stayHere, watchAccount } from "./account/account";
 import { settle, unsavedText } from "./account/settle";
 import { saveProfile } from "./offline/profile";
 import { registerWorker } from "./offline/register-worker";
 import type { Device } from "./device";
-import { useDevice, useSyncHolder } from "./sync-provider";
+import { useDevice, useDeviceView, useSyncHolder } from "./sync-provider";
 
 declare global {
   interface Window {
@@ -94,11 +94,11 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
   }, [userId, store, actionSwitch, holder]);
 
   useEffect(() => device?.setTimeZone(timeZone), [device, timeZone]);
-  // Once the screens show the copy: the server has just answered this user, so an old tab cannot put itself before somebody who signed in since.
-  // After a change in the settings, the server sends the page again.
-  const hasCopy = useCopy() !== null;
+  // Only while the server answers this user: an old tab must not put itself before somebody who signed in since. After a change in the settings,
+  // the server sends the page again.
+  const isConfirmed = useDeviceView()?.status === "done";
   useEffect(() => {
-    if (hasCopy && !holder.get().isFrame) saveProfile({ userId, timeZone, weekStart, locale, timeZoneStored });
-  }, [hasCopy, holder, userId, timeZone, weekStart, locale, timeZoneStored]);
+    if (isConfirmed && !holder.get().isFrame) saveProfile({ userId, timeZone, weekStart, locale, timeZoneStored });
+  }, [isConfirmed, holder, userId, timeZone, weekStart, locale, timeZoneStored]);
   return null;
 }

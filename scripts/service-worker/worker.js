@@ -47,12 +47,10 @@ self.addEventListener("activate", (event) => {
 async function removeOld() {
   const { held = [] } = await self.navigator.locks.query();
   const inUse = new Set(held.map(({ name }) => name));
+  // In the order in which they were made. A store after this one is of a newer build, which may just be filling it.
   const names = await caches.keys();
-  // A newer worker is just filling its store, which looks unused. It will remove what is old itself.
-  const { installing, waiting } = self.registration;
-  if (installing || waiting) return;
-  for (const name of names) {
-    if (name.startsWith(PREFIX) && name !== CACHE && !inUse.has(name)) await caches.delete(name);
+  for (const name of names.slice(0, Math.max(0, names.indexOf(CACHE)))) {
+    if (name.startsWith(PREFIX) && !inUse.has(name)) await caches.delete(name);
   }
 }
 
