@@ -1,15 +1,35 @@
 import type { Device } from "../device";
+import type { Problem } from "../device-db";
+import { changesText, titleOf } from "../status/sync-status";
 import { forget, startLeaving, stayHere } from "./account";
+import type { Unsettled } from "./settle";
 
-/**
- * `left`: the session is over and the copy deleted. `unsaved_text`: a field has text that could not be saved. `new_problem`: something was refused
- * while it was sent just now, and the user has not seen that.
- */
-export type SignOutEnd = "left" | "cancelled" | "failed" | "other_tab" | "unsaved_text" | "new_problem";
+/** `left`: the session is over and the copy deleted. `stopped`: `message` tells the user what to do before they can sign out. */
+export type SignOutEnd = { end: "left" | "cancelled" } | { end: "stopped"; message: string };
+
+const stopped = (message: string): SignOutEnd => ({ end: "stopped", message });
+
+export const SIGN_OUT_FAILED = stopped("Could not sign out. Please try again.");
+
+/** Names the field, because it may be on another page. */
+function unsettledText(unsettled: Unsettled): string {
+  if (unsettled === "busy") return "Changes are still being saved. Please try again in a moment.";
+  const { field, task } = unsettled;
+  if (field === "title") return `The title of “${task}” is not saved. Open the task and correct it, then sign out again.`;
+  return `The notes of “${task}” are not saved. Open the task and shorten or clear them, then sign out again.`;
+}
+
+/** The status in the frame has the name that this one gives. */
+function refusedText(problems: readonly Problem[], added: Problem[]): string {
+  const [first] = added;
+  const what = added.length === 1 && first ? `A change to “${titleOf(first)}”` : changesText(added.length);
+  const status = problems.length === 1 ? "1 problem" : `${problems.length} problems`;
+  return `${what} could not be saved. Open “${status}” to see why and to copy your text, then sign out again.`;
+}
 
 export type SignOutSteps = {
-  /** Saves what is still being typed. False if some of it could not be saved. */
-  settle: () => Promise<boolean>;
+  /** Saves what is still being typed. Gives what could not be saved. */
+  settle: () => Promise<Unsettled | null>;
   /** Asks whether so many changes may be lost. */
   confirmLoss: (count: number) => Promise<boolean>;
   /** False if the server could not be reached. A session that is over already is no error. */
@@ -21,27 +41,31 @@ export type SignOutSteps = {
  * when changes are counted, no tab can add one. `device`: nothing if this browser cannot keep a copy.
  */
 export async function signOut(userId: string, device: Device | null, steps: SignOutSteps): Promise<SignOutEnd> {
-  if (!(await steps.settle())) return "unsaved_text";
+  const unsettled = await steps.settle();
+  if (unsettled) return stopped(unsettledText(unsettled));
   const allowChanges = device ? await device.block() : async () => {};
-  if (!allowChanges) return "other_tab";
+  if (!allowChanges) return stopped("Another tab is signing out.");
 
   let isOver = false;
   try {
     if (device) {
       const known = new Set(device.getView().problems.map(({ change }) => change.id));
       const left = await device.sendAll();
-      if (device.getView().problems.some(({ change }) => !known.has(change.id))) return "new_problem";
-      if (left > 0 && !(await steps.confirmLoss(left))) return "cancelled";
+      const { problems } = device.getView();
+      // The user has not seen these. Next time they are known, and do not stop it again.
+      const added = problems.filter(({ change }) => !known.has(change.id));
+      if (added.length > 0) return stopped(refusedText(problems, added));
+      if (left > 0 && !(await steps.confirmLoss(left))) return { end: "cancelled" };
     }
     startLeaving(userId);
     isOver = await steps.endSession().catch(() => false);
     if (!isOver) {
       stayHere(userId);
-      return "failed";
+      return SIGN_OUT_FAILED;
     }
     device?.close();
     await forget(userId);
-    return "left";
+    return { end: "left" };
   } finally {
     if (!isOver) await allowChanges();
   }

@@ -18,6 +18,7 @@ Everything under the address `/app`. Only UI: rules belong in `src/modules/`.
 - "Now", the zone and the first day of the week come from `useDates()`, never from `new Date()` or the browser's zone.
 - Changes go through `useActions()` (`tasks/store/tasks-provider.tsx`), never straight to a server action. A new one needs a version in `sync/actions/` too.
 - Lists and tags in props are those from when the page was sent. `useFromCopy(props)` gives those of now.
+- What only the server can do asks `useLacksConnection()` and shows `NeedsConnection`. Never let it wait for a connection.
 - Links are `AppLink`, and code goes to a page with `useGoTo()` (`shell/app-link.tsx`): with the copy that takes no request.
 - Each page and each server action calls `requireSession()` itself. `src/proxy.ts` only looks whether there is a cookie.
 - Reading the session or headers needs a `<Suspense>` around it (Cache Components).

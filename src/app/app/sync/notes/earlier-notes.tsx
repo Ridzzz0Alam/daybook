@@ -1,9 +1,8 @@
 "use client";
 
-import { type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { momentText } from "../../dates/date-text";
 import { useDates } from "../../dates/dates-provider";
-import { useAnnounce } from "../../shell/app-shell";
 import { InfoIcon } from "../../shell/icons";
 import { focusRing, secondaryButton } from "../../shell/styles";
 import { useUndo } from "../../shell/undo";
@@ -33,18 +32,13 @@ export function EarlierNotes({
   const device = useDevice();
   const { store } = useTasks();
   const { offer } = useUndo();
-  const announce = useAnnounce();
   const list = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
   const isBusy = useRef(false);
 
-  const known = useRef(new Set(versions.map(({ id }) => id)));
-  const say = useEffectEvent(announce);
-  useEffect(() => {
-    const isNew = versions.some(({ id }) => !known.current.has(id));
-    for (const { id } of versions) known.current.add(id);
-    if (isNew) say("These notes were also changed on another device. The other text is below them.");
-  }, [versions]);
+  // Said here and not in the frame, where "Back online" comes at the same moment and would take its place.
+  const [atStart] = useState(() => new Set(versions.map(({ id }) => id)));
+  const isNew = versions.some(({ id }) => !atStart.has(id));
 
   /** One thing at a time. The focus goes on before the box goes away. */
   async function run(version: NoteVersion, act: () => Promise<string | null>) {
@@ -90,9 +84,11 @@ export function EarlierNotes({
       return null;
     });
 
-  if (versions.length === 0) return null;
   return (
-    <div ref={list} className="space-y-3">
+    <div ref={list} className={versions.length > 0 ? "space-y-3" : "sr-only"}>
+      <p role="status" className="sr-only">
+        {isNew ? "These notes were also changed on another device. The other text is below them." : ""}
+      </p>
       {versions.map((version) => (
         <Version
           key={version.id}

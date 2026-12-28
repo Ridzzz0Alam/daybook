@@ -66,8 +66,10 @@ The usual dialog, full width at 360px. It closes with Escape and gives the focus
 | "Saving 3 changes…" | connection, changes wait |
 | "Daybook cannot be reached. It tries again by itself." | there is a connection, but no answer |
 | "You were signed out. Sign in as the same user to save 3 changes." with "Sign in" | session ended |
+| "You were signed out. Sign in to go on." with "Sign in" | session ended, nothing waits |
 | "Daybook needs an update to go on saving. Your changes are kept." with "Update now" | the page is too old for the server |
 | "All changes are saved." | everything arrived while the panel was open |
+| "All other changes are saved." | the same, but there are problems |
 
 - "Try now" is not there while offline. "Last updated" uses the user's time zone and the date words of the rest of the app.
 - Problems, newest first, with the title of what they are about:
@@ -114,7 +116,8 @@ Settings, "Delete for good" and "Empty trash", while offline:
 
 - The buttons stay in their place and can have the focus, with `aria-disabled` and in `ink-secondary`. Under them, and read with them: "Needs a connection."
 - Settings show their values and can be read. "Save" is as above.
-- If the connection goes while one of these is running: "Could not reach Daybook. Nothing was deleted." or "… Nothing was changed.", and the button works again.
+- If the connection is gone when the user confirms: "Could not reach Daybook. Nothing was deleted." If it goes while the request is on its way, nobody can know whether it
+  arrived, so the usual error is shown: "Could not complete that action. Please try again." The button works again in both cases.
 
 **A completed date of a repeating task that is not saved yet** (added on 2026-12-26 with the human's yes): only the server gives it its id, so until then it can
 only be read. Its box and its "…" menu are disabled, and its detail says "You can change this once it is saved." above the disabled fields. "Undo" works.
@@ -128,6 +131,14 @@ only be read. Its box and its "…" menu are disabled, and its detail says "You 
 | Changes wait and cannot be sent | a dialog: **"3 changes are not saved yet"**, "They are only on this device. If you sign out now, they are lost.", with "Cancel" (has the focus) and "Sign out and lose them" (`danger-solid`) |
 | Offline, nothing waits | the button is as in section 4 |
 | Offline, changes wait | the button is as in section 4, so nothing is lost by mistake |
+
+**Signing out stops, and an alert above the button says what to check** (added on 2026-12-28 with the human's yes), if something would be lost that the user has not seen:
+
+| What | Words |
+|---|---|
+| Text in a field that could not be saved | "The notes of “Buy milk” are not saved. Open the task and shorten or clear them, then sign out again." For a title: "… is not saved. Open the task and correct it, …" |
+| A change that was refused while it was sent just then | "A change to “Buy milk” could not be saved. Open “1 problem” to see why and to copy your text, then sign out again." The next try does not stop for it again |
+| Changes that are still being saved after 5 seconds | "Changes are still being saved. Please try again in a moment." |
 
 **If the session ended and another user signs in:** they see only their own tasks, and not that changes of someone else are waiting. Those are kept, and are sent when the
 first user signs in on this device again.

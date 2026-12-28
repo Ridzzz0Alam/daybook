@@ -38,7 +38,7 @@ async function tab(userId = user): Promise<Device> {
 }
 
 const steps = (part: Partial<SignOutSteps> = {}): SignOutSteps => ({
-  settle: async () => true,
+  settle: async () => null,
   confirmLoss: vi.fn(async () => true),
   endSession: vi.fn(async () => true),
   ...part,
@@ -59,7 +59,7 @@ describe("signing out", () => {
     const device = await tab();
     await addOffline(device, "a");
     const given = steps();
-    expect(await signOut(user, device, given)).toBe("left");
+    expect(await signOut(user, device, given)).toEqual({ end: "left" });
     expect(server.entries.size).toBe(1);
     expect(given.confirmLoss).not.toHaveBeenCalled();
     expect(await databases()).toEqual([]);
@@ -71,7 +71,7 @@ describe("signing out", () => {
     await addOffline(device, "a");
     failing(1);
     const given = steps({ confirmLoss: vi.fn(async () => false) });
-    expect(await signOut(user, device, given)).toBe("cancelled");
+    expect(await signOut(user, device, given)).toEqual({ end: "cancelled" });
     expect(given.confirmLoss).toHaveBeenCalledWith(1);
     expect(given.endSession).not.toHaveBeenCalled();
     expect(stored.size).toBe(0);
@@ -87,7 +87,7 @@ describe("signing out", () => {
     await vi.waitFor(() => expect(server.failures).toEqual([]));
     server.failures.push("signed_out");
     const given = steps();
-    expect(await signOut(user, device, given)).toBe("left");
+    expect(await signOut(user, device, given)).toEqual({ end: "left" });
     expect(given.confirmLoss).toHaveBeenCalledWith(1);
     expect(await databases()).toEqual([]);
   });
@@ -95,14 +95,14 @@ describe("signing out", () => {
   it("does not ask the server for anything if nothing waits", async () => {
     const device = await tab();
     failing(1);
-    expect(await signOut(user, device, steps())).toBe("left");
+    expect(await signOut(user, device, steps())).toEqual({ end: "left" });
     expect(server.failures).toHaveLength(1);
   });
 
   it("keeps the copy if the session could not be ended", async () => {
     const device = await tab();
     for (const endSession of [async () => false, () => Promise.reject(new Error("offline"))]) {
-      expect(await signOut(user, device, steps({ endSession }))).toBe("failed");
+      expect(await signOut(user, device, steps({ endSession }))).toMatchObject({ message: "Could not sign out. Please try again." });
     }
     expect(stored.size).toBe(0);
     expect(await databases()).toEqual([databaseName(user)]);
@@ -110,11 +110,23 @@ describe("signing out", () => {
     await device.sync();
   });
 
-  it("stops if text could not be saved", async () => {
+  it("stops if text could not be saved, and says where that is", async () => {
     const device = await tab();
-    const given = steps({ settle: async () => false });
-    expect(await signOut(user, device, given)).toBe("unsaved_text");
+    const given = steps({ settle: async () => ({ field: "notes", task: "Buy milk" }) });
+    const message = "The notes of “Buy milk” are not saved. Open the task and shorten or clear them, then sign out again.";
+    expect(await signOut(user, device, given)).toEqual({ end: "stopped", message });
     expect(given.endSession).not.toHaveBeenCalled();
+  });
+
+  it("stops if a change is refused just then, says which one, and works the next time", async () => {
+    const device = await tab();
+    await addOffline(device, "Milk");
+    server.results.set("Milk", (id) => ({ id, status: "rejected", code: "gone" }));
+    const given = steps();
+    const message = "A change to “Milk” could not be saved. Open “1 problem” to see why and to copy your text, then sign out again.";
+    expect(await signOut(user, device, given)).toEqual({ end: "stopped", message });
+    expect(given.endSession).not.toHaveBeenCalled();
+    expect(await signOut(user, device, given)).toEqual({ end: "left" });
   });
 
   it("lets no tab write from the moment when changes are counted", async () => {
@@ -123,17 +135,17 @@ describe("signing out", () => {
     const endSession = async () => {
       tries.push(expect(other.add(task("late"))).rejects.toThrow(), expect(device.add(task("late"))).rejects.toThrow());
       await Promise.all(tries);
-      expect(await signOut(user, other, steps())).toBe("other_tab");
+      expect(await signOut(user, other, steps())).toMatchObject({ message: "Another tab is signing out." });
       return true;
     };
-    expect(await signOut(user, device, steps({ endSession }))).toBe("left");
+    expect(await signOut(user, device, steps({ endSession }))).toEqual({ end: "left" });
     expect(tries).toHaveLength(2);
     expect(other.getView().status).toBe("closed");
     expect(await databases()).toEqual([]);
   });
 
   it("works in a browser that cannot keep a copy", async () => {
-    expect(await signOut(user, null, steps())).toBe("left");
+    expect(await signOut(user, null, steps())).toEqual({ end: "left" });
   });
 });
 

@@ -7,8 +7,12 @@ The rules are in `contracts/sync-protocol.md`, clocks and merging in `src/module
 - `device.ts`: what a tab sees and does. `engine.ts`: one sync, first sending, then receiving. `device-store.ts`: every transaction.
 - `predict/predict.ts`: the copy with the waiting changes on top, pure. `fields.ts`, `trash.ts` and `occurrences.ts` follow the server step by step.
 - `take-over.ts`: when the screens change over to the copy. `screen/`: what they show then. `actions/`: what they can change.
+- `status/`: what the user sees of it. `notes/`: earlier versions of notes. `account/`: signing out, and who is signed in, for all tabs.
+- `sync-provider.tsx`: how the frame and the pages get at the device. It is there with the switch off too, and says so.
 
 ## Traps
+- Signing out: `Device.block` stops every tab from writing, and only counts while a tab holds its lock. `daybook-leaving` in `localStorage` says what is
+  left to do if it is interrupted. Set it only once nothing of the user has to be kept.
 - Tabs share nothing but the database. State that must be right belongs there, not in a field of a class.
 - Inside a transaction, wait only for the database. After any other `await` it is over.
 - Rows, their cursor and the changes they answer are stored in one transaction, and only if the cursor is still the one that was asked with.

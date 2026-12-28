@@ -4,22 +4,13 @@ import { useId, useRef, useState } from "react";
 import { authClient } from "@/modules/auth/client";
 import { leavePage } from "../sync/account/account";
 import { settle } from "../sync/account/settle";
-import { signOut, type SignOutEnd } from "../sync/account/sign-out";
+import { SIGN_OUT_FAILED, signOut, type SignOutEnd } from "../sync/account/sign-out";
 import { changesText, countUnsent } from "../sync/status/sync-status";
 import { useDeviceView, useLacksConnection, useSyncHolder } from "../sync/sync-provider";
 import { useTasks } from "../tasks/store/tasks-provider";
 import { Dialog } from "./dialog";
 import { NeedsConnection } from "./needs-connection";
 import { busyStyle, sidebarRow } from "./styles";
-
-const FAILED = "Could not sign out. Please try again.";
-
-const MESSAGES: Record<Exclude<SignOutEnd, "left" | "cancelled">, string> = {
-  failed: FAILED,
-  other_tab: "Another tab is signing out.",
-  unsaved_text: "Some text is not saved yet. Save it or take it out, then sign out again.",
-  new_problem: "A change could not be saved. Look at the problem above, then sign out again.",
-};
 
 async function endSession(): Promise<boolean> {
   const { error } = await authClient.signOut();
@@ -49,10 +40,10 @@ export function SignOutButton() {
 
   /** The copy may hold changes of an earlier visit, so it has to be open before anybody can say that nothing waits. */
   async function leave(): Promise<SignOutEnd> {
-    if (!holder.get().isOn) return (await endSession()) ? "left" : "failed";
-    if (!(await holder.opened())) return "failed";
+    if (!holder.get().isOn) return (await endSession()) ? { end: "left" } : SIGN_OUT_FAILED;
+    if (!(await holder.opened())) return SIGN_OUT_FAILED;
     const { userId, device } = holder.get();
-    if (!userId) return "failed";
+    if (!userId) return SIGN_OUT_FAILED;
     return signOut(userId, device, { settle: () => settle({ store, actionSwitch }), confirmLoss, endSession });
   }
 
@@ -61,11 +52,11 @@ export function SignOutButton() {
     isRunning.current = true;
     setBusy(true);
     setError(null);
-    const end = await leave().catch(() => "failed" as const);
-    if (end === "left") return holder.get().isOn ? leavePage("/") : window.location.replace("/");
+    const result = await leave().catch(() => SIGN_OUT_FAILED);
+    if (result.end === "left") return holder.get().isOn ? leavePage("/") : window.location.replace("/");
     isRunning.current = false;
     setBusy(false);
-    if (end !== "cancelled") setError(MESSAGES[end]);
+    if (result.end === "stopped") setError(result.message);
   }
 
   const waiting = view ? countUnsent(view) : 0;
@@ -73,7 +64,7 @@ export function SignOutButton() {
   return (
     <>
       {error ? (
-        <p role="alert" className="my-1 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-ink">
+        <p role="alert" className="my-1 rounded-lg break-words bg-danger-bg px-3 py-2 text-sm text-danger-ink">
           {error}
         </p>
       ) : null}

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { createTestUsers, deleteTestUsers } from "@/test/auth";
 import { expect as baseExpect, test } from "./fixtures/auth";
-import { addTasks, HAS_COPY, openInbox, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
+import { addTasks, detail, HAS_COPY, openInbox, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
 
 // Signing out, and a session that ends, with the copy on the device (005-T5a).
 
@@ -72,6 +72,22 @@ test.describe("with the copy", () => {
     await page.getByRole("dialog", { name: "2 changes are not saved yet" }).getByRole("button", { name: "Sign out and lose them" }).click();
     await expect(page).toHaveURL("/");
     await expect.poll(() => copies(page)).toEqual([]);
+  });
+
+  test("says which text is not saved, and works once that is put right", async ({ page, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    await openWithCopy(page);
+    await addTasks(page, "Milk");
+    await titleIn(page, "Milk").click();
+    const notes = detail(page).getByRole("textbox", { name: "Notes" });
+    await notes.fill("x".repeat(20_001));
+    await signOut(page).click();
+    await expect(page.getByRole("navigation", { name: "Account" }).getByRole("alert")).toHaveText(
+      "The notes of “Milk” are not saved. Open the task and shorten or clear them, then sign out again.",
+    );
+    await notes.fill("Two litres");
+    await signOut(page).click();
+    await expect(page).toHaveURL("/");
   });
 
   test("a session that ended keeps what waits until the same user is back", async ({ page, context, authHelpers, signedInUser }) => {
