@@ -370,6 +370,9 @@ sequenceDiagram
   is one object with all changes, and `sync/actions/` has a version of each server action with the same input and answer. If the server cannot be reached, a complete copy is
   shown as long as nothing was changed on this page. From then on, links only change the address, and `screen/screens.tsx` shows the page for it without a request (ADR 0017).
   Only the settings, deleting for good and emptying the trash still ask the server.
+- **Opening without a connection** (ADR 0017): `scripts/write-service-worker.mts` writes `public/sw.js` after each build. The worker keeps the files of the app and the empty page
+  `/frame`, and answers with that at `/` and under `/app` if the server does not begin to answer within four seconds. `src/app/frame/` draws itself from the copy, for the last
+  user in `sync/offline/profile.ts`, and shows "You are offline" if there is no complete copy.
 - **Signing out** (`sync/account/`): first save what is typed, then no tab may write any more, then send what waits or ask, then end the session, then delete the database. The
   block only counts while a tab holds the Web Lock of the sign-out, so a tab that crashes blocks nobody. `localStorage` notes how far it came, and the next page finishes it,
   also the signed-out page. A BroadcastChannel sends the other tabs away.

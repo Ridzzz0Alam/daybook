@@ -61,7 +61,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(page(request));
     event.waitUntil(removeOld());
   } else if (url.pathname.startsWith("/_next/static/")) {
-    event.respondWith(caches.match(request, { ignoreVary: true }).then((known) => known ?? fetch(request)));
+    // The name says which file it is, whatever the host adds after it.
+    event.respondWith(caches.match(request, { ignoreVary: true, ignoreSearch: true }).then((known) => known ?? fetch(request)));
   }
 });
 

@@ -14,6 +14,17 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-28: Opening a page that the server never sent
+**As a user:** I want to open Daybook in a tunnel, at any address, and see my tasks.
+**Problem:** every page is made on the server, with my data in it. Without the server there is no page, and storing the visited ones would keep old, private data in a second place.
+**Options:** in ADR 0017. We chose one empty page without data, which draws itself from the copy on the device.
+**Decision:** what was hard was not the service worker (about 100 lines) but that the router of Next.js believes it is somewhere else. Saving the settings called `refresh()`, and
+the router put the page of the server over ours: the change was saved, but the message was gone and the app was in the document twice. Now nothing refreshes in the frame.
+Two things in our own trial were wrong. Its limit of four seconds also cut off pages that had begun to arrive. And a new version deleted the files of pages that were still
+open; now each page holds a lock with the name of its build, and the worker only deletes files that nobody holds.
+**Result:** browser tests open every kind of address offline, with a session that ended, a sign-out that was interrupted, a server that does not answer, and a new version.
+**What I'd do at scale:** count how often the frame is shown while there is a connection. That is the number of visitors for whom the server was too slow.
+
 ## 2026-12-28: Signing out when the device has things the server does not
 **As a user:** when I sign out on a shared computer, nothing of mine may stay there. And nothing I wrote may be lost without asking me.
 **Problem:** the two wishes pull against each other. Changes may still wait, another tab may write one more at the last moment, the connection may be gone, and the tab may be

@@ -157,7 +157,8 @@ first user signs in on this device again.
 - Name "Daybook", opens at `/app`, in its own window without the bar of the browser. Colour of the system bar: `surface-card`, light and dark.
 - Icon: a white sheet with one folded corner and three lines, the first line with a tick, on `#18181b`. In 192 and 512 pixels, one of them with space around it for round icons, and
   180 pixels for iOS. It must be recognisable at 32 pixels, where it has two lines.
-- The browser offers to install it. We add no banner. Settings get a short text, "Install Daybook", with the steps for iOS, where the browser does not offer it, and there the reason: "Safari
+- The browser offers to install it. We add no banner. Settings get a short text, "Install Daybook" (not in the installed app): "Daybook can open in its own window, like an app. Look for “Install” in the
+  address bar or in the menu of your browser." On iOS it has the steps, where the browser does not offer it, and there the reason: "Safari
   deletes data of websites that you do not visit for a week. An installed app keeps it."
 
 ## 8. Checks

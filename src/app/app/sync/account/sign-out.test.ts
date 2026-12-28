@@ -5,7 +5,8 @@ import { uuidv7 } from "@/lib/ids/uuidv7";
 import { FakeSyncServer } from "@/test/fake-sync-server";
 import { Device } from "../device";
 import { databaseName, type NewChange } from "../device-db";
-import { finishLeaving, startLeaving, watchAccount } from "./account";
+import { readProfile, saveProfile } from "../offline/profile";
+import { finishLeaving, forgetOffline, startLeaving, watchAccount } from "./account";
 import { signOut, type SignOutSteps } from "./sign-out";
 
 const task = (title: string, entityId = uuidv7()): NewChange => ({ entity: "task", entityId, fields: { title }, basedOn: null });
@@ -225,6 +226,17 @@ describe("a sign-out that was interrupted", () => {
       expect(await databases()).toEqual([]);
       expect(stored.size).toBe(0);
     }
+  });
+
+  it("without a connection deletes the copy at once, and still has to end the session later", async () => {
+    (await tab()).close();
+    saveProfile({ userId: user, timeZone: "UTC", weekStart: 1, timeZoneStored: true, locale: "en-GB" });
+    startLeaving(user);
+    await forgetOffline();
+    await forgetOffline();
+    expect(await databases()).toEqual([]);
+    expect(readProfile()).toBeNull();
+    expect(await finishLeaving(user)).toBe(true);
   });
 
   it("while the copy was being deleted does not end a new session of the same user", async () => {

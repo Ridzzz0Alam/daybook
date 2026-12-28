@@ -28,6 +28,12 @@ beforeEach(() => {
 });
 
 describe("saveSettings", () => {
+  it("does not refresh in the frame, where the page of the server would come over it", async () => {
+    vi.mocked(updateSettings).mockResolvedValue({ ok: true, settings: { timeZone: "Europe/Paris", weekStart: 1, timeZoneStored: true } });
+    expect(await saveSettings(form(), true)).toEqual({ status: "saved" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("saves the form values for the signed-in user, and refreshes the page", async () => {
     vi.mocked(updateSettings).mockResolvedValue({
       ok: true,
