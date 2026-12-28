@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T5, Claude Code, not started.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T5b, Claude Code, not started.
 - **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
@@ -35,6 +35,14 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-28, Claude Opus 5.6, task 005-T5a
+- Done, behind `DEVICE_COPY_ENABLED`: the state of sync, refused changes, earlier versions of notes, what needs a connection, and signing out. No migration, no contract change, no new dependency.
+  `ui.md` has the additions the human approved: when signing out stops, it names what to check. T5 is in two parts now (`tasks.md`).
+- Second review: changes requested, six findings, all fixed; the worst: text typed while signing out was sending was lost. Second look: five more, three fixed. Kept: text typed in the
+  moment in which the session ends is lost; a tab that the browser has frozen cannot say within 0.3 s that a refused text is still in its field.
+- The browser tests found one more, fixed after the reviews: "Back online. All changes are saved." took the place of the message about a refused change.
+- The human approved the merge on 2026-12-28. Next step: T5b on a new branch.
 
 ### 2026-12-26, Claude Opus 5.6, task 005-T4b
 - Done: with `DEVICE_COPY_ENABLED`, all screens show the copy on the device and change it, and going from page to page takes no request. Off on the live site. No migration, no new dependency.

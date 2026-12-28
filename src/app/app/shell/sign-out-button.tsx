@@ -1,46 +1,97 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { authClient } from "@/modules/auth/client";
+import { leavePage } from "../sync/account/account";
+import { settle } from "../sync/account/settle";
+import { SIGN_OUT_FAILED, signOut, type SignOutEnd } from "../sync/account/sign-out";
+import { changesText, countUnsent } from "../sync/status/sync-status";
+import { useDeviceView, useLacksConnection, useSyncHolder } from "../sync/sync-provider";
+import { useTasks } from "../tasks/store/tasks-provider";
+import { Dialog } from "./dialog";
+import { NeedsConnection } from "./needs-connection";
 import { busyStyle, sidebarRow } from "./styles";
 
-export function SignOutButton() {
-  const [signingOut, setSigningOut] = useState(false);
-  const [error, setError] = useState(false);
+async function endSession(): Promise<boolean> {
+  const { error } = await authClient.signOut();
+  return !error;
+}
 
-  async function handleSignOut() {
-    if (signingOut) return;
-    setSigningOut(true);
-    setError(false);
-    try {
-      const { error: signOutError } = await authClient.signOut();
-      if (!signOutError) {
-        window.location.replace("/");
-        return;
-      }
-    } catch {
-      // The same message as for an answer that says it failed.
-    }
-    setSigningOut(false);
-    setError(true);
+type Question = { count: number; answer: (isAgreed: boolean) => void };
+
+export function SignOutButton() {
+  const id = useId();
+  const { store, actionSwitch } = useTasks();
+  const holder = useSyncHolder();
+  const view = useDeviceView();
+  const lacksConnection = useLacksConnection();
+  const [isBusy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const isRunning = useRef(false);
+
+  const confirmLoss = async (count: number) => {
+    const { promise, resolve } = Promise.withResolvers<boolean>();
+    setQuestion({ count, answer: resolve });
+    const isAgreed = await promise;
+    setQuestion(null);
+    return isAgreed;
+  };
+
+  /** The copy may hold changes of an earlier visit, so it has to be open before anybody can say that nothing waits. */
+  async function leave(): Promise<SignOutEnd> {
+    if (!holder.get().isOn) return (await endSession()) ? { end: "left" } : SIGN_OUT_FAILED;
+    if (!(await holder.opened())) return SIGN_OUT_FAILED;
+    const { userId, device } = holder.get();
+    if (!userId) return SIGN_OUT_FAILED;
+    return signOut(userId, device, { settle: () => settle({ store, actionSwitch }), confirmLoss, endSession });
   }
 
+  async function handleSignOut() {
+    if (isRunning.current || lacksConnection) return;
+    isRunning.current = true;
+    setBusy(true);
+    setError(null);
+    const result = await leave().catch(() => SIGN_OUT_FAILED);
+    if (result.end === "left") return holder.get().isOn ? leavePage("/") : window.location.replace("/");
+    isRunning.current = false;
+    setBusy(false);
+    if (result.end === "stopped") setError(result.message);
+  }
+
+  const waiting = view ? countUnsent(view) : 0;
+  const busyText = waiting > 0 ? `Saving ${changesText(waiting)}…` : "Signing out…";
   return (
     <>
       {error ? (
-        <p role="alert" className="my-1 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-ink">
-          Could not sign out. Please try again.
+        <p role="alert" className="my-1 rounded-lg break-words bg-danger-bg px-3 py-2 text-sm text-danger-ink">
+          {error}
         </p>
       ) : null}
       <button
         type="button"
-        onClick={handleSignOut}
-        aria-disabled={signingOut ? "true" : undefined}
-        aria-busy={signingOut ? "true" : undefined}
-        className={`${sidebarRow} hover:bg-surface-hover ${busyStyle}`}
+        onClick={() => void handleSignOut()}
+        aria-disabled={isBusy || lacksConnection ? "true" : undefined}
+        aria-busy={isBusy ? "true" : undefined}
+        aria-describedby={lacksConnection ? `${id}-connection` : undefined}
+        className={`${sidebarRow} ${lacksConnection ? "text-ink-secondary" : "hover:bg-surface-hover"} ${busyStyle}`}
       >
-        {signingOut ? "Signing out…" : "Sign out"}
+        {isBusy ? busyText : "Sign out"}
       </button>
+      {lacksConnection ? <NeedsConnection id={`${id}-connection`} className="px-3 pb-2" /> : null}
+      {question ? (
+        <Dialog
+          title={question.count === 1 ? "1 change is not saved yet" : `${question.count} changes are not saved yet`}
+          action="Sign out and lose them"
+          danger
+          busy={false}
+          error={null}
+          onConfirm={() => question.answer(true)}
+          onClose={() => question.answer(false)}
+        >
+          They are only on this device. If you sign out now, they are lost.
+        </Dialog>
+      ) : null}
     </>
   );
 }

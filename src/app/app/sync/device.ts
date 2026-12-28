@@ -1,10 +1,12 @@
 import { uuidv7 } from "@/lib/ids/uuidv7";
+import { stayHere } from "./account/account";
 import { alone } from "./alone";
 import { tick } from "./clock";
 import type { Change, DeviceState, NewChange, Problem, Row, Waiting } from "./device-db";
 import { databaseName } from "./device-db";
-import { DeviceStore, keyOf } from "./device-store";
+import { BlockedError, DeviceStore, keyOf } from "./device-store";
 import { SyncEngine, type SyncEnd } from "./engine";
+import { nameOf } from "./name-of";
 import { isGuess } from "./predict/occurrences";
 import { predict } from "./predict/predict";
 import type { Undo } from "./predict/undo";
@@ -47,6 +49,7 @@ export class Device {
   private isAskedAgain = false;
 
   private constructor(
+    private readonly userId: string,
     private readonly name: string,
     private readonly store: DeviceStore,
     server: SyncServer,
@@ -62,7 +65,7 @@ export class Device {
   static async open(userId: string, server: SyncServer, timeZone: string, now: () => number = Date.now): Promise<Device> {
     const opened: { device?: Device } = {};
     const store = await DeviceStore.open(userId, { now, onClosed: () => opened.device?.show({ status: "closed" }) });
-    const device = new Device(databaseName(userId), store, server, timeZone, now);
+    const device = new Device(userId, databaseName(userId), store, server, timeZone, now);
     opened.device = device;
     await device.refresh();
     return device;
@@ -77,7 +80,16 @@ export class Device {
 
   /** Keeps what the user did, shows it in every tab, and starts to send it. When this ends, it is safe on the device. */
   async add(...changes: NewChange[]): Promise<Change[]> {
-    const added = await this.store.add(changes, this.undos);
+    const names = changes.map((change) => nameOf(change, this.view.shown));
+    const write = () => this.store.add(changes, this.undos, names);
+    const added = await write().catch(async (error: unknown) => {
+      if (!(error instanceof BlockedError) || (await this.isSigningOut())) throw error;
+      // The tab that was signing out was closed in the middle, and the user goes on here. The next start must not finish it: that would
+      // delete what they write now.
+      stayHere(this.userId);
+      await this.store.setBlocked(false);
+      return write();
+    });
     await this.tell();
     void this.sync().catch(reportError);
     return added;
@@ -94,6 +106,59 @@ export class Device {
       return { change: { id: uuidv7(), hlc: next.latestHlc, ...change }, answered: false, ...(undo && { undo }) };
     });
     return predict(this.view.shown, trial, this.timeZone).refused.size > 0 ? null : this.add(...changes);
+  }
+
+  /**
+   * Lets no tab write any more, for signing out. The answer allows it again. `null`: another tab is signing out. If this tab is closed meanwhile,
+   * the browser gives the lock back, and the next change finds that out.
+   */
+  async block(): Promise<(() => Promise<void>) | null> {
+    const held = Promise.withResolvers<boolean>();
+    const { promise: isOver, resolve: release } = Promise.withResolvers<void>();
+    navigator.locks
+      .request(this.signOutLock, { ifAvailable: true }, async (lock) => {
+        held.resolve(lock !== null);
+        if (lock) await isOver;
+      })
+      .catch(held.reject);
+    if (!(await held.promise)) return null;
+    try {
+      await this.store.setBlocked(true);
+    } catch (error) {
+      release();
+      throw error;
+    }
+    return async () => {
+      try {
+        await this.store.setBlocked(false);
+      } finally {
+        release();
+      }
+    };
+  }
+
+  /** Sends what waits, for as long as it gets on or until `longestMs` are over. Gives how many changes are left. */
+  async sendAll(longestMs = 30_000): Promise<number> {
+    const { promise: isLate, resolve } = Promise.withResolvers<"late">();
+    const timer = setTimeout(() => resolve("late"), longestMs);
+    try {
+      // With nothing to send, a server that does not answer must not hold this up.
+      if ((await this.store.countUnsent()) === 0) return 0;
+      for (;;) {
+        const end = await Promise.race([this.sync(), isLate]);
+        const left = await this.store.countUnsent();
+        if (left === 0 || (end !== null && end !== "done")) return left;
+        // Another tab is at it.
+        await new Promise((next) => setTimeout(next, 100));
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async dismissProblem(changeId: string): Promise<void> {
+    await this.store.dismissProblem(changeId);
+    await this.tell();
   }
 
   setTimeZone(timeZone: string): void {
@@ -135,6 +200,15 @@ export class Device {
     this.show({ status: "closed" });
     this.channel.close();
     this.store.close();
+  }
+
+  private get signOutLock(): string {
+    return `${this.name}-sign-out`;
+  }
+
+  private async isSigningOut(): Promise<boolean> {
+    const { held = [] } = await navigator.locks.query();
+    return held.some(({ name }) => name === this.signOutLock);
   }
 
   private isClosed = () => this.view.status === "closed";

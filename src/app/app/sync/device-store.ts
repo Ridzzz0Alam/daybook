@@ -15,6 +15,9 @@ export type Contents = {
   problems: Problem[];
 };
 
+/** A tab is signing out, so nothing new may be written. */
+export class BlockedError extends Error {}
+
 /** The time that an answer brought, and when it came by the clock of the device. */
 export type Times = { serverTime: number; now: number };
 
@@ -68,20 +71,24 @@ export class DeviceStore {
 
   /**
    * Keeps changes until the server has them. `strict`: they are on the disk when this ends, also if the power fails. `undos` is what `predict` gave
-   * so far.
+   * so far, `names` what each change is about.
    */
-  async add(changes: NewChange[], undos: Undos = new Map()): Promise<Change[]> {
+  async add(changes: NewChange[], undos: Undos = new Map(), names: (string | undefined)[] = []): Promise<Change[]> {
     const tx = this.db.transaction(["state", "outbox"], "readwrite", { durability: "strict" });
     let state = await stateIn(tx.objectStore("state"));
+    if (state.isBlocked) {
+      await tx.done;
+      throw new BlockedError("Daybook is signing out");
+    }
     const added: Change[] = [];
-    for (const change of changes) {
+    for (const [index, change] of changes.entries()) {
       const next = tick(state, this.now());
       state = next;
       const made = { id: uuidv7(), hlc: next.latestHlc, ...change };
       added.push(made);
       const undo = "action" in change && change.action === "undo" ? undos.get(String(change.input.id)) : null;
       const isMeant = undo && "action" in change && undo.changeId === change.input.changeId;
-      await tx.objectStore("outbox").add({ change: made, answered: false, ...(isMeant && { undo }) });
+      await tx.objectStore("outbox").add({ change: made, answered: false, ...(isMeant && { undo }), ...(names[index] && { about: names[index] }) });
     }
     await tx.objectStore("state").put(state, "state");
     await tx.done;
@@ -119,7 +126,7 @@ export class DeviceStore {
       if (answer.status === "rejected") {
         entries.delete(key);
         await outbox.delete(key);
-        await tx.objectStore("problems").put({ change, code: answer.code, at: this.now() }, change.id);
+        await tx.objectStore("problems").put({ change, code: answer.code, at: this.now(), ...(entry.about && { about: entry.about }) }, change.id);
       } else await set(key, { ...entry, answered: true });
       if (answer.status === "merged" && "entity" in change) {
         for (const [other, later] of entries) {
@@ -136,6 +143,19 @@ export class DeviceStore {
 
   /** Takes a change out that the server cannot even read, so that it does not hold up those after it. */
   refuse = (id: string, code: RefusalCode) => this.saveAnswers([{ id, status: "rejected", code }]);
+
+  /** How many changes the server has not answered. */
+  async countUnsent(): Promise<number> {
+    return (await this.db.getAll("outbox")).filter(({ answered }) => !answered).length;
+  }
+
+  async setBlocked(isBlocked: boolean): Promise<void> {
+    const tx = this.db.transaction("state", "readwrite");
+    await tx.store.put({ ...(await stateIn(tx.store)), isBlocked }, "state");
+    await tx.done;
+  }
+
+  dismissProblem = (changeId: string): Promise<void> => this.db.delete("problems", changeId);
 
   async cursor(): Promise<string | null> {
     return (await stateIn(this.db.transaction("state").store)).cursor;

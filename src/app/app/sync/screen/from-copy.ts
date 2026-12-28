@@ -1,13 +1,23 @@
 import { INBOX_NAME, type List, type ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
+import { parseHlc } from "@/modules/sync/domain/hlc";
 import { compareDeleted, type TrashItem } from "@/modules/trash/domain/trash";
 import { compareOpen, type ListState, type StoredTask, type TaskState } from "../../tasks/store/task-state";
 import type { Row } from "../device-db";
 import { isGuess } from "../predict/occurrences";
 import { datesOf, repeatIn, type TaskFields } from "../predict/task-fields";
 
-/** Everything that the screens show, made from the copy. The shapes are those that the server sends. */
-export type Shown = { tasks: TaskState; overview: ListOverview; tags: Tag[]; trash: TrashItem[] };
+/** Text of notes that lost against that of another device. `writtenAt` is when. */
+export type NoteVersion = { id: string; text: string; writtenAt: Date };
+
+/** Everything that the screens show, made from the copy. The shapes are those that the server sends. `noteVersions` are by task, newest first. */
+export type Shown = {
+  tasks: TaskState;
+  overview: ListOverview;
+  tags: Tag[];
+  trash: TrashItem[];
+  noteVersions: ReadonlyMap<string, readonly NoteVersion[]>;
+};
 
 type ListFields = {
   name: string;
@@ -132,6 +142,18 @@ function trashIn(tasks: Row[], lists: { id: string; fields: ListFields }[]): Tra
   return items.sort(compareDeleted);
 }
 
+type VersionFields = { taskId: string; text: string; hlc: string | null; dismissed: boolean; createdAt: string };
+
+function noteVersionsIn(rows: { id: string; fields: VersionFields }[]): Shown["noteVersions"] {
+  const open = rows.filter(({ fields }) => !fields.dismissed);
+  const byTask = Map.groupBy(open, ({ fields }) => fields.taskId);
+  const versionOf = ({ id, fields: { text, hlc, createdAt } }: (typeof rows)[number]): NoteVersion => {
+    const clock = hlc === null ? null : parseHlc(hlc);
+    return { id, text, writtenAt: new Date(clock?.millis ?? createdAt) };
+  };
+  return new Map([...byTask].map(([taskId, own]) => [taskId, own.map(versionOf).sort((a, b) => b.writtenAt.getTime() - a.writtenAt.getTime())]));
+}
+
 /** Nothing as long as there is no Inbox: then the copy is not there yet. */
 export function screensFrom(rows: ReadonlyMap<string, Row>): Shown | null {
   const by = Map.groupBy(rows.values(), (row) => row.entity);
@@ -154,5 +176,5 @@ export function screensFrom(rows: ReadonlyMap<string, Row>): Shown | null {
 
   const taskRows = by.get("task") ?? [];
   const tasks = tasksIn(taskRows);
-  return { tasks: { tasks, ...countsOf(tasks.values(), overview, tags) }, overview, tags, trash: trashIn(taskRows, lists) };
+  return { tasks: { tasks, ...countsOf(tasks.values(), overview, tags) }, overview, tags, trash: trashIn(taskRows, lists), noteVersions: noteVersionsIn(all("noteVersion")) };
 }

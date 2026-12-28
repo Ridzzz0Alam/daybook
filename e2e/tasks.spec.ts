@@ -242,6 +242,7 @@ test("a list page can rename its list and put it in a folder", async ({ page }) 
 });
 
 test("a change after the session ended goes to the signed-out landing", async ({ page, context }) => {
+  test.skip(HAS_COPY, "With the copy on the device it is kept there, and the status says so (sign-out.spec.ts)");
   await addTasks(page, "One");
   await waitForSaves(page);
   await context.clearCookies();

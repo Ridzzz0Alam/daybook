@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { isDeviceCopyEnabled } from "@/lib/device-copy";
 import { PAGE_QUERY_HEADER } from "@/lib/page-query";
 import { requireSession } from "@/modules/auth/service/session";
@@ -16,6 +16,9 @@ import { UndoProvider } from "./shell/undo";
 import { ViewTitle } from "./shell/view-title";
 import { DeviceCopy } from "./sync/device-copy";
 import { Screens } from "./sync/screen/screens";
+import { SyncAnnouncer } from "./sync/status/sync-announcer";
+import { SyncButton } from "./sync/status/sync-button";
+import { SyncProvider } from "./sync/sync-provider";
 import { loadTags } from "./tags/load-tags";
 import { TagsSection } from "./tags/tags-section";
 import type { CountsSnapshot } from "./tasks/store/receive";
@@ -23,53 +26,65 @@ import { TasksProvider } from "./tasks/store/tasks-provider";
 import { loadSettings } from "./settings/load-settings";
 import { TimeZoneDetector } from "./time-zone-detector";
 
+/** Everything that a part of the frame or a page needs around it. */
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <SyncProvider isOn={isDeviceCopyEnabled()}>
+      <TasksProvider>
+        <UndoProvider>
+          <DatesProvider start={loadDates()}>{children}</DatesProvider>
+        </UndoProvider>
+      </TasksProvider>
+    </SyncProvider>
+  );
+}
+
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
-    <TasksProvider>
+    <Providers>
       <Suspense fallback={null}>
         <SessionGate />
       </Suspense>
-      <UndoProvider>
-        <AppShell
-          title={
-            <Suspense fallback="Daybook">
-              <CurrentTitle />
+      <AppShell
+        status={<SyncButton place="bar" />}
+        title={
+          <Suspense fallback="Daybook">
+            <CurrentTitle />
+          </Suspense>
+        }
+        sidebar={
+          <>
+            <nav aria-label="Primary">
+              <Suspense fallback={<NavItem href="/app">Inbox</NavItem>}>
+                <Inbox />
+              </Suspense>
+              <NavItem href="/app/calendar">Calendar</NavItem>
+              <NavItem href="/app/search">Search</NavItem>
+            </nav>
+            <Suspense fallback={<ListsSkeleton />}>
+              <Lists />
             </Suspense>
-          }
-          sidebar={
-            <>
-              <nav aria-label="Primary">
-                <Suspense fallback={<NavItem href="/app">Inbox</NavItem>}>
-                  <Inbox />
-                </Suspense>
-                <NavItem href="/app/calendar">Calendar</NavItem>
-                <NavItem href="/app/search">Search</NavItem>
-              </nav>
-              <Suspense fallback={<ListsSkeleton />}>
-                <Lists />
-              </Suspense>
-              <Suspense fallback={null}>
-                <Tags />
-              </Suspense>
-              <nav aria-label="Account" className="mt-auto border-t border-border-hairline pt-2">
-                <NavItem href="/app/trash">Trash</NavItem>
-                <NavItem href="/app/settings">Settings</NavItem>
-                <SignOutButton />
-              </nav>
-            </>
-          }
-        >
-          <AddressProvider query={loadQuery()}>
-            <DatesProvider start={loadDates()}>
-              <Screens>{children}</Screens>
-              <Suspense fallback={null}>
-                <CopyOnDevice />
-              </Suspense>
-            </DatesProvider>
-          </AddressProvider>
-        </AppShell>
-      </UndoProvider>
-    </TasksProvider>
+            <Suspense fallback={null}>
+              <Tags />
+            </Suspense>
+            <nav aria-label="Account" className="mt-auto border-t border-border-hairline pt-2">
+              <SyncButton place="sidebar" />
+              <NavItem href="/app/trash">Trash</NavItem>
+              <NavItem href="/app/settings">Settings</NavItem>
+              <SignOutButton />
+            </nav>
+          </>
+        }
+      >
+        <AddressProvider query={loadQuery()}>
+          <Screens>{children}</Screens>
+          <SyncAnnouncer />
+          <Suspense fallback={null}>
+            <CopyOnDevice />
+          </Suspense>
+        </AddressProvider>
+      </AppShell>
+    </Providers>
   );
 }
 

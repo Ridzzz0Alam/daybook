@@ -9,6 +9,8 @@ import {
   type Settings,
   type WeekStart,
 } from "@/modules/settings/domain/settings";
+import { NeedsConnection } from "../shell/needs-connection";
+import { useLacksConnection } from "../sync/sync-provider";
 import { saveSettings } from "./actions";
 import {
   SAVE_SETTINGS_ERROR_MESSAGE,
@@ -51,6 +53,7 @@ export function SettingsForm({
   const [fieldErrors, setFieldErrors] = useState<SettingsFieldErrorMessages>({});
   const [formError, setFormError] = useState<string | null>(null);
   const submitting = useRef(false);
+  const lacksConnection = useLacksConnection();
 
   const timeZone =
     selectedTimeZone ??
@@ -105,7 +108,7 @@ export function SettingsForm({
   }
 
   async function handleSave(formData: FormData) {
-    if (submitting.current) return;
+    if (submitting.current || lacksConnection) return;
     submitting.current = true;
     setBusy(true);
     setStatusMessage("");
@@ -230,16 +233,22 @@ export function SettingsForm({
       </fieldset>
 
       <div className="mt-6 flex flex-wrap items-center gap-4">
-        <button
-          type="submit"
-          aria-disabled={busy ? "true" : undefined}
-          aria-busy={busy ? "true" : undefined}
-          className={`h-11 rounded-lg bg-zinc-900 px-5 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200 ${focusRing} ${
-            busy ? "cursor-wait opacity-70" : ""
-          }`}
-        >
-          {busy ? "Saving…" : "Save settings"}
-        </button>
+        <div>
+          <button
+            type="submit"
+            aria-disabled={busy || lacksConnection ? "true" : undefined}
+            aria-busy={busy ? "true" : undefined}
+            aria-describedby={lacksConnection ? "save-connection" : undefined}
+            className={`h-11 rounded-lg px-5 text-sm font-medium ${focusRing} ${
+              lacksConnection
+                ? "border border-border-control text-ink-secondary"
+                : "bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+            } ${busy ? "cursor-wait opacity-70" : ""}`}
+          >
+            {busy ? "Saving…" : "Save settings"}
+          </button>
+          {lacksConnection ? <NeedsConnection id="save-connection" className="mt-1" /> : null}
+        </div>
         <p role="status" aria-live="polite" className="text-sm text-emerald-700 dark:text-emerald-400">
           {statusMessage}
         </p>

@@ -91,3 +91,41 @@ export const TaskIcon = () => (
     <path d="M4 2.5h8A1.5 1.5 0 0 1 13.5 4v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12V4A1.5 1.5 0 0 1 4 2.5ZM5.5 8.2l1.8 1.8 3.2-3.6" />
   </Icon>
 );
+
+export const WarningIcon = () => (
+  <Icon>
+    <path d="M8 2.25 14.25 13.25H1.75ZM8 6.5v3M8 11.5h.01" />
+  </Icon>
+);
+
+export const KeyIcon = () => (
+  <Icon>
+    <path d="M5.25 7.5a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5ZM7.25 8.25 13 2.5M10.5 5l2 2" />
+  </Icon>
+);
+
+/** An arrow in a circle. */
+export const UpdateIcon = () => (
+  <Icon>
+    <path d="M8 1.75a6.25 6.25 0 1 1 0 12.5 6.25 6.25 0 0 1 0-12.5ZM8 5v6M5.5 8.5 8 11l2.5-2.5" />
+  </Icon>
+);
+
+/** A cloud with a line through it. */
+export const CloudOffIcon = () => (
+  <Icon>
+    <path d="M5.5 4.6A3.75 3.75 0 0 1 11.6 6.5a3 3 0 0 1 1.9 5M11 12.5H4.5A2.75 2.75 0 0 1 4.2 7M2.5 2.5l11 11" />
+  </Icon>
+);
+
+export const UpIcon = () => (
+  <Icon>
+    <path d="M8 13V3M4 7l4-4 4 4" />
+  </Icon>
+);
+
+export const InfoIcon = () => (
+  <Icon>
+    <path d="M8 1.75a6.25 6.25 0 1 1 0 12.5 6.25 6.25 0 0 1 0-12.5ZM8 7.25V11M8 5h.01" />
+  </Icon>
+);

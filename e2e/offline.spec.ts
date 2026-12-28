@@ -66,10 +66,7 @@ test("everything works offline on every page, and another browser gets it afterw
   await link(page, "Trash").click();
   await expect(page.getByRole("list", { name: "Deleted items" }).getByRole("listitem")).toHaveText([/^Trip/]);
   // Only the server can do this.
-  await page.getByRole("button", { name: "Empty trash" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Empty trash" }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("Could not complete that action. Please try again.");
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Empty trash" })).toHaveAccessibleDescription("Needs a connection.");
   await page.getByRole("button", { name: /^Restore/ }).click();
 
   await page.goBack();
@@ -161,6 +158,7 @@ for (const isChanged of [false, true]) {
     await titleIn(phone, "Shopping").click();
     await notesOn(phone).fill("Milk");
     await notesOn(phone).blur();
+    await expect(detail(phone).getByText("Saved.", { exact: true })).toBeVisible();
     await waitForSaves(phone);
 
     const { promise: released, resolve: release } = Promise.withResolvers<void>();
@@ -174,6 +172,8 @@ for (const isChanged of [false, true]) {
     if (isChanged) {
       await notesOn(phone).fill("Eggs");
       await notesOn(phone).blur();
+      // Only then is it among the changes that `waitForSaves` counts.
+      await expect(detail(phone).getByText("Saved.", { exact: true })).toBeVisible();
       await waitForSaves(phone);
     }
     await other.close();
