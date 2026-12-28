@@ -6,10 +6,10 @@ import { todayIn } from "@/lib/dates/zoned";
 import { currentMinute, subscribeToMinutes } from "./clock";
 import type { DateContext } from "./date-text";
 
-const DatesContext = createContext<Promise<DateContext> | null>(null);
+const DatesContext = createContext<Promise<DateContext> | DateContext | null>(null);
 
-/** Gives the pages what `loadDates` found. It is a promise, so the frame around the pages need not wait for it. */
-export function DatesProvider({ start, children }: { start: Promise<DateContext>; children: ReactNode }) {
+/** Gives the pages what `loadDates` found. It is a promise, so the frame around the pages need not wait for it. On the device it is known at once. */
+export function DatesProvider({ start, children }: { start: Promise<DateContext> | DateContext; children: ReactNode }) {
   return <DatesContext value={start}>{children}</DatesContext>;
 }
 
@@ -21,7 +21,7 @@ export function DatesProvider({ start, children }: { start: Promise<DateContext>
 export function useDates(): DateContext & { today: LocalDate } {
   const start = use(DatesContext);
   if (!start) throw new Error("useDates needs a DatesProvider around it");
-  const context = use(start);
+  const context = "then" in start ? use(start) : start;
   const now = new Date(useSyncExternalStore(subscribeToMinutes, currentMinute, () => context.now.getTime()));
   return { ...context, now, today: todayIn(now, context.timeZone) };
 }

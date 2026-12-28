@@ -3,11 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ComponentProps } from "react";
+import { useIsOnline, useSyncState } from "../sync/sync-provider";
 import { useCopy } from "../tasks/store/tasks-provider";
 import { MAIN_CONTENT } from "./app-shell";
 
-/** The settings come from the server all the time. */
-const isOnDevice = (href: string) => href !== "/app/settings";
+/** Whether the device can show a page. With a connection the settings come from the server, because other devices do not tell this one of changes there. */
+function useIsOnDevice(): (href: string) => boolean {
+  const hasCopy = useCopy() !== null;
+  const isOnline = useIsOnline();
+  return (href) => hasCopy && (href !== "/app/settings" || !isOnline);
+}
 
 /** With the copy on the device, `Screens` shows another page without asking the server (ADR 0017). */
 function show(href: string): void {
@@ -19,25 +24,30 @@ function show(href: string): void {
 /** Opens a page under `/app`. */
 export function useGoTo(): (href: string) => void {
   const router = useRouter();
-  const hasCopy = useCopy() !== null;
+  const isOnDevice = useIsOnDevice();
+  const { isFrame } = useSyncState();
   return (href) => {
-    if (hasCopy && isOnDevice(href)) show(href);
+    if (isOnDevice(href)) show(href);
+    // The router does not know the page that the frame shows.
+    else if (isFrame) window.location.assign(href);
     else router.push(href);
   };
 }
 
 /** A link to a page under `/app`. */
 export function AppLink({ href, ...rest }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
-  const isHere = useCopy() !== null && isOnDevice(href);
+  const isHere = useIsOnDevice()(href);
+  const { isFrame } = useSyncState();
   return (
     <Link
       {...rest}
       href={href}
-      prefetch={isHere ? false : undefined}
+      prefetch={isHere || isFrame ? false : undefined}
       onNavigate={(event) => {
-        if (!isHere) return;
+        if (!isHere && !isFrame) return;
         event.preventDefault();
-        show(href);
+        if (isHere) show(href);
+        else window.location.assign(href);
       }}
     />
   );

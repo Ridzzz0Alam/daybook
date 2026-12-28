@@ -1,5 +1,6 @@
 import { deleteDB } from "idb";
 import { databaseName } from "../device-db";
+import { dropProfile } from "../offline/profile";
 import type { UnsavedText } from "./settle";
 
 /**
@@ -56,8 +57,22 @@ export const stayHere = (userId: string): void => setLeaving(userId, null);
 /** The session is over: sends the other tabs away and deletes the copy. */
 export async function forget(userId: string): Promise<void> {
   setLeaving(userId, "ended");
+  await deleteCopy(userId, () => setLeaving(userId, null));
+}
+
+/**
+ * The same without a connection, for all sign-outs that were interrupted: the users had agreed, so nothing of them stays. What is noted
+ * stays noted for those whose session the server has not ended yet.
+ */
+export async function forgetOffline(): Promise<void> {
+  const leaving = Object.entries(readLeaving());
+  await Promise.all(leaving.map(([userId, step]) => (step === "ended" ? forget(userId) : deleteCopy(userId, () => {}))));
+}
+
+async function deleteCopy(userId: string, done: () => void): Promise<void> {
+  dropProfile(userId);
   accountChannel().postMessage({ kind: "left", userId } satisfies Message);
-  const deletion = deleteDB(databaseName(userId)).then(() => setLeaving(userId, null));
+  const deletion = deleteDB(databaseName(userId)).then(done);
   const { promise: isLate, resolve } = Promise.withResolvers<void>();
   const timer = setTimeout(resolve, LONGEST_DELETION_MS);
   await Promise.race([deletion, isLate]).finally(() => clearTimeout(timer));

@@ -7,17 +7,15 @@ import { DatesProvider } from "./dates/dates-provider";
 import { loadDates } from "./dates/load-dates";
 import { loadLists, loadOpenCounts } from "./lists/load-lists";
 import { AddressProvider } from "./shell/address-provider";
-import { AppShell } from "./shell/app-shell";
+import { AppFrame } from "./shell/app-frame";
 import { ListNavItem } from "./shell/list-nav-item";
 import { ListsSection } from "./shell/lists-section";
 import { NavItem } from "./shell/nav-item";
-import { SignOutButton } from "./shell/sign-out-button";
 import { UndoProvider } from "./shell/undo";
 import { ViewTitle } from "./shell/view-title";
 import { DeviceCopy } from "./sync/device-copy";
 import { Screens } from "./sync/screen/screens";
 import { SyncAnnouncer } from "./sync/status/sync-announcer";
-import { SyncButton } from "./sync/status/sync-button";
 import { SyncProvider } from "./sync/sync-provider";
 import { loadTags } from "./tags/load-tags";
 import { TagsSection } from "./tags/tags-section";
@@ -45,35 +43,26 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       <Suspense fallback={null}>
         <SessionGate />
       </Suspense>
-      <AppShell
-        status={<SyncButton place="bar" />}
+      <AppFrame
         title={
           <Suspense fallback="Daybook">
             <CurrentTitle />
           </Suspense>
         }
-        sidebar={
-          <>
-            <nav aria-label="Primary">
-              <Suspense fallback={<NavItem href="/app">Inbox</NavItem>}>
-                <Inbox />
-              </Suspense>
-              <NavItem href="/app/calendar">Calendar</NavItem>
-              <NavItem href="/app/search">Search</NavItem>
-            </nav>
-            <Suspense fallback={<ListsSkeleton />}>
-              <Lists />
-            </Suspense>
-            <Suspense fallback={null}>
-              <Tags />
-            </Suspense>
-            <nav aria-label="Account" className="mt-auto border-t border-border-hairline pt-2">
-              <SyncButton place="sidebar" />
-              <NavItem href="/app/trash">Trash</NavItem>
-              <NavItem href="/app/settings">Settings</NavItem>
-              <SignOutButton />
-            </nav>
-          </>
+        inbox={
+          <Suspense fallback={<NavItem href="/app">Inbox</NavItem>}>
+            <Inbox />
+          </Suspense>
+        }
+        lists={
+          <Suspense fallback={<ListsSkeleton />}>
+            <Lists />
+          </Suspense>
+        }
+        tags={
+          <Suspense fallback={null}>
+            <Tags />
+          </Suspense>
         }
       >
         <AddressProvider query={loadQuery()}>
@@ -83,7 +72,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             <CopyOnDevice />
           </Suspense>
         </AddressProvider>
-      </AppShell>
+      </AppFrame>
     </Providers>
   );
 }
@@ -99,8 +88,8 @@ async function SessionGate() {
 
 async function CopyOnDevice() {
   if (!isDeviceCopyEnabled()) return null;
-  const { userId } = await requireSession();
-  return <DeviceCopy userId={userId} />;
+  const [{ userId }, { timeZoneStored }] = await Promise.all([requireSession(), loadSettings()]);
+  return <DeviceCopy userId={userId} timeZoneStored={timeZoneStored} />;
 }
 
 async function CurrentTitle() {

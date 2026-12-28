@@ -24,6 +24,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
+    // Written by the build:
+    "public/sw.js",
     // Local editor-extension files, not part of the project:
     ".github/modernize/**",
   ]),

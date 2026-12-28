@@ -44,7 +44,7 @@ afterEach(() => stops.forEach((stop) => stop()));
 
 async function start(): Promise<Device> {
   const device = await Device.open(user, server, "UTC");
-  stops.push(takeOver(device, { store, actionSwitch, server: actionSwitch.actions }, () => "UTC").stop, () => device.close());
+  stops.push(takeOver(device, { store, actionSwitch, server: actionSwitch.actions, isFrame: false }, () => "UTC").stop, () => device.close());
   return device;
 }
 
