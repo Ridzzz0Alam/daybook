@@ -218,14 +218,33 @@ test.describe("with the copy", () => {
     await context.setOffline(false);
 
     app.release("next-build");
-    // As with every page that is opened. Just after the connection is back, the first try can fail.
-    const update = () => page.evaluate(async () => void (await (await navigator.serviceWorker.getRegistration())?.update().catch(() => {})));
-    await expect.poll(() => update().then(() => cacheNames(page)), { intervals: [1_000] }).toEqual([...old, "daybook-files-next-build"].sort());
+    // Nothing is installing and the next build has all its files. Just after the connection is back, the first try can fail.
+    const state = () =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const cache = (await caches.has("daybook-files-next-build")) ? await caches.open("daybook-files-next-build") : null;
+        const files = (await cache?.keys())?.length ?? 0;
+        if (files === 0 && !registration?.installing) await registration?.update().catch(() => {});
+        return `${registration?.installing ? "installing" : "ready"}, ${!cache ? "no store" : files > 50 ? "all files" : "a part"}`;
+      });
+    await expect.poll(state).toBe("installing, a part");
+    // The older worker is asked for a page meanwhile.
+    await page.reload();
+    await expect.poll(state).toBe("ready, all files");
+    expect(await cacheNames(page)).toEqual([...old, "daybook-files-next-build"].sort());
     await context.setOffline(true);
     const second = await context.newPage();
     await second.goto(`${app.origin}/app`);
     await expect(titlesOf(second)).toHaveText(["Waits"]);
     expect(await cacheNames(second)).toEqual([...old, "daybook-files-next-build"].sort());
+
+    // No page of the older build is open any more, so the next visit removes its files.
+    await page.close();
+    await second.close();
+    const third = await context.newPage();
+    await third.goto(`${app.origin}/app`);
+    await expect(titlesOf(third)).toHaveText(["Waits"]);
+    await expect.poll(() => cacheNames(third)).toEqual(["daybook-files-next-build"]);
     await app.close();
   });
 

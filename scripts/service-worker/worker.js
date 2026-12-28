@@ -47,7 +47,11 @@ self.addEventListener("activate", (event) => {
 async function removeOld() {
   const { held = [] } = await self.navigator.locks.query();
   const inUse = new Set(held.map(({ name }) => name));
-  for (const name of await caches.keys()) {
+  const names = await caches.keys();
+  // A newer worker is just filling its store, which looks unused. It will remove what is old itself.
+  const { installing, waiting } = self.registration;
+  if (installing || waiting) return;
+  for (const name of names) {
     if (name.startsWith(PREFIX) && name !== CACHE && !inUse.has(name)) await caches.delete(name);
   }
 }

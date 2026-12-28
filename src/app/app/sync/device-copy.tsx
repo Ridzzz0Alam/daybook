@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { authClient } from "@/modules/auth/client";
 import { useDates } from "../dates/dates-provider";
-import { useTasks } from "../tasks/store/tasks-provider";
+import { useCopy, useTasks } from "../tasks/store/tasks-provider";
 import { finishLeaving, forget, forgetOffline, leavePage, stayHere, watchAccount } from "./account/account";
 import { settle, unsavedText } from "./account/settle";
 import { saveProfile } from "./offline/profile";
@@ -94,9 +94,11 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
   }, [userId, store, actionSwitch, holder]);
 
   useEffect(() => device?.setTimeZone(timeZone), [device, timeZone]);
+  // Once the screens show the copy: the server has just answered this user, so an old tab cannot put itself before somebody who signed in since.
   // After a change in the settings, the server sends the page again.
+  const hasCopy = useCopy() !== null;
   useEffect(() => {
-    if (device && !holder.get().isFrame) saveProfile({ userId, timeZone, weekStart, locale, timeZoneStored });
-  }, [device, holder, userId, timeZone, weekStart, locale, timeZoneStored]);
+    if (hasCopy && !holder.get().isFrame) saveProfile({ userId, timeZone, weekStart, locale, timeZoneStored });
+  }, [hasCopy, holder, userId, timeZone, weekStart, locale, timeZoneStored]);
   return null;
 }

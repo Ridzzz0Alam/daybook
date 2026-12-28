@@ -121,7 +121,7 @@ export function SettingsForm({
       if (result.status === "saved") {
         setTimeZoneStored(true);
         // The frame has its dates from there. Every other page gets them from the server again.
-        const profile = readProfile();
+        const profile = isFrame ? readProfile() : null;
         if (profile) saveProfile({ ...profile, timeZone, weekStart, timeZoneStored: true });
         setStatusMessage("Settings saved.");
       } else {

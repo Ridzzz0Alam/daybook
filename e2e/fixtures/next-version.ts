@@ -9,6 +9,11 @@ export async function appWithUpdates(): Promise<{ origin: string; release: (buil
   let nextBuild: string | null = null;
   const server: Server = createServer((asked, answer) => {
     const toApp = request({ host: "localhost", port: 3000, path: asked.url, method: asked.method, headers: { ...asked.headers, "accept-encoding": "identity" } }, (fromApp) => {
+      if (asked.url === "/frame" && nextBuild) {
+        // So that the next build takes a while to install.
+        setTimeout(() => fromApp.pipe(answer.writeHead(200, fromApp.headers)), 2_000);
+        return;
+      }
       if (asked.url !== "/sw.js" || !nextBuild) {
         answer.writeHead(fromApp.statusCode ?? 502, fromApp.headers);
         fromApp.pipe(answer);
