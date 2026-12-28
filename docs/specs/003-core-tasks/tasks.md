@@ -123,7 +123,7 @@ Every new service function gets a case in `describeIsolation` and a test that an
   - Test: the full e2e run passes in CI three times in a row, without retries.
   - Depends on: T11 merged.
 
-- [ ] **T12: Proof with 10,000 tasks**
+- [x] **T12: Proof with 10,000 tasks**
   - Do: the seed script; `EXPLAIN ANALYZE` for every query the spec names, saved in `docs/specs/003-core-tasks/speed.md`;
     frame times while dragging in the 5,000-task list. Fix what misses its target.
   - Acceptance: the spec's "Speed with 10,000 tasks" criteria. Then check every criterion and close the spec.

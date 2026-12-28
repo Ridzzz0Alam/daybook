@@ -5,10 +5,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-28, afternoon.
-- **Task:** none. 005-T4c step 1 is merged.
-- **Next step:** after the switch is on for the live site, a few days of use, then step 2 of T4c (remove the switch and the old server actions).
+- **Task:** none. 003-T12 is merged and spec 003 is closed.
+- **Next step:** after the switch is on for the live site (since 2026-12-28), a few days of use, then step 2 of T4c (remove the switch and the old server actions).
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
-- **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
+- **Also open:** the calendar with Narrator (005-T6), by the human. The trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.
 - **How we work now:** Claude Code writes the code. Then its own checks and the review of DeepSeek v4.1 Flash (read-only) run at the same time as the tests. Several tasks at once only
   until 2026-12-27 00:00 local.

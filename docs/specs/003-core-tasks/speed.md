@@ -28,6 +28,27 @@ The time is planning and running in the database, without the network.
 | Trash: deleted lists | lists_trash_idx | no | 0.1 ms |
 | Trash: number of tasks deleted with each item | tasks_deletion_idx | no | 0.3 ms |
 
+## Frames while dragging
+
+Measured on 2026-12-28 on the developer's laptop (Core i7-1265U, Iris Xe, 60 Hz, plugged in, nothing else running): a production build with
+the copy on the device, a visible window of Playwright's Chromium, and simulated mouse movement. The list had 5,000 open and 5,000 completed
+tasks, the board 5,000 open tasks in six columns, 4,000 of them in one. Each drag was picking up, moving, scrolling at the edge and dropping.
+The spec's limit is 50 ms for each frame, and 200 task rows in the page.
+
+| Window | Runs of each | List: longest frame | List: rows | Board: longest frame | Board: cards |
+|---|---|---|---|---|---|
+| 1280px | 3 | 17.5 ms, without the two exceptions below | 35 | 17.4 ms | 60 |
+| 1900px | 3 | 17.4 ms | 37 | 33.4 ms | 66 |
+| 2560px | 3 | 33.4 ms | 45 | 17.5 ms | 85 |
+
+Two exceptions, accepted by the human on 2026-12-28:
+
+- **The first pick-up ever in a new browser profile takes one frame of 67 to 100 ms**, every time. It is the same with 5 tasks as with 5,000, so it
+  does not come from the length of the list. A recording shows Chrome's graphics process busy with drawing meanwhile, and no script of Daybook. Chrome
+  keeps the result in the profile: after a restart the first pick-up took 34 ms at most (12 of 12). That fits the preparing of shaders for the lifted row.
+- **One frame of 133 ms while scrolling, in 1 of 24 list runs** (1280px). No script was running, and it did not come back in 14 more runs with a
+  recording. The cause is not known.
+
 ## Plans
 
 ### List: open tasks, first page
