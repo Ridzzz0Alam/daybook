@@ -14,6 +14,18 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-28: Signing out when the device has things the server does not
+**As a user:** when I sign out on a shared computer, nothing of mine may stay there. And nothing I wrote may be lost without asking me.
+**Problem:** the two wishes pull against each other. Changes may still wait, another tab may write one more at the last moment, the connection may be gone, and the tab may be
+closed at any step. The session is on the server and the copy on the device, so both cannot end in one step.
+**Options:** delete at once (loses changes); refuse to sign out while something waits (then a change that can never be sent keeps the user in); stop all writing, send, ask about
+the rest, and be able to go on after a crash.
+**Decision:** the last one. A block in the database stops writes in all tabs, but only counts while the tab that signs out holds a Web Lock, which the browser frees when a tab
+dies. A note in `localStorage` says whether the session still has to be ended or only the copy to be deleted, and the next page goes on from there. If the user simply went on
+working in another tab, the note is taken back: otherwise the next start would have deleted what they wrote since. My own check and the second review both found that one.
+**Result:** unit tests with two tabs and with interruptions, browser tests with a second user and an old tab. If something could not be saved, signing out stops and names the task.
+**What I'd do at scale:** encrypt the copy with a key that the server gives out for each session, so that ending the session makes it unreadable even if deleting fails.
+
 ## 2026-12-26: Changing the source of every screen while the user is typing
 **As a user:** I want the app to work without a connection, and not to notice when it starts to.
 **Problem:** the page comes from the server, and seconds later the copy on the device is ready. Every screen, every change and every "Undo" has to move over to it, without

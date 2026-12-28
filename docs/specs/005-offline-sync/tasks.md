@@ -53,7 +53,7 @@ T4 was split on 2026-12-26 with the human's yes. The live site switches over onl
   - Test: all existing e2e tests both ways, and the same main paths offline.
   - Depends on: T4a.
 
-- [ ] **T5a: What the user sees of sync, and signing out**
+- [x] **T5a: What the user sees of sync, and signing out**
   - Reviewers: high-risk (sessions, sign-out)
   - T5 is in two parts, decided by the human on 2026-12-28. **Both stay behind `DEVICE_COPY_ENABLED`.**
   - Do: the status and the panel "Sync", problems, earlier versions of notes, what needs a connection, signing out, a session that ended (`ui.md` 1 to 5).

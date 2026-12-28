@@ -370,6 +370,9 @@ sequenceDiagram
   is one object with all changes, and `sync/actions/` has a version of each server action with the same input and answer. If the server cannot be reached, a complete copy is
   shown as long as nothing was changed on this page. From then on, links only change the address, and `screen/screens.tsx` shows the page for it without a request (ADR 0017).
   Only the settings, deleting for good and emptying the trash still ask the server.
+- **Signing out** (`sync/account/`): first save what is typed, then no tab may write any more, then send what waits or ask, then end the session, then delete the database. The
+  block only counts while a tab holds the Web Lock of the sign-out, so a tab that crashes blocks nobody. `localStorage` notes how far it came, and the next page finishes it,
+  also the signed-out page. A BroadcastChannel sends the other tabs away.
 - **Tests:** `sync/actions/device-actions.integration.test.ts` makes about 80 changes with the server actions and with those on the device, and compares the answers and all pages after each.
   `sync/service/simulator.integration.test.ts` lets three devices with the code of the browser change things over a network that loses, repeats and delays requests,
   while browsers are closed. `device-clock.integration.test.ts` has a device that learns only while sending that its clock is wrong.
