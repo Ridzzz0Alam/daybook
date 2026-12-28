@@ -1,6 +1,6 @@
 # 003: Core tasks, spec
 
-- **Status:** approved by the human, 2026-12-22
+- **Status:** approved by the human, 2026-12-22; closed by the human on 2026-12-28
 - **Phase:** 2, Core tasks
 
 ## Problem

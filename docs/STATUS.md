@@ -4,9 +4,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
-- **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12, done, waits for the human's yes to close spec 003, Claude Code. 005-T4c, Claude Code, step 2 of 2 (remove the switch and the old server actions), after a few days of use of the live site with the switch on.
+- **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Phase 2, Core tasks, is closed.
+- **Active spec:** `docs/specs/005-offline-sync/`, approved 2026-12-25.
+- **Active task:** 005-T4c, Claude Code, step 2 of 2 (remove the switch and the old server actions), after a few days of use of the live site with the switch on.
 - **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
@@ -36,11 +36,11 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Commands to verify: pnpm check
 -->
 
-### 2026-12-28, Claude Opus 5.6, task 003-T12, ready for closing the spec
+### 2026-12-28, Claude Opus 5.6, task 003-T12, spec 003 closed
 - Done: frame times while dragging with 5,000 tasks, in `docs/specs/003-core-tasks/speed.md`. At most 33 ms (limit 50) at 1280, 1900 and 2560px, and 85 rows (limit 200).
 - The human accepted two exceptions: the first pick-up in a new browser profile (67 to 100 ms, also with 5 tasks), and one frame of 133 ms in 1 of 24 list runs, cause not known.
 - Every criterion of spec 003 was compared with its tests and is ticked. No code changed. Measured with simulated mouse movement in Playwright's Chromium.
-- **For the human:** closing spec 003, which also closes phase 2.
+- The human closed spec 003, and phase 2 with it, and approved the merge on 2026-12-28. Next: step 2 of 005-T4c.
 
 ### 2026-12-28, Claude Opus 5.6, task 005-T4c, step 1
 - The human tried T4b, T5a and T5b on a preview with the switch on: everything works. The trial branch and its variable in Vercel are gone. Neon `dev` has migration 0007.
