@@ -16,8 +16,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Daybook",
   description: "Personal task manager.",
-  // Installing goes together with opening offline.
-  ...(isDeviceCopyEnabled() && { manifest: "/manifest.webmanifest", icons: { apple: "/icons/apple-touch-icon.png" } }),
+  // Installing goes together with opening offline, and the new icon with both.
+  ...(isDeviceCopyEnabled()
+    ? { manifest: "/manifest.webmanifest", icons: { icon: { url: "/icons/icon-32.png", type: "image/png", sizes: "32x32" }, apple: "/icons/apple-touch-icon.png" } }
+    : { icons: { icon: "/favicon.ico" } }),
 };
 
 /** `surface-card`, the colour of the bar at the top. */

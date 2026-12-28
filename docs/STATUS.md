@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4c, Claude Code, after the human has tried T4b, T5a and T5b with the switch on.
-- **Unmerged branches and their base** (at most two high-risk tasks): none.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4c, Claude Code, step 1 of 2: the switch on for the live site.
+- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t4c-copy-for-everyone` (005-T4c step 1, high-risk, base `main`).
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -35,6 +35,12 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-28, Claude Opus 5.6, task 005-T4c, step 1
+- The human tried T4b, T5a and T5b on a preview with the switch on: everything works. The trial branch and its variable in Vercel are gone. Neon `dev` has migration 0007.
+- The tab of the browser gets the new icon together with the switch. The old icon moved to `public/`, because Next.js always links one in `src/app/`.
+- **For the human:** a yes to the merge, and one to `DEVICE_COPY_ENABLED=true` for Production in Vercel. How to switch it off again: ARCHITECTURE. Step 2, the removal of the old
+  code, after a few days of use.
 
 ### 2026-12-28, Claude Opus 5.6, task 005-T5b
 - Done, behind `DEVICE_COPY_ENABLED`: Daybook opens at every address without a connection and can be installed. A build now writes `public/sw.js`; without the switch that file

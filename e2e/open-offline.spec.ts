@@ -34,6 +34,7 @@ test("without the copy on the device there is no service worker, and an earlier 
   await expect(quickAdd(page)).toBeVisible();
   expect(await hasWorker(page)).toBe(false);
   await expect(page.locator("link[rel=manifest]")).toHaveCount(0);
+  await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", "/favicon.ico");
   expect((await page.request.get("/frame")).status()).toBe(404);
 
   // What the browser does by itself with a worker that an earlier build left behind.
@@ -55,6 +56,8 @@ test.describe("with the copy", () => {
     expect(signedInUser.id).toBeTruthy();
     const errors = errorsOf(page);
     await openForOffline(page);
+    await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", "/icons/icon-32.png");
+    expect((await page.request.get("/icons/icon-32.png")).headers()["content-type"]).toBe("image/png");
     await addTasks(page, "Milk");
     await page.getByRole("button", { name: "New list" }).click();
     await page.getByRole("textbox", { name: "List name" }).fill("Work");

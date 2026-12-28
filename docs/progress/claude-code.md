@@ -5,8 +5,8 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-28, afternoon.
-- **Task:** none. 005-T5b is merged.
-- **Next step:** the human tries all of T4b, T5a and T5b with the switch on (a preview; Neon `dev` needs migration 0007 first, ask). Then T4c.
+- **Task:** 005-T4c step 1 on `feat/005-t4c-copy-for-everyone`: the icon is done; next the review, CI, the human's yes to the merge and to the variable in Vercel.
+- **Next step:** after the switch is on for the live site, a few days of use, then step 2 of T4c (remove the switch and the old server actions).
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the frame times of 003-T12 on a quiet laptop, and the calendar with Narrator (005-T6), both by the human. The trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.

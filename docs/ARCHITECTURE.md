@@ -332,7 +332,9 @@ to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `t
 ## 5. Sync (Phase 4, being built)
 
 Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server (005-T2) and the copy on the device (005-T3) are built. With
-`DEVICE_COPY_ENABLED` the screens show the copy and change it (005-T4b). It is off on the live site until 005-T4c.
+`DEVICE_COPY_ENABLED` the screens show the copy and change it (005-T4b). The live site gets it with 005-T4c, by the variable in
+Vercel for Production and a new deployment. **To switch it off:** remove the variable and deploy again. The pages then save through the server, `/sw.js` removes the service
+worker, and changes that still wait on a device stay there unsent until it is on again.
 
 ```mermaid
 sequenceDiagram
