@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAnnounce } from "../../shell/app-shell";
 import { useDeviceView, useIsOnline } from "../sync-provider";
 import { countUnsent, titleOf } from "./sync-status";
@@ -47,9 +48,12 @@ export function SyncAnnouncer() {
     const added = before && problems.filter(({ change }) => !before.has(change.id));
     if (added?.[0]) setRefusal(`Could not save a change to “${titleOf(added[0])}”.`);
   }, [problems]);
-  return (
+  // Outside the page's content, which is inert while the menu is open. There is a view only in the browser, and before anything can be refused.
+  if (!view) return null;
+  return createPortal(
     <p role="status" className="sr-only">
       {refusal}
-    </p>
+    </p>,
+    document.body,
   );
 }
