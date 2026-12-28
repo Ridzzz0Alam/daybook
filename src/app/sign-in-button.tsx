@@ -3,6 +3,7 @@
 import { Google_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
 import { authClient } from "@/modules/auth/client";
+import { finishLeaving } from "./app/sync/account/account";
 import { GoogleGLogo } from "./google-g-logo";
 
 // Google's branding rules ask for this font on the button; loaded here so no other page preloads it.
@@ -37,6 +38,8 @@ export function SignInButton({ serverError }: { serverError: string | null }) {
     setBusy(true);
     setError(null);
     try {
+      // This page may be older than a sign-out that was interrupted. That one must not end the session that begins now.
+      await finishLeaving(null).catch(reportError);
       const { error: signInError } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/app",

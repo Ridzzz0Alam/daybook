@@ -7,7 +7,6 @@ import { CloseIcon } from "../../shell/icons";
 import { Modal } from "../../shell/modal";
 import { busyStyle, focusRing, secondaryButton } from "../../shell/styles";
 import type { Problem } from "../device-db";
-import { leavePage } from "../account/account";
 import { useDevice, useDeviceView, useIsOnline } from "../sync-provider";
 import { CopyButton } from "./copy-button";
 import { reasonText, summaryOf, titleOf, typedIn } from "./sync-status";
@@ -56,13 +55,14 @@ export function SyncPanel({ onClose }: { onClose: () => void }) {
         <div role="status" className="space-y-1">
           {summary?.lines.map((line) => <p key={line}>{line}</p>)}
         </div>
+        {/* Both let the browser warn of text in a field that could not be saved. */}
         {summary?.action === "sign_in" ? (
-          <button type="button" onClick={() => leavePage("/")} className={secondaryButton}>
+          <button type="button" onClick={() => window.location.replace("/")} className={secondaryButton}>
             Sign in
           </button>
         ) : null}
         {summary?.action === "update" ? (
-          <button type="button" onClick={() => leavePage(window.location.href)} className={secondaryButton}>
+          <button type="button" onClick={() => window.location.reload()} className={secondaryButton}>
             Update now
           </button>
         ) : null}

@@ -136,7 +136,7 @@ only be read. Its box and its "…" menu are disabled, and its detail says "You 
 
 | What | Words |
 |---|---|
-| Text in a field that could not be saved | "The notes of “Buy milk” are not saved. Open the task and shorten or clear them, then sign out again." For a title: "… is not saved. Open the task and correct it, …" |
+| Text in a field that could not be saved | "The notes of “Buy milk” are not saved. Open the task and shorten or clear them, then sign out again." For a title: "… is not saved. Open the task and correct it, …". If the field is open in another tab: "… not saved in another tab. …" |
 | A change that was refused while it was sent just then | "A change to “Buy milk” could not be saved. Open “1 problem” to see why and to copy your text, then sign out again." The next try does not stop for it again |
 | Changes that are still being saved after 5 seconds | "Changes are still being saved. Please try again in a moment." |
 

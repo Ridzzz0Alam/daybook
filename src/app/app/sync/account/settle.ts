@@ -6,10 +6,12 @@ const STEP_MS = 25;
 const pause = () => new Promise((next) => setTimeout(next, STEP_MS));
 
 /** `busy`: changes are still on their way. Otherwise the field whose text could not be saved, so that the user can find it. */
-export type Unsettled = "busy" | { field: "title" | "notes"; task: string };
+export type Unsettled = "busy" | UnsavedText;
+
+export type UnsavedText = { field: "title" | "notes"; task: string };
 
 /** Text in a field that is not saved. If its task is gone, nobody can open that field any more, so it does not count. */
-function unsavedText(store: TaskStore): Unsettled | null {
+export function unsavedText(store: TaskStore): UnsavedText | null {
   const { tasks } = store.getView();
   for (const key of store.drafts.keys()) {
     const [id = "", field] = key.split(":");

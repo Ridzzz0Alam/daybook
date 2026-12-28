@@ -1,7 +1,7 @@
 import type { Device } from "../device";
 import type { Problem } from "../device-db";
 import { changesText, titleOf } from "../status/sync-status";
-import { forget, startLeaving, stayHere } from "./account";
+import { forget, startLeaving, stayHere, unsavedElsewhere } from "./account";
 import type { Unsettled } from "./settle";
 
 /** `left`: the session is over and the copy deleted. `stopped`: `message` tells the user what to do before they can sign out. */
@@ -12,11 +12,11 @@ const stopped = (message: string): SignOutEnd => ({ end: "stopped", message });
 export const SIGN_OUT_FAILED = stopped("Could not sign out. Please try again.");
 
 /** Names the field, because it may be on another page. */
-function unsettledText(unsettled: Unsettled): string {
+function unsettledText(unsettled: Unsettled, where = ""): string {
   if (unsettled === "busy") return "Changes are still being saved. Please try again in a moment.";
   const { field, task } = unsettled;
-  if (field === "title") return `The title of “${task}” is not saved. Open the task and correct it, then sign out again.`;
-  return `The notes of “${task}” are not saved. Open the task and shorten or clear them, then sign out again.`;
+  if (field === "title") return `The title of “${task}” is not saved${where}. Open the task and correct it, then sign out again.`;
+  return `The notes of “${task}” are not saved${where}. Open the task and shorten or clear them, then sign out again.`;
 }
 
 /** The status in the frame has the name that this one gives. */
@@ -43,6 +43,8 @@ export type SignOutSteps = {
 export async function signOut(userId: string, device: Device | null, steps: SignOutSteps): Promise<SignOutEnd> {
   const unsettled = await steps.settle();
   if (unsettled) return stopped(unsettledText(unsettled));
+  const elsewhere = await unsavedElsewhere(userId);
+  if (elsewhere) return stopped(unsettledText(elsewhere, " in another tab"));
   const allowChanges = device ? await device.block() : async () => {};
   if (!allowChanges) return stopped("Another tab is signing out.");
 
@@ -57,6 +59,9 @@ export async function signOut(userId: string, device: Device | null, steps: Sign
       if (added.length > 0) return stopped(refusedText(problems, added));
       if (left > 0 && !(await steps.confirmLoss(left))) return { end: "cancelled" };
     }
+    // Sending can take a while, in which the user may have typed on. That cannot be saved now, but it stays in its field.
+    const typedSince = await steps.settle();
+    if (typedSince) return stopped(unsettledText(typedSince));
     startLeaving(userId);
     isOver = await steps.endSession().catch(() => false);
     if (!isOver) {

@@ -118,6 +118,28 @@ describe("signing out", () => {
     expect(given.endSession).not.toHaveBeenCalled();
   });
 
+  it("stops for text that was typed while it was sending", async () => {
+    const device = await tab();
+    const settle = vi.fn<SignOutSteps["settle"]>().mockResolvedValueOnce(null).mockResolvedValueOnce({ field: "title", task: "Milk" });
+    const given = steps({ settle });
+    expect(await signOut(user, device, given)).toMatchObject({ end: "stopped" });
+    expect(given.endSession).not.toHaveBeenCalled();
+    expect(await device.add(task("a"))).toHaveLength(1);
+    await device.sync();
+  });
+
+  it("stops for text that another tab could not save", async () => {
+    const device = await tab();
+    const other = new BroadcastChannel("daybook-account");
+    other.onmessage = ({ data }) => {
+      if (data.kind === "any_unsaved") other.postMessage({ kind: "unsaved", userId: user, text: { field: "notes", task: "Milk" } });
+    };
+    const message = "The notes of “Milk” are not saved in another tab. Open the task and shorten or clear them, then sign out again.";
+    expect(await signOut(user, device, steps())).toEqual({ end: "stopped", message });
+    other.close();
+    expect(await signOut(user, device, steps())).toEqual({ end: "left" });
+  });
+
   it("stops if a change is refused just then, says which one, and works the next time", async () => {
     const device = await tab();
     await addOffline(device, "Milk");
@@ -177,7 +199,7 @@ describe("a sign-out that was interrupted", () => {
     expect(await databases()).toEqual([databaseName(user)]);
   });
 
-  it("after the session was over only has to delete the copy, whoever is there now", async () => {
+  it("when nobody or somebody else is signed in now, only has to delete the copy", async () => {
     for (const signedInAs of [null, uuidv7()]) {
       (await tab()).close();
       startLeaving(user);
@@ -221,7 +243,7 @@ describe("other tabs", () => {
   }
 
   it("hear at once who signed in or out", async () => {
-    const heard = { onLeft: vi.fn(), onOther: vi.fn() };
+    const heard = { onLeft: vi.fn(), onOther: vi.fn(), unsaved: () => null };
     const stop = watchAccount(user, heard);
     await say({ kind: "here", userId: user });
     await say({ kind: "left", userId: "somebody" });

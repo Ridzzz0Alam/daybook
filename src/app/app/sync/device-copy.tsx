@@ -5,7 +5,7 @@ import { authClient } from "@/modules/auth/client";
 import { useDates } from "../dates/dates-provider";
 import { useTasks } from "../tasks/store/tasks-provider";
 import { finishLeaving, forget, leavePage, stayHere, watchAccount } from "./account/account";
-import { settle } from "./account/settle";
+import { settle, unsavedText } from "./account/settle";
 import type { Device } from "./device";
 import { useDevice, useSyncHolder } from "./sync-provider";
 
@@ -47,7 +47,7 @@ export function DeviceCopy({ userId }: { userId: string }) {
       await settle({ store, actionSwitch }, 1_000);
       leavePage("/app");
     }
-    const stopWatching = watchAccount(userId, { onLeft: () => leavePage("/"), onOther: () => void makeWay() });
+    const stopWatching = watchAccount(userId, { onLeft: () => leavePage("/"), onOther: () => void makeWay(), unsaved: () => unsavedText(store) });
     holder.set({ userId });
 
     void (async () => {

@@ -74,7 +74,7 @@ test.describe("with the copy", () => {
     await expect.poll(() => copies(page)).toEqual([]);
   });
 
-  test("says which text is not saved, and works once that is put right", async ({ page, signedInUser }) => {
+  test("says which text is not saved, and works once that is put right", async ({ page, context, signedInUser }) => {
     expect(signedInUser.id).toBeTruthy();
     await openWithCopy(page);
     await addTasks(page, "Milk");
@@ -85,9 +85,14 @@ test.describe("with the copy", () => {
     await expect(page.getByRole("navigation", { name: "Account" }).getByRole("alert")).toHaveText(
       "The notes of “Milk” are not saved. Open the task and shorten or clear them, then sign out again.",
     );
+    const second = await context.newPage();
+    await openWithCopy(second);
+    await signOut(second).click();
+    await expect(second.getByRole("navigation", { name: "Account" }).getByRole("alert")).toContainText("The notes of “Milk” are not saved in another tab.");
     await notes.fill("Two litres");
     await signOut(page).click();
     await expect(page).toHaveURL("/");
+    await expect(second).toHaveURL("/");
   });
 
   test("a session that ended keeps what waits until the same user is back", async ({ page, context, authHelpers, signedInUser }) => {

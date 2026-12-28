@@ -1,5 +1,6 @@
 import { deleteDB } from "idb";
 import { databaseName } from "../device-db";
+import type { UnsavedText } from "./settle";
 
 /**
  * Who uses this device, for all tabs. It is kept outside the databases of the users, because it says which of those are to be deleted.
@@ -15,7 +16,10 @@ const CHANNEL = "daybook-account";
 /** Another tab that does not let go of the database holds the deletion up. It goes on by itself, or at the next start. */
 const LONGEST_DELETION_MS = 2_000;
 
-type Message = { kind: "here" | "left"; userId: string };
+/** Tabs answer at once, also those in the background. */
+const LONGEST_ANSWER_MS = 300;
+
+type Message = { kind: "here" | "left" | "any_unsaved"; userId: string } | { kind: "unsaved"; userId: string; text: UnsavedText };
 
 let channel: BroadcastChannel | undefined;
 /** One for the whole page, so that a page never hears itself. */
@@ -70,14 +74,33 @@ export async function finishLeaving(signedInAs: string | null): Promise<boolean>
   return all.some(isHere);
 }
 
+/** Text that another tab of this user could not save. A field saves when its tab is left, so this is text that was refused. */
+export async function unsavedElsewhere(userId: string): Promise<UnsavedText | null> {
+  const { promise, resolve } = Promise.withResolvers<UnsavedText | null>();
+  const listener = ({ data }: MessageEvent<Message>) => {
+    if (data.kind === "unsaved" && data.userId === userId) resolve(data.text);
+  };
+  accountChannel().addEventListener("message", listener);
+  accountChannel().postMessage({ kind: "any_unsaved", userId } satisfies Message);
+  const timer = setTimeout(() => resolve(null), LONGEST_ANSWER_MS);
+  return promise.finally(() => {
+    clearTimeout(timer);
+    accountChannel().removeEventListener("message", listener);
+  });
+}
+
+type Watcher = { onLeft: () => void; onOther: () => void; unsaved: () => UnsavedText | null };
+
 /**
  * Tells the other tabs who is signed in here, and hears from them. `onLeft`: this user signed out. `onOther`: somebody else signed in, so this page
- * shows what is not theirs.
+ * shows what is not theirs. `unsaved`: what this page would lose.
  */
-export function watchAccount(userId: string, { onLeft, onOther }: { onLeft: () => void; onOther: () => void }): () => void {
+export function watchAccount(userId: string, { onLeft, onOther, unsaved }: Watcher): () => void {
   const listener = ({ data }: MessageEvent<Message>) => {
     if (data.kind === "left" && data.userId === userId) onLeft();
     if (data.kind === "here" && data.userId !== userId) onOther();
+    const text = data.kind === "any_unsaved" && data.userId === userId ? unsaved() : null;
+    if (text) accountChannel().postMessage({ kind: "unsaved", userId, text } satisfies Message);
   };
   accountChannel().addEventListener("message", listener);
   accountChannel().postMessage({ kind: "here", userId } satisfies Message);

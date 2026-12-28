@@ -152,6 +152,8 @@ test("notes that were changed on two devices: the other text can be added, and t
   await expect(status(page)).toHaveText("Offline · 1 waiting");
   await notesOn(phone).fill("Oat milk");
   await notesOn(phone).blur();
+  // Only then is it among the changes that `waitForSaves` counts.
+  await expect(detail(phone).getByText("Saved.", { exact: true })).toBeVisible();
   await waitForSaves(phone);
   await context.setOffline(false);
 
