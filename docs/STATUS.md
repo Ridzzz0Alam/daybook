@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T5b, Claude Code, not started.
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4c, Claude Code, after the human has tried T4b, T5a and T5b with the switch on.
 - **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
@@ -35,6 +35,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-28, Claude Opus 5.6, task 005-T5b
+- Done, behind `DEVICE_COPY_ENABLED`: Daybook opens at every address without a connection and can be installed. A build now writes `public/sw.js`; without the switch that file
+  removes an earlier service worker. No migration, no contract change, no new dependency.
+- Second review: changes requested, nine findings, three fixed; second look: three more, fixed. The worst came from a browser test: during an update, the older worker deleted the files
+  of the new one. Not tried: a real iPhone or iPad, and installing by hand.
+- The human approved the merge on 2026-12-28. Next: they try T4b, T5a and T5b with the switch on, before T4c. Neon `dev` needs migration 0007 for that, with their yes.
 
 ### 2026-12-28, Claude Opus 5.6, task 005-T5a
 - Done, behind `DEVICE_COPY_ENABLED`: the state of sync, refused changes, earlier versions of notes, what needs a connection, and signing out. No migration, no contract change, no new dependency.

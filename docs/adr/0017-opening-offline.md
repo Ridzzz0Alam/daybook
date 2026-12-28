@@ -32,7 +32,12 @@ Option 2, with our own service worker. The trial needed about 40 lines for it, a
 
 - There are two ways to open a page. The e2e tests need both.
 - The frame is made without knowing its address. What depends on the address may only show after the first render, or React reports a difference.
-- A new version replaces the stored files while an old page may be open. 005-T5 has to keep the old files until that page is closed.
+- A new version is used at once, but an old page may be open and still load a part of itself. So each build has its own store of files, each page holds a Web Lock with the
+  name of its build, and the worker deletes a store only if nobody holds its lock.
+- The router of Next.js believes that the frame is at `/frame`. Its links would load a page over the frame, and so would `refresh()` in a server action. So in the frame no
+  server action refreshes, and what only the server has (the settings, with a connection) is opened as a new page.
+- The last user, their time zone, first day of the week and language are kept in `localStorage`, because the frame needs them before it can show a date.
+- Switching it off: a build without `DEVICE_COPY_ENABLED` has a `/sw.js` that deletes the files and removes itself. Browsers ask for it at the next visit.
 - Safari deletes what a site stored after 7 days of use of the browser without visiting it. WebKit's pages say that installed web apps are exempt. Those pages are
   some years old, and we have no Apple device to try it. What was sent is safe on the server; what was not could be lost. So Daybook advises to install it there.
 

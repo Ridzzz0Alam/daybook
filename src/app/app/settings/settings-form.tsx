@@ -10,7 +10,8 @@ import {
   type WeekStart,
 } from "@/modules/settings/domain/settings";
 import { NeedsConnection } from "../shell/needs-connection";
-import { useLacksConnection } from "../sync/sync-provider";
+import { readProfile, saveProfile } from "../sync/offline/profile";
+import { useLacksConnection, useSyncState } from "../sync/sync-provider";
 import { saveSettings } from "./actions";
 import {
   SAVE_SETTINGS_ERROR_MESSAGE,
@@ -54,6 +55,7 @@ export function SettingsForm({
   const [formError, setFormError] = useState<string | null>(null);
   const submitting = useRef(false);
   const lacksConnection = useLacksConnection();
+  const { isFrame, userId } = useSyncState();
 
   const timeZone =
     selectedTimeZone ??
@@ -115,9 +117,12 @@ export function SettingsForm({
     setFieldErrors({});
     setFormError(null);
     try {
-      const result = await saveSettings(formData);
+      const result = await saveSettings(formData, isFrame);
       if (result.status === "saved") {
         setTimeZoneStored(true);
+        // The frame has its dates from there. Every other page gets them from the server again.
+        const profile = isFrame ? readProfile() : null;
+        if (profile && profile.userId === userId) saveProfile({ ...profile, timeZone, weekStart, timeZoneStored: true });
         setStatusMessage("Settings saved.");
       } else {
         setFieldErrors(result.fieldErrors);

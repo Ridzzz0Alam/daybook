@@ -31,6 +31,8 @@ out/
 
 # production
 /build
+# written by the build
+/public/sw.js
 
 # misc
 *.pem

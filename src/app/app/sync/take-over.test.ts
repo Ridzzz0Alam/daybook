@@ -42,9 +42,9 @@ beforeEach(() => {
 
 afterEach(() => stops.forEach((stop) => stop()));
 
-async function start(): Promise<Device> {
+async function start(isFrame = false): Promise<Device> {
   const device = await Device.open(user, server, "UTC");
-  stops.push(takeOver(device, { store, actionSwitch, server: actionSwitch.actions }, () => "UTC").stop, () => device.close());
+  stops.push(takeOver(device, { store, actionSwitch, server: actionSwitch.actions, isFrame }, () => "UTC").stop, () => device.close());
   return device;
 }
 
@@ -61,6 +61,23 @@ describe("the screens", () => {
     expect(onServer).not.toHaveBeenCalled();
     await device.sync();
     expect(title()).toBe("Bread");
+  });
+
+  it("show a complete copy at once in the frame, without asking the server", async () => {
+    const first = await start();
+    await first.sync();
+    store = new TaskStore();
+    server.failures.push(...Array<"unreachable">(20).fill("unreachable"));
+    await start(true);
+    expect(title()).toBe("Milk");
+  });
+
+  it("wait in the frame until the copy is complete", async () => {
+    server.failures.push("unreachable");
+    const device = await start(true);
+    expect(store.getCopy()).toBeNull();
+    await device.sync();
+    await vi.waitFor(() => expect(title()).toBe("Milk"), { timeout: 5_000 });
   });
 
   it("wait for a change that the server is still saving, and for a sync after it", async () => {

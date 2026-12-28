@@ -68,7 +68,7 @@ T4 was split on 2026-12-26 with the human's yes. The live site switches over onl
   - Test: signing out interrupted at every step, with two tabs and two users; e2e of every state of the status; with the switch off nothing changes.
   - Depends on: T0, T4b.
 
-- [ ] **T5b: Opening offline and installing**
+- [x] **T5b: Opening offline and installing**
   - Reviewers: high-risk (sessions, what the service worker stores)
   - Do: service worker, the empty frame, updates of the app, manifest and icons (`ui.md` 6 and 7). With the switch off, production registers nothing.
     - Try first: settings and deleting for good in a page that was opened from the frame, once there is a connection again.

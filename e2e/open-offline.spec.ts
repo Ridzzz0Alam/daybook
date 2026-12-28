@@ -1,0 +1,269 @@
+import type { Page } from "@playwright/test";
+import { expect as baseExpect, test } from "./fixtures/auth";
+import { appWithUpdates } from "./fixtures/next-version";
+import { addTasks, detail, HAS_COPY, openInbox, PHONE, quickAdd, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
+
+// Opening Daybook without a connection (005-T5b): the service worker, the frame, and what the frame draws from the device.
+
+const expect = baseExpect.configure({ timeout: 20_000 });
+test.describe.configure({ timeout: 90_000 });
+test.use({ serviceWorkers: "allow" });
+
+const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+const link = (page: Page, name: string | RegExp) => page.getByRole("navigation").getByRole("link", { name });
+const hasWorker = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length > 0);
+
+/** The copy is there, and so are the files of the app. */
+async function openForOffline(page: Page) {
+  await openInbox(page);
+  await expect.poll(() => page.evaluate(() => window.daybookDevice !== undefined)).toBe(true);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe("activated");
+}
+
+/** Errors of the page itself. Without a connection the browser also reports each request that fails. */
+function errorsOf(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  return errors;
+}
+
+test("without the copy on the device there is no service worker, and an earlier one goes", async ({ page, signedInUser }) => {
+  test.skip(HAS_COPY, "The app was built with it");
+  expect(signedInUser.id).toBeTruthy();
+  await openInbox(page);
+  await expect(quickAdd(page)).toBeVisible();
+  expect(await hasWorker(page)).toBe(false);
+  await expect(page.locator("link[rel=manifest]")).toHaveCount(0);
+  expect((await page.request.get("/frame")).status()).toBe(404);
+
+  // What the browser does by itself with a worker that an earlier build left behind.
+  await page.evaluate(async () => {
+    await caches.open("daybook-files-old");
+    await navigator.serviceWorker.register("/sw.js");
+  });
+  await expect.poll(() => hasWorker(page)).toBe(false);
+  expect(await page.evaluate(() => caches.keys())).toEqual([]);
+  await page.goto("/app/settings");
+  await expect(heading(page, "Settings")).toBeVisible();
+  await expect(page.getByText("Install Daybook")).toHaveCount(0);
+});
+
+test.describe("with the copy", () => {
+  test.skip(!HAS_COPY, "The app was built without it");
+
+  test("opens offline at every kind of address, and what is written there is saved later", async ({ page, context, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    const errors = errorsOf(page);
+    await openForOffline(page);
+    await addTasks(page, "Milk");
+    await page.getByRole("button", { name: "New list" }).click();
+    await page.getByRole("textbox", { name: "List name" }).fill("Work");
+    await page.keyboard.press("Enter");
+    await expect(heading(page, "Work")).toBeVisible();
+    await addTasks(page, "Report");
+    const list = new URL(page.url()).pathname;
+    await waitForSaves(page);
+    await context.setOffline(true);
+
+    await page.goto("/app");
+    await expect(titlesOf(page)).toHaveText(["Milk"]);
+    await expect(page).toHaveTitle("Inbox — Daybook");
+    await expect(page.getByRole("button", { name: /^Sync status: offline/i }).first()).toBeAttached();
+    await page.goto(list);
+    await expect(heading(page, "Work")).toBeVisible();
+    await expect(titlesOf(page)).toHaveText(["Report"]);
+    await expect(link(page, "Work")).toHaveAttribute("aria-current", "page");
+    await page.goto("/app/calendar?view=month&date=2030-03-04");
+    await expect(heading(page, "March 2030")).toBeVisible();
+    await page.goto("/app/search");
+    await page.getByRole("searchbox", { name: "Search tasks and notes" }).fill("rep");
+    await expect(page.getByRole("list", { name: "Search results" }).getByRole("listitem")).toHaveText([/^Report/]);
+    await page.goto("/app/trash");
+    await expect(heading(page, "Trash")).toBeVisible();
+    await page.goto("/app/settings");
+    await expect(page.getByRole("button", { name: "Save settings" })).toHaveAccessibleDescription("Needs a connection.");
+    await expect(page.getByRole("heading", { name: "Install Daybook" })).toBeVisible();
+    await page.goto("/app/lists/0193a000-0000-7000-8000-000000000001");
+    await expect(heading(page, "This list is no longer available.")).toBeVisible();
+    await expect(page.getByText("It may be new. Try again when you are online.")).toBeVisible();
+    await page.goto("/");
+    await expect(page).toHaveURL("/app");
+
+    await link(page, "Work").click();
+    await expect(heading(page, "Work")).toBeVisible();
+    await page.goBack();
+    await expect(heading(page, "Inbox")).toBeVisible();
+    await addTasks(page, "Bread");
+    await page.reload();
+    await expect(titlesOf(page)).toHaveText(["Bread", "Milk"]);
+    expect(errors).toEqual([]);
+
+    await context.setOffline(false);
+    await expect.poll(() => page.evaluate(() => window.daybookDevice?.getView().waiting.length)).toBe(0);
+    await page.reload();
+    await expect(titlesOf(page)).toHaveText(["Bread", "Milk"]);
+  });
+
+  test("a page that was opened offline can do what only the server can, once it is back", async ({ page, context, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    const errors = errorsOf(page);
+    await openForOffline(page);
+    await addTasks(page, "Old", "Kept");
+    await waitForSaves(page);
+    await context.setOffline(true);
+    await page.goto("/app/settings");
+    await expect(page.getByRole("combobox", { name: "Time zone" })).toBeVisible();
+    await context.setOffline(false);
+    await page.getByRole("combobox", { name: "Time zone" }).selectOption("Asia/Tokyo");
+    await page.getByRole("radio", { name: "Sunday" }).check();
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Settings saved.")).toBeVisible();
+    // The dates in the frame follow.
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("daybook-profile") ?? "{}").timeZone)).toBe("Asia/Tokyo");
+
+    await link(page, "Inbox").click();
+    await titleIn(page, "Old").hover();
+    await page.getByRole("button", { name: "Actions for Old" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await link(page, "Trash").click();
+    await page.getByRole("button", { name: "Delete for good Old" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete for good" }).click();
+    await expect(page.getByText("Trash is empty.").first()).toBeVisible();
+
+    // The settings come from the server now, with a new page.
+    await link(page, "Settings").click();
+    await expect(page.getByRole("combobox", { name: "Time zone" })).toHaveValue("Asia/Tokyo");
+    await expect(page.getByRole("radio", { name: "Sunday" })).toBeChecked();
+    await link(page, "Inbox").click();
+    await expect(titlesOf(page)).toHaveText(["Kept"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("a server that does not answer counts as offline, but a slow page is not cut off", async ({ page, context, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    await openForOffline(page);
+    await addTasks(page, "Milk");
+    await waitForSaves(page);
+    await context.route("**/app", () => {});
+    await page.goto("/app");
+    await expect(titlesOf(page)).toHaveText(["Milk"]);
+    await context.unroute("**/app");
+  });
+
+  test("offline without a copy says what to do", async ({ page, context, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    await openForOffline(page);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL("/");
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+    await context.setOffline(true);
+    for (const path of ["/", "/app", "/app/calendar"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: "You are offline" })).toBeVisible();
+    }
+    await context.setOffline(false);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  });
+
+  test("an interrupted sign-out shows nothing offline, and ends the session later", async ({ page, context, signedInUser }) => {
+    await openForOffline(page);
+    await addTasks(page, "Secret");
+    await waitForSaves(page);
+    await page.evaluate((id) => localStorage.setItem("daybook-leaving", JSON.stringify({ [id]: "ending" })), signedInUser.id);
+    await context.setOffline(true);
+    for (let again = 0; again < 2; again++) {
+      await page.goto("/app");
+      await expect(page.getByRole("heading", { name: "You are offline" })).toBeVisible();
+      await expect(page.getByText("Secret")).toHaveCount(0);
+    }
+    await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+    await context.setOffline(false);
+    await page.goto("/app");
+    await expect(page).toHaveURL("/");
+    await page.goto("/app");
+    await expect(page).toHaveURL("/");
+  });
+
+  test("a session that ended while offline keeps the tasks, and the redirect of the server arrives", async ({ page, context, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    await openForOffline(page);
+    await addTasks(page, "Milk");
+    await waitForSaves(page);
+    await context.setOffline(true);
+    await page.goto("/app");
+    await addTasks(page, "Bread");
+    await context.clearCookies();
+    await context.setOffline(false);
+    await expect(page.getByRole("button", { name: /^Sync status/ }).filter({ visible: true })).toHaveText("Sign in to save");
+    await expect(titlesOf(page)).toHaveText(["Bread", "Milk"]);
+    await page.goto("/app");
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  });
+
+  test("a new version leaves the files of an open page and the waiting changes alone", async ({ page, context, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    const app = await appWithUpdates();
+    const cacheNames = (each: Page) => each.evaluate(async () => (await caches.keys()).sort());
+    const open = async (each: Page) => {
+      await each.goto(`${app.origin}/app`);
+      await expect.poll(() => each.evaluate(() => window.daybookDevice !== undefined && navigator.serviceWorker.controller?.state)).toBe("activated");
+    };
+    await open(page);
+    const old = await cacheNames(page);
+    expect(old).toHaveLength(1);
+    await context.setOffline(true);
+    await addTasks(page, "Waits");
+    await context.setOffline(false);
+
+    app.release("next-build");
+    // Nothing is installing and the next build has all its files. Just after the connection is back, the first try can fail.
+    const state = () =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const cache = (await caches.has("daybook-files-next-build")) ? await caches.open("daybook-files-next-build") : null;
+        const files = (await cache?.keys())?.length ?? 0;
+        if (files === 0 && !registration?.installing) await registration?.update().catch(() => {});
+        return `${registration?.installing ? "installing" : "ready"}, ${!cache ? "no store" : files > 50 ? "all files" : "a part"}`;
+      });
+    await expect.poll(state).toBe("installing, a part");
+    // The older worker is asked for a page meanwhile.
+    await page.reload();
+    await expect.poll(state).toBe("ready, all files");
+    expect(await cacheNames(page)).toEqual([...old, "daybook-files-next-build"].sort());
+    await context.setOffline(true);
+    const second = await context.newPage();
+    await second.goto(`${app.origin}/app`);
+    await expect(titlesOf(second)).toHaveText(["Waits"]);
+    expect(await cacheNames(second)).toEqual([...old, "daybook-files-next-build"].sort());
+
+    // No page of the older build is open any more, so the next visit removes its files.
+    await page.close();
+    await second.close();
+    const third = await context.newPage();
+    await third.goto(`${app.origin}/app`);
+    await expect(titlesOf(third)).toHaveText(["Waits"]);
+    await expect.poll(() => cacheNames(third)).toEqual(["daybook-files-next-build"]);
+    await app.close();
+  });
+
+  test.describe("360px", () => {
+    test.use(PHONE.use);
+    test("fits a phone, and a task can be changed", async ({ page, context, signedInUser }) => {
+      expect(signedInUser.id).toBeTruthy();
+      await openForOffline(page);
+      await addTasks(page, "Milk");
+      await waitForSaves(page);
+      await context.setOffline(true);
+      await page.goto("/app");
+      await titleIn(page, "Milk").click();
+      await detail(page).getByRole("textbox", { name: "Notes" }).fill("2 litres");
+      await expect(detail(page).getByText("Saved.", { exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+      // The address has the open task.
+      await page.reload();
+      await expect(detail(page).getByRole("textbox", { name: "Notes" })).toHaveValue("2 litres");
+    });
+  });
+});

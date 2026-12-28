@@ -8,6 +8,7 @@ The rules are in `contracts/sync-protocol.md`, clocks and merging in `src/module
 - `predict/predict.ts`: the copy with the waiting changes on top, pure. `fields.ts`, `trash.ts` and `occurrences.ts` follow the server step by step.
 - `take-over.ts`: when the screens change over to the copy. `screen/`: what they show then. `actions/`: what they can change.
 - `status/`: what the user sees of it. `notes/`: earlier versions of notes. `account/`: signing out, and who is signed in, for all tabs.
+- `offline/`: who used this device last, and the service worker (`scripts/service-worker/`). `src/app/frame/` is the page that opens without the server.
 - `sync-provider.tsx`: how the frame and the pages get at the device. It is there with the switch off too, and says so.
 
 ## Traps

@@ -16,17 +16,18 @@ export async function detectTimeZone(timeZone: string): Promise<void> {
 }
 
 /**
- * Refreshes the page, because every date depends on the settings, also on the pages that Next.js keeps in the document.
+ * Refreshes the page, because every date depends on the settings, also on the pages that Next.js keeps in the document. Not in the frame
+ * (`isFrame`): the router would put the page of the server over it. The frame takes its dates from the device.
  * Unexpected errors are thrown, not returned, so `onRequestError` reports them; the form shows the message.
  */
-export async function saveSettings(formData: FormData): Promise<SaveSettingsResult> {
+export async function saveSettings(formData: FormData, isFrame = false): Promise<SaveSettingsResult> {
   const { userId } = await requireSession();
   const result = await updateSettings(userId, {
     timeZone: formData.get("timeZone"),
     weekStart: formData.get("weekStart"),
   });
   if (result.ok) {
-    refresh();
+    if (isFrame !== true) refresh();
     return { status: "saved" };
   }
   return {

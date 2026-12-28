@@ -12,11 +12,13 @@ const LONGEST_WAIT_MS = 2_000;
  * after the last change that went to the server. If the server cannot be reached, a complete copy is the best there is, as long as it
  * answered no change of this page: it could have saved something that the copy does not have.
  *
+ * In the frame nothing came from the server, so there is nothing to wait for but a complete copy.
+ *
  * `shown` is when they do.
  */
 export function takeOver(
   device: Device,
-  { store, actionSwitch, server }: { store: TaskStore; actionSwitch: ActionSwitch; server: Actions },
+  { store, actionSwitch, server, isFrame }: { store: TaskStore; actionSwitch: ActionSwitch; server: Actions; isFrame: boolean },
   timeZone: () => string,
 ): { shown: Promise<void>; stop: () => void } {
   let isStopped = false;
@@ -49,8 +51,14 @@ export function takeOver(
     resolve();
   }
 
+  function begin(): void {
+    actionSwitch.goTo(deviceActions(device, server, (id) => store.getCopy()?.tasks.tasks.get(id), timeZone));
+    show();
+  }
+
   async function start(): Promise<void> {
     while (!isStopped) {
+      if (isFrame && device.getView().isComplete) return begin();
       const { started } = actionSwitch;
       const isQuiet = actionSwitch.isIdle;
       const end = await device.sync();
@@ -58,8 +66,7 @@ export function takeOver(
       if (isStopped || status === "closed") return;
       const isUnchanged = isQuiet && actionSwitch.started === started;
       if (isComplete && isUnchanged && (end === "done" || (end === "unreachable" && actionSwitch.answered === 0))) {
-        actionSwitch.goTo(deviceActions(device, server, (id) => store.getCopy()?.tasks.tasks.get(id), timeZone));
-        return show();
+        return begin();
       }
       await changed();
     }

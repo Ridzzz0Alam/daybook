@@ -23,6 +23,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",
+    // Requests that a service worker answers cannot be held or changed by a test. The tests about opening offline allow it.
+    serviceWorkers: "block",
   },
   projects: [
     {

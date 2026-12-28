@@ -3,9 +3,9 @@
 import { usePathname, useSelectedLayoutSegments } from "next/navigation";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { CalendarView } from "../../calendar/calendar-view";
-import ListNotFound from "../../lists/[listId]/not-found";
 import { SearchView } from "../../search/search-view";
-import TagNotFound from "../../tags/[tagId]/not-found";
+import { NotHere } from "../../shell/not-here";
+import { SettingsView } from "../../settings/settings-view";
 import { TagTasks } from "../../tags/tag-tasks";
 import { ListTasks } from "../../tasks/rows/list-tasks";
 import type { Snapshot } from "../../tasks/store/receive";
@@ -28,15 +28,16 @@ function pageFor(path: string, { overview, tags }: Shown): { title: string; page
   if (path === "/app/calendar") return { title: "Calendar", page: <CalendarView overview={overview} tags={tags} version={VERSION} /> };
   if (path === "/app/search") return { title: "Search", page: <SearchView overview={overview} tags={tags} version={VERSION} /> };
   if (path === "/app/trash") return { title: "Trash", page: <TrashView version={VERSION} /> };
+  if (path === "/app/settings") return { title: "Settings", page: <SettingsView /> };
   const listId = idIn(path, "lists");
   if (listId) {
     const list = [inbox, ...lists].find(({ id }) => id === listId);
-    return list ? { title: list.name, page: listPage(list) } : { title: "List", page: <ListNotFound />, isMissing: true };
+    return list ? { title: list.name, page: listPage(list) } : { title: "List", page: <NotHere what="list" />, isMissing: true };
   }
   const tagId = idIn(path, "tags");
   if (!tagId) return null;
   const tag = tags.find(({ id }) => id === tagId);
-  if (!tag) return { title: "Tag", page: <TagNotFound />, isMissing: true };
+  if (!tag) return { title: "Tag", page: <NotHere what="tag" />, isMissing: true };
   const page = <TagTasks key={tag.id} tag={tag} tags={tags} overview={overview} snapshot={NOTHING} />;
   return { title: `#${tag.name}`, page };
 }
@@ -54,6 +55,20 @@ export function Screens({ children }: { children: ReactNode }) {
       {found ? found.page : children}
       {found ? <Title>{found.title}</Title> : null}
       {copy ? <WhichPage copy={copy} onChange={setPath} /> : null}
+    </>
+  );
+}
+
+/** The page in the frame, which has none from the server. The copy is there before this is. */
+export function ScreenOfFrame() {
+  const copy = useCopy();
+  const pathname = usePathname();
+  if (!copy) return null;
+  const { title, page } = pageFor(pathname, copy) ?? { title: "Not found", page: <NotHere what="page" /> };
+  return (
+    <>
+      {page}
+      <Title>{title}</Title>
     </>
   );
 }
