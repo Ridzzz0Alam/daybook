@@ -332,7 +332,11 @@ to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `t
 ## 5. Sync (Phase 4, being built)
 
 Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server (005-T2) and the copy on the device (005-T3) are built. With
-`DEVICE_COPY_ENABLED` the screens show the copy and change it (005-T4b). It is off on the live site until 005-T4c.
+`DEVICE_COPY_ENABLED` the screens show the copy and change it (005-T4b). The live site gets it with 005-T4c, by the variable in
+Vercel for Production and a new deployment. **To switch it off:** remove the variable and deploy again. The pages then save through the server, and `/sw.js` removes the service
+worker. Changes that still wait on a device stay there until it is on again; only a tab that is still open from before can send them. Signing out while it is off does not
+delete the copy, so delete the data of the site in the browser on a device that others use. **Right after switching on or off, load Daybook again on every device, with a
+connection:** the old way of saving sets no clocks (`field_clocks`), so a change that waited offline on one device would win over a later one from an old tab.
 
 ```mermaid
 sequenceDiagram

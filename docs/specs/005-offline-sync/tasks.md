@@ -87,7 +87,8 @@ T4 was split on 2026-12-26 with the human's yes. The live site switches over onl
 - [ ] **T4c: The copy for everyone**
   - Reviewers: high-risk (sync, deletes code that saves data)
   - Do: turn the switch on for the live site. Then remove the switch and the old server actions.
-  - **Before anything is removed, the human tries all of T4b, T5a and T5b with the switch on.**
+  - Two steps, decided by the human on 2026-12-28: (1) the icon, and the switch on for the live site; (2) after a few days of use with real tasks, the removal.
+  - **Before anything is removed, the human tries all of T4b, T5a and T5b with the switch on.** Done on 2026-12-28, on a preview: everything works.
   - The icon in the tab of the browser becomes the new one of 32 pixels (`ui.md` 7) together with the switch.
   - Acceptance: all criteria of 003 and 004 hold on the live site.
   - Test: all e2e tests.
