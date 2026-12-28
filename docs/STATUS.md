@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Of phase 2, only 003-T12 is left.
 - **Active specs:** `docs/specs/003-core-tasks/`, approved 2026-12-22, and `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4c, Claude Code, step 1 of 2: the switch on for the live site.
-- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t4c-copy-for-everyone` (005-T4c step 1, high-risk, base `main`).
+- **Active tasks:** 003-T12 (the frame times by hand, on a quiet laptop, then closing the spec), Claude Code. 005-T4c, Claude Code, step 2 of 2 (remove the switch and the old server actions), after a few days of use of the live site with the switch on.
+- **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -41,7 +41,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - The tab of the browser gets the new icon together with the switch. The old icon moved to `public/`, because Next.js always links one in `src/app/`.
 - Second review: changes requested, three findings, all about the time of switching on or off, none in the code of this branch. Not changed, because step 2 removes the old way
   of saving; ARCHITECTURE says what to do instead. It confirms the last three fixes of T5b.
-- **For the human:** a yes to the merge, and one to `DEVICE_COPY_ENABLED=true` for Production in Vercel. How to switch it off again: ARCHITECTURE. Step 2, the removal of the old
+- The human approved the merge and `DEVICE_COPY_ENABLED=true` for Production in Vercel on 2026-12-28, and accepts the three findings as documented. How to switch it off again: ARCHITECTURE. Step 2, the removal of the old
   code, after a few days of use.
 
 ### 2026-12-28, Claude Opus 5.6, task 005-T5b
