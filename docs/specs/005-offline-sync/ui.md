@@ -161,7 +161,22 @@ first user signs in on this device again.
   address bar or in the menu of your browser." On iOS it has the steps, where the browser does not offer it, and there the reason: "Safari
   deletes data of websites that you do not visit for a week. An installed app keeps it."
 
-## 8. Checks
+## 8. No copy on this device
+
+Added with 005-T4c, when the older way of saving went. At the top of the page, inside its content:
+
+| When | Words | Button |
+|---|---|---|
+| A change waits for the copy for more than 5 seconds | "Not saved yet: your tasks are still being loaded onto this device. Keep this page open." `ink-secondary` on `surface-canvas`, announced politely | none |
+| The browser cannot keep a copy, also before anything was changed | "Daybook cannot keep your tasks on this device, so you can only read them here. Allow this site to store data, or free some space, and try again." | "Try again" |
+| A change was refused because the download failed | "Your last change was not saved: your tasks could not be loaded onto this device. Check your connection and try again." | "Try again" |
+| … because the session ended, Daybook is too old, or someone else signed in | "Your last change was not saved, because …" | "Sign in", "Update now", "Load again" |
+
+- The last three are alerts, `danger-ink` on `danger-bg`. They go when there is a copy.
+- Each change that was refused also says so in its own place, as for every change that fails: "Could not add “Buy milk”." with "Try again". What was typed stays.
+- While a change waits, the browser asks before the page is closed.
+
+## 9. Checks
 
 - 360px, 768px and 1280px, light and dark, text at 200%: nothing is cut off but the name of the page.
 - Keyboard only: the status, the panel, a problem, an earlier version, signing out with waiting changes.

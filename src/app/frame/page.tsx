@@ -1,5 +1,3 @@
-import { notFound } from "next/navigation";
-import { isDeviceCopyEnabled } from "@/lib/device-copy";
 import { Frame } from "./frame";
 
 /**
@@ -7,6 +5,5 @@ import { Frame } from "./frame";
  * has no data of anybody. Its own address does not begin with `/app`, because those need a session.
  */
 export default function FramePage() {
-  if (!isDeviceCopyEnabled()) notFound();
   return <Frame />;
 }

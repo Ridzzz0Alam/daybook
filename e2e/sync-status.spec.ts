@@ -1,14 +1,12 @@
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { expect as baseExpect, test } from "./fixtures/auth";
-import { addTasks, detail, HAS_COPY, openInbox, SCREENS, titleIn, waitForSaves } from "./fixtures/tasks";
+import { addTasks, detail, openInbox, SCREENS, titleIn, waitForSaves } from "./fixtures/tasks";
 import { chooseAction } from "./fixtures/repeats";
 
 // What the user sees of sync (005-T5a).
 
 const expect = baseExpect.configure({ timeout: 20_000 });
 test.describe.configure({ timeout: 90_000 });
-test.skip(!HAS_COPY, "The app was built without it");
-
 const status = (page: Page) => page.getByRole("button", { name: /^Sync status:/ });
 const panel = (page: Page) => page.getByRole("dialog", { name: "Sync" });
 const notesOn = (page: Page) => detail(page).getByRole("textbox", { name: "Notes" });

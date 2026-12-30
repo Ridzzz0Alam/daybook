@@ -12,7 +12,7 @@ import { useUndo } from "../shell/undo";
 import { useLacksConnection } from "../sync/sync-provider";
 import { waitingFor } from "../tasks/store/task-state";
 import { useActions, useTasks } from "../tasks/store/tasks-provider";
-import type { Actions } from "../actions/action-switch";
+import type { Actions } from "../actions/actions";
 import { TrashRow } from "./trash-row";
 import { useTrash } from "./use-trash";
 

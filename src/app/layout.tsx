@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { isDeviceCopyEnabled } from "@/lib/device-copy";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,21 +15,17 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Daybook",
   description: "Personal task manager.",
-  // Installing goes together with opening offline, and the new icon with both.
-  ...(isDeviceCopyEnabled()
-    ? { manifest: "/manifest.webmanifest", icons: { icon: { url: "/icons/icon-32.png", type: "image/png", sizes: "32x32" }, apple: "/icons/apple-touch-icon.png" } }
-    : { icons: { icon: "/favicon.ico" } }),
+  manifest: "/manifest.webmanifest",
+  icons: { icon: { url: "/icons/icon-32.png", type: "image/png", sizes: "32x32" }, apple: "/icons/apple-touch-icon.png" },
 };
 
 /** `surface-card`, the colour of the bar at the top. */
-export const viewport: Viewport = isDeviceCopyEnabled()
-  ? {
-      themeColor: [
-        { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-        { media: "(prefers-color-scheme: dark)", color: "#18181b" },
-      ],
-    }
-  : {};
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#18181b" },
+  ],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

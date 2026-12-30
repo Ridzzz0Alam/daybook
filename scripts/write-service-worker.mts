@@ -1,6 +1,6 @@
 // Runs after `next build`: writes `public/sw.js`, which knows the files of this build. Run by Node's built-in type stripping, so this file
 // uses only erasable TypeScript syntax and no imports from src/.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const STATIC = ".next/static";
@@ -19,18 +19,7 @@ export function fillIn(template: string, buildId: string, files: readonly string
   return template.replace('"__BUILD__"', () => JSON.stringify(buildId)).replace('["__FILES__"]', () => JSON.stringify(files));
 }
 
-/** `next build` reads these files too, and what is set already wins. */
-function isDeviceCopyEnabled(): boolean {
-  for (const file of [".env.production.local", ".env.local", ".env.production", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
-  return process.env.DEVICE_COPY_ENABLED === "true";
-}
-
 function write(): void {
-  if (!isDeviceCopyEnabled()) {
-    writeFileSync("public/sw.js", readFileSync(join(TEMPLATES, "remove-worker.js"), "utf8"));
-    console.log("public/sw.js: removes an earlier service worker");
-    return;
-  }
   const buildId = readFileSync(".next/BUILD_ID", "utf8").trim();
   const entries = readdirSync(STATIC, { recursive: true, withFileTypes: true });
   const files = filesOf(entries.filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(join(STATIC).length + 1)));

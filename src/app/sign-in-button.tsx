@@ -17,7 +17,7 @@ const googleSans = Google_Sans({
 
 const CLIENT_ERROR_MESSAGE = "Could not start Google sign-in. Please try again.";
 
-export function SignInButton({ serverError, hasDeviceCopy }: { serverError: string | null; hasDeviceCopy: boolean }) {
+export function SignInButton({ serverError }: { serverError: string | null }) {
   const [busy, setBusy] = useState(false);
   // Starts with the callback's error; a retry clears it.
   const [error, setError] = useState(serverError);
@@ -39,7 +39,7 @@ export function SignInButton({ serverError, hasDeviceCopy }: { serverError: stri
     setError(null);
     try {
       // This page may be older than a sign-out that was interrupted. That one must not end the session that begins now.
-      if (hasDeviceCopy) await finishLeaving(null).catch(reportError);
+      await finishLeaving(null).catch(reportError);
       const { error: signInError } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/app",

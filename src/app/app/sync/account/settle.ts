@@ -1,4 +1,4 @@
-import type { ActionSwitch } from "../../actions/action-switch";
+import type { ActionGate } from "../../actions/action-gate";
 import type { TaskStore } from "../../tasks/store/task-store";
 
 const STEP_MS = 25;
@@ -22,13 +22,13 @@ export function unsavedText(store: TaskStore): UnsavedText | null {
 }
 
 /** Saves what is still being typed: fields do that when they lose the focus. Gives what is left, or nothing. */
-export async function settle({ store, actionSwitch }: { store: TaskStore; actionSwitch: ActionSwitch }, longestMs = 5_000): Promise<Unsettled | null> {
+export async function settle({ store, gate }: { store: TaskStore; gate: ActionGate }, longestMs = 5_000): Promise<Unsettled | null> {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   const start = performance.now();
   // Changes go one at a time, with a moment between them in which nothing runs.
   for (let quiet = 0; quiet < 2 && performance.now() - start < longestMs; ) {
     await pause();
-    quiet = actionSwitch.isIdle ? quiet + 1 : 0;
+    quiet = gate.isIdle ? quiet + 1 : 0;
   }
-  return actionSwitch.isIdle ? unsavedText(store) : "busy";
+  return gate.isIdle ? unsavedText(store) : "busy";
 }

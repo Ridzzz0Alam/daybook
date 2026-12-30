@@ -21,8 +21,6 @@ import {
   PHONE,
   SCREENS,
   waitForSaves,
-  HAS_COPY,
-  NO_REQUEST,
   catchUp,
 } from "./fixtures/tasks";
 
@@ -179,16 +177,8 @@ test("loads more days, up to 366", async ({ page, signedInUser }) => {
   await openCalendar(page);
   const more = page.getByRole("button", { name: "Load 30 more days" });
 
-  if (!HAS_COPY) await page.route(/\/api\/web\/calendar/, (route) => route.fulfill({ status: 500, body: "" }));
   await more.focus();
   await page.keyboard.press("Enter");
-  if (!HAS_COPY) {
-    await expect(page.getByRole("alert").filter({ hasText: "Could not load more days." })).toBeVisible();
-    await expect(titlesIn(page, TODAY)).toHaveCount(4);
-    await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
-    await page.unroute(/\/api\/web\/calendar/);
-    await page.keyboard.press("Enter");
-  }
   await expect(titlesIn(page, /10 April 2027/)).toHaveText(["Next month"]);
   await expect(rangeHeading(page)).toHaveText("4 Mar – 2 May");
   await expect(more).toBeFocused();
@@ -241,7 +231,6 @@ test("changes the date, the list and the tasks themselves, as the list does", as
 });
 
 test("goes back when a change is not saved", async ({ page, signedInUser }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
   await openInboxAt(page, signedInUser.id);
   await seedCalendar(signedInUser.id, week);
   await catchUp(page);
@@ -281,16 +270,9 @@ test.describe(PHONE.name, () => {
     signedInUser,
   }) => {
     await openInboxAt(page, signedInUser.id);
-    if (!HAS_COPY) await page.route(/\/api\/web\/calendar/, (route) => route.fulfill({ status: 500, body: "" }));
     await page.goto("/app/calendar?view=year&date=2027-02-30");
     await expect(page).toHaveURL("/app/calendar");
     await expect(rangeHeading(page)).toHaveText("4 Mar – 2 Apr");
-    if (!HAS_COPY) {
-      const alert = page.getByRole("alert").filter({ hasText: "Could not load calendar tasks. Please try again." });
-      await expect(alert).toBeVisible();
-      await page.unroute(/\/api\/web\/calendar/);
-      await alert.getByRole("button", { name: "Try again" }).click();
-    }
     await expect(page.getByText("No tasks scheduled in this range.")).toBeVisible();
     await expect(page.getByText("Add a task for this period, or move to another date.")).toBeVisible();
 

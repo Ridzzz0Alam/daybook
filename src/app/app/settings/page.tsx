@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { buildTimeZoneOptions } from "@/modules/settings/domain/settings";
 import { loadSettings } from "./load-settings";
-import { isDeviceCopyEnabled } from "@/lib/device-copy";
 import { InstallHelp } from "./install-help";
 import { SettingsForm } from "./settings-form";
 import { SettingsFrame } from "./settings-frame";
@@ -23,7 +22,7 @@ export default function SettingsPage() {
       >
         <SettingsContent />
       </Suspense>
-      {isDeviceCopyEnabled() ? <InstallHelp /> : null}
+      <InstallHelp />
     </SettingsFrame>
   );
 }

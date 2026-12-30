@@ -192,8 +192,7 @@ and a new task, a copy with open subtasks and an id from the client, has the res
 In the browser, `src/app/app/tasks/` keeps every task it knows in one `TaskStore` (`store/task-store.ts`), which lives in the layout, so
 lists, the sidebar's counts and the task detail agree. It holds what the server confirmed, and apart from that a queue of changes
 that are still being saved. The screen shows the second applied to the first, so undoing a change that failed means leaving it out.
-Changes are pure functions (`store/task-state.ts`) and are sent one at a time through the server actions in `tasks/actions/actions.ts`, which do not
-refresh the page. Further pages and task details come from `GET /api/web/lists/[listId]/tasks`, `GET /api/web/tags/[tagId]/tasks` and
+Changes are pure functions (`store/task-state.ts`) and are made one at a time, in the copy on the device (section 5). Further pages and task details come from `GET /api/web/lists/[listId]/tasks`, `GET /api/web/tags/[tagId]/tasks` and
 `GET /api/web/tasks/[taskId]`
 (401 when signed out); the store reads them only while nothing is being saved, and reads again if something changed meanwhile.
 `receive.ts` merges them. Only the rows in view are in the page (`@tanstack/react-virtual`). The open task is in the address, as
@@ -263,8 +262,7 @@ a copy of the row is dragged, because the row itself leaves the page when the li
 
 The signed-in frame is `src/app/app/layout.tsx` with `shell/`: one sidebar, beside the page from 1024px and a drawer over it
 below. `/app` is the Inbox and `/app/lists/[listId]` any other list. The sidebar and the page both read `loadLists()`, which React's
-`cache` runs once for each request. Changes go through the server actions in `lists/actions.ts`: each checks the session, calls one
-service function and refreshes the page. Menus and dialogs use the browser's own popover and `<dialog>` (`shell/modal.tsx`). Colours are semantic
+`cache` runs once for each request. Changes go to the copy on the device (section 5). Menus and dialogs use the browser's own popover and `<dialog>` (`shell/modal.tsx`). Colours are semantic
 tokens in `globals.css` (`docs/specs/003-core-tasks/ui.md`).
 
 Calculations with dates and time zones live in `src/lib/dates/` (ADR 0013): `local-date.ts` for calendar dates and `zoned.ts` for instants
@@ -332,11 +330,8 @@ to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `t
 ## 5. Sync (Phase 4, being built)
 
 Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server (005-T2) and the copy on the device (005-T3) are built. With
-`DEVICE_COPY_ENABLED` the screens show the copy and change it (005-T4b). The live site gets it with 005-T4c, by the variable in
-Vercel for Production and a new deployment. **To switch it off:** remove the variable and deploy again. The pages then save through the server, and `/sw.js` removes the service
-worker. Changes that still wait on a device stay there until it is on again; only a tab that is still open from before can send them. Signing out while it is off does not
-delete the copy, so delete the data of the site in the browser on a device that others use. **Right after switching on or off, load Daybook again on every device, with a
-connection:** the old way of saving sets no clocks (`field_clocks`), so a change that waited offline on one device would win over a later one from an old tab.
+005-T4c the copy is the only way to save tasks, lists and tags; there is no switch any more. **To go back** right after that release, promote the deployment before it in Vercel:
+it was built with the copy on, and has the older way of saving as a reserve. Later, revert the merge.
 
 ```mermaid
 sequenceDiagram
@@ -369,18 +364,21 @@ sequenceDiagram
 - **Tabs:** a Web Lock lets one tab sync at a time, and a BroadcastChannel tells the others to read what changed. Neither is needed for the data to be right.
 - **What waiting changes show** (`src/app/app/sync/predict/`): the copy with them on top, worked out anew from the confirmed rows each time, so nothing has to be taken back.
   It uses the domain functions of the server. `sync/service/prediction.integration.test.ts` compares it with what the server then makes of the same changes.
-- **How the screens get it:** the page comes from the server as before. Once the copy is complete and has synced after the last change that went to the server, `sync/take-over.ts`
-  gives it to the task store in place of what the server sends (`screen/from-copy.ts` makes the same shapes), and lets the changes go to the device: `actions/action-switch.ts`
-  is one object with all changes, and `sync/actions/` has a version of each server action with the same input and answer. If the server cannot be reached, a complete copy is
-  shown as long as nothing was changed on this page. From then on, links only change the address, and `screen/screens.tsx` shows the page for it without a request (ADR 0017).
+- **How the screens get it:** the page comes from the server as before. Once the copy has synced, or is complete and the server cannot be reached, `sync/take-over.ts`
+  gives it to the task store in place of what the server sends (`screen/from-copy.ts` makes the same shapes), and opens `actions/action-gate.ts` for changes. `actions/actions.ts`
+  names all of them, and `sync/actions/` makes them. From then on, links only change the address, and `screen/screens.tsx` shows the page for it without a request (ADR 0017).
   Only the settings, deleting for good and emptying the trash still ask the server.
+- **Before there is a copy:** changes wait at the gate, in the memory of the page. If the copy cannot be opened or downloaded, or after a minute, the gate refuses all of them, so
+  each one says in its own place that it was not saved and keeps what was typed. Trying one again, or the button of `sync/status/saving-notice.tsx`, tries to get the copy again.
+  While something waits, the browser asks before the page closes, and signing out in another tab stops. If this page has to go all the same, because the user signed out or someone else signed in, it stays without its copy and says so. A browser that cannot keep a copy can only read: pages and
+  `/api/web` still come from the server.
 - **Opening without a connection** (ADR 0017): `scripts/write-service-worker.mts` writes `public/sw.js` after each build. The worker keeps the files of the app and the empty page
   `/frame`, and answers with that at `/` and under `/app` if the server does not begin to answer within four seconds. `src/app/frame/` draws itself from the copy, for the last
   user in `sync/offline/profile.ts`, and shows "You are offline" if there is no complete copy.
 - **Signing out** (`sync/account/`): first save what is typed, then no tab may write any more, then send what waits or ask, then end the session, then delete the database. The
   block only counts while a tab holds the Web Lock of the sign-out, so a tab that crashes blocks nobody. `localStorage` notes how far it came, and the next page finishes it,
   also the signed-out page. A BroadcastChannel sends the other tabs away.
-- **Tests:** `sync/actions/device-actions.integration.test.ts` makes about 80 changes with the server actions and with those on the device, and compares the answers and all pages after each.
+- **Tests:** `sync/actions/device-actions.integration.test.ts` makes about 80 changes with the services of the server (`src/test/server-actions.ts`) and with those on the device, and compares the answers and all pages after each.
   `sync/service/simulator.integration.test.ts` lets three devices with the code of the browser change things over a network that loses, repeats and delays requests,
   while browsers are closed. `device-clock.integration.test.ts` has a device that learns only while sending that its clock is wrong.
 

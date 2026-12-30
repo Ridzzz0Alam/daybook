@@ -100,7 +100,6 @@ export function TagsSection(props: { tags: Tag[] }) {
               announce: `Deleted tag “#${tagToDelete.name}”.`,
               focusId: NEW_TAG,
               goTo: pathname === tagPath(tagToDelete.id) ? "/app" : undefined,
-              refresh: true,
             })
           }
           onClose={() => close(menuId(tagToDelete.id))}

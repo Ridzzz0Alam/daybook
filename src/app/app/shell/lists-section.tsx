@@ -117,7 +117,7 @@ export function ListsSection(props: { folders: Folder[]; lists: List[]; counts: 
   /** The message with "Undo" says that it is done. The page of the list has to be left before the lists refresh. */
   function removeList(list: List) {
     const goTo = pathname === listPath(list.id) ? "/app" : undefined;
-    run(() => deleteList(list), { announce: "", focusId: NEW_LIST, goTo, refresh: true });
+    run(() => deleteList(list), { announce: "", focusId: NEW_LIST, goTo });
   }
 
   function listRow(list: List, siblings: List[]) {

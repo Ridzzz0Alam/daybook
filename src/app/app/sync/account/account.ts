@@ -1,7 +1,7 @@
 import { deleteDB } from "idb";
 import { databaseName } from "../device-db";
 import { dropProfile } from "../offline/profile";
-import type { UnsavedText } from "./settle";
+import type { Unsettled } from "./settle";
 
 /**
  * Who uses this device, for all tabs. It is kept outside the databases of the users, because it says which of those are to be deleted.
@@ -20,7 +20,7 @@ const LONGEST_DELETION_MS = 2_000;
 /** Tabs answer at once, also those in the background. */
 const LONGEST_ANSWER_MS = 300;
 
-type Message = { kind: "here" | "left" | "any_unsaved"; userId: string } | { kind: "unsaved"; userId: string; text: UnsavedText };
+type Message = { kind: "here" | "left" | "any_unsaved"; userId: string } | { kind: "unsaved"; userId: string; text: Unsettled };
 
 let channel: BroadcastChannel | undefined;
 /** One for the whole page, so that a page never hears itself. */
@@ -89,9 +89,12 @@ export async function finishLeaving(signedInAs: string | null): Promise<boolean>
   return all.some(isHere);
 }
 
-/** Text that another tab of this user could not save. A field saves when its tab is left, so this is text that was refused. */
-export async function unsavedElsewhere(userId: string): Promise<UnsavedText | null> {
-  const { promise, resolve } = Promise.withResolvers<UnsavedText | null>();
+/**
+ * What another tab of this user would lose: text that was refused, because a field saves when its tab is left, or changes that still wait there
+ * for the copy (`busy`).
+ */
+export async function unsavedElsewhere(userId: string): Promise<Unsettled | null> {
+  const { promise, resolve } = Promise.withResolvers<Unsettled | null>();
   const listener = ({ data }: MessageEvent<Message>) => {
     if (data.kind === "unsaved" && data.userId === userId) resolve(data.text);
   };
@@ -104,7 +107,7 @@ export async function unsavedElsewhere(userId: string): Promise<UnsavedText | nu
   });
 }
 
-type Watcher = { onLeft: () => void; onOther: () => void; unsaved: () => UnsavedText | null };
+type Watcher = { onLeft: () => void; onOther: () => void; unsaved: () => Unsettled | null };
 
 /**
  * Tells the other tabs who is signed in here, and hears from them. `onLeft`: this user signed out. `onOther`: somebody else signed in, so this page

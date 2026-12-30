@@ -96,6 +96,11 @@ export class TaskStore {
     return result.status;
   }
 
+  /** Until nothing is being saved. */
+  async whenSaved(): Promise<void> {
+    if (this.#pending.length > 0) await new Promise<void>((resolve) => this.#waiting.push(resolve));
+  }
+
   /**
    * Reads from the server while nothing is being saved, and reads again if something was changed meanwhile. So the
    * answer always fits what the browser has. `fetchData` gets the state that the answer will be added to. With the copy on
@@ -103,7 +108,7 @@ export class TaskStore {
    */
   async read<Data>(fetchData: (state: TaskState) => Promise<Data>, apply: (state: TaskState, data: Data) => TaskState): Promise<void> {
     for (;;) {
-      if (this.#pending.length > 0) await new Promise<void>((resolve) => this.#waiting.push(resolve));
+      if (this.#pending.length > 0) await this.whenSaved();
       if (this.#copy) return;
       const version = this.#version;
       const data = await fetchData(this.#saved).catch((error: unknown) => {

@@ -14,9 +14,8 @@ import {
   seedInbox,
   titlesOf,
   waitForSaves,
-  HAS_COPY,
-  NO_REQUEST,
   catchUp,
+  withoutCopy,
 } from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and a search waits for the saves before it.
@@ -168,9 +167,8 @@ test("says when nothing is found, and refuses a text that is too long", async ({
 });
 
 test("a search that failed says so, and can be tried again", async ({ page, signedInUser }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
   await seedTasks(signedInUser.id);
-  await catchUp(page);
+  await withoutCopy(page);
   await openSearch(page);
   const isSearch = (url: URL) => url.pathname === "/api/web/search";
   await page.route(isSearch, (route) => route.fulfill({ status: 500, body: "" }));
@@ -178,14 +176,13 @@ test("a search that failed says so, and can be tried again", async ({ page, sign
   await expect(page.getByRole("alert").getByText("Could not search right now. Please try again.")).toBeVisible();
 
   await page.unroute(isSearch);
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("alert").filter({ hasText: "Could not search right now." }).getByRole("button", { name: "Try again" }).click();
   await expect(rows(page)).toHaveText([/^Trip/]);
 });
 
 test("a late answer does not replace the results of a newer search", async ({ page, signedInUser }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
   await seedTasks(signedInUser.id);
-  await catchUp(page);
+  await withoutCopy(page);
   await openSearch(page);
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -235,7 +232,6 @@ test("many results load in pages, with few rows in the page", async ({ page, sig
   await openSearch(page);
   await field(page).fill("task");
   await expect(rows(page).first()).toHaveText(/^Task 230/);
-  if (!HAS_COPY) await expect(rows(page).first()).toHaveAttribute("aria-setsize", "-1");
   await expect(async () => {
     await rows(page).last().scrollIntoViewIfNeeded();
     await expect(result(page, "Task 1")).toBeVisible({ timeout: 500 });

@@ -17,7 +17,7 @@ import {
 } from "./fixtures/calendar";
 import { expect as baseExpect, test } from "./fixtures/auth";
 import { BROWSER, openInboxAt } from "./fixtures/dates";
-import { detail, DESKTOP, PHONE, SCREENS, waitForSaves, HAS_COPY } from "./fixtures/tasks";
+import { detail, DESKTOP, PHONE, SCREENS, waitForSaves } from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and reading the calendar waits for the saves before it.
 const expect = baseExpect.configure({ timeout: 20_000 });
@@ -305,20 +305,8 @@ test.describe(PHONE.name, () => {
     await expect(choice(page, "1 March 2027")).toHaveAccessibleName(/, 1 task$/);
     await waitForSaves(page);
 
-    // The rest is about waiting for the next week.
-    if (HAS_COPY) return;
-    // Until the next week is there, the days from before stand for its days.
-    const { promise: held, resolve: release } = Promise.withResolvers<void>();
-    await page.route(/\/api\/web\/calendar/, async (route) => {
-      await held;
-      await route.continue();
-    });
     await navigation(page, "Next week").click();
-    await expect(page).toHaveURL("/app/calendar?view=week&date=2027-03-08");
-    await choice(page, "3 March 2027").click();
-    await expect(page).toHaveURL("/app/calendar?view=week&date=2027-03-10");
-    release();
-    await expect(choice(page, "10 March 2027")).toHaveAttribute("aria-pressed", "true");
+    await expect(choice(page, "8 March 2027")).toHaveAttribute("aria-pressed", "true");
     await page.goBack();
     await expect(choice(page, "1 March 2027")).toHaveAttribute("aria-pressed", "true");
     // Going from day to day made no entries of its own.

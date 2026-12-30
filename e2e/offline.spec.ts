@@ -1,14 +1,12 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect as baseExpect, test } from "./fixtures/auth";
 import { setDueDate, repeatSelect, chooseAction, saveRepeat } from "./fixtures/repeats";
-import { addTasks, detail, HAS_COPY, openInbox, openTasks, quickAdd, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
+import { addTasks, detail, openInbox, openTasks, quickAdd, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
 
 // The screens with the copy on the device (005-T4b): the page is open, and then the connection goes away.
 
 const expect = baseExpect.configure({ timeout: 20_000 });
 test.describe.configure({ timeout: 90_000 });
-test.skip(!HAS_COPY, "The app was built without it");
-
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const link = (page: Page, name: string | RegExp) => page.getByRole("navigation").getByRole("link", { name });
 const hasCopy = (page: Page) => expect.poll(() => page.evaluate(() => window.daybookDevice !== undefined)).toBe(true);

@@ -2,8 +2,7 @@ import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // The signed-in fixture (e2e/fixtures/auth.ts) needs the same database and secret as the app, which reads
-// .env.local itself. Variables already set in the environment (as in CI) win. With DEVICE_COPY_ENABLED=true the screens show the copy on
-// the device, and the tests of that run too.
+// .env.local itself. Variables already set in the environment (as in CI) win.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 export default defineConfig({

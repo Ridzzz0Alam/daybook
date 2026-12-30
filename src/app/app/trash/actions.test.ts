@@ -1,11 +1,9 @@
-import { refresh } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServiceResult } from "@/lib/service-result";
 import { requireSession } from "@/modules/auth/service/session";
 import * as trash from "@/modules/trash/service/trash";
 import * as actions from "./actions";
 
-vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/modules/auth/service/session", () => ({ requireSession: vi.fn() }));
 vi.mock("@/modules/trash/service/trash");
 
@@ -16,14 +14,7 @@ beforeEach(() => {
 
 const input = { id: "id-1" };
 
-describe.each([
-  ["deleteTask", 0],
-  ["deleteList", 0],
-  ["restoreTask", 0],
-  ["restoreList", 1],
-  ["deleteTaskForGood", 0],
-  ["deleteListForGood", 0],
-] as const)("%s", (name, refreshes) => {
+describe.each(["deleteTaskForGood", "deleteListForGood"] as const)("%s", (name) => {
   const action = actions[name];
   const service = vi.mocked(trash[name] as (userId: string, input: unknown) => Promise<ServiceResult>);
 
@@ -31,7 +22,6 @@ describe.each([
     service.mockResolvedValue({ ok: true });
     expect(await action(input)).toEqual({ status: "saved" });
     expect(service).toHaveBeenCalledExactlyOnceWith("user-1", input);
-    expect(refresh).toHaveBeenCalledTimes(refreshes);
   });
 
   it("says why a change was refused", async () => {

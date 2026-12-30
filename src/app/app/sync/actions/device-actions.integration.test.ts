@@ -2,7 +2,6 @@ import "fake-indexeddb/auto";
 import { afterAll, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { uuidv7 } from "@/lib/ids/uuidv7";
-import { requireSession } from "@/modules/auth/service/session";
 import { getListOverview } from "@/modules/lists/service/lists";
 import { pullChanges } from "@/modules/sync/service/pull";
 import { pushChanges } from "@/modules/sync/service/push";
@@ -14,7 +13,8 @@ import { getCompletedTasks, getOpenTaskCounts, getOpenTasks, getTaggedTasks } fr
 import { db, deleteUsers, newUser } from "@/modules/tasks/service/test-data";
 import type { TrashItem } from "@/modules/trash/domain/trash";
 import { getTrash } from "@/modules/trash/service/trash-page";
-import { type Actions, serverActions } from "../../actions/action-switch";
+import { serverActionsOf } from "@/test/server-actions";
+import type { Actions } from "../../actions/actions";
 import { searchCopy } from "../../search/search-copy";
 import { completedTasks, openTasks, taggedTasks } from "../../tasks/store/task-state";
 import { Device } from "../device";
@@ -23,7 +23,7 @@ import type { SyncServer } from "../server";
 import { deviceActions } from "./device-actions";
 
 /*
- * The same changes twice: by one user with the server actions, and by another with those on the device. Both must answer the same, and show
+ * The same changes twice: by one user with the services of the server, and by another with those on the device. Both must answer the same, and show
  * the same afterwards, before and after the device has synced.
  */
 
@@ -31,8 +31,6 @@ vi.mock("@/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/modules/auth/service/session", () => ({ requireSession: vi.fn() }));
-vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mocked(getDb).mockReturnValue(db);
 vi.stubGlobal("reportError", (error: unknown) => {
   throw error;
@@ -283,20 +281,17 @@ function answerOf(answer: unknown, { names }: User) {
 it("does the same as the server, with the connection and without", { timeout: 60_000 }, async () => {
   const [onServer, onDevice] = [await newUser(), await newUser()];
   const [first, second] = [idsOf(), idsOf()];
-  const left: User = { userId: onServer, actions: serverActions, ...first };
+  const left: User = { userId: onServer, actions: serverActionsOf(onServer), ...first };
   const device = await Device.open(onDevice, serverOf(onDevice), ZONE);
   open.push(device);
   expect(await device.sync()).toBe("done");
   const taskNow = (id: string) => screensFrom(device.getView().shown)?.tasks.tasks.get(id);
-  const right: User = { userId: onDevice, actions: deviceActions(device, serverActions, taskNow, () => ZONE), ...second, device };
+  const right: User = { userId: onDevice, actions: deviceActions(device, serverActionsOf(onDevice), taskNow, () => ZONE), ...second, device };
   // The Inbox is there already, with an id that the server chose.
   const inboxes = await Promise.all([onServer, onDevice].map(async (userId) => (await getListOverview(userId)).inbox.id));
   const withInbox = (ids: Ids, inbox = "") => (name: string) => (name === "inbox" ? inbox : ids(name));
 
-  const run = async ([, act]: Step, user: User, inbox: string | undefined) => {
-    vi.mocked(requireSession).mockResolvedValue({ userId: user.userId });
-    return answerOf(await act(user.actions, withInbox(user.ids, inbox)), user);
-  };
+  const run = async ([, act]: Step, user: User, inbox: string | undefined) => answerOf(await act(user.actions, withInbox(user.ids, inbox)), user);
   const compare = async (steps: Step[]) => {
     for (const step of steps) {
       const expected = await run(step, left, inboxes[0]);

@@ -27,6 +27,24 @@ beforeEach(() => {
   store.receive(snapshot([row("a"), row("b"), row("c")]));
 });
 
+describe("whenSaved", () => {
+  it("waits for every change, also one that fails, and not at all without one", async () => {
+    await store.whenSaved();
+    const [first, second] = [deferred<SaveResult>(), deferred<SaveResult>()];
+    void store.save(addingTask(LIST, { id: "x", title: "X" }), () => first.promise);
+    void store.save(editing("a", { title: "A2" }), () => second.promise);
+    let isSaved = false;
+    const waiting = store.whenSaved().then(() => (isSaved = true));
+
+    first.resolve(saved);
+    await new Promise((next) => setTimeout(next));
+    expect(isSaved).toBe(false);
+    second.reject(new Error("offline"));
+    await waiting;
+    expect(isSaved).toBe(true);
+  });
+});
+
 describe("save", () => {
   it("shows a change before the server answers, and keeps it once saved", async () => {
     const answer = deferred<SaveResult>();

@@ -84,11 +84,13 @@ T4 was split on 2026-12-26 with the human's yes. The live site switches over onl
     switch the worker off.
   - Depends on: T5a.
 
-- [ ] **T4c: The copy for everyone**
+- [x] **T4c: The copy for everyone**
   - Reviewers: high-risk (sync, deletes code that saves data)
   - Do: turn the switch on for the live site. Then remove the switch and the old server actions.
   - Two steps, decided by the human on 2026-12-28: (1) the icon, and the switch on for the live site; (2) after a few days of use with real tasks, the removal.
   - **Before anything is removed, the human tries all of T4b, T5a and T5b with the switch on.** Done on 2026-12-28, on a preview: everything works.
+  - Decided by the human on 2026-12-30: a browser that cannot keep a copy can only read. A change that waits for the first download is never lost in silence: if that fails, it says
+    so and can be tried again (`ui.md` 8).
   - The icon in the tab of the browser becomes the new one of 32 pixels (`ui.md` 7) together with the switch.
   - Acceptance: all criteria of 003 and 004 hold on the live site.
   - Test: all e2e tests.
