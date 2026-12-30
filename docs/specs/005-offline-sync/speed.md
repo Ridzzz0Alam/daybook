@@ -38,7 +38,8 @@ Receiving when nothing changed is the first two queries: 0.2 ms together (target
 | Sync: tasks of that page | tasks_id_user_id_key | no | 0.5 ms |
 | Sync: tags of those tasks | none | no | 0.5 ms |
 
-`task_tags` is small here, about 4,000 rows, so Postgres reads all of it. It may use an index when the table grows. `page-queries.integration.test.ts` checks the other indexes in every CI run.
+`task_tags` is small here, about 4,000 rows, so Postgres reads all of it. It may use an index when the table grows. `page-queries.integration.test.ts` checks
+the indexes of the first queries in every CI run, but not that of "tasks of that page": with the 4,000 tasks for each user there, reading the whole table costs about the same, and Postgres chose either.
 
 ## The simulator, for longer
 
