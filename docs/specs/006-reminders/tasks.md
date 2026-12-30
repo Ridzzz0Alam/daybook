@@ -1,6 +1,6 @@
 # 006: Reminders, tasks
 
-- **Status:** draft, 2026-12-30, waits for the human's approval
+- **Status:** draft, 2026-12-30, not approved. **Postponed by the human on 2026-12-30: the website comes first, and phones with the app later.**
 
 Order: T1 → T2 → T3 → T4 → T5 → T6. T0 is due before T4.
 Owner is Claude Code unless it says otherwise. "High-risk" means a second review and the human's yes before the merge (`docs/WORKFLOW.md`).

@@ -1,6 +1,6 @@
 # 006: Reminders, plan
 
-- **Status:** draft, 2026-12-30, waits for the human's approval. No code before that.
+- **Status:** draft, 2026-12-30, not approved. **Postponed by the human on 2026-12-30: the website comes first, and phones with the app later.** Check the limits of the services and the versions again before starting.
 - **Spec:** ./spec.md
 
 ## Approach

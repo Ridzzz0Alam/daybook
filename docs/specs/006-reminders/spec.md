@@ -1,6 +1,6 @@
 # 006: Reminders, spec
 
-- **Status:** approved by human, 2026-12-30, with every recommendation at the end
+- **Status:** approved by human, 2026-12-30, with every recommendation at the end. **Postponed by the human on 2026-12-30: the website comes first, and phones with the app later.**
 - **Phase:** 5, Reminders pipeline
 
 ## Problem
