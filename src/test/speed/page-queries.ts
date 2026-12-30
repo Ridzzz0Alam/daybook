@@ -226,7 +226,8 @@ export const PAGE_QUERIES: PageQuery[] = [
     index: "sync_changes_seq_idx",
     run: (db, { userId }) => findChanges(db, userId, null, PAGE_ROWS + 1),
   },
-  { page: "Sync", name: "tasks of that page", index: BY_ID, statement: 0, run: (db, { userId, downloadedIds }) => readTasks(db, userId, downloadedIds) },
+  // No index to check for these two: 500 of the few tasks in the integration test are so many that Postgres may as well read the whole table.
+  { page: "Sync", name: "tasks of that page", statement: 0, run: (db, { userId, downloadedIds }) => readTasks(db, userId, downloadedIds) },
   {
     page: "Sync",
     name: "tags of those tasks",
