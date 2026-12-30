@@ -223,9 +223,38 @@ test.describe("with the copy", () => {
       await expect(heading(page, "You are offline")).toBeVisible();
       await expect(page.getByText("Secret")).toHaveCount(0);
       await context.setOffline(false);
+      await page.unrouteAll({ behavior: "wait" });
     } finally {
       await expect(() => deleteTestUsers([other.id], authHelpers)).toPass({ timeout: 10_000 });
     }
+  });
+
+  test("coming back from a sign-in without a connection does not open the tasks of the user before", async ({ page, context, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    await openForOffline(page);
+    await addTasks(page, "Secret");
+    await waitForSaves(page);
+    await context.clearCookies();
+    await page.goto("/");
+    const signIn = page.getByRole("button", { name: "Continue with Google" });
+    const isKnown = () => page.evaluate(() => localStorage.getItem("daybook-profile") !== null);
+
+    // One that does not begin changes nothing: they may only have lost the connection.
+    await page.route("**/api/auth/sign-in/social", (route) => route.abort());
+    await signIn.click();
+    await expect(page.getByRole("alert").filter({ hasText: "Could not start Google sign-in." })).toBeVisible();
+    expect(await isKnown()).toBe(true);
+
+    await page.unrouteAll({ behavior: "wait" });
+    await page.route("**/api/auth/sign-in/social", async (route) => {
+      await context.setOffline(true);
+      await route.fulfill({ json: { url: "/app", redirect: true } });
+    });
+    await signIn.click();
+    await expect(heading(page, "You are offline")).toBeVisible();
+    await expect(page.getByText("Secret")).toHaveCount(0);
+    expect(await isKnown()).toBe(false);
+    await context.setOffline(false);
   });
 
   test("a new version leaves the files of an open page and the waiting changes alone", async ({ page, context, signedInUser }) => {

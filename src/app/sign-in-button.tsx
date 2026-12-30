@@ -4,6 +4,7 @@ import { Google_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
 import { authClient } from "@/modules/auth/client";
 import { finishLeaving } from "./app/sync/account/account";
+import { dropProfile } from "./app/sync/offline/profile";
 import { GoogleGLogo } from "./google-g-logo";
 
 // Google's branding rules ask for this font on the button; loaded here so no other page preloads it.
@@ -49,7 +50,10 @@ export function SignInButton({ serverError }: { serverError: string | null }) {
       if (signInError) {
         setBusy(false);
         setError(CLIENT_ERROR_MESSAGE);
+        return;
       }
+      // On to Google. If the server is slow when they come back, the frame must not show the tasks of whoever was here before.
+      dropProfile();
     } catch {
       setBusy(false);
       setError(CLIENT_ERROR_MESSAGE);

@@ -51,13 +51,8 @@ export function saveProfile(profile: Profile): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** Without telling the page, which is about to be left. */
-export function dropProfile(userId: string): void {
-  if (readProfile()?.userId === userId) localStorage.removeItem(KEY);
-}
-
-/** Somebody signed in. Until their own profile is there, the frame must not open what the user before them left. */
-export function dropOtherProfile(signedInAs: string): void {
+/** Without telling the page, which is about to be left. Without a user, whoever it was: somebody signs in, and nobody knows yet who. */
+export function dropProfile(userId?: string): void {
   const profile = readProfile();
-  if (profile && profile.userId !== signedInAs) localStorage.removeItem(KEY);
+  if (profile && (userId === undefined || profile.userId === userId)) localStorage.removeItem(KEY);
 }
