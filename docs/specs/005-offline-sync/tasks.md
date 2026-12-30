@@ -96,7 +96,7 @@ T4 was split on 2026-12-26 with the human's yes. The live site switches over onl
   - Test: all e2e tests.
   - Depends on: T5b, and the human's yes after trying it.
 
-- [ ] **T6: Speed, trying it out, closing**
+- [x] **T6: Speed, trying it out, closing**. Closed by the human on 2026-12-30; trying it out is still open (`docs/STATUS.md`).
   - Reviewers: the review of the whole phase
   - Do: measure with 10,000 tasks and fix what misses its target; a long run of the simulator; a DEVLOG entry; one list for the human to try on phone and laptop.
     **The list includes the open check of spec 004: the calendar with Narrator.**
