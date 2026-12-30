@@ -38,9 +38,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ### 2026-12-30, Claude Opus 5.6, task 005-T4c, step 2
 - Done: the switch and the old server actions are gone. Changes made before the copy is there wait, or say that they were not saved; without storage Daybook is read-only (`ui.md` 8).
-- Second review (DeepSeek): changes requested, six findings, four fixed; the worst: a waiting change was lost without a word when another tab signed out or someone else signed in. One was
-  fixed before. Kept: with a full disk and a complete copy each change says that it failed, without the notice at the top. The browser tests found one more, fixed.
-- Noticed, not changed: what a tab did not send before it was closed, another open tab sends only at its next sync, up to a minute later. Nothing is lost.
+- Second review (DeepSeek): changes requested, six findings, five fixed; the worst: a waiting change was lost without a word when another tab signed out or someone else signed in. Second
+  look: four more, three fixed. The browser tests found one more, fixed. Kept: with a full disk and a complete copy only each change says that it failed; a question about later dates counts as a change that waits.
+- Noticed, not changed, both also on the live site: a change made in the instant before the page closes, before it is on the disk, is lost; what a closed tab did not send, another tab sends up to a minute later.
 - After the merge: load Daybook again on every device, then ask the human before deleting `DEVICE_COPY_ENABLED` in Vercel. Going back: ARCHITECTURE 5.
 
 ### 2026-12-28, Claude Opus 5.6, the security alert for esbuild
