@@ -327,9 +327,9 @@ to empty the trash), and calls the `service/in-transaction.ts` of `lists` and `t
 - **Database driver:** `pg` with a small pool for each function instance, through Neon's pooled address. Migrations use
   the direct address in `DATABASE_URL` (ADR 0009).
 
-## 5. Sync (Phase 4, being built)
+## 5. Sync
 
-Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. The server (005-T2) and the copy on the device (005-T3) are built. With
+Why: ADR 0003. The messages and all merge rules: `contracts/sync-protocol.md`. How fast it is: `docs/specs/005-offline-sync/speed.md`. Since
 005-T4c the copy is the only way to save tasks, lists and tags; there is no switch any more. **To go back** right after that release, promote the deployment before it in Vercel:
 it was built with the copy on, and has the older way of saving as a reserve. Later, revert the merge.
 

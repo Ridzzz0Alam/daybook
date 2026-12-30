@@ -25,59 +25,59 @@ closes. With a phone and a laptop, a page that stays open shows old tasks until 
 
 ### Offline
 
-- [ ] After one visit with a connection, Daybook opens without one, at any of its addresses: lists, boards, calendar views, tags, search, trash, an open task.
-- [ ] Offline, all tasks are there, also completed ones and those never opened on this device.
-- [ ] These work offline and show at once: everything with tasks, subtasks, dates, repeats, tags, order and boards; adding, renaming and moving
+- [x] After one visit with a connection, Daybook opens without one, at any of its addresses: lists, boards, calendar views, tags, search, trash, an open task.
+- [x] Offline, all tasks are there, also completed ones and those never opened on this device.
+- [x] These work offline and show at once: everything with tasks, subtasks, dates, repeats, tags, order and boards; adding, renaming and moving
       lists, folders and columns; moving to the trash and restoring.
-- [ ] These need a connection, and say so when there is none: signing in and out, settings, deleting for good, emptying the trash.
-- [ ] Search works offline on titles and notes. It finds the same tasks for whole words; their order may differ.
-- [ ] Waiting changes survive closing the tab, the browser and the computer. They are sent when Daybook is open and there is a connection.
-- [ ] A new version of Daybook never loses waiting changes, and an old page that is still open can still send its own.
+- [x] These need a connection, and say so when there is none: signing in and out, settings, deleting for good, emptying the trash.
+- [x] Search works offline on titles and notes. It finds the same tasks for whole words; their order may differ.
+- [x] Waiting changes survive closing the tab, the browser and the computer. They are sent when Daybook is open and there is a connection.
+- [x] A new version of Daybook never loses waiting changes, and an old page that is still open can still send its own.
 
 ### Two devices
 
-- [ ] Changes to different things of one task both stay: a new title from the phone and a new date from the laptop.
-- [ ] If both changed the same thing, the later change wins, on every device, whichever arrives first. What belongs together is never mixed:
+- [x] Changes to different things of one task both stay: a new title from the phone and a new date from the laptop.
+- [x] If both changed the same thing, the later change wins, on every device, whichever arrives first. What belongs together is never mixed:
       the date fields, the place (list, column, order), and a repeat rule.
-- [ ] **Notes** changed on both without knowing of each other: the later text wins, and the other one is kept and shown in the task on every device
+- [x] **Notes** changed on both without knowing of each other: the later text wins, and the other one is kept and shown in the task on every device
       until the user has copied or dismissed it.
-- [ ] Completing the same occurrence of a repeating task on both completes it once. The next date is right.
-- [ ] A task changed on one device and moved to the trash on the other stays in the trash, whichever was later. Restoring it shows the change.
-- [ ] What was deleted for good never comes back.
-- [ ] A task added to or moved into a list that is gone goes to the Inbox. If only the column is gone, it goes to "No column".
-- [ ] The same tag added on both is one tag, with the tasks of both.
-- [ ] If a change can no longer be done, the user reads which one and why, and text they typed can still be copied.
+- [x] Completing the same occurrence of a repeating task on both completes it once. The next date is right.
+- [x] A task changed on one device and moved to the trash on the other stays in the trash, whichever was later. Restoring it shows the change.
+- [x] What was deleted for good never comes back.
+- [x] A task added to or moved into a list that is gone goes to the Inbox. If only the column is gone, it goes to "No column".
+- [x] The same tag added on both is one tag, with the tasks of both.
+- [x] If a change can no longer be done, the user reads which one and why, and text they typed can still be copied.
 
 ### Getting it there safely
 
-- [ ] A change sent twice counts once. A lost answer, a repeated or late request, or a closed tab leads to the same end as a perfect connection.
-- [ ] After any order of changes, losses and repeats, all devices and the server hold the same once everything is sent and received.
-- [ ] An open and visible page gets changes from other devices within a minute, and at once when the user comes back to it.
-- [ ] Two tabs of one browser show the same at once and never send a change twice.
-- [ ] A device that was away for so long that the server no longer knows what it missed loads everything again. Its waiting changes are kept and sent.
-- [ ] A clock that is wrong by a day on one device cannot make that device win every time.
+- [x] A change sent twice counts once. A lost answer, a repeated or late request, or a closed tab leads to the same end as a perfect connection.
+- [x] After any order of changes, losses and repeats, all devices and the server hold the same once everything is sent and received.
+- [x] An open and visible page gets changes from other devices within a minute, and at once when the user comes back to it.
+- [x] Two tabs of one browser show the same at once and never send a change twice.
+- [x] A device that was away for so long that the server no longer knows what it missed loads everything again. Its waiting changes are kept and sent.
+- [x] A clock that is wrong by a day on one device cannot make that device win every time.
 
 ### Accounts and privacy
 
-- [ ] A device only gets the data of the signed-in user. The isolation test covers sending and receiving.
-- [ ] Signing out deletes the copy on the device. If changes are waiting, Daybook says how many and asks first.
-- [ ] If the session ended while offline, the tasks and waiting changes stay, and signing in again sends them. Another user who signs in never sees them.
+- [x] A device only gets the data of the signed-in user. The isolation test covers sending and receiving.
+- [x] Signing out deletes the copy on the device. If changes are waiting, Daybook says how many and asks first.
+- [x] If the session ended while offline, the tasks and waiting changes stay, and signing in again sends them. Another user who signs in never sees them.
 
 ### What the user sees
 
-- [ ] Nothing when all is well. Otherwise a small status in the frame: offline, how many changes wait, or that something could not be saved.
+- [x] Nothing when all is well. Otherwise a small status in the frame: offline, how many changes wait, or that something could not be saved.
 - [ ] It works by keyboard, is read out by a screen reader without interrupting, and fits 360px in light and dark mode.
 - [ ] Daybook can be installed on Android, iOS, Windows and macOS, with its own name and icon.
 
 ### Speed, with 10,000 tasks
 
-- [ ] A change shows within 100 ms. Opening Daybook from the copy on the device shows the tasks within 1 second on the laptop.
-- [ ] The first download is done within 5 seconds at 10 Mbit/s, and the page can be used meanwhile.
-- [ ] Receiving when nothing changed takes the server under 10 ms in the database.
+- [x] A change shows within 100 ms. Opening Daybook from the copy on the device shows the tasks within 1 second on the laptop.
+- [x] The first download is done within 5 seconds at 10 Mbit/s, and the page can be used meanwhile.
+- [x] Receiving when nothing changed takes the server under 10 ms in the database.
 
 ### Shared test cases
 
-- [ ] `contracts/sync-protocol.md` describes what is built, and `test-vectors/hlc/` and `test-vectors/merge/` have real cases that the server and the browser pass.
+- [x] `contracts/sync-protocol.md` describes what is built, and `test-vectors/hlc/` and `test-vectors/merge/` have real cases that the server and the browser pass.
 
 ## Decisions of the human, 2026-12-25
 
