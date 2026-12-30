@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect as baseExpect, test } from "./fixtures/auth";
+import { viewButton } from "./fixtures/board";
 import { appWithUpdates } from "./fixtures/next-version";
 import { addTasks, detail, openInbox, PHONE, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
 
@@ -40,8 +41,30 @@ test.describe("with the copy", () => {
     await expect(heading(page, "Work")).toBeVisible();
     await addTasks(page, "Report");
     const list = new URL(page.url()).pathname;
+    await titleIn(page, "Report").click();
+    const openTask = new URL(page.url());
+    await detail(page).getByRole("combobox", { name: "Add tag" }).fill("office");
+    await page.keyboard.press("Enter");
+    await link(page, "#office").click();
+    await expect(heading(page, "#office")).toBeVisible();
+    const tag = new URL(page.url()).pathname;
+    await page.goto(list);
+    await viewButton(page, "Board").click();
+    await expect(viewButton(page, "Board")).toHaveAttribute("aria-pressed", "true");
     await waitForSaves(page);
     await context.setOffline(true);
+
+    await page.goto(openTask.pathname + openTask.search);
+    await expect(detail(page).getByRole("textbox", { name: "Task title" })).toHaveValue("Report");
+    await expect(viewButton(page, "Board")).toHaveAttribute("aria-pressed", "true");
+    await page.goto(tag);
+    await expect(page.getByRole("list", { name: "Tasks with this tag" }).getByRole("listitem")).toHaveText([/^Report/]);
+    for (const view of ["week", "three-days", "day", "agenda", "timeline"]) {
+      await page.goto(`/app/calendar?view=${view}&date=2030-03-04`);
+      await expect(page.getByRole("heading", { level: 1, name: /Mar.* 2030/ })).toBeVisible();
+    }
+    await page.goto(list);
+    await viewButton(page, "List").click();
 
     await page.goto("/app");
     await expect(titlesOf(page)).toHaveText(["Milk"]);
