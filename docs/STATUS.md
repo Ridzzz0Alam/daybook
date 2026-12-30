@@ -5,8 +5,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ## Current state
 
 - **Phase:** between 4 and the next one. **Phase 5, Reminders, is postponed** by the human (2026-12-30): the website first, then phones. Phase 4, Offline and sync, was closed by the human on 2026-12-30 with the checks below open. Phase 3, Time, is closed with one of them open. Phase 2 is closed.
-- **Active spec:** none. On hold: `docs/specs/006-reminders/`. Its spec is approved; its plan, tasks and ADRs 0018 and 0019 are drafts that nobody has approved.
-- **Active task:** none. Next: the human chooses what comes next on the website; phase 6 is proposed.
+- **Active spec:** none. `docs/specs/007-productivity/` (phase 6) is a draft with seven questions for the human. On hold: `docs/specs/006-reminders/`. Its spec is approved; its plan, tasks and ADRs 0018 and 0019 are drafts that nobody has approved.
+- **Active task:** none. Next: the human reviews the spec of phase 6. No plan and no code before that.
 - **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open. Nobody has done them yet**, and nothing here says that they pass. By the human, with `docs/specs/005-offline-sync/try-out.md`:
   1. Installing Daybook on Android, iOS, Windows and macOS (criterion of spec 005).
