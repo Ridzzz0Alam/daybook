@@ -6,7 +6,7 @@ import type { SyncedEntity } from "../domain/protocol";
 import type { SyncedRow } from "../domain/store";
 import { STORES } from "./stores";
 
-const PAGE_ROWS = 500;
+export const PAGE_ROWS = 500;
 /** Vercel sends no more than 4.5 MB. Notes can be long, so the number of rows alone does not keep a page below that. */
 const PAGE_BYTES = 2_000_000;
 

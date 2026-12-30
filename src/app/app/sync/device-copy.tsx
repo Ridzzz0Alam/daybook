@@ -10,7 +10,7 @@ import { settle, unsavedText } from "./account/settle";
 import { saveProfile } from "./offline/profile";
 import { registerWorker } from "./offline/register-worker";
 import type { Device } from "./device";
-import { useDevice, useDeviceView, useSyncHolder } from "./sync-provider";
+import { useDevice, useSyncHolder } from "./sync-provider";
 
 declare global {
   interface Window {
@@ -67,10 +67,11 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
     async function makeWay() {
       if (isLeaving) return;
       isLeaving = true;
-      if (!gate.isHolding) await settle({ store, gate }, 1_000);
+      // A change that is being written would be lost with the page.
+      if (!gate.isHolding) await settle({ store, gate });
       leave("/app", "other_user");
     }
-    const stopWatching = watchAccount(userId, { onLeft: () => leave("/", "signed_out"), onOther: () => void makeWay(), unsaved: () => (gate.isHolding ? "busy" : unsavedText(store)) });
+    const stopWatching = watchAccount(userId, { onLeft: () => leave("/", "signed_out"), onOther: () => void makeWay(), unsaved: () => (gate.isIdle ? unsavedText(store) : "busy") });
     holder.set({ userId, isFailed: false });
 
     let problem: GateProblem = "storage";
@@ -117,11 +118,10 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
   }, [userId, store, gate, holder, attempt]);
 
   useEffect(() => device?.setTimeZone(timeZone), [device, timeZone]);
-  // Only while the server answers this user: an old tab must not put itself before somebody who signed in since. After a change in the settings,
-  // the server sends the page again.
-  const isConfirmed = useDeviceView()?.status === "done";
+  // The server has just sent this page to this user, also after a change in the settings. It does not wait for the copy: until that is there, the
+  // frame must not open what the user before them left. Never later, because an old tab must not put itself before somebody who signed in since.
   useEffect(() => {
-    if (isConfirmed && !holder.get().isFrame) saveProfile({ userId, timeZone, weekStart, locale, timeZoneStored });
-  }, [isConfirmed, holder, userId, timeZone, weekStart, locale, timeZoneStored]);
+    if (!holder.get().isFrame) saveProfile({ userId, timeZone, weekStart, locale, timeZoneStored });
+  }, [holder, userId, timeZone, weekStart, locale, timeZoneStored]);
   return null;
 }

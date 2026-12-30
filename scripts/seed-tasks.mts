@@ -22,7 +22,7 @@ export async function run(command: string | undefined, env: Readonly<Record<stri
       await writeUsers(tx, SEED_EMAILS, TASKS_PER_USER);
     });
     // Autovacuum does this too, some time later. Until then Postgres plans with numbers from before the seed.
-    await client.query("vacuum (analyze) lists, list_columns, tags, tasks, task_tags, task_repeats, task_occurrences");
+    await client.query("vacuum (analyze) lists, list_columns, tags, tasks, task_tags, task_repeats, task_occurrences, sync_changes, sync_counters");
     console.log(`Saved ${SEED_EMAILS.join(" and ")}, each with ${TASKS_PER_USER} tasks. Delete them with "clean".`);
   });
 }

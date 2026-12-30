@@ -26,7 +26,9 @@ beforeAll(async () => {
     // What autovacuum does after such a change. New rows wait in a part of the search index that is slow to read, and
     // Postgres would count that against the index.
     await client.query("select gin_clean_pending_list('tasks_search_idx')");
-    await client.query("analyze lists, list_columns, tags, tasks, task_tags, task_repeats, task_occurrences");
+    // The numbers of the changes, which otherwise come with the commit.
+    await client.query("set constraints all immediate");
+    await client.query("analyze lists, list_columns, tags, tasks, task_tags, task_repeats, task_occurrences, sync_changes, sync_counters");
 
     const user = await findSpeedUser(db, emails[0]);
     if (!user) throw new Error("expected a user");
@@ -40,7 +42,7 @@ beforeAll(async () => {
 
 afterAll(() => pool.end());
 
-describe("the queries behind a list page, a tag page, search, the trash and the calendar", () => {
+describe("the queries behind a list page, a tag page, search, the trash, the calendar and sync", () => {
   it.each(checked)("$page, $name: uses $index", ({ name, index }) => {
     const plan = plans.get(name) ?? "";
     const { indexes, scansTasks } = readPlan(plan);

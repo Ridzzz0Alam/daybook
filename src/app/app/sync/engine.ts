@@ -54,8 +54,8 @@ export class SyncEngine {
       const answer = await this.server.push({ deviceId: batch.deviceId, changes });
       if (answer.ok) {
         const count = await this.store.saveAnswers(answer.results, { serverTime: answer.serverTime, now: this.options.now() });
-        // Without an answer to any of them, it would go on for ever.
-        if (count === 0) return "unreachable";
+        // Another tab may have had the answers before. But if they still wait, asking again would go on for ever.
+        if (count === 0 && (await this.store.nextBatch(1)).changes[0]?.id === first.id) return "unreachable";
         this.options.changed();
       } else if (answer.error !== "refused") {
         return answer.error === "cursor_expired" ? "unreachable" : answer.error;

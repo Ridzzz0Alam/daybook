@@ -34,6 +34,13 @@ describe("the last user of this device", () => {
     expect(readProfile()).toBeNull();
   });
 
+  it("is forgotten whoever it was when somebody signs in", () => {
+    dropProfile();
+    saveProfile(profile);
+    dropProfile();
+    expect(readProfile()).toBeNull();
+  });
+
   it("is nobody if what is stored is not what this version writes", () => {
     for (const text of ["", "{", "null", "[]", JSON.stringify({ ...profile, timeZone: "Mars/Base" }), JSON.stringify({ ...profile, weekStart: 3 }), JSON.stringify({ ...profile, userId: 1 })]) {
       stored.set("daybook-profile", text);

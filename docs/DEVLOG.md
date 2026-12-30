@@ -14,6 +14,20 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-30: Closing offline and sync: what measuring found
+**As a user:** Daybook should feel instant with ten thousand tasks, and my phone should show what I did on the laptop within a minute.
+**Problem:** all tests were green and most numbers were far below their limits. Two things were still wrong. A change in the agenda took up to 170 ms (limit 100). And a page could wait almost
+90 seconds for other devices: if it had synced less than 30 seconds before its timer rang, it skipped that turn and waited another whole minute.
+**Options:** for the agenda, draw only the visible rows, keep React from drawing unchanged rows again, or make the drawing cheaper. A profile showed that much of the time went into working out
+the same dates in time zones, a thousand times after each change.
+**Decision:** remember the date text for each task, in a `WeakMap`. This is safe because a task that did not change is the same object and is never changed in place. It is a few lines, and
+the other two options touch focus and dragging. The timer now waits only the rest of the minute.
+**Result:** 68 ms at most. My first measurement said "0 ms" for the calendar, because it changed a task that was not on the page; I only believed the number after I looked for the new title in
+the page. The timer had no test at all, which I found by looking for the test behind each criterion of the spec, one by one. The simulator ran 200 new seeds without a difference.
+The review of the whole phase then found what eight reviews of single tasks had not: offline, a user who had just signed in saw the tasks of the one before them. Sign-in, the service worker and the
+copy were each right alone. A browser test showed it before I fixed it.
+**What I'd do at scale:** measure this on the devices of real users, as percentiles, and not on my laptop.
+
 ## 2026-12-30: Taking the old way of saving away
 **As a user:** I type a task the moment the page opens. It must be saved, or I must hear that it was not.
 **Problem:** since the app works offline, changes are saved on the device. In the first moments there is no copy there yet, and those changes still went to the server. That was a

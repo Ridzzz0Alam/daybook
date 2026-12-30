@@ -10,7 +10,11 @@ import { countOpenByColumn, findFirstOfColumns } from "@/modules/tasks/db/board-
 import { countCompleted, countOpenByList, findCompletedTasks, findOpenTasks } from "@/modules/tasks/db/queries";
 import { findRepeats } from "@/modules/tasks/db/repeat-queries";
 import { findListedTasks, findMatches } from "@/modules/tasks/db/search-queries";
+import { findChanges, findCounter } from "@/modules/sync/db/queries";
+import type { Position } from "@/modules/sync/domain/cursor";
+import { readTasks } from "@/modules/tasks/db/sync-queries";
 import { countTagged, findTaggedTasks } from "@/modules/tasks/db/tag-queries";
+import { PAGE_ROWS } from "@/modules/sync/service/pull";
 import { countDeletedWith, findTrashedTasks } from "@/modules/tasks/db/trash-queries";
 import { toTsQuery } from "@/modules/tasks/domain/search";
 import { FIRST_IN_COLUMN } from "@/modules/tasks/service/board";
@@ -31,6 +35,9 @@ export type Target = SpeedUser & {
   trashedIds: string[];
   /** Every repeating task: the most that the calendar can ask for because of later dates alone. */
   repeatingIds: string[];
+  /** The last thing that changed, which is where a device is that has everything, and the tasks on the first page of a download. */
+  lastChange: Position;
+  downloadedIds: string[];
 };
 
 const tasksOn = (db: Db, userId: string, from: LocalDate, days: number) => {
@@ -53,7 +60,9 @@ export async function findTarget(db: Db, user: SpeedUser, tasksPerUser: number):
   const tagged = (await findTaggedTasks(db, userId, bigTag, undefined, tasksPerUser / 20)).at(-1);
   const trashed = await findTrashedTasks(db, userId, undefined, tasksPerUser / 40);
   const trash = trashed.at(-1);
-  if (!open || !done?.completedAt || !tagged || !trash?.deletedAt) throw new Error("The speed user has no tasks");
+  const changes = await findChanges(db, userId, null, 2 * tasksPerUser);
+  const lastChange = changes.at(-1);
+  if (!open || !done?.completedAt || !tagged || !trash?.deletedAt || !lastChange) throw new Error("The speed user has no tasks");
   return {
     ...user,
     middle: {
@@ -65,6 +74,8 @@ export async function findTarget(db: Db, user: SpeedUser, tasksPerUser: number):
     foundIds: (await search(db, userId, WORDS.some)).slice(0, PAGE_SIZE).map(({ id }) => id),
     repeatingIds: [...(await findRepeats(db, userId)).keys()],
     trashedIds: trashed.slice(0, TRASH_PAGE_SIZE).map(({ id }) => id),
+    lastChange,
+    downloadedIds: changes.filter(({ entity }) => entity === "task").slice(0, PAGE_ROWS).map(({ id }) => id),
   };
 }
 
@@ -72,7 +83,7 @@ export async function findTarget(db: Db, user: SpeedUser, tasksPerUser: number):
 const BY_ID = ["tasks_id_user_id_key", "tasks_pkey"];
 
 export type PageQuery = {
-  page: "List" | "Board" | "Tag" | "Search" | "Trash" | "Calendar";
+  page: "List" | "Board" | "Tag" | "Search" | "Trash" | "Calendar" | "Sync";
   name: string;
   /** Which of its statements is measured, if it sends several. */
   statement?: number;
@@ -202,4 +213,24 @@ export const PAGE_QUERIES: PageQuery[] = [
     run: (db, { userId }) => findRepeats(db, userId),
   },
   { page: "Calendar", name: "tasks with later dates only, 300 at most", run: (db, { userId, repeatingIds }) => findListedTasks(db, userId, repeatingIds) },
+  { page: "Sync", name: "number of the last change", run: (db, { userId }) => findCounter(db, userId) },
+  {
+    page: "Sync",
+    name: "what changed, when nothing did",
+    index: "sync_changes_seq_idx",
+    run: (db, { userId, lastChange }) => findChanges(db, userId, lastChange, PAGE_ROWS + 1),
+  },
+  {
+    page: "Sync",
+    name: "first page of a download",
+    index: "sync_changes_seq_idx",
+    run: (db, { userId }) => findChanges(db, userId, null, PAGE_ROWS + 1),
+  },
+  { page: "Sync", name: "tasks of that page", index: BY_ID, statement: 0, run: (db, { userId, downloadedIds }) => readTasks(db, userId, downloadedIds) },
+  {
+    page: "Sync",
+    name: "tags of those tasks",
+    statement: 1,
+    run: (db, { userId, downloadedIds }) => readTasks(db, userId, downloadedIds),
+  },
 ];

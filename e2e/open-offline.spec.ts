@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
+import { createTestUsers, deleteTestUsers } from "@/test/auth";
 import { expect as baseExpect, test } from "./fixtures/auth";
+import { viewButton } from "./fixtures/board";
 import { appWithUpdates } from "./fixtures/next-version";
 import { addTasks, detail, openInbox, PHONE, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
 
@@ -40,8 +42,30 @@ test.describe("with the copy", () => {
     await expect(heading(page, "Work")).toBeVisible();
     await addTasks(page, "Report");
     const list = new URL(page.url()).pathname;
+    await titleIn(page, "Report").click();
+    const openTask = new URL(page.url());
+    await detail(page).getByRole("combobox", { name: "Add tag" }).fill("office");
+    await page.keyboard.press("Enter");
+    await link(page, "#office").click();
+    await expect(heading(page, "#office")).toBeVisible();
+    const tag = new URL(page.url()).pathname;
+    await page.goto(list);
+    await viewButton(page, "Board").click();
+    await expect(viewButton(page, "Board")).toHaveAttribute("aria-pressed", "true");
     await waitForSaves(page);
     await context.setOffline(true);
+
+    await page.goto(openTask.pathname + openTask.search);
+    await expect(detail(page).getByRole("textbox", { name: "Task title" })).toHaveValue("Report");
+    await expect(viewButton(page, "Board")).toHaveAttribute("aria-pressed", "true");
+    await page.goto(tag);
+    await expect(page.getByRole("list", { name: "Tasks with this tag" }).getByRole("listitem")).toHaveText([/^Report/]);
+    for (const view of ["week", "three-days", "day", "agenda", "timeline"]) {
+      await page.goto(`/app/calendar?view=${view}&date=2030-03-04`);
+      await expect(page.getByRole("heading", { level: 1, name: /Mar.* 2030/ })).toBeVisible();
+    }
+    await page.goto(list);
+    await viewButton(page, "List").click();
 
     await page.goto("/app");
     await expect(titlesOf(page)).toHaveText(["Milk"]);
@@ -178,6 +202,59 @@ test.describe("with the copy", () => {
     await page.goto("/app");
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  });
+
+  test("somebody who has just signed in never sees the tasks of the user before, also without a copy of their own", async ({ page, context, authHelpers, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    await openForOffline(page);
+    await addTasks(page, "Secret");
+    await waitForSaves(page);
+    const [other] = await createTestUsers(1, authHelpers);
+    if (!other) throw new Error("There is no second user");
+    try {
+      await context.clearCookies();
+      await context.addCookies(await authHelpers.getCookies({ userId: other.id }));
+      // Their first download does not get through.
+      await page.route("**/api/sync/pull*", (route) => route.abort());
+      await openInbox(page);
+      await expect(page.getByText("No tasks yet.")).toBeVisible();
+      await context.setOffline(true);
+      await page.goto("/app");
+      await expect(heading(page, "You are offline")).toBeVisible();
+      await expect(page.getByText("Secret")).toHaveCount(0);
+      await context.setOffline(false);
+      await page.unrouteAll({ behavior: "wait" });
+    } finally {
+      await expect(() => deleteTestUsers([other.id], authHelpers)).toPass({ timeout: 10_000 });
+    }
+  });
+
+  test("coming back from a sign-in without a connection does not open the tasks of the user before", async ({ page, context, signedInUser }) => {
+    expect(signedInUser.id).toBeTruthy();
+    await openForOffline(page);
+    await addTasks(page, "Secret");
+    await waitForSaves(page);
+    await context.clearCookies();
+    await page.goto("/");
+    const signIn = page.getByRole("button", { name: "Continue with Google" });
+    const isKnown = () => page.evaluate(() => localStorage.getItem("daybook-profile") !== null);
+
+    // One that does not begin changes nothing: they may only have lost the connection.
+    await page.route("**/api/auth/sign-in/social", (route) => route.abort());
+    await signIn.click();
+    await expect(page.getByRole("alert").filter({ hasText: "Could not start Google sign-in." })).toBeVisible();
+    expect(await isKnown()).toBe(true);
+
+    await page.unrouteAll({ behavior: "wait" });
+    await page.route("**/api/auth/sign-in/social", async (route) => {
+      await context.setOffline(true);
+      await route.fulfill({ json: { url: "/app", redirect: true } });
+    });
+    await signIn.click();
+    await expect(heading(page, "You are offline")).toBeVisible();
+    await expect(page.getByText("Secret")).toHaveCount(0);
+    expect(await isKnown()).toBe(false);
+    await context.setOffline(false);
   });
 
   test("a new version leaves the files of an open page and the waiting changes alone", async ({ page, context, signedInUser }) => {
