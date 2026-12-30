@@ -75,8 +75,15 @@ for (const { why, message, words, button } of LEAVING) {
     );
     await expect(notSaved(page, "Milk")).toBeVisible();
     await expect(notice(page, words)).toBeVisible();
+    // Hearing it once more must not take the page away before that was read.
+    const again = page.waitForRequest((request) => request.isNavigationRequest(), { timeout: 1_500 }).then(() => "left", () => "stayed");
+    await page.evaluate((data) => new BroadcastChannel("daybook-account").postMessage(data), { kind: message, userId });
+    expect(await again).toBe("stayed");
+    await expect(notSaved(page, "Milk")).toBeVisible();
     release();
-    await notice(page, words).getByRole("button", { name: button }).click();
+    await Promise.all([page.waitForEvent("load"), notice(page, words).getByRole("button", { name: button }).click()]);
+    // The start page sends a signed-in user on.
+    await page.waitForURL("**/app");
     await waitForSaves(page);
     await expect(titlesOf(page)).toHaveCount(0);
   });

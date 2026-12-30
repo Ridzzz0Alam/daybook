@@ -53,6 +53,8 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
 
     /** Loads another page. What waits is only in the memory of this one: then it stays, without its copy, and says that it was not saved. */
     function leave(url: string, problem: GateProblem) {
+      // It stays already, so that the user can read that.
+      if (isGone) return;
       if (!gate.isHolding) return leavePage(url);
       isGone = true;
       stop();
@@ -86,8 +88,8 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
       const { startDevice } = await import("./start-device");
       problem = "storage";
       if (isGone) return;
-      const started = await startDevice(userId, { store, gate }, () => timeZoneNow(), isFrame);
-      if (isGone) return started.stop();
+      const started = await startDevice(userId, { store, gate }, () => timeZoneNow(), isFrame, () => isGone);
+      if (!started) return;
       const unsubscribe = started.device.subscribe(() => {
         if (started.device.getView().status === "other_user") void makeWay();
       });

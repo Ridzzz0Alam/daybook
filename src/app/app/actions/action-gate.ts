@@ -30,6 +30,8 @@ export class ActionGate {
   private running = 0;
   private isRefusing = false;
   private retry: (() => void) | null = null;
+  /** Whether that can only say again that there is no copy. */
+  private isFinal = false;
   private view: GateView = { heldSince: null, problem: null, hasRefused: false, isTrying: false };
   private readonly listeners = new Set<() => void>();
   /** The same object all the time. */
@@ -85,21 +87,23 @@ export class ActionGate {
   /** The same, but this page cannot get a copy any more. Whoever tries again hears that at once. */
   failForGood(problem: GateProblem): void {
     this.retryWith(() => this.fail(problem));
+    this.isFinal = true;
     this.fail(problem);
   }
 
   /** How to try again to get a copy. It has to end in `open` or `fail`. */
   retryWith(retry: () => void): void {
     this.retry = retry;
+    this.isFinal = false;
   }
 
-  /** False if this page has no way to do that. */
+  /** False if this page has no way to get one. */
   tryAgain(): boolean {
     if (!this.retry) return false;
     if (this.target || this.view.isTrying) return true;
     this.show({ isTrying: true });
     this.retry();
-    return true;
+    return !this.isFinal;
   }
 
   private async run(name: keyof Actions, input: never): Promise<unknown> {

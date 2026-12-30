@@ -72,3 +72,13 @@ it("a failure after the copy is there changes nothing", async () => {
   expect(gate.getView().problem).toBeNull();
   expect(await gate.actions.markCompleted({ id: "a" })).toEqual(SAVED);
 });
+
+it("refuses at once, and has no way to try again, when a copy can no longer come", async () => {
+  gate.failForGood("signed_out");
+  vi.advanceTimersByTime(0);
+  expect(gate.tryAgain()).toBe(false);
+  vi.advanceTimersByTime(0);
+  await expect(gate.actions.markCompleted({ id: "a" })).rejects.toThrow("signed_out");
+  expect(gate.isHolding).toBe(false);
+  expect(gate.getView()).toMatchObject({ problem: "signed_out", isTrying: false });
+});
