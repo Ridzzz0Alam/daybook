@@ -24,6 +24,8 @@ the same dates in time zones, a thousand times after each change.
 the other two options touch focus and dragging. The timer now waits only the rest of the minute.
 **Result:** 68 ms at most. My first measurement said "0 ms" for the calendar, because it changed a task that was not on the page; I only believed the number after I looked for the new title in
 the page. The timer had no test at all, which I found by looking for the test behind each criterion of the spec, one by one. The simulator ran 200 new seeds without a difference.
+The review of the whole phase then found what eight reviews of single tasks had not: offline, a user who had just signed in saw the tasks of the one before them. Sign-in, the service worker and the
+copy were each right alone. A browser test showed it before I fixed it.
 **What I'd do at scale:** measure this on the devices of real users, as percentiles, and not on my laptop.
 
 ## 2026-12-30: Taking the old way of saving away

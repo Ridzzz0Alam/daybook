@@ -6,9 +6,9 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Phase 2, Core tasks, is closed.
 - **Active spec:** `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active task:** none. Next: 005-T6 (speed, trying it out, closing phase 4).
-- **Unmerged branches and their base** (at most two high-risk tasks): none.
-- **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
+- **Active task:** 005-T6 (speed, trying it out, closing phase 4): built and reviewed.
+- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t6-speed-and-closing`, from `main`, waits for the human's yes.
+- **Checks still open**, by the human with `docs/specs/005-offline-sync/try-out.md`: installing Daybook, and Narrator with the status of sync (spec 005) and with the calendar (spec 004).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -35,6 +35,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-30, Claude Opus 5.6, task 005-T6
+- Done: all speed targets are met (`specs/005-offline-sync/speed.md`); the agenda needed a fix, from 170 to 68 ms. 200 new simulator seeds passed. A page now really asks for changes within a minute; it could be 90 s.
+- Review of the whole phase (DeepSeek, server and browser apart): eight findings, four fixed, each with a test or a new measurement. The worst: offline, somebody who had just signed in saw the tasks of the user before them, until their own first download was done.
+- Not fixed: a merge rule for subtasks and going back to a backup, both in ARCHITECTURE 5; and one wrong finding (tests that exist).
+- **For the human to decide:** the merge; and whether subtasks should follow the clocks when a task is completed on two devices (a change of the merge rules, so not done unasked).
+- `DEVICE_COPY_ENABLED` was deleted in Vercel on 2026-12-30, after the human had loaded Daybook again on all devices. They do not want a warning for the instant before a page closes.
 
 ### 2026-12-30, Claude Opus 5.6, task 005-T4c, step 2
 - Done: the switch and the old server actions are gone. Changes made before the copy is there wait, or say that they were not saved; without storage Daybook is read-only (`ui.md` 8).

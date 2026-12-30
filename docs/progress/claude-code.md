@@ -5,10 +5,10 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 ## Current checkpoint
 
 - **Updated:** 2026-12-30, afternoon.
-- **Task:** none. 005-T4c is merged.
-- **Next step:** the human loads Daybook again on every device; ask before deleting `DEVICE_COPY_ENABLED` in Vercel; then 005-T6.
+- **Task:** 005-T6 on `feat/005-t6-speed-and-closing`: code, documents and the review of the phase are done.
+- **Next step:** the human's yes for the merge; then they go through `docs/specs/005-offline-sync/try-out.md`; then tick the last criteria of specs 004 and 005 and close phase 4.
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
-- **Also open:** the calendar with Narrator (005-T6), by the human. The trial branches `chore/004-t13-touch-trial` and
+- **Also open:** the trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.
 - **How we work now:** Claude Code writes the code. Then its own checks and the review of DeepSeek v4.1 Flash (read-only) run at the same time as the tests. Several tasks at once only
   until 2026-12-27 00:00 local.
