@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { dropProfile, type Profile, readProfile, saveProfile, subscribeToProfile } from "./profile";
+import { dropOtherProfile, dropProfile, type Profile, readProfile, saveProfile, subscribeToProfile } from "./profile";
 
 const profile: Profile = { userId: "user-1", timeZone: "Europe/Budapest", weekStart: 1, timeZoneStored: true, locale: "en-GB" };
 let stored: Map<string, string>;
@@ -31,6 +31,14 @@ describe("the last user of this device", () => {
     dropProfile("user-2");
     expect(readProfile()).toEqual(profile);
     dropProfile("user-1");
+    expect(readProfile()).toBeNull();
+  });
+
+  it("is forgotten when somebody else signs in, also before their copy is there", () => {
+    saveProfile(profile);
+    dropOtherProfile("user-1");
+    expect(readProfile()).toEqual(profile);
+    dropOtherProfile("user-2");
     expect(readProfile()).toBeNull();
   });
 

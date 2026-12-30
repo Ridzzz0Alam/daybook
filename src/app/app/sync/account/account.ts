@@ -90,8 +90,8 @@ export async function finishLeaving(signedInAs: string | null): Promise<boolean>
 }
 
 /**
- * What another tab of this user would lose: text that was refused, because a field saves when its tab is left, or changes that still wait there
- * for the copy (`busy`).
+ * What another tab of this user would lose: text that was refused, because a field saves when its tab is left, or changes that are still
+ * being saved there or wait for the copy (`busy`).
  */
 export async function unsavedElsewhere(userId: string): Promise<Unsettled | null> {
   const { promise, resolve } = Promise.withResolvers<Unsettled | null>();

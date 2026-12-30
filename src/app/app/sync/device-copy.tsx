@@ -7,7 +7,7 @@ import { useDates } from "../dates/dates-provider";
 import { useTasks } from "../tasks/store/tasks-provider";
 import { finishLeaving, forget, forgetOffline, leavePage, stayHere, watchAccount } from "./account/account";
 import { settle, unsavedText } from "./account/settle";
-import { saveProfile } from "./offline/profile";
+import { dropOtherProfile, saveProfile } from "./offline/profile";
 import { registerWorker } from "./offline/register-worker";
 import type { Device } from "./device";
 import { useDevice, useDeviceView, useSyncHolder } from "./sync-provider";
@@ -67,10 +67,11 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
     async function makeWay() {
       if (isLeaving) return;
       isLeaving = true;
-      if (!gate.isHolding) await settle({ store, gate }, 1_000);
+      // A change that is being written would be lost with the page.
+      if (!gate.isHolding) await settle({ store, gate });
       leave("/app", "other_user");
     }
-    const stopWatching = watchAccount(userId, { onLeft: () => leave("/", "signed_out"), onOther: () => void makeWay(), unsaved: () => (gate.isHolding ? "busy" : unsavedText(store)) });
+    const stopWatching = watchAccount(userId, { onLeft: () => leave("/", "signed_out"), onOther: () => void makeWay(), unsaved: () => (gate.isIdle ? unsavedText(store) : "busy") });
     holder.set({ userId, isFailed: false });
 
     let problem: GateProblem = "storage";
@@ -115,6 +116,10 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
       stop();
     };
   }, [userId, store, gate, holder, attempt]);
+
+  useEffect(() => {
+    if (!holder.get().isFrame) dropOtherProfile(userId);
+  }, [holder, userId]);
 
   useEffect(() => device?.setTimeZone(timeZone), [device, timeZone]);
   // Only while the server answers this user: an old tab must not put itself before somebody who signed in since. After a change in the settings,

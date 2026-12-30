@@ -55,3 +55,9 @@ export function saveProfile(profile: Profile): void {
 export function dropProfile(userId: string): void {
   if (readProfile()?.userId === userId) localStorage.removeItem(KEY);
 }
+
+/** Somebody signed in. Until their own profile is there, the frame must not open what the user before them left. */
+export function dropOtherProfile(signedInAs: string): void {
+  const profile = readProfile();
+  if (profile && profile.userId !== signedInAs) localStorage.removeItem(KEY);
+}
