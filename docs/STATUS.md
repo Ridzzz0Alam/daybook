@@ -6,7 +6,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** between 4 and 5. Phase 4, Offline and sync, was closed by the human on 2026-12-30 with the checks below open. Phase 3, Time, is closed with one of them open. Phase 2 is closed.
 - **Active spec:** none.
-- **Active task:** none. Next: the `minimatch` alert, then the spec of phase 5, reminders, for the human to review.
+- **Active task:** none. Next: the human reviews the spec of phase 5, `docs/specs/006-reminders/`. No code before that.
 - **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open. Nobody has done them yet**, and nothing here says that they pass. By the human, with `docs/specs/005-offline-sync/try-out.md`:
   1. Installing Daybook on Android, iOS, Windows and macOS (criterion of spec 005).
@@ -39,6 +39,11 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-30, Claude Opus 5.6, the security alert for minimatch
+- Asked for by the human. `minimatch` 11.0.13 (alert 2 on GitHub, moderate) came only through ESLint and its plugins, so the live app was not affected. An override in `pnpm-workspace.yaml` puts 11.0.25
+  there, the first version with the fix. Not the newest one, which was a day old.
+- Checks: lint (and that it still finds an error), types, 2,600 unit tests, CI. The override can go when ESLint and its plugins ask for 11.0.25 or later.
 
 ### 2026-12-30, Claude Opus 5.6, task 005-T6
 - Done: all speed targets are met (`specs/005-offline-sync/speed.md`); the agenda needed a fix, from 170 to 68 ms. 200 new simulator seeds passed. A page now really asks for changes within a minute; it could be 90 s.
