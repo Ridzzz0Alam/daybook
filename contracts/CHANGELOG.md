@@ -4,6 +4,7 @@ Newest first. Every change to `contracts/` gets an entry.
 
 ## Unreleased (0.x, drafts)
 
+- 2026-12-30, 0.8.3: `sync-protocol.md` is no longer a draft: the web app uses it for everything (005-T6). Only its status line changed, no message, rule or shared case.
 - 2026-12-26, 0.8.2: new action `removeDates` for a repeating task, so that `undo` can bring its repeat back exactly, with the dates that were moved or skipped (005-T4b). Setting the
   fields still works as before, and nothing else changed.
 - 2026-12-26, 0.8.1: made clear when an app whose clock was wrong gives its waiting changes new clocks: after a pull, and later than the latest clock it has received (005-T3).

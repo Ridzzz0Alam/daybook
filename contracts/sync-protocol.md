@@ -1,6 +1,6 @@
 # Sync protocol
 
-Status: draft, until the web app uses it (005-T4). The server speaks it as it is here. The clocks and the merge rules have shared cases. Every
+Status: in use by the web app since 005-T4c (2026-12-30). The server and the web app speak it as it is here. The clocks and the merge rules have shared cases. Every
 Daybook app implements this exactly. Why it is this way: ADR 0003.
 
 ## Model
