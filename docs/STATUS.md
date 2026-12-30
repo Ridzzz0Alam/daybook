@@ -4,11 +4,15 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 ## Current state
 
-- **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Phase 2, Core tasks, is closed.
-- **Active spec:** `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active task:** 005-T6 (speed, trying it out, closing phase 4): merged. The human tries it out now.
+- **Phase:** between 4 and 5. Phase 4, Offline and sync, was closed by the human on 2026-12-30 with the checks below open. Phase 3, Time, is closed with one of them open. Phase 2 is closed.
+- **Active spec:** none.
+- **Active task:** none. Next: the `minimatch` alert, then the spec of phase 5, reminders, for the human to review.
 - **Unmerged branches and their base** (at most two high-risk tasks): none.
-- **Checks still open**, by the human with `docs/specs/005-offline-sync/try-out.md`: installing Daybook, and Narrator with the status of sync (spec 005) and with the calendar (spec 004).
+- **Checks still open. Nobody has done them yet**, and nothing here says that they pass. By the human, with `docs/specs/005-offline-sync/try-out.md`:
+  1. Installing Daybook on Android, iOS, Windows and macOS (criterion of spec 005).
+  2. Narrator with the status of sync (criterion of spec 005: the part about the screen reader).
+  3. Narrator with the calendar (criterion of spec 004).
+  4. Phone and laptop, both changed offline, then online again. Tests in browsers cover this, real devices do not.
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
 - **Progress files:** `docs/progress/` (one per agent; read yours before starting).
@@ -41,7 +45,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Review of the whole phase (DeepSeek, server and browser apart): eight findings, four fixed, each with a test or a new measurement. The worst: offline, somebody who had just signed in saw the tasks of the user before them, until their own first download was done.
   Second look: the same was still possible right after signing in, fixed. Kept: after 5 s, a page makes way for another user also while a change is being written.
 - Not fixed: a merge rule for subtasks and going back to a backup, both in ARCHITECTURE 5; and one wrong finding (tests that exist).
-- The human approved the merge on 2026-12-30. **Still for them to decide:** whether subtasks should follow the clocks when a task is completed on two devices (a change of the merge rules, so not done unasked).
+- The human approved the merge on 2026-12-30, and closed spec 005 and phase 4 on the same day without the checks by hand: they are listed as open above. The rule for subtasks stays as it is (ARCHITECTURE 5).
 - `DEVICE_COPY_ENABLED` was deleted in Vercel on 2026-12-30, after the human had loaded Daybook again on all devices. They do not want a warning for the instant before a page closes.
 
 ### 2026-12-30, Claude Opus 5.6, task 005-T4c, step 2

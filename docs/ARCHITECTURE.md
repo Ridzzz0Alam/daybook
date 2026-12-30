@@ -381,7 +381,8 @@ sequenceDiagram
 - **Not solved: going back to a backup of the database.** The numbers of the changes go back too. A device that is ahead starts again, but only until the server has passed its number
   again; after that it would keep rows that are gone. Before a backup is ever put back, all devices have to be made to start again (to be decided with the restore drill, section 10).
 - **Depends on the order of arrival:** if a task is completed on two devices, and one of its subtasks is reopened on a third at a time between the two, the subtask ends open or completed,
-  whichever change arrives last. All devices still show the same. Every direct change follows the clocks; only this effect on subtasks does not.
+  whichever change arrives last. All devices still show the same. Every direct change follows the clocks; only this effect on subtasks does not. The human
+  decided on 2026-12-30 to leave it so.
 - **Tests:** `sync/actions/device-actions.integration.test.ts` makes about 80 changes with the services of the server (`src/test/server-actions.ts`) and with those on the device, and compares the answers and all pages after each.
   `sync/service/simulator.integration.test.ts` lets three devices with the code of the browser change things over a network that loses, repeats and delays requests,
   while browsers are closed. `device-clock.integration.test.ts` has a device that learns only while sending that its clock is wrong.

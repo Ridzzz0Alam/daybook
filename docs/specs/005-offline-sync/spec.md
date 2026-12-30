@@ -1,6 +1,7 @@
 # 005: Offline and sync, spec
 
-- **Status:** approved by human, 2026-12-25
+- **Status:** approved by human, 2026-12-25; closed by the human on 2026-12-30 with two criteria open, because they have not been tried yet: installing, and the screen reader.
+  What to do: `try-out.md`.
 - **Phase:** 4, Offline and sync
 
 ## Problem

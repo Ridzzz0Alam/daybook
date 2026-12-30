@@ -6,7 +6,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 - **Updated:** 2026-12-30, afternoon.
 - **Task:** 005-T6: merged on 2026-12-30.
-- **Next step:** the human goes through `docs/specs/005-offline-sync/try-out.md`; then tick the last criteria of specs 004 and 005 and close phase 4.
+- **Next step:** the `minimatch` alert, then the spec of phase 5. Phase 4 is closed; when the human has done the open checks in STATUS, tick the criteria in specs 004 and 005.
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.

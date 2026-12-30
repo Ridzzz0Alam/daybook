@@ -1,7 +1,7 @@
 # 004: Time, spec
 
-- **Status:** approved by human, 2026-12-24; closed by the human on 2026-12-25 with one criterion open: hearing the calendar with a screen reader. The human tries it at
-  the end of phase 4 (005-T6).
+- **Status:** approved by human, 2026-12-24; closed by the human on 2026-12-25 with one criterion open: hearing the calendar with a screen reader. It was
+  still open when phase 4 was closed; the steps are in `docs/specs/005-offline-sync/try-out.md`.
 - **Phase:** 3, Time
 
 ## Problem
