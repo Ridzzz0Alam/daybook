@@ -135,7 +135,12 @@ export async function waitForSaves(page: Page) {
   // Until there is a copy, changes wait only in the memory of the page.
   const isReady = () => page.evaluate(() => !location.pathname.startsWith("/app") || window.daybookDevice !== undefined || window.isStorageBlocked === true);
   if (!page.isClosed()) await expect.poll(isReady, { timeout: 30_000 }).toBe(true);
-  const countWaiting = () => page.evaluate(() => window.daybookDevice?.getView().waiting.length ?? 0);
+  // Reading the storage waits for a change that is still being written to it.
+  const countWaiting = () =>
+    page.evaluate(async () => {
+      await window.daybookDevice?.refresh();
+      return window.daybookDevice?.getView().waiting.length ?? 0;
+    });
   if (!page.isClosed()) await expect.poll(countWaiting, { timeout: 30_000 }).toBe(0);
 }
 
