@@ -34,7 +34,7 @@ Receiving when nothing changed is the first two queries: 0.2 ms together (target
 |---|---|---|---|
 | Sync: number of the last change | none | no | 0.1 ms |
 | Sync: what changed, when nothing did | sync_changes_seq_idx | no | 0.1 ms |
-| Sync: first page of a download | sync_changes_seq_idx | no | 0.3 ms |
+| Sync: first page of a download | sync_changes_seq_idx | no | 0.2 ms |
 | Sync: tasks of that page | tasks_id_user_id_key | no | 0.5 ms |
 | Sync: tags of those tasks | none | no | 0.5 ms |
 
@@ -50,64 +50,64 @@ delays requests. All 200 ended with the same data on every device and the server
 ### Sync: number of the last change
 
 ```text
-Seq Scan on sync_counters  (cost=0.00..2.14 rows=1 width=40) (actual time=0.016..0.017 rows=1.00 loops=1)
-  Filter: (user_id = '01a2c790-435a-77dc-aa07-505e5ac7171a'::uuid)
+Seq Scan on sync_counters  (cost=0.00..2.16 rows=1 width=40) (actual time=0.015..0.016 rows=1.00 loops=1)
+  Filter: (user_id = '01a2c7a2-97db-742c-a215-45f69164af39'::uuid)
   Rows Removed by Filter: 92
   Buffers: shared hit=1
-Planning Time: 0.052 ms
+Planning Time: 0.049 ms
 Execution Time: 0.036 ms
 ```
 
 ### Sync: what changed, when nothing did
 
 ```text
-Limit  (cost=0.41..7.64 rows=1 width=29) (actual time=0.025..0.025 rows=0.00 loops=1)
+Limit  (cost=0.41..4.43 rows=1 width=29) (actual time=0.023..0.023 rows=0.00 loops=1)
   Buffers: shared hit=5
-  ->  Index Only Scan using sync_changes_seq_idx on sync_changes  (cost=0.41..7.64 rows=1 width=29) (actual time=0.024..0.024 rows=0.00 loops=1)
-        Index Cond: ((user_id = '01a2c790-435a-77dc-aa07-505e5ac7171a'::uuid) AND (seq IS NOT NULL) AND (ROW(seq, entity, id) > ROW('1'::bigint, 'task'::text, '019c82dc-4680-77c1-8600-b3cbb678ef2c'::uuid)))
+  ->  Index Only Scan using sync_changes_seq_idx on sync_changes  (cost=0.41..4.43 rows=1 width=29) (actual time=0.022..0.022 rows=0.00 loops=1)
+        Index Cond: ((user_id = '01a2c7a2-97db-742c-a215-45f69164af39'::uuid) AND (seq IS NOT NULL) AND (ROW(seq, entity, id) > ROW('1'::bigint, 'task'::text, '019c82dc-4680-7541-ae4f-f132067755cd'::uuid)))
         Heap Fetches: 0
         Index Searches: 1
         Buffers: shared hit=5
-Planning Time: 0.082 ms
-Execution Time: 0.052 ms
+Planning Time: 0.079 ms
+Execution Time: 0.049 ms
 ```
 
 ### Sync: first page of a download
 
 ```text
-Limit  (cost=0.41..53.64 rows=15 width=29) (actual time=0.028..0.172 rows=501.00 loops=1)
-  Buffers: shared hit=18
-  ->  Index Only Scan using sync_changes_seq_idx on sync_changes  (cost=0.41..53.64 rows=15 width=29) (actual time=0.027..0.133 rows=501.00 loops=1)
-        Index Cond: ((user_id = '01a2c790-435a-77dc-aa07-505e5ac7171a'::uuid) AND (seq IS NOT NULL))
-        Heap Fetches: 501
+Limit  (cost=0.41..113.28 rows=501 width=29) (actual time=0.020..0.118 rows=501.00 loops=1)
+  Buffers: shared hit=12
+  ->  Index Only Scan using sync_changes_seq_idx on sync_changes  (cost=0.41..2256.71 rows=10015 width=29) (actual time=0.019..0.079 rows=501.00 loops=1)
+        Index Cond: ((user_id = '01a2c7a2-97db-742c-a215-45f69164af39'::uuid) AND (seq IS NOT NULL))
+        Heap Fetches: 0
         Index Searches: 1
-        Buffers: shared hit=18
-Planning Time: 0.079 ms
-Execution Time: 0.226 ms
+        Buffers: shared hit=12
+Planning Time: 0.078 ms
+Execution Time: 0.161 ms
 ```
 
 ### Sync: tasks of that page
 
 ```text
-Bitmap Heap Scan on tasks  (cost=563.43..1116.79 rows=236 width=250) (actual time=0.117..0.230 rows=500.00 loops=1)
-  Recheck Cond: ((id = ANY ('{500 ids}'::uuid[])) AND (user_id = '01a2c790-435a-77dc-aa07-505e5ac7171a'::uuid))
+Bitmap Heap Scan on tasks  (cost=563.43..1116.79 rows=236 width=250) (actual time=0.103..0.220 rows=500.00 loops=1)
+  Recheck Cond: ((id = ANY ('{500 ids}'::uuid[])) AND (user_id = '01a2c7a2-97db-742c-a215-45f69164af39'::uuid))
   Heap Blocks: exact=26
-  Buffers: shared hit=35
-  ->  Bitmap Index Scan on tasks_id_user_id_key  (cost=0.00..562.12 rows=236 width=0) (actual time=0.105..0.105 rows=500.00 loops=1)
-        Index Cond: ((id = ANY ('{500 ids}'::uuid[])) AND (user_id = '01a2c790-435a-77dc-aa07-505e5ac7171a'::uuid))
+  Buffers: shared hit=36
+  ->  Bitmap Index Scan on tasks_id_user_id_key  (cost=0.00..562.12 rows=236 width=0) (actual time=0.092..0.092 rows=500.00 loops=1)
+        Index Cond: ((id = ANY ('{500 ids}'::uuid[])) AND (user_id = '01a2c7a2-97db-742c-a215-45f69164af39'::uuid))
         Index Searches: 2
-        Buffers: shared hit=9
-Planning Time: 0.232 ms
-Execution Time: 0.274 ms
+        Buffers: shared hit=10
+Planning Time: 0.228 ms
+Execution Time: 0.264 ms
 ```
 
 ### Sync: tags of those tasks
 
 ```text
-Seq Scan on task_tags  (cost=1.25..112.18 rows=249 width=32) (actual time=0.024..0.264 rows=103.00 loops=1)
-  Filter: ((user_id = '01a2c790-435a-77dc-aa07-505e5ac7171a'::uuid) AND (task_id = ANY ('{500 ids}'::uuid[])))
+Seq Scan on task_tags  (cost=1.25..112.18 rows=249 width=32) (actual time=0.024..0.268 rows=103.00 loops=1)
+  Filter: ((user_id = '01a2c7a2-97db-742c-a215-45f69164af39'::uuid) AND (task_id = ANY ('{500 ids}'::uuid[])))
   Rows Removed by Filter: 4007
   Buffers: shared hit=39
-Planning Time: 0.203 ms
-Execution Time: 0.287 ms
+Planning Time: 0.201 ms
+Execution Time: 0.290 ms
 ```
