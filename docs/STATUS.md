@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Phase 2, Core tasks, is closed.
 - **Active spec:** `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active task:** 005-T4c, Claude Code, step 2 of 2 (remove the switch and the old server actions), on `feat/005-t4c-remove-old-saving`, waiting for CI and the human's yes.
-- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t4c-remove-old-saving`, from `main`.
+- **Active task:** none. Next: 005-T6 (speed, trying it out, closing phase 4).
+- **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -41,7 +41,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Second review (DeepSeek): changes requested, six findings, five fixed; the worst: a waiting change was lost without a word when another tab signed out or someone else signed in. Second
   look: four more, three fixed. The browser tests found one more, fixed. Kept: with a full disk and a complete copy only each change says that it failed; a question about later dates counts as a change that waits.
 - Noticed, not changed, both also on the live site: a change made in the instant before the page closes, before it is on the disk, is lost; what a closed tab did not send, another tab sends up to a minute later.
-- After the merge: load Daybook again on every device, then ask the human before deleting `DEVICE_COPY_ENABLED` in Vercel. Going back: ARCHITECTURE 5.
+- The human approved the merge on 2026-12-30. After it: load Daybook again on every device, then ask the human before deleting `DEVICE_COPY_ENABLED` in Vercel. Going back: ARCHITECTURE 5.
 
 ### 2026-12-28, Claude Opus 5.6, the security alert for esbuild
 - Asked for by the human. `esbuild` 0.18.20 (GHSA-67mh-4wv8-2f99) came only through an unmaintained package that `drizzle-kit` asks for. An override in `pnpm-workspace.yaml`

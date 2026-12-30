@@ -84,7 +84,7 @@ T4 was split on 2026-12-26 with the human's yes. The live site switches over onl
     switch the worker off.
   - Depends on: T5a.
 
-- [ ] **T4c: The copy for everyone**
+- [x] **T4c: The copy for everyone**
   - Reviewers: high-risk (sync, deletes code that saves data)
   - Do: turn the switch on for the live site. Then remove the switch and the old server actions.
   - Two steps, decided by the human on 2026-12-28: (1) the icon, and the switch on for the live site; (2) after a few days of use with real tasks, the removal.
