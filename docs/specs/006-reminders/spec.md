@@ -1,6 +1,6 @@
 # 006: Reminders, spec
 
-- **Status:** draft, 2026-12-30, waits for the human's review. No code before that.
+- **Status:** approved by human, 2026-12-30, with every recommendation at the end
 - **Phase:** 5, Reminders pipeline
 
 ## Problem
@@ -26,7 +26,7 @@ that must happen on time still needs another app.
 
 ## Acceptance criteria
 
-(Q1) to (Q7) mark criteria that follow from the questions at the end. They change if the human decides otherwise.
+(Q1) to (Q7) mark criteria that follow from the questions at the end. The human accepted all recommendations.
 
 ### Reminders on a task
 
@@ -123,6 +123,8 @@ Not decided here, but found while writing. Each was checked on 2026-12-30 in the
 - Reminders for habits and the focus timer (phase 6), which will use the same pipeline.
 
 ## Questions for the human
+
+None open. On 2026-12-30 the human accepted every recommendation below.
 
 1. **Should a new timed task remind by itself?** Without it, a time alone still makes no sound, which was the problem. With it, a task typed as "call mum 5pm" just works.
    *Recommended: yes, at the due time, and it can be switched off. All-day tasks get none by themselves.*
