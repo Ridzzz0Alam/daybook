@@ -62,6 +62,18 @@ describe("changes that wait", () => {
     expect(server.answers.size).toBe(1);
   });
 
+  it("are no reason to say that the server is away if another tab got the answer first", async () => {
+    const { store, engine } = await open();
+    await store.add([task("a")]);
+    server.during = async () => {
+      server.during = async () => {};
+      expect(await (await open()).engine.run()).toBe("done");
+    };
+    expect(await engine.run()).toBe("done");
+    expect(await titles(store)).toEqual(["a"]);
+    expect(await waiting(store)).toEqual([]);
+  });
+
   it("stay until the copy has them", async () => {
     const { store, engine } = await open();
     await store.add([task("a")]);
