@@ -15,7 +15,6 @@ import {
   titleIn,
   titlesOf,
   waitForSaves,
-  HAS_COPY,
 } from "./fixtures/tasks";
 
 // In CI, far from the database, each save takes over a second, and saves go one at a time.
@@ -103,12 +102,10 @@ test.describe(DESKTOP.name, () => {
     await pickerButton(page, "Save").click();
     await expect(question(page)).toContainText("Completed ones stay.");
     const one = question(page).getByRole("button", { name: "Only this one", exact: true });
-    if (!HAS_COPY) {
-      await failSaves(page);
-      await one.click();
-      await expect(question(page).getByRole("alert")).toHaveText("Could not save date. Please try again.");
-      await allowSaves(page);
-    }
+    await failSaves(page);
+    await one.click();
+    await expect(question(page).getByRole("alert")).toHaveText("Could not save date. Please try again.");
+    await allowSaves(page);
     await one.click();
     // The next date comes before the one that moved.
     await says(page, "Only Thu 4 Mar moved, to Fri 12 Mar. Next: Thu 11 Mar.");

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect as baseExpect, test } from "./fixtures/auth";
 import { appWithUpdates } from "./fixtures/next-version";
-import { addTasks, detail, HAS_COPY, openInbox, PHONE, quickAdd, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
+import { addTasks, detail, openInbox, PHONE, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
 
 // Opening Daybook without a connection (005-T5b): the service worker, the frame, and what the frame draws from the device.
 
@@ -11,7 +11,6 @@ test.use({ serviceWorkers: "allow" });
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const link = (page: Page, name: string | RegExp) => page.getByRole("navigation").getByRole("link", { name });
-const hasWorker = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length > 0);
 
 /** The copy is there, and so are the files of the app. */
 async function openForOffline(page: Page) {
@@ -27,31 +26,7 @@ function errorsOf(page: Page): string[] {
   return errors;
 }
 
-test("without the copy on the device there is no service worker, and an earlier one goes", async ({ page, signedInUser }) => {
-  test.skip(HAS_COPY, "The app was built with it");
-  expect(signedInUser.id).toBeTruthy();
-  await openInbox(page);
-  await expect(quickAdd(page)).toBeVisible();
-  expect(await hasWorker(page)).toBe(false);
-  await expect(page.locator("link[rel=manifest]")).toHaveCount(0);
-  await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", "/favicon.ico");
-  expect((await page.request.get("/frame")).status()).toBe(404);
-
-  // What the browser does by itself with a worker that an earlier build left behind.
-  await page.evaluate(async () => {
-    await caches.open("daybook-files-old");
-    await navigator.serviceWorker.register("/sw.js");
-  });
-  await expect.poll(() => hasWorker(page)).toBe(false);
-  expect(await page.evaluate(() => caches.keys())).toEqual([]);
-  await page.goto("/app/settings");
-  await expect(heading(page, "Settings")).toBeVisible();
-  await expect(page.getByText("Install Daybook")).toHaveCount(0);
-});
-
 test.describe("with the copy", () => {
-  test.skip(!HAS_COPY, "The app was built without it");
-
   test("opens offline at every kind of address, and what is written there is saved later", async ({ page, context, signedInUser }) => {
     expect(signedInUser.id).toBeTruthy();
     const errors = errorsOf(page);

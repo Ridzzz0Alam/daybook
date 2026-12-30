@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ComponentProps } from "react";
 import { useIsOnline, useSyncState } from "../sync/sync-provider";
-import { useCopy } from "../tasks/store/tasks-provider";
+import { useCopy, useTasks } from "../tasks/store/tasks-provider";
 import { MAIN_CONTENT } from "./app-shell";
+
+const isFor = (href: string, hasCopy: boolean, isOnline: boolean) => hasCopy && (href !== "/app/settings" || !isOnline);
 
 /** Whether the device can show a page. With a connection the settings come from the server, because other devices do not tell this one of changes there. */
 function useIsOnDevice(): (href: string) => boolean {
   const hasCopy = useCopy() !== null;
   const isOnline = useIsOnline();
-  return (href) => hasCopy && (href !== "/app/settings" || !isOnline);
+  return (href) => isFor(href, hasCopy, isOnline);
 }
 
 /** With the copy on the device, `Screens` shows another page without asking the server (ADR 0017). */
@@ -24,10 +26,11 @@ function show(href: string): void {
 /** Opens a page under `/app`. */
 export function useGoTo(): (href: string) => void {
   const router = useRouter();
-  const isOnDevice = useIsOnDevice();
+  const { store } = useTasks();
   const { isFrame } = useSyncState();
   return (href) => {
-    if (isOnDevice(href)) show(href);
+    // Asked only now: the copy may have come while a change waited for it, and only the copy has what that made.
+    if (isFor(href, store.getCopy() !== null, navigator.onLine)) show(href);
     // The router does not know the page that the frame shows.
     else if (isFrame) window.location.assign(href);
     else router.push(href);

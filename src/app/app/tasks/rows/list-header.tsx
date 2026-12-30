@@ -64,7 +64,7 @@ export function ListHeader({
             {
               label: "Delete list",
               onSelect: () =>
-                run(() => deleteList(list), { announce: "", focusId: menuId, goTo: "/app", refresh: true }),
+                run(() => deleteList(list), { announce: "", focusId: menuId, goTo: "/app" }),
             },
           ]}
         />

@@ -4,8 +4,7 @@ One file for each feature. `fixtures/` has the signed-in user (`auth.ts`) and he
 
 ## Traps
 - They use a real database. In CI each job has its own (ADR 0016). On this project's machines it is the `test` branch of Neon, which integration tests share: run one at a time there, with two workers at most.
-- `HAS_COPY`: the app was built with `DEVICE_COPY_ENABLED=true`. CI runs all tests both ways. Set it for the build and the tests alike. With the copy, saving needs no
-  request, so tests that let one fail or wait are skipped there (`NO_REQUEST`).
+- Changes are saved on the device and need no request. `failSaves` lets its storage fail. `withoutCopy` is a browser that cannot keep a copy: it only reads, from the server.
 - Test a production build, as CI does. The dev server behaves differently for caching and prefetching.
 - `openInboxAt` sets the browser's clock to 4 March 2027, 12:00 in Budapest, while the browser's zone is Los Angeles. So a date that follows the browser fails.
 - Open `/app` before you write tasks to the database: that creates the Inbox.

@@ -18,6 +18,5 @@ describe("the service worker that the build writes", () => {
     const prefix = /const PREFIX = "([^"]+)"/;
     const inPage = prefix.exec(readFileSync("src/app/app/sync/offline/register-worker.ts", "utf8"))?.[1];
     expect(prefix.exec(readFileSync("scripts/service-worker/worker.js", "utf8"))?.[1]).toBe(inPage);
-    expect(readFileSync("scripts/service-worker/remove-worker.js", "utf8")).toContain(`startsWith("${inPage}")`);
   });
 });

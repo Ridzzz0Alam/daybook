@@ -33,10 +33,21 @@ export async function addTasks(page: Page, ...titles: string[]) {
   }
 }
 
-const isAction = (url: URL) => url.pathname.startsWith("/app") || url.pathname === "/api/sync/push";
+const isAction = (url: URL) => url.pathname.startsWith("/app");
 
-/** Makes every change fail from now on. With `afterSaving`, the server saves it and only the answer is lost. */
+/**
+ * Makes every change fail from now on: the device cannot store it, as with a full disk, and the server refuses what only it can do. With
+ * `afterSaving`, the server does that, and only its answer is lost.
+ */
 export async function failSaves(page: Page, { afterSaving = false } = {}) {
+  await untilCopy(page);
+  await page.evaluate(() => {
+    const { prototype } = IDBObjectStore;
+    window.realAdd ??= prototype.add;
+    prototype.add = () => {
+      throw new DOMException("There is no space left", "QuotaExceededError");
+    };
+  });
   await page.route(isAction, async (route) => {
     if (route.request().method() !== "POST") return route.continue();
     if (afterSaving) await route.fetch();
@@ -45,14 +56,41 @@ export async function failSaves(page: Page, { afterSaving = false } = {}) {
 }
 
 /** Lets changes through again. It waits for those that are failing just now. Other routes of the page go too. */
-export const allowSaves = (page: Page) => page.unrouteAll({ behavior: "wait" });
+export async function allowSaves(page: Page) {
+  await page.evaluate(() => {
+    if (window.realAdd) IDBObjectStore.prototype.add = window.realAdd;
+  });
+  await page.unrouteAll({ behavior: "wait" });
+}
 
-/** Whether the app was built with the copy on the device (`DEVICE_COPY_ENABLED`). CI runs all tests with it and without. */
-export const HAS_COPY = process.env.DEVICE_COPY_ENABLED === "true";
+declare global {
+  interface Window {
+    realAdd?: IDBObjectStore["add"];
+    isStorageBlocked?: boolean;
+  }
+}
 
-/** Why a test is only for the app without the copy. */
-export const NO_REQUEST = "With the copy on the device there is no request here that could fail or be late";
-export const TABS_AGREE = "With the copy on the device, another tab shows a change at once";
+/** Waits until the screens show the copy on the device. */
+export const untilCopy = (page: Page) =>
+  expect.poll(() => page.evaluate(() => window.daybookDevice !== undefined), { timeout: 30_000 }).toBe(true);
+
+/**
+ * From now on this browser cannot keep a copy, as with blocked storage. The pages then read everything from the server. `allowStorage` ends that
+ * for the page that is open.
+ */
+export async function withoutCopy(page: Page) {
+  await page.addInitScript(() => {
+    window.isStorageBlocked = true;
+    const { open } = IDBFactory.prototype;
+    IDBFactory.prototype.open = function (...input) {
+      if (window.isStorageBlocked) throw new DOMException("Storage is blocked", "SecurityError");
+      return open.apply(this, input);
+    };
+  });
+  if (page.url() !== "about:blank") await page.reload();
+}
+
+export const allowStorage = (page: Page) => page.evaluate(() => void (window.isStorageBlocked = false));
 
 const saves = new WeakMap<Page, { running: Set<Request>; lastEnd: number }>();
 
@@ -71,10 +109,9 @@ export async function openInbox(page: Page, waitUntil: "load" | "commit" = "load
   await page.goto("/app", { waitUntil });
 }
 
-/** Lets the page know what a test wrote to the database behind its back. Without the copy, it reads that with the next page. */
+/** Lets the page know what a test wrote to the database behind its back. */
 export async function catchUp(page: Page) {
-  if (!HAS_COPY) return;
-  await expect.poll(() => page.evaluate(() => window.daybookDevice !== undefined), { timeout: 30_000 }).toBe(true);
+  await untilCopy(page);
   await page.evaluate(() => window.daybookDevice?.sync());
 }
 
@@ -95,8 +132,11 @@ export async function waitForSaves(page: Page) {
   if (test.info().status === "skipped") return;
   if (!state) throw new Error("Call openInbox first");
   await expect.poll(() => state.running.size === 0 && Date.now() - state.lastEnd > 300, { timeout: 30_000 }).toBe(true);
+  // Until there is a copy, changes wait only in the memory of the page.
+  const isReady = () => page.evaluate(() => !location.pathname.startsWith("/app") || window.daybookDevice !== undefined || window.isStorageBlocked === true);
+  if (!page.isClosed()) await expect.poll(isReady, { timeout: 30_000 }).toBe(true);
   const countWaiting = () => page.evaluate(() => window.daybookDevice?.getView().waiting.length ?? 0);
-  if (HAS_COPY && !page.isClosed()) await expect.poll(countWaiting, { timeout: 30_000 }).toBe(0);
+  if (!page.isClosed()) await expect.poll(countWaiting, { timeout: 30_000 }).toBe(0);
 }
 
 /** Writes many tasks into the Inbox at once: `Task 1` first, and the completed ones after the open ones. */

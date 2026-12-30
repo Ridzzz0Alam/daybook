@@ -13,8 +13,7 @@ import {
   SCREENS,
   titleIn,
   waitForSaves,
-  HAS_COPY,
-  NO_REQUEST,
+  withoutCopy,
 } from "./fixtures/tasks";
 
 const field = (page: Page, name: string) => detail(page).getByRole("textbox", { name, exact: true });
@@ -163,7 +162,6 @@ test("a text that is refused stays in its field, keeps the detail open, and is n
 });
 
 test("notes that could not be saved stay, and can be tried again", async ({ page }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
   await titleIn(page, "Plan trip").click();
   await expect(field(page, "Notes")).toBeVisible();
   await waitForSaves(page);
@@ -190,8 +188,8 @@ test("notes that could not be saved stay, and can be tried again", async ({ page
 });
 
 test("details that cannot be loaded can be tried again", async ({ page }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
   await waitForSaves(page);
+  await withoutCopy(page);
   await page.route("**/api/web/tasks/*", (route) => route.fulfill({ status: 500, body: "" }));
   await titleIn(page, "Plan trip").click();
   await expect(detail(page).getByRole("alert")).toContainText("Could not load task details.");

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { authClient } from "@/modules/auth/client";
+import type { GateProblem } from "../actions/action-gate";
 import { useDates } from "../dates/dates-provider";
 import { useTasks } from "../tasks/store/tasks-provider";
 import { finishLeaving, forget, forgetOffline, leavePage, stayHere, watchAccount } from "./account/account";
@@ -13,7 +14,7 @@ import { useDevice, useDeviceView, useSyncHolder } from "./sync-provider";
 
 declare global {
   interface Window {
-    /** For the e2e tests, from when the screens show the copy. Only there with `DEVICE_COPY_ENABLED`. */
+    /** For the e2e tests, from when the screens show the copy. */
     daybookDevice?: Device;
   }
 }
@@ -38,37 +39,54 @@ async function endOldSession(userId: string, isFrame: boolean): Promise<"left" |
 
 /** Keeps a copy of everything on the device, which the screens show then. It is loaded after the page, so the page does not wait for it. */
 export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZoneStored: boolean }) {
-  const { store, actionSwitch } = useTasks();
+  const { store, gate } = useTasks();
   const holder = useSyncHolder();
   const { timeZone, weekStart, locale } = useDates();
   const device = useDevice();
   const timeZoneNow = useEffectEvent(() => timeZone);
+  /** Counts how often the user tried again to open a copy. */
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let isGone = false;
     let stop = () => {};
+
+    /** Loads another page. What waits is only in the memory of this one: then it stays, without its copy, and says that it was not saved. */
+    function leave(url: string, problem: GateProblem) {
+      if (!gate.isHolding) return leavePage(url);
+      isGone = true;
+      stop();
+      stop = () => {};
+      gate.failForGood(problem);
+    }
 
     /** Somebody else is signed in now. What was typed is kept for this user, and the page is loaded again for the other one. */
     let isLeaving = false;
     async function makeWay() {
       if (isLeaving) return;
       isLeaving = true;
-      await settle({ store, actionSwitch }, 1_000);
-      leavePage("/app");
+      if (!gate.isHolding) await settle({ store, gate }, 1_000);
+      leave("/app", "other_user");
     }
-    const stopWatching = watchAccount(userId, { onLeft: () => leavePage("/"), onOther: () => void makeWay(), unsaved: () => unsavedText(store) });
-    holder.set({ userId });
+    const stopWatching = watchAccount(userId, { onLeft: () => leave("/", "signed_out"), onOther: () => void makeWay(), unsaved: () => (gate.isHolding ? "busy" : unsavedText(store)) });
+    holder.set({ userId, isFailed: false });
 
+    let problem: GateProblem = "storage";
     void (async () => {
       const { isFrame } = holder.get();
       if (await finishLeaving(userId)) {
         const end = await endOldSession(userId, isFrame);
-        if (end === "left") return leavePage("/");
-        if (end === "left_offline") return holder.set({ isFailed: true });
+        if (end === "left") return leave("/", "signed_out");
+        if (end === "left_offline") {
+          holder.set({ isFailed: true });
+          return gate.failForGood("signed_out");
+        }
       }
+      problem = "unreachable";
       const { startDevice } = await import("./start-device");
+      problem = "storage";
       if (isGone) return;
-      const started = await startDevice(userId, { store, actionSwitch }, () => timeZoneNow(), isFrame);
+      const started = await startDevice(userId, { store, gate }, () => timeZoneNow(), isFrame);
       if (isGone) return started.stop();
       const unsubscribe = started.device.subscribe(() => {
         if (started.device.getView().status === "other_user") void makeWay();
@@ -83,7 +101,10 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
       window.daybookDevice = started.device;
       registerWorker();
     })().catch((error: unknown) => {
+      if (isGone) return;
       holder.set({ isFailed: true });
+      gate.retryWith(() => setAttempt((count) => count + 1));
+      gate.fail(problem);
       reportError(error);
     });
     return () => {
@@ -91,7 +112,7 @@ export function DeviceCopy({ userId, timeZoneStored }: { userId: string; timeZon
       stopWatching();
       stop();
     };
-  }, [userId, store, actionSwitch, holder]);
+  }, [userId, store, gate, holder, attempt]);
 
   useEffect(() => device?.setTimeZone(timeZone), [device, timeZone]);
   // Only while the server answers this user: an old tab must not put itself before somebody who signed in since. After a change in the settings,

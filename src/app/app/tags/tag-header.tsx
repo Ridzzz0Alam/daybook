@@ -63,7 +63,6 @@ export function TagHeader({ tag, headingRef }: { tag: Tag; headingRef: Ref<HTMLH
               announce: `Deleted tag “#${name}”.`,
               focusId: menuId,
               goTo: "/app",
-              refresh: true,
             })
           }
           onClose={() => close(menuId)}

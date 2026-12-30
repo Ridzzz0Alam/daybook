@@ -4,18 +4,18 @@ import { createContext, type ReactNode, useContext, useState, useSyncExternalSto
 import type { Device, DeviceView } from "./device";
 
 /**
- * `isOn`: the app was built with the copy on the device. `isFrame`: this page came from the device and not from the server.
+ * `isFrame`: this page came from the device and not from the server.
  * `isFailed`: there is no copy, and there will be none on this page.
  */
-export type SyncState = { isOn: boolean; isFrame: boolean; userId: string | null; device: Device | null; isFailed: boolean };
+export type SyncState = { isFrame: boolean; userId: string | null; device: Device | null; isFailed: boolean };
 
 /** Which copy this page has, for the parts of the frame around the pages. `DeviceCopy` opens it, some time after the page is there. */
 export class SyncHolder {
   private state: SyncState;
   private readonly listeners = new Set<() => void>();
 
-  constructor(isOn: boolean, isFrame: boolean) {
-    this.state = { isOn, isFrame, userId: null, device: null, isFailed: false };
+  constructor(isFrame: boolean) {
+    this.state = { isFrame, userId: null, device: null, isFailed: false };
   }
 
   readonly get = (): SyncState => this.state;
@@ -25,7 +25,7 @@ export class SyncHolder {
     return () => this.listeners.delete(listener);
   };
 
-  set(part: Partial<Omit<SyncState, "isOn" | "isFrame">>): void {
+  set(part: Partial<Omit<SyncState, "isFrame">>): void {
     this.state = { ...this.state, ...part };
     for (const listener of [...this.listeners]) listener();
   }
@@ -46,8 +46,8 @@ export class SyncHolder {
 
 const SyncContext = createContext<SyncHolder | null>(null);
 
-export function SyncProvider({ isOn, isFrame = false, children }: { isOn: boolean; isFrame?: boolean; children: ReactNode }) {
-  const [holder] = useState(() => new SyncHolder(isOn, isFrame));
+export function SyncProvider({ isFrame = false, children }: { isFrame?: boolean; children: ReactNode }) {
+  const [holder] = useState(() => new SyncHolder(isFrame));
   return <SyncContext value={holder}>{children}</SyncContext>;
 }
 
@@ -84,8 +84,5 @@ function subscribeToConnection(listener: () => void): () => void {
 /** What the browser says. With a connection, the server may still be out of reach. */
 export const useIsOnline = (): boolean => useSyncExternalStore(subscribeToConnection, () => navigator.onLine, () => true);
 
-/** For what only the server can do. Without the copy on the device nothing works offline, and nothing says so. */
-export function useLacksConnection(): boolean {
-  const isOnline = useIsOnline();
-  return useSyncHolder().get().isOn && !isOnline;
-}
+/** For what only the server can do. */
+export const useLacksConnection = (): boolean => !useIsOnline();

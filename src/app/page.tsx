@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { isDeviceCopyEnabled } from "@/lib/device-copy";
 import { getSession } from "@/modules/auth/service/session";
 import { FinishSignOut } from "./app/sync/account/finish-sign-out";
 import { SignInButton } from "./sign-in-button";
@@ -33,8 +32,8 @@ async function SignInArea({ searchParams }: { searchParams: PageProps<"/">["sear
   const params = await searchParams;
   return (
     <>
-      {isDeviceCopyEnabled() ? <FinishSignOut /> : null}
-      <SignInButton serverError={signInErrorMessage(params.error)} hasDeviceCopy={isDeviceCopyEnabled()} />
+      <FinishSignOut />
+      <SignInButton serverError={signInErrorMessage(params.error)} />
     </>
   );
 }

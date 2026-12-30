@@ -1,4 +1,4 @@
-import type { Actions } from "../../actions/action-switch";
+import type { Actions, ServerActions } from "../../actions/actions";
 import type { SaveResult } from "../../tasks/actions/save-result";
 import type { StoredTask } from "../../tasks/store/task-state";
 import type { Device } from "../device";
@@ -9,12 +9,11 @@ import { taskActionsOn } from "./tasks";
 /** All changes, made on the device. The few that only the server can do go there. */
 export function deviceActions(
   device: Device,
-  server: Actions,
+  server: ServerActions,
   taskNow: (id: string) => StoredTask | undefined,
   timeZone: () => string,
 ): Actions {
   const copy = new Copy(device);
-  const tasks = taskActionsOn(copy, taskNow, timeZone);
 
   /** The server has to know everything that was done here before, and this device what the server did. */
   const onServer =
@@ -30,9 +29,7 @@ export function deviceActions(
   return {
     ...listActionsOn(copy),
     ...tagActionsOn(copy),
-    ...tasks,
-    // What was done before the screens showed the copy, only the server can undo.
-    undoTaskDates: (input) => (tasks.canUndo(input.changeId) ? tasks.undoTaskDates(input) : onServer(server.undoTaskDates)(input)),
+    ...taskActionsOn(copy, taskNow, timeZone),
     deleteTaskForGood: onServer(server.deleteTaskForGood),
     deleteListForGood: onServer(server.deleteListForGood),
     emptyTrash: onServer(server.emptyTrash),

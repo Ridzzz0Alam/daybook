@@ -2,10 +2,8 @@ import { writeRule } from "@/modules/recurrence/domain/rule-text";
 import { countLostMoves } from "@/modules/tasks/domain/change-repeats";
 import { findOccurrence, ruleSchema, seriesOf, startOfRepeat } from "@/modules/tasks/domain/repeats";
 import { datesIn, hasDates, NO_DATES, sameDates, type TaskDates } from "@/modules/tasks/domain/schedule";
-import type * as taskActions from "../../tasks/actions/actions";
-import type * as repeatActions from "../../tasks/actions/repeat-actions";
+import type { TaskActions } from "../../actions/actions";
 import type { SaveResult } from "../../tasks/actions/save-result";
-import type * as trashActions from "../../trash/actions";
 import type { StoredTask } from "../../tasks/store/task-state";
 import { guessedCopy } from "../predict/occurrences";
 import { datesOf, repeatIn, type TaskFields, toJson } from "../predict/task-fields";
@@ -16,17 +14,15 @@ const INVALID: SaveResult = { status: "invalid" };
 const NOT_FOUND: SaveResult = { status: "not_found" };
 const OUT_OF_DATE: SaveResult = { status: "out_of_date" };
 
-type Trash = Pick<typeof trashActions, "deleteTask" | "deleteList" | "restoreTask" | "restoreList">;
-
 /**
- * The changes to tasks, as the server actions do them. `taskNow` gives a task as the screens have it. What needs a connection is not here
+ * The changes to tasks. They answer as the services of the server do. `taskNow` gives a task as the screens have it. What needs a connection is not here
  * (`deleteTaskForGood` and the like).
  */
 export function taskActionsOn(
   copy: Copy,
   taskNow: (id: string) => StoredTask | undefined,
   timeZone: () => string,
-): typeof taskActions & typeof repeatActions & Trash & { canUndo: (changeId: string) => boolean } {
+): TaskActions {
   /** What to do for an "Undo", by the id that the page gave the change. Only this page can offer it. */
   const undos = new Map<string, () => Promise<SaveResult>>();
 
@@ -68,7 +64,6 @@ export function taskActionsOn(
   const inList = (listId: string) => (fields: Record<string, unknown>) => fields.listId === listId && fields.parentId === null;
 
   return {
-    canUndo: (changeId) => undos.has(changeId),
     async addTask({ id, listId, title, columnId = null, place = "start", typed, rule, ...rest }) {
       if (copy.task(id)) return SAVED;
       if (!copy.find("list", listId) || (columnId && copy.find("column", columnId)?.fields.listId !== listId)) return NOT_FOUND;

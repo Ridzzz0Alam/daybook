@@ -34,7 +34,7 @@ export function Frame() {
 function FrameOf({ profile }: { profile: Profile }) {
   const { timeZone, weekStart, timeZoneStored, locale, userId } = profile;
   return (
-    <SyncProvider isOn isFrame>
+    <SyncProvider isFrame>
       <TasksProvider>
         <UndoProvider>
           <DatesProvider start={{ now: new Date(), timeZone, weekStart, locale }}>

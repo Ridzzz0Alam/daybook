@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
 import { type ReactNode, Suspense } from "react";
-import { isDeviceCopyEnabled } from "@/lib/device-copy";
 import { PAGE_QUERY_HEADER } from "@/lib/page-query";
 import { requireSession } from "@/modules/auth/service/session";
 import { DatesProvider } from "./dates/dates-provider";
@@ -15,6 +14,7 @@ import { UndoProvider } from "./shell/undo";
 import { ViewTitle } from "./shell/view-title";
 import { DeviceCopy } from "./sync/device-copy";
 import { Screens } from "./sync/screen/screens";
+import { SavingNotice } from "./sync/status/saving-notice";
 import { SyncAnnouncer } from "./sync/status/sync-announcer";
 import { SyncProvider } from "./sync/sync-provider";
 import { loadTags } from "./tags/load-tags";
@@ -27,7 +27,7 @@ import { TimeZoneDetector } from "./time-zone-detector";
 /** Everything that a part of the frame or a page needs around it. */
 function Providers({ children }: { children: ReactNode }) {
   return (
-    <SyncProvider isOn={isDeviceCopyEnabled()}>
+    <SyncProvider>
       <TasksProvider>
         <UndoProvider>
           <DatesProvider start={loadDates()}>{children}</DatesProvider>
@@ -66,6 +66,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         }
       >
         <AddressProvider query={loadQuery()}>
+          <SavingNotice />
           <Screens>{children}</Screens>
           <SyncAnnouncer />
           <Suspense fallback={null}>
@@ -87,7 +88,6 @@ async function SessionGate() {
 }
 
 async function CopyOnDevice() {
-  if (!isDeviceCopyEnabled()) return null;
   const [{ userId }, { timeZoneStored }] = await Promise.all([requireSession(), loadSettings()]);
   return <DeviceCopy userId={userId} timeZoneStored={timeZoneStored} />;
 }

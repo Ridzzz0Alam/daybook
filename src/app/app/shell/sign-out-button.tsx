@@ -21,7 +21,7 @@ type Question = { count: number; answer: (isAgreed: boolean) => void };
 
 export function SignOutButton() {
   const id = useId();
-  const { store, actionSwitch } = useTasks();
+  const { store, gate } = useTasks();
   const holder = useSyncHolder();
   const view = useDeviceView();
   const lacksConnection = useLacksConnection();
@@ -40,11 +40,10 @@ export function SignOutButton() {
 
   /** The copy may hold changes of an earlier visit, so it has to be open before anybody can say that nothing waits. */
   async function leave(): Promise<SignOutEnd> {
-    if (!holder.get().isOn) return (await endSession()) ? { end: "left" } : SIGN_OUT_FAILED;
     if (!(await holder.opened())) return SIGN_OUT_FAILED;
     const { userId, device } = holder.get();
     if (!userId) return SIGN_OUT_FAILED;
-    return signOut(userId, device, { settle: () => settle({ store, actionSwitch }), confirmLoss, endSession });
+    return signOut(userId, device, { settle: () => settle({ store, gate }), confirmLoss, endSession });
   }
 
   async function handleSignOut() {
@@ -53,7 +52,7 @@ export function SignOutButton() {
     setBusy(true);
     setError(null);
     const result = await leave().catch(() => SIGN_OUT_FAILED);
-    if (result.end === "left") return holder.get().isOn ? leavePage("/") : window.location.replace("/");
+    if (result.end === "left") return leavePage("/");
     isRunning.current = false;
     setBusy(false);
     if (result.end === "stopped") setError(result.message);

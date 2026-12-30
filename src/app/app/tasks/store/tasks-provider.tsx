@@ -13,7 +13,8 @@ import {
 } from "react";
 import type { Folder, List, ListOverview } from "@/modules/lists/domain/lists";
 import type { Tag } from "@/modules/tags/domain/tags";
-import { type Actions, ActionSwitch } from "../../actions/action-switch";
+import { ActionGate, type GateView } from "../../actions/action-gate";
+import type { Actions } from "../../actions/actions";
 import type { Shown } from "../../sync/screen/from-copy";
 import type { Snapshot } from "./receive";
 import type { SaveResult } from "../actions/save-result";
@@ -22,7 +23,7 @@ import { type Outcome, TaskStore, type TaskView } from "./task-store";
 
 type Tasks = {
   store: TaskStore;
-  actionSwitch: ActionSwitch;
+  gate: ActionGate;
   save: (change: Change, send: () => Promise<SaveResult>) => Promise<Outcome>;
 };
 
@@ -31,7 +32,7 @@ const TasksContext = createContext<Tasks | null>(null);
 /** Holds one task store for all signed-in pages, so that lists, the sidebar and the task detail agree. */
 export function TasksProvider({ children }: { children: ReactNode }) {
   const [store] = useState(() => new TaskStore());
-  const [actionSwitch] = useState(() => new ActionSwitch());
+  const [gate] = useState(() => new ActionGate());
   const [redirect, setRedirect] = useState<{ error: unknown } | null>(null);
 
   const save = useCallback<Tasks["save"]>(
@@ -51,7 +52,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       }),
     [store],
   );
-  const tasks = useMemo(() => ({ store, actionSwitch, save }), [store, actionSwitch, save]);
+  const tasks = useMemo(() => ({ store, gate, save }), [store, gate, save]);
 
   if (redirect) throw redirect.error;
   return <TasksContext value={tasks}>{children}</TasksContext>;
@@ -63,8 +64,14 @@ export function useTasks(): Tasks {
   return tasks;
 }
 
-/** Everything that the screens can change. It goes to the server or to the copy on the device. */
-export const useActions = (): Actions => useTasks().actionSwitch.actions;
+/** Everything that the screens can change. It goes to the copy on the device, and waits as long as that is not ready. */
+export const useActions = (): Actions => useTasks().gate.actions;
+
+/** Whether changes can be saved, and what waits for that. */
+export function useGateView(): GateView {
+  const { gate } = useTasks();
+  return useSyncExternalStore(gate.subscribe, gate.getView, gate.getView);
+}
 
 const NO_COPY = () => null;
 

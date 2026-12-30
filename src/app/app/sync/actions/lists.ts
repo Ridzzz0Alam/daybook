@@ -1,15 +1,14 @@
 import { nameSchema } from "@/modules/lists/domain/lists";
 import { tagNameSchema } from "@/modules/tags/domain/tags";
-import type * as listActions from "../../lists/actions";
+import type { ListActions, TagActions } from "../../actions/actions";
 import type { ChangeResult } from "../../lists/change-result";
-import type * as tagActions from "../../tags/actions";
 import type { Copy } from "./copy";
 
 const answer = (isDone: boolean): ChangeResult => (isDone ? "saved" : "invalid");
 const everywhere = () => true;
 
-/** The changes to lists, folders and columns, as the server actions do them. */
-export function listActionsOn(copy: Copy): typeof listActions {
+/** The changes to lists, folders and columns. They answer as the services of the server do. */
+export function listActionsOn(copy: Copy): ListActions {
   async function rename(entity: "list" | "folder" | "column", { id, name }: { id: string; name: string }): Promise<ChangeResult> {
     const clean = nameSchema.safeParse(name).data;
     if (clean === undefined) return "invalid";
@@ -67,7 +66,7 @@ export function listActionsOn(copy: Copy): typeof listActions {
 }
 
 /** The changes to tags. */
-export function tagActionsOn(copy: Copy): typeof tagActions {
+export function tagActionsOn(copy: Copy): TagActions {
   const isTaken = (id: string, name: string) =>
     copy.all("tag").some((tag) => tag.id !== id && String(tag.fields.name).toLowerCase() === name.toLowerCase());
 

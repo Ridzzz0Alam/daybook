@@ -7,15 +7,12 @@ import {
   detail,
   failSaves,
   openInbox,
-  openTasks,
   PHONE,
   quickAdd,
   SCREENS,
   titleIn,
   titlesOf,
   waitForSaves,
-  HAS_COPY,
-  NO_REQUEST,
 } from "./fixtures/tasks";
 
 test.beforeEach(async ({ page, signedInUser }) => {
@@ -136,7 +133,6 @@ test("a title that is refused stays in the field, and nothing is stored", async 
 });
 
 test("a task that could not be added leaves the list, and can be tried again", async ({ page }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
   await addTasks(page, "Saved");
   await waitForSaves(page);
   await failSaves(page);
@@ -154,24 +150,7 @@ test("a task that could not be added leaves the list, and can be tried again", a
   await expect(alert).toHaveCount(0);
 });
 
-test("trying again after the answer was lost does not add a second task", async ({ page }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
-  await failSaves(page, { afterSaving: true });
-  await quickAdd(page).fill("Once");
-  await page.keyboard.press("Enter");
-  const retry = page.getByRole("button", { name: "Try again" });
-  await expect(retry).toBeVisible();
-
-  await allowSaves(page);
-  await retry.click();
-  await expect(titlesOf(page)).toHaveText(["Once"]);
-  await waitForSaves(page);
-  await page.reload();
-  await expect(titlesOf(page)).toHaveText(["Once"]);
-});
-
 test("a task that could not be completed or moved comes back to its place, with a message", async ({ page }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
   await page.getByRole("button", { name: "New list" }).click();
   await page.getByRole("textbox", { name: "List name" }).fill("Work");
   await page.keyboard.press("Enter");
@@ -194,25 +173,6 @@ test("a task that could not be completed or moved comes back to its place, with 
   await expect(titlesOf(page)).toHaveText(["A", "B", "C"]);
   await alert.getByRole("button", { name: "Dismiss" }).click();
   await expect(alert).toHaveCount(0);
-});
-
-test("a task just completed shows under Completed while it is still being saved", async ({ page }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
-  await addTasks(page, "Slow");
-  await waitForSaves(page);
-  const answer = Promise.withResolvers<void>();
-  await page.route(/\/app/, async (route) => {
-    if (route.request().method() === "POST") await answer.promise;
-    await route.continue();
-  });
-  await page.getByRole("checkbox", { name: "Complete Slow" }).click();
-  await page.getByRole("button", { name: "Completed (1)" }).click();
-  await expect(page.getByRole("checkbox", { name: "Reopen Slow" })).toBeVisible();
-
-  answer.resolve();
-  await waitForSaves(page);
-  await expect(page.getByText("Loading more tasks…")).toHaveCount(0);
-  await expect(page.getByRole("checkbox", { name: "Reopen Slow" })).toBeVisible();
 });
 
 test("a list page can rename its list and put it in a folder", async ({ page }) => {
@@ -239,16 +199,4 @@ test("a list page can rename its list and put it in a folder", async ({ page }) 
   await page.getByRole("button", { name: "Move", exact: true }).click();
   await expect(page.getByRole("list", { name: "Lists in Projects" }).getByRole("link")).toContainText(["Office"]);
   await expect(titlesOf(page)).toHaveText(["Kept"]);
-});
-
-test("a change after the session ended goes to the signed-out landing", async ({ page, context }) => {
-  test.skip(HAS_COPY, "With the copy on the device it is kept there, and the status says so (sign-out.spec.ts)");
-  await addTasks(page, "One");
-  await waitForSaves(page);
-  await context.clearCookies();
-  await quickAdd(page).fill("Two");
-  await page.keyboard.press("Enter");
-
-  await expect(page).toHaveURL("/");
-  await expect(openTasks(page)).toHaveCount(0);
 });

@@ -240,6 +240,8 @@ export function useRepeatChanges(scope: string) {
     async countMoved({ id, occurrenceDate }: StoredTask): Promise<number | null> {
       if (!occurrenceDate) return 0;
       try {
+        // The task itself may still be on its way.
+        await store.whenSaved();
         const answer = await actions.countMovedDates({ id, occurrenceDate });
         return answer.status === "counted" ? answer.count : null;
       } catch {

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/auth";
-import { completedTasks, DESKTOP, openTasks, quickAdd, seedInbox, HAS_COPY, NO_REQUEST } from "./fixtures/tasks";
+import { completedTasks, DESKTOP, openTasks, quickAdd, seedInbox, withoutCopy } from "./fixtures/tasks";
 
 const OPEN = 5_000;
 const COMPLETED = 300;
@@ -65,7 +65,7 @@ test.describe(DESKTOP.name, () => {
 });
 
 test("a page that cannot be loaded can be tried again", async ({ page, signedInUser }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
+  await withoutCopy(page);
   await page.goto("/app");
   await expect(page.getByRole("main").getByText("No tasks yet.")).toBeVisible();
   await seedInbox(signedInUser.id, { open: 150, completed: 0 });
@@ -77,7 +77,7 @@ test("a page that cannot be loaded can be tried again", async ({ page, signedInU
   await expect(page.getByRole("alert").filter({ hasText: "Could not load more tasks." })).toBeVisible();
 
   await page.unroute("**/api/web/lists/**");
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("alert").filter({ hasText: "Could not load more tasks." }).getByRole("button", { name: "Try again" }).click();
   // The list gets longer when the page arrives, so its end is only then further down.
   await expect(async () => {
     await scroller.evaluate((element) => element.scrollTo(0, element.scrollHeight));

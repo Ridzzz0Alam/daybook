@@ -27,8 +27,6 @@ import {
   titleIn,
   titlesOf,
   waitForSaves,
-  HAS_COPY,
-  NO_REQUEST,
 } from "./fixtures/tasks";
 
 test.use(BROWSER);
@@ -202,7 +200,6 @@ test("a task that could not be added keeps its date for the next try, and can st
   page,
   signedInUser,
 }) => {
-  test.skip(HAS_COPY, NO_REQUEST);
   await openInboxAt(page, signedInUser.id);
   await addTasks(page, "Saved");
   await waitForSaves(page);
@@ -244,7 +241,7 @@ test("“Keep as text” does not replace a newer title", async ({ page, context
 
   await keepButton(page).click();
   await expect(page.getByText("Could not keep as text. Please edit the task.")).toBeVisible({ timeout: 20_000 });
-  await expectDue(page, HAS_COPY ? "Send it" : "Send report", "Tomorrow");
+  await expectDue(page, "Send it", "Tomorrow");
   await page.reload();
   await expectDue(page, "Send it", "Tomorrow");
 });

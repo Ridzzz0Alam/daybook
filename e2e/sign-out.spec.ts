@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { createTestUsers, deleteTestUsers } from "@/test/auth";
 import { expect as baseExpect, test } from "./fixtures/auth";
-import { addTasks, detail, HAS_COPY, openInbox, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
+import { addTasks, detail, openInbox, titleIn, titlesOf, waitForSaves } from "./fixtures/tasks";
 
 // Signing out, and a session that ends, with the copy on the device (005-T5a).
 
@@ -21,23 +21,7 @@ async function openWithCopy(page: Page) {
 /** Lets nothing be sent, though the browser has a connection. */
 const holdPushes = (page: Page) => page.route("**/api/sync/push", (route) => route.abort());
 
-test("without the copy, signing out is as before, and nothing speaks of a connection", async ({ page, context, signedInUser }) => {
-  test.skip(HAS_COPY, "The app was built with it");
-  expect(signedInUser.id).toBeTruthy();
-  await openInbox(page);
-  await context.setOffline(true);
-  await expect(signOut(page)).not.toHaveAttribute("aria-disabled", "true");
-  await expect(status(page)).toHaveCount(0);
-  await expect(page.getByText("Needs a connection.")).toHaveCount(0);
-  await context.setOffline(false);
-  await signOut(page).click();
-  await expect(page).toHaveURL("/");
-  expect(await copies(page)).toEqual([]);
-});
-
 test.describe("with the copy", () => {
-  test.skip(!HAS_COPY, "The app was built without it");
-
   test("sends what waits, deletes the copy, and sends the other tabs away", async ({ page, context, authHelpers, signedInUser }) => {
     await openWithCopy(page);
     const second = await context.newPage();

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ChangeResult, GONE_ERROR_MESSAGE } from "../lists/change-result";
-import type { Actions } from "../actions/action-switch";
+import type { Actions } from "../actions/actions";
 import { useUndo } from "../shell/undo";
 import { fetchTask } from "../tasks/store/api";
 import { receiveDetail } from "../tasks/store/receive";

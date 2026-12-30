@@ -20,7 +20,7 @@ const MESSAGES = {
   failed: CHANGE_ERROR_MESSAGE,
 };
 
-/** Makes a tag without leaving the task. The sidebar and the rows get it from the refreshed page. */
+/** Makes a tag without leaving the task. */
 export function useNewTag() {
   const { save } = useTasks();
   const actions = useActions();

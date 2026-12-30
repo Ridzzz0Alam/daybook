@@ -1,16 +1,26 @@
-import type { ActionSwitch, Actions } from "../actions/action-switch";
+import type { ActionGate, GateProblem } from "../actions/action-gate";
+import type { ServerActions } from "../actions/actions";
 import type { TaskStore } from "../tasks/store/task-store";
 import { deviceActions } from "./actions/device-actions";
 import type { Device } from "./device";
+import type { SyncEnd } from "./engine";
 import { screensFrom } from "./screen/from-copy";
 
 /** Another tab that syncs does not always have something new to tell. */
 const LONGEST_WAIT_MS = 2_000;
 
+/** What it means for changes that wait, if a sync ends like this before everything was downloaded once. */
+const PROBLEMS: Record<Exclude<SyncEnd, "done">, GateProblem> = {
+  unreachable: "unreachable",
+  signed_out: "signed_out",
+  update_needed: "update_needed",
+  other_user: "other_user",
+};
+
 /**
- * Lets the screens show the copy, and make changes in it. Not before it has everything that they show already: it must have been synced
- * after the last change that went to the server. If the server cannot be reached, a complete copy is the best there is, as long as it
- * answered no change of this page: it could have saved something that the copy does not have.
+ * Lets the screens show the copy, and lets changes through to it. Not before it has synced: the page from the server may be newer. If that
+ * fails, a complete copy is the best there is. Without a complete one there is nowhere to keep a change, so those that wait are refused,
+ * until it can be downloaded.
  *
  * In the frame nothing came from the server, so there is nothing to wait for but a complete copy.
  *
@@ -18,22 +28,25 @@ const LONGEST_WAIT_MS = 2_000;
  */
 export function takeOver(
   device: Device,
-  { store, actionSwitch, server, isFrame }: { store: TaskStore; actionSwitch: ActionSwitch; server: Actions; isFrame: boolean },
+  { store, gate, server, isFrame }: { store: TaskStore; gate: ActionGate; server: ServerActions; isFrame: boolean },
   timeZone: () => string,
 ): { shown: Promise<void>; stop: () => void } {
   let isStopped = false;
+  let tryNow = () => {};
   const { promise: shown, resolve } = Promise.withResolvers<void>();
-  const cleanUps: (() => void)[] = [];
+  const cleanUps: (() => void)[] = [() => gate.close()];
 
-  const changed = () =>
+  /** Until something is new on the device or the user wants to try again. With `longestMs`, not longer than that. */
+  const news = (isNews: () => boolean, longestMs?: number) =>
     new Promise<void>((next) => {
       const done = () => {
         clearTimeout(timer);
         unsubscribe();
         next();
       };
-      const timer = setTimeout(done, LONGEST_WAIT_MS);
-      const unsubscribe = device.subscribe(done);
+      const timer = longestMs === undefined ? undefined : setTimeout(done, longestMs);
+      const unsubscribe = device.subscribe(() => isNews() && done());
+      tryNow = done;
     });
 
   /** Shows what the copy has, again whenever it changes. */
@@ -52,27 +65,44 @@ export function takeOver(
   }
 
   function begin(): void {
-    actionSwitch.goTo(deviceActions(device, server, (id) => store.getCopy()?.tasks.tasks.get(id), timeZone));
     show();
+    gate.open(deviceActions(device, server, (id) => store.getCopy()?.tasks.tasks.get(id), timeZone));
+  }
+
+  /** Gives why it failed, or nothing if another tab does it. */
+  async function sync(): Promise<SyncEnd | "storage" | null> {
+    try {
+      return await device.sync();
+    } catch (error) {
+      reportError(error);
+      return "storage";
+    }
   }
 
   async function start(): Promise<void> {
     while (!isStopped) {
       if (isFrame && device.getView().isComplete) return begin();
-      const { started } = actionSwitch;
-      const isQuiet = actionSwitch.isIdle;
-      const end = await device.sync();
+      const end = await sync();
       const { isComplete, status } = device.getView();
-      if (isStopped || status === "closed") return;
-      const isUnchanged = isQuiet && actionSwitch.started === started;
-      if (isComplete && isUnchanged && (end === "done" || (end === "unreachable" && actionSwitch.answered === 0))) {
-        return begin();
+      if (isStopped) return;
+      // A newer page took the database over.
+      if (status === "closed") return gate.failForGood("update_needed");
+      if (isComplete && end !== null) return begin();
+      if (end === null || end === "done") {
+        await news(() => true, LONGEST_WAIT_MS);
+        continue;
       }
-      await changed();
+      gate.fail(end === "storage" ? end : PROBLEMS[end]);
+      // `keepInSync` tries again by itself where that can help. Here it would only download everything again and again.
+      await news(() => device.getView().isComplete || device.getView().status === "closed");
     }
   }
 
-  void start().catch(reportError);
+  gate.retryWith(() => tryNow());
+  void start().catch((error: unknown) => {
+    reportError(error);
+    gate.failForGood("storage");
+  });
   return {
     shown,
     stop: () => {
