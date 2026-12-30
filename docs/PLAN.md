@@ -125,6 +125,9 @@ reordering, duplication and loss of sync requests.
 
 ## Phase 5: Reminders pipeline (flagship)
 
+**Postponed by the human on 2026-12-30: the website comes first, and phones with the app later.** The spec is approved and the plan is a draft (`docs/specs/006-reminders/`).
+Until it is done, the webhooks of Phase 7 wait too, because they use its job pipeline, and the trash is not emptied by itself.
+
 Build: reminders (at time, before due, repeating, constant/nagging), Web Push, email reminders, daily digest.
 
 Concepts: **job scheduling** with a jobs table and a periodic dispatcher; `SELECT ... FOR UPDATE SKIP LOCKED`
