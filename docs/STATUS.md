@@ -5,7 +5,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ## Current state
 
 - **Phase:** between 4 and 5. Phase 4, Offline and sync, was closed by the human on 2026-12-30 with the checks below open. Phase 3, Time, is closed with one of them open. Phase 2 is closed.
-- **Active spec:** none.
+- **Active spec:** none. `docs/specs/006-reminders/` is a draft with seven questions for the human.
 - **Active task:** none. Next: the human reviews the spec of phase 5, `docs/specs/006-reminders/`. No code before that.
 - **Unmerged branches and their base** (at most two high-risk tasks): none.
 - **Checks still open. Nobody has done them yet**, and nothing here says that they pass. By the human, with `docs/specs/005-offline-sync/try-out.md`:
