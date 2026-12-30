@@ -7,3 +7,5 @@ allowBuilds:
 # This is the version that drizzle-kit itself uses. It can go when `pnpm why esbuild` shows no @esbuild-kit any more.
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
+  # Only ESLint and its plugins use this. Older ones can be made to hang (alert 2 on GitHub). It can go when they all ask for 11.0.25 or later.
+  "minimatch@11": 11.0.25
