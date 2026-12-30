@@ -1,6 +1,6 @@
 # 007: Productivity tools, tasks
 
-- **Status:** draft, 2026-12-30, waits for the human's approval
+- **Status:** approved by human, 2026-12-30
 
 Order: T1 → T2 → T3 → T4 → T5 → T6. T0 is due before T3.
 Owner is Claude Code unless it says otherwise. "High-risk" means a second review and the human's yes before the merge (`docs/WORKFLOW.md`).
@@ -15,7 +15,7 @@ Owner is Claude Code unless it says otherwise. "High-risk" means a second review
 
 - [ ] **T1: Rules, tables and the server**
   - Reviewers: high-risk (migration, contract, sync, deleting for good)
-  - Do: rules of timer, habits and countdowns with shared cases; migration 0008 with triggers; contract 0.9.0 next to 0.8; the new kinds and `addToHabit` in push and pull; services for settings and for deleting a habit.
+  - Do: rules of timer, habits and countdowns with shared cases; migration 0008 with triggers; contract 0.9.0 next to 0.8; the new kinds and `addToHabit` in push and pull; services for settings and for deleting a habit. `addToHabit` also takes -1, for taking one off, and the count never goes below 0 (the human's note).
   - Acceptance: the tables of the spec pass as shared cases. A device of 0.8 syncs as before and gets none of the new kinds.
   - Test: shared cases, random histories, triggers, isolation, two devices that press at the same time.
   - Depends on: plan approved.

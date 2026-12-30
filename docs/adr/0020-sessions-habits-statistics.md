@@ -1,6 +1,6 @@
 # 0020: What is stored of sessions and habits, and where statistics are worked out
 
-- **Status:** proposed
+- **Status:** accepted, 2026-12-30
 - **Date:** 2026-12-30
 - **Deciders:** owner, Claude Opus 5.6 (draft)
 

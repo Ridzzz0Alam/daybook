@@ -1,6 +1,6 @@
 # 007: Productivity tools, plan
 
-- **Status:** draft, 2026-12-30, waits for the human's approval. No code before that.
+- **Status:** approved by human, 2026-12-30, with the four small choices at the end
 - **Spec:** ./spec.md
 
 ## Approach
@@ -121,5 +121,5 @@ The spec leaves these open. They are in the plan as follows, unless you say othe
 
 ## ADRs
 
-- 0020, what is stored of sessions and habits, and where statistics are worked out: proposed.
+- 0020, what is stored of sessions and habits, and where statistics are worked out: accepted.
 - T1 brings ARCHITECTURE, sections 2 and 3, in line with it.

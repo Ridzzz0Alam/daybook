@@ -6,7 +6,7 @@ Rules and template: [README.md](README.md). Read this file at the start of every
 
 - **Updated:** 2026-12-30, afternoon.
 - **Task:** none. Phase 4 and the `minimatch` alert are done.
-- **Next step:** phase 5 is postponed (`docs/STATUS.md`). The human reviews `plan.md` and `tasks.md` of `docs/specs/007-productivity/` (phase 6) and ADR 0020. Then T1, and T0 by Gemini Neon. Phase 4 is closed; when the human has done the open checks in STATUS, tick the criteria in specs 004 and 005.
+- **Next step:** phase 5 is postponed (`docs/STATUS.md`). The plan of phase 6 (`docs/specs/007-productivity/`) is approved. Start T1 on `feat/007-t1-rules-and-server`, and T0 by Gemini Neon. Phase 4 is closed; when the human has done the open checks in STATUS, tick the criteria in specs 004 and 005.
 - **Neon:** previews use Neon `dev`, which has to be migrated by hand (0007) before sync works there.
 - **Also open:** the trial branches `chore/004-t13-touch-trial` and
   `chore/005-t1-offline-trial`, and old worktrees, can go once the human agrees.
