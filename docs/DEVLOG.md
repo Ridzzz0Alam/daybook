@@ -14,6 +14,18 @@ each entry as a short story. Newest on top.
 **What I'd do at scale:** how the answer changes with 1M users.
 -->
 
+## 2026-12-30: Taking the old way of saving away
+**As a user:** I type a task the moment the page opens. It must be saved, or I must hear that it was not.
+**Problem:** since the app works offline, changes are saved on the device. In the first moments there is no copy there yet, and those changes still went to the server. That was a
+second way of saving for everything, which set no clocks, so an older change from an offline device could win over it.
+**Options:** keep both; block the page until the copy is there; or let changes wait in memory. Blocking makes every start slower. Waiting in memory is fast, but memory is lost with the page.
+**Decision:** they wait at a gate. If the copy cannot be opened or downloaded, the gate refuses all of them, and the messages that every failed change already had do the rest, with
+"Try again". Nothing waits longer than a minute, and the browser asks before the page closes. A browser without storage can only read.
+One detail was easy to miss: the task store sends one change after the other, so only the first of three stood at the gate. Refusing that one let the second start a new download.
+Now all that were made before the failure are refused together.
+**Result:** browser tests with a slow download, a failed one and blocked storage. The tests for failed saves stayed: they now let the storage of the browser fail, not the server.
+**What I'd do at scale:** count how often the gate refuses, by reason. Blocked storage may be more common than I think.
+
 ## 2026-12-28: Opening a page that the server never sent
 **As a user:** I want to open Daybook in a tunnel, at any address, and see my tasks.
 **Problem:** every page is made on the server, with my data in it. Without the server there is no page, and storing the visited ones would keep old, private data in a second place.

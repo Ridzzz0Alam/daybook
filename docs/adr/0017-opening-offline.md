@@ -37,7 +37,8 @@ Option 2, with our own service worker. The trial needed about 40 lines for it, a
 - The router of Next.js believes that the frame is at `/frame`. Its links would load a page over the frame, and so would `refresh()` in a server action. So in the frame no
   server action refreshes, and what only the server has (the settings, with a connection) is opened as a new page.
 - The last user, their time zone, first day of the week and language are kept in `localStorage`, because the frame needs them before it can show a date.
-- Switching it off: a build without `DEVICE_COPY_ENABLED` has a `/sw.js` that deletes the files and removes itself. Browsers ask for it at the next visit.
+- Switching it off (since 005-T4c, without `DEVICE_COPY_ENABLED`): a release whose `/sw.js` deletes the stores `daybook-files-*` and removes itself. Browsers ask for it at the
+  next visit. The file that did this is `scripts/service-worker/remove-worker.js` in commit `49e7b91`.
 - Safari deletes what a site stored after 7 days of use of the browser without visiting it. WebKit's pages say that installed web apps are exempt. Those pages are
   some years old, and we have no Apple device to try it. What was sent is safe on the server; what was not could be lost. So Daybook advises to install it there.
 

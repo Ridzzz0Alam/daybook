@@ -6,8 +6,8 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 
 - **Phase:** 4, Offline and sync. Phase 3, Time, is closed with one check open. Phase 2, Core tasks, is closed.
 - **Active spec:** `docs/specs/005-offline-sync/`, approved 2026-12-25.
-- **Active task:** 005-T4c, Claude Code, step 2 of 2 (remove the switch and the old server actions), after a few days of use of the live site with the switch on.
-- **Unmerged branches and their base** (at most two high-risk tasks): none.
+- **Active task:** 005-T4c, Claude Code, step 2 of 2 (remove the switch and the old server actions), on `feat/005-t4c-remove-old-saving`, waiting for CI and the human's yes.
+- **Unmerged branches and their base** (at most two high-risk tasks): `feat/005-t4c-remove-old-saving`, from `main`.
 - **Checks still open:** the calendar with Narrator (criterion "A screen reader hears each day …" of spec 004), by the human at the end of phase 4 (005-T6).
 - **Exception to "one task at a time"**, decided by the human on 2026-12-24: tasks may run in parallel until 2026-12-27 00:00. After that, one at
   a time again.
@@ -35,6 +35,13 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 - Problems noticed outside this task:
 - Commands to verify: pnpm check
 -->
+
+### 2026-12-30, Claude Opus 5.6, task 005-T4c, step 2
+- Done: the switch and the old server actions are gone. Changes made before the copy is there wait, or say that they were not saved; without storage Daybook is read-only (`ui.md` 8).
+- Second review (DeepSeek): changes requested, six findings, four fixed; the worst: a waiting change was lost without a word when another tab signed out or someone else signed in. One was
+  fixed before. Kept: with a full disk and a complete copy each change says that it failed, without the notice at the top. The browser tests found one more, fixed.
+- Noticed, not changed: what a tab did not send before it was closed, another open tab sends only at its next sync, up to a minute later. Nothing is lost.
+- After the merge: load Daybook again on every device, then ask the human before deleting `DEVICE_COPY_ENABLED` in Vercel. Going back: ARCHITECTURE 5.
 
 ### 2026-12-28, Claude Opus 5.6, the security alert for esbuild
 - Asked for by the human. `esbuild` 0.18.20 (GHSA-67mh-4wv8-2f99) came only through an unmaintained package that `drizzle-kit` asks for. An override in `pnpm-workspace.yaml`
