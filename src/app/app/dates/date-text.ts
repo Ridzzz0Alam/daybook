@@ -95,8 +95,23 @@ export function weekdayText({ dueDate, dueAt }: TaskDates, context: DateContext,
 
 export type DueText = { text: string; look: "overdue" | "today" | "plain" };
 
+type Due = TaskDates & { completedAt: Date | null };
+
+/** The last answer for a task. One that did not change is the same object, and a long agenda shows a thousand of them after every change. */
+const dueTexts = new WeakMap<Due, { now: number; timeZone: string; locale: string; text: DueText | null }>();
+
 /** When a task is due, as rows, cards and the detail show it. `null` without a due date. */
-export function dueText(task: TaskDates & { completedAt: Date | null }, context: DateContext): DueText | null {
+export function dueText(task: Due, context: DateContext): DueText | null {
+  const { timeZone, locale } = context;
+  const now = context.now.getTime();
+  const known = dueTexts.get(task);
+  if (known?.now === now && known.timeZone === timeZone && known.locale === locale) return known.text;
+  const text = makeDueText(task, context);
+  dueTexts.set(task, { now, timeZone, locale, text });
+  return text;
+}
+
+function makeDueText(task: Due, context: DateContext): DueText | null {
   const due = pointOf(task.dueDate, task.dueAt, context);
   if (!due) return null;
   if (task.completedAt) return { text: due.text, look: "plain" };

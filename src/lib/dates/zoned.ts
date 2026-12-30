@@ -32,17 +32,32 @@ export function localToInstant({ date, time }: LocalDateTime, timeZone: string):
   return { instant: toDate(zoned), moved: !zoned.toPlainDateTime().equals(local) };
 }
 
+/** The last answer for a date. The screens ask again for the same thousands after every change, and a zone takes long to work out. */
+const locals = new WeakMap<Date, { at: number; timeZone: string; local: Readonly<LocalDateTime> }>();
+
 /** What the clocks in `timeZone` show at this instant. Seconds are left out, not rounded. */
-export function instantToLocal(instant: Date, timeZone: string): LocalDateTime {
+export function instantToLocal(instant: Date, timeZone: string): Readonly<LocalDateTime> {
+  const at = instant.getTime();
+  const known = locals.get(instant);
+  if (known?.at === at && known.timeZone === timeZone) return known.local;
   const zoned = inZone(instant, timeZone);
-  return {
+  const local = {
     date: zoned.toPlainDate().toString(),
     time: zoned.toPlainTime().toString({ smallestUnit: "minute", roundingMode: "trunc" }),
   };
+  locals.set(instant, { at, timeZone, local });
+  return local;
 }
 
+let lastToday = { at: Number.NaN, timeZone: "", date: "" };
+
+/** Asked for once or more for every task on a page, with the same moment. */
 export function todayIn(now: Date, timeZone: string): LocalDate {
-  return inZone(now, timeZone).toPlainDate().toString();
+  const at = now.getTime();
+  if (lastToday.at !== at || lastToday.timeZone !== timeZone) {
+    lastToday = { at, timeZone, date: inZone(now, timeZone).toPlainDate().toString() };
+  }
+  return lastToday.date;
 }
 
 /** The first moment of a day, which is not 00:00 where the clocks skip midnight. */
