@@ -16,6 +16,8 @@ const target: Target = {
   foundIds: [id],
   trashedIds: [id],
   repeatingIds: [id],
+  lastChange: { seq: 1, entity: "task", id: "00000000-0000-7000-8000-000000000001" },
+  downloadedIds: ["00000000-0000-7000-8000-000000000001"],
 };
 
 /** A connection that answers every query without rows, and an explained one with a plan. */
