@@ -1,6 +1,6 @@
 # 007: Productivity tools, spec
 
-- **Status:** draft, 2026-12-30, waits for the human's review. No code before that.
+- **Status:** approved by human, 2026-12-30, with every recommendation at the end and three clarifications: skipping a week, one press adds one, and when the long break comes
 - **Phase:** 6, Productivity tools. It comes before phase 5 (reminders), which the human postponed.
 
 ## Problem
@@ -25,12 +25,13 @@ most among a hundred tasks, or to look back at a week.
 
 ## Acceptance criteria
 
-(Q1) to (Q7) mark criteria that follow from the questions at the end. They change if the human decides otherwise.
+(Q1) to (Q7) mark criteria that follow from the questions at the end. The human accepted all recommendations.
 
 ### Focus timer
 
 - [ ] The user can start a session from the page "Focus" or from an open task, with or without a task. It can be paused, continued and ended.
-- [ ] A session is 25 minutes, a break 5, and every fourth break 15. The settings can change each, from 1 to 180 minutes. A change does not touch a session that is running.
+- [ ] A session is 25 minutes, a break 5, and a long break 15. The settings can change each, from 1 to 180 minutes. A change does not touch a session that is running.
+- [ ] The long break comes after every fourth **finished** session of the day: the 4th, the 8th and so on. A session that was ended early does not count for this. The count starts again at midnight in the user's zone, and a session belongs to the day on which it ended. The page shows how many are left until the long break.
 - [ ] After a session the break is offered, and after a break the next session. Neither starts by itself.
 - [ ] The time left is right after the computer slept, the tab was in the background, the page was loaded again or closed, and without a connection.
 - [ ] The time left is in the title of the browser tab and in the frame of every page of Daybook, from where the timer can be opened.
@@ -46,9 +47,12 @@ most among a hundred tasks, or to look back at a week.
 ### Habits
 
 - [ ] A habit has a name, a colour, and a plan: every day, on chosen weekdays, or a number of times a week (1 to 6). It can have a goal for each day, such as 8 glasses; without one, a single tick is enough. (Q3)
-- [ ] The page "Habits" shows today's habits first, each ticked with one press, and the last seven days. Pressing again takes it back.
+- [ ] The page "Habits" shows today's habits first, and the last seven days.
+- [ ] Without a goal, one press ticks the day, and pressing again takes it back.
+- [ ] With a goal, each press adds one ("3 of 8") and never takes anything away. A button next to it takes one off, down to 0, and "Undo" is offered after each press. The day is done when the goal is reached, and more can be added after that.
 - [ ] Any earlier day can be ticked later, but no day after today.
-- [ ] A day can be marked as skipped, for example when ill. It neither breaks the streak nor adds to it. (Q4)
+- [ ] For a habit on every day or on weekdays, a day can be marked as skipped, for example when ill. It neither breaks the streak nor adds to it. (Q4)
+- [ ] For a number of times a week there are no due days, so a single day cannot be skipped, only **the whole week**. It neither breaks the streak nor adds to it. If the number was reached all the same, the week counts as done. (Q4)
 - [ ] The streak counts due days that were done. Other days do not break it. Today breaks it only when it is over. For a number of times a week, it counts weeks, and this week breaks it only when it is over.
 - [ ] A tick on a day that is not a due day counts in the total, not in the streak.
 - [ ] The table below is a set of shared test cases.
@@ -67,6 +71,16 @@ The habit is planned for Monday, Wednesday and Friday. Today is Friday, not tick
 | done | missed | open | 0 |
 | done | skipped | open | 1 |
 | done, and Tuesday too | done | open | 2 |
+
+The habit is planned 3 times a week. This week is not over.
+
+| Three weeks ago | Two weeks ago | Last week | This week | Streak |
+|---|---|---|---|---|
+| 3 | 3 | 4 | 1 | 3 weeks |
+| 3 | 3 | 4 | 3 | 4 weeks |
+| 3 | 2 | 3 | 1 | 1 week |
+| 3 | skipped, 1 | 3 | 0 | 2 weeks |
+| 3 | skipped, 3 | 3 | 0 | 3 weeks |
 
 ### Matrix
 
@@ -138,6 +152,8 @@ Not decided here.
 - Own rules for the four fields of the matrix, and exporting (phase 10).
 
 ## Questions for the human
+
+None open. On 2026-12-30 the human accepted every recommendation below, and that sessions cannot be added by hand.
 
 1. **Does a session that is ended early count?** *Recommended: yes, with the minutes worked, marked as not finished.* The strict way is that only full sessions count. That is a stronger push, but 24 lost minutes make the statistics wrong.
 2. **What happens at the end of a session?** *Recommended: a sound and a message in the open page; nothing when it is closed.* A message from the system needs the permission that belongs to reminders, so it comes with phase 5.

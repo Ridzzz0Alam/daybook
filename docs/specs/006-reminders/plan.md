@@ -1,6 +1,6 @@
 # 006: Reminders, plan
 
-- **Status:** draft, 2026-12-30, not approved. **Postponed by the human on 2026-12-30: the website comes first, and phones with the app later.** Check the limits of the services and the versions again before starting.
+- **Status:** draft, 2026-12-30, not approved. **Postponed by the human on 2026-12-30: the website comes first, and phones with the app later.** Check the limits of the services and the versions again before starting. Phase 6 comes first and takes migration 0008 and contract 0.9.0, so the numbers here move on.
 - **Spec:** ./spec.md
 
 ## Approach
