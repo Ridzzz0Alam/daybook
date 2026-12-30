@@ -39,6 +39,7 @@ Every agent reads this first and adds a handoff entry at the end of every sessio
 ### 2026-12-30, Claude Opus 5.6, task 005-T6
 - Done: all speed targets are met (`specs/005-offline-sync/speed.md`); the agenda needed a fix, from 170 to 68 ms. 200 new simulator seeds passed. A page now really asks for changes within a minute; it could be 90 s.
 - Review of the whole phase (DeepSeek, server and browser apart): eight findings, four fixed, each with a test or a new measurement. The worst: offline, somebody who had just signed in saw the tasks of the user before them, until their own first download was done.
+  Second look: the same was still possible right after signing in, fixed. Kept: after 5 s, a page makes way for another user also while a change is being written.
 - Not fixed: a merge rule for subtasks and going back to a backup, both in ARCHITECTURE 5; and one wrong finding (tests that exist).
 - **For the human to decide:** the merge; and whether subtasks should follow the clocks when a task is completed on two devices (a change of the merge rules, so not done unasked).
 - `DEVICE_COPY_ENABLED` was deleted in Vercel on 2026-12-30, after the human had loaded Daybook again on all devices. They do not want a warning for the instant before a page closes.
